@@ -3,30 +3,47 @@ import {BESIDE_FIXED,besidePoint,pointRect,pointSegment,rectGap,segmentRectGap,t
 
 /**
  * Geometry and label layout for the Level 8 coordinate diagrams (flat grids and the fixed 3D view).
- * Kept free of React so a test can lay out every diagram and check that no tick number touches a line,
- * a marker or another label. Flat (2D) grids keep their fixed number offsets.
+ * Kept free of React so a test can lay out every diagram and check every label. Flat (2D) grids keep their fixed
+ * number offsets and chip placement. In 3D every label has one fixed place: a number sits at the same offset from its
+ * own tick every time (or is left out when that place is taken), and each axis letter sits just past its axis.
+ * A diagram whose points would crowd those places is redrawn by its generator (`coordinateClear`).
  */
 export type CoordinateScene=NonNullable<NonNullable<QuestionDraft['spaceVisual']>['coordinate']>;
 export const COORDINATE_VIEW={w:560,h:400};
 type Line={a:XY;b:XY;kind:'axis'|'edge'|'drop'|'guide'};
-type Tick={axis:number;t:number;p:XY;x:number;y:number;box:Rect;crowded:string[]};
+/** A tick and its number. `numbered` is false when the number's fixed place is taken, so the tick shows only its dot. */
+type Tick={axis:number;t:number;p:XY;x:number;y:number;box:Rect;numbered:boolean;crowded:string[]};
 
 // Tick numbers are 18 px semibold: digits about 10.5 px wide and 13 px tall, centred 6.5 px above the baseline.
 const DIGIT_W=10.5,DIGIT_H=15,TICK_BASELINE=6.5;
 const tickBox=(c:XY,text:string):Rect=>{const w=text.length*DIGIT_W+3;return {x:c.x-w/2,y:c.y-DIGIT_H/2,w,h:DIGIT_H};};
-const HARD={line:2,marker:6,dot:1.5,label:3},TOUCH=50;
+/**
+ * Gaps in drawing units: `line`, the least a label keeps from any line; `label`, between two labels; `readable`, the gap
+ * that keeps two things from reading as one (two numbers, a marker and an axis, its end or its letter).
+ */
+const GAP={line:2,label:4,readable:6};
+/** Markers and floor points are drawn about 8 units in radius. */
+const MARKER_R=8;
+/** How far each 3D number's centre sits from its own tick. */
+const NUMBER_OFFSET=17;
+/** The least gap between a 3D chip and a number, axis letter or other chip. */
+const CHIP_LABEL_GAP=10;
+/** The numbered step on a 3D axis: the smallest of 1, 2, 5, 10, 20, … that gives at most 8 steps. */
+const step3D=(span:number)=>[1,2,5,10,20,50,100].find(s=>span/s<=8)??200;
 
 /** Where everything but the labels goes: the axes, ticks, markers, floor points and lines. */
 function coordinateGeometry(scene:CoordinateScene){
   const dims=scene.dimensions,values=scene.points.flatMap(p=>p.values);
   // A single point on a flat grid is usually reflected, turned or moved, so all four quadrants are shown and its image has room.
   const reach=Math.max(4,...values.map(Math.abs))+1,single=dims===2&&scene.points.length===1;
-  const lo=single?-reach:Math.min(0,...values)-1,hi=single?reach:Math.max(4,...values)+1;
-  const step=Math.max(1,Math.ceil((hi-lo)/(dims===3?6:10))),min=Math.floor(lo/step)*step,max=Math.ceil(hi/step)*step;
+  // In 3D the axes start at the origin unless a coordinate is negative, so no stub of axis runs in front of the floor.
+  const lo=single?-reach:Math.min(0,...values)-(dims===3&&values.every(v=>v>=0)?0:1),hi=single?reach:Math.max(4,...values)+1;
+  const step=dims===3?step3D(hi-lo):Math.max(1,Math.ceil((hi-lo)/10)),min=Math.floor(lo/step)*step,max=Math.ceil(hi/step)*step;
   const ticks=Array.from({length:Math.round((max-min)/step)+1},(_,i)=>min+i*step);
   const project=(p:number[])=>dims===2?{x:p[0],y:-p[1]}:coordinateView3D(p[0],p[1],p[2]??0);
   const corners=Array.from({length:2**dims},(_,i)=>project(Array.from({length:dims},(_,d)=>i&(1<<d)?max:min)));
-  const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y),left=Math.min(...xs),top=Math.min(...ys),scale=Math.min(440/(Math.max(...xs)-left),316/(Math.max(...ys)-top));
+  // In 3D the origin is the lowest corner, so the picture leaves room below it for a chip on a point at the origin.
+  const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y),left=Math.min(...xs),top=Math.min(...ys),scale=Math.min(440/(Math.max(...xs)-left),(dims===3?296:316)/(Math.max(...ys)-top));
   const pos=(p:number[])=>{const q=project(p);return {x:65+(q.x-left)*scale,y:45+(q.y-top)*scale};};
   const origin=Array(dims).fill(0),axisPoint=(axis:number,n:number)=>origin.map((_,i)=>i===axis?n:0);
   const every=ticks.length>7?2:1;
@@ -42,96 +59,109 @@ function coordinateGeometry(scene:CoordinateScene){
   ].filter(l=>Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)>.5):[];
   const tickDots=Array.from({length:dims},(_,axis)=>ticks.flatMap((t,i)=>shown(axis,t,i)?[{axis,t,p:pos(axisPoint(axis,t))}]:[])).flat();
   const rings=floorPoints.map(({x,y})=>pos([x,y,0]));
-  // Each axis letter sits just past the end of its axis. In 3D, if that spot touches a line or marker or sits beside a
-  // point or its drop line (it would read with the point's chip), the letter moves a little further out or up.
+  // Each axis letter sits just past the end of its axis (in 3D the x-axis runs off to the left and the y-axis to the right).
   const nameBox=(a:{x:number;y:number})=>({x:a.x-2,y:a.y-20,w:18,h:24});
-  const nameClear=(b:Rect)=>lines.every(g=>segmentRectGap(g,b)>=HARD.line)&&[...marks,...rings].every(m=>pointRect(m,b)-8>=HARD.line)&&!besidePoint(b,[...marks,...rings],lines.filter(l=>l.kind==='drop'),null,8,BESIDE_FIXED);
-  const axisNames=Array.from({length:dims},(_,axis)=>{
-    // In 3D the x-axis runs off to the left and the y-axis to the right (the origin is the nearest corner).
-    const p=pos(axisPoint(axis,max)),home={axis,x:p.x+(dims===3&&axis===0?-24:dims===3&&axis===1?8:16),y:p.y-8};
-    if(dims!==3)return home;
-    const out=axis===0?-1:1,spots=[home,{...home,x:home.x+out*14},{...home,y:home.y-16},{...home,x:home.x+out*14,y:home.y-16},{...home,x:home.x+out*28}];
-    return spots.find(a=>{const b=nameBox(a);return b.x>=2&&b.y>=2&&b.x+b.w<=COORDINATE_VIEW.w-2&&nameClear(b);})??home;
-  });
+  const axisNames=Array.from({length:dims},(_,axis)=>{const p=pos(axisPoint(axis,max));return {axis,x:p.x+(dims===3&&axis===0?-24:dims===3&&axis===1?8:16),y:p.y-8};});
   const axisNameBoxes=axisNames.map(nameBox);
-  return {dims,min,max,step,ticks,pos,origin,axisPoint,floorPoints,marks,axisNames,axisNameBoxes,nameClear,lines,tickDots,rings};
+  return {dims,min,max,step,ticks,pos,origin,axisPoint,floorPoints,marks,axisNames,axisNameBoxes,lines,tickDots,rings};
+}
+
+/** In 3D, the fixed offset of each axis's numbers from their ticks: straight out from the front of the floor for x and y, left for z. */
+function numberOffsets(pos:(p:number[])=>XY){
+  const o=pos([0,0,0]),unit=(v:XY)=>{const l=Math.hypot(v.x,v.y)||1;return {x:v.x/l,y:v.y/l};};
+  const ux=unit({x:pos([1,0,0]).x-o.x,y:pos([1,0,0]).y-o.y}),uy=unit({x:pos([0,1,0]).x-o.x,y:pos([0,1,0]).y-o.y});
+  // Across each floor axis, on the side away from the other floor axis (the floor lies between them).
+  const out=(u:XY,other:XY)=>{const n={x:-u.y,y:u.x},s=n.x*other.x+n.y*other.y>0?-1:1;return {x:s*n.x*NUMBER_OFFSET,y:s*n.y*NUMBER_OFFSET};};
+  return [out(ux,uy),out(uy,ux),{x:-NUMBER_OFFSET,y:0}];
 }
 
 export function coordinateLayout(scene:CoordinateScene){
-  const geometry=coordinateGeometry(scene),{dims,pos,origin,axisPoint,marks,axisNameBoxes,lines,tickDots,rings,floorPoints}=geometry;
+  const geometry=coordinateGeometry(scene),{dims,pos,origin,marks,axisNameBoxes,lines,tickDots,rings}=geometry;
+  const o=pos(origin),offsets=dims===3?numberOffsets(pos):[];
   let tickLabels:Tick[];
   if(dims===2){
-    tickLabels=tickDots.map(({axis,t,p})=>{const x=p.x+(axis===1?-16:0),y=p.y+(axis===1?6:22),c={x,y:y-TICK_BASELINE};return {axis,t,p,x,y,box:tickBox(c,String(t)),crowded:[]};});
+    tickLabels=tickDots.map(({axis,t,p})=>{const x=p.x+(axis===1?-16:0),y=p.y+(axis===1?6:22),c={x,y:y-TICK_BASELINE};return {axis,t,p,x,y,box:tickBox(c,String(t)),numbered:true,crowded:[]};});
   }else{
-    // Each 3D number goes at the nearest spot beside its tick that keeps clear of the axes, edges, drop lines, floor
-    // guides, markers, tick dots, axis names and the numbers already placed, and is nearer its own tick than any
-    // other, so it cannot be read as another tick's number or a point's height. x and y numbers keep to the side
-    // away from the floor (where the floor guides run), z numbers to the left, so the numbers line up along each axis.
-    const o=pos(origin),unit=(v:XY)=>{const l=Math.hypot(v.x,v.y)||1;return {x:v.x/l,y:v.y/l};},along=(axis:number)=>{const p=pos(axisPoint(axis,1));return unit({x:p.x-o.x,y:p.y-o.y});};
-    const ux=along(0),uy=along(1),prefer=[unit({x:-uy.x,y:-uy.y}),unit({x:-ux.x,y:-ux.y}),{x:-1,y:0}];
-    const placed:Rect[]=[];
+    // Each 3D number sits at its axis's fixed offset from its own tick and never moves. If that place would touch a line,
+    // a marker, a floor point, a tick dot, an axis letter or another number, sit beside a point or its drop line, or be
+    // nearer another tick, the tick keeps its dot and goes unnumbered.
+    const drops=lines.filter(l=>l.kind==='drop'),numbered:Rect[]=[];
     tickLabels=tickDots.map(({axis,t,p})=>{
-      const text=String(t);let best:Tick|undefined,bestCost=Infinity;
-      for(const radius of [13,15,17,20,23])for(let k=0;k<36;k++){
-        const a=k*Math.PI/18,d={x:Math.cos(a),y:Math.sin(a)},base=radius+20*(1-(d.x*prefer[axis].x+d.y*prefer[axis].y));
-        // Clashes only add to a spot's cost, so a spot whose distance and direction alone already cost more is skipped.
-        if(base>=bestCost)continue;
-        const c={x:p.x+radius*d.x,y:p.y+radius*d.y},box=tickBox(c,text);
-        let clash=0;const crowded:string[]=[],near=(gap:number,clear:number,what:string)=>{if(gap<clear){clash+=TOUCH+clear-gap;crowded.push(what);}};
-        // Likewise a spot is dropped as soon as its clashes make it dearer than the best so far.
-        const dearer=()=>clash*1000+base>=bestCost;
-        for(const l of lines)near(segmentRectGap(l,box),HARD.line,l.kind);
-        if(dearer())continue;
-        for(const m of marks)near(pointRect(m,box)-8,HARD.marker,'marker');
-        for(const r of rings)near(pointRect(r,box)-6,HARD.marker,'floor point');
-        for(const o of tickDots)near(pointRect(o.p,box)-3,HARD.dot,'tick dot');
-        if(dearer())continue;
-        for(const b of [...axisNameBoxes,...placed])near(rectGap(b,box),HARD.label,'label');
-        if(dearer())continue;
-        if(box.x<2||box.y<2||box.x+box.w>COORDINATE_VIEW.w-2||box.y+box.h>COORDINATE_VIEW.h-2){clash+=TOUCH;crowded.push('edge of picture');}
-        // A number is clearly nearer its own tick than any other, and never beside a point or its drop line, where it
-        // could be read as that point's coordinate.
-        const other=Math.min(...tickDots.filter(o=>o.p!==p).map(o=>Math.hypot(o.p.x-c.x,o.p.y-c.y)),Math.hypot(pos(origin).x-c.x,pos(origin).y-c.y));
-        if(radius>=other*.8){clash+=radius-other*.8+2;crowded.push('another tick');}
-        if(besidePoint(box,[...marks,...rings],lines.filter(l=>l.kind==='drop'),p,8,BESIDE_FIXED)){clash+=TOUCH;crowded.push('beside a point');}
-        const cost=clash*1000+base;
-        if(cost<bestCost){bestCost=cost;best={axis,t,p,x:c.x,y:c.y+TICK_BASELINE,box,crowded};}
-      }
-      placed.push(best!.box);return best!;
+      const c={x:p.x+offsets[axis].x,y:p.y+offsets[axis].y},box=tickBox(c,String(t)),crowded:string[]=[];
+      if(lines.some(l=>segmentRectGap(l,box)<GAP.line))crowded.push('line');
+      if([...marks,...rings].some(m=>pointRect(m,box)-MARKER_R<GAP.readable))crowded.push('marker');
+      if(tickDots.some(d=>d.p!==p&&pointRect(d.p,box)-3<GAP.line))crowded.push('tick dot');
+      if(axisNameBoxes.some(b=>rectGap(b,box)<GAP.label))crowded.push('axis letter');
+      if(numbered.some(b=>rectGap(b,box)<GAP.readable))crowded.push('number');
+      if(box.x<2||box.y<2||box.x+box.w>COORDINATE_VIEW.w-2||box.y+box.h>COORDINATE_VIEW.h-2)crowded.push('edge of picture');
+      if(besidePoint(box,[...marks,...rings],drops,p,MARKER_R,BESIDE_FIXED))crowded.push('beside a point');
+      if([o,...tickDots.map(d=>d.p)].some(q=>q!==p&&Math.hypot(q.x-c.x,q.y-c.y)*.8<=NUMBER_OFFSET))crowded.push('another tick');
+      if(!crowded.length)numbered.push(box);
+      return {axis,t,p,x:c.x,y:c.y+TICK_BASELINE,box,numbered:!crowded.length,crowded};
     });
   }
-  const o=pos(origin),chips=placeChips(marks,rings,dims===3,[
-    ...tickLabels.map(l=>l.box),...axisNameBoxes,...marks.map(m=>({x:m.x-10,y:m.y-10,w:20,h:20})),
-    // In 3D the origin, where the three axes meet, stays in view.
-    ...(dims===3?[{x:o.x-12,y:o.y-12,w:24,h:24}]:[]),
-    ...floorPoints.flatMap(({x,y})=>[[x,0],[0,y]].flatMap(([ax,ay])=>[0,.25,.5,.75,1].map(t=>{const q=pos([x+(ax-x)*t,y+(ay-y)*t,0]);return {x:q.x-8,y:q.y-8,w:16,h:16};}))),
+  const shown=tickLabels.filter(t=>t.numbered);
+  const chips=dims===3?placeChips3D(marks,rings,[...shown.map(t=>t.box),...axisNameBoxes],lines,o):placeChips(marks,[
+    ...shown.map(l=>l.box),...axisNameBoxes,...marks.map(m=>({x:m.x-10,y:m.y-10,w:20,h:20})),
   ]);
-  return {...geometry,tickLabels,chips};
+  return {...geometry,tickLabels,chips,offsets};
 }
 
 const overlap=(a:Rect,b:Rect)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
 /** Width of a marker's label chip for the given text; chips are 30 units tall. */
 export const chipWidth=(t:string)=>t.length*11+16;
 /**
- * Picks a place for each point's label chip: beside the point, on whichever side covers the least of the
- * tick numbers, axis letters, the origin, other points and labels already placed, and stays inside the picture; in 3D
- * it is also nearer its own point than any other point or floor point.
+ * Flat grids: each point's chip goes beside its point, on whichever side covers the least of the tick numbers, axis
+ * letters, other points and chips already placed, and stays inside the picture.
  */
-function placeChips(points:{x:number;y:number;label:string}[],rings:XY[],in3D:boolean,obstacles:Rect[]){
+function placeChips(points:{x:number;y:number;label:string}[],obstacles:Rect[]){
   const placed:Rect[]=[];
   return points.map(p=>{
-    // In 3D a chip is nearer its own point than any other point or floor point, so it never reads as another's label.
-    const others=[...points.filter(q=>q!==p),...rings].filter(q=>Math.hypot(q.x-p.x,q.y-p.y)>.5),misleading=(c:XY)=>in3D&&others.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<=Math.hypot(p.x-c.x,p.y-c.y));
     const w=chipWidth(p.label),h=30,side=w/2+14;
-    // The near ring first; a crowded point (3D numbers all round it) tries a wider ring before covering anything.
+    // The near ring first; a crowded point tries a wider ring before covering anything.
     const near=[[side,-22],[-side,-22],[side,22],[-side,22],[0,-36],[0,36],[side+18,0],[-side-18,0]],offsets=[...near,...near.map(([dx,dy])=>[dx*1.6,dy*1.6])];
-    let best:{x:number;y:number;box:Rect}|null=null,bestCost=Infinity;
+    let best:Chip|null=null,bestCost=Infinity;
     for(const [dx,dy] of offsets){
       const c={x:p.x+dx,y:p.y+dy},box={x:c.x-w/2,y:c.y-h/2,w,h};
       const outside=box.x<4||box.y<4||box.x+w>COORDINATE_VIEW.w-4||box.y+h>COORDINATE_VIEW.h-4?1e6:0;
-      const cost=outside+(misleading(c)?1e5:0)+[...obstacles,...placed].reduce((sum,o)=>sum+overlap(box,o),0);
-      if(cost<bestCost){bestCost=cost;best={...c,box};}
+      const cost=outside+[...obstacles,...placed].reduce((sum,o)=>sum+overlap(box,o),0);
+      if(cost<bestCost){bestCost=cost;best={...c,box,crowded:[]};}
       if(cost===0)break;
+    }
+    placed.push(best!.box);
+    return best!;
+  });
+}
+type Chip={x:number;y:number;box:Rect;crowded:string[]};
+/** Where a 3D chip may go: what it would cover or sit too near, or nothing when the place is clear. */
+function chipProblems(own:XY,box:Rect,c:XY,others:XY[],labels:Rect[],lines:{a:XY;b:XY}[],origin:XY){
+  const found:string[]=[];
+  if(lines.some(l=>segmentRectGap(l,box)<GAP.readable))found.push('line');
+  if([own,...others].some(m=>pointRect(m,box)-MARKER_R<GAP.label))found.push('marker');
+  // A number or letter right beside a chip would read with it ("1 C"), so the gap is wider than between numbers.
+  if(labels.some(b=>rectGap(b,box)<CHIP_LABEL_GAP))found.push('label');
+  if(pointRect(origin,box)<GAP.readable)found.push('origin');
+  if(box.x<4||box.y<4||box.x+box.w>COORDINATE_VIEW.w-4||box.y+box.h>COORDINATE_VIEW.h-4)found.push('edge of picture');
+  // Clearly nearest its own point: under 60% of the distance to any other point or floor point.
+  const d=Math.hypot(c.x-own.x,c.y-own.y);
+  if(others.some(q=>Math.hypot(q.x-own.x,q.y-own.y)>.5&&Math.hypot(q.x-c.x,q.y-c.y)*.6<=d))found.push('nearer another point');
+  return found;
+}
+/**
+ * 3D: each point's chip goes at the nearest place round its point that covers no line, number, axis letter, marker,
+ * floor point, other chip or the origin and is clearly nearer its own point than any other. If there is no such place
+ * the chip takes the least crowded one and lists what crowds it, and the diagram is redrawn.
+ */
+function placeChips3D(points:{x:number;y:number;label:string}[],rings:XY[],labels:Rect[],lines:{a:XY;b:XY}[],origin:XY){
+  const placed:Rect[]=[];
+  return points.map(p=>{
+    const w=chipWidth(p.label),h=30,others=[...points.filter(q=>q!==p),...rings];
+    let best:Chip|null=null;
+    for(const r of [26,30,36,44,54])for(let k=0;k<16;k++){
+      const a=k*Math.PI/8,c={x:p.x+Math.cos(a)*(r+w/4),y:p.y+Math.sin(a)*r},box={x:c.x-w/2,y:c.y-h/2,w,h};
+      const crowded=chipProblems(p,box,c,others,[...labels,...placed],lines,origin);
+      if(!best||crowded.length<best.crowded.length)best={...c,box,crowded};
+      if(!crowded.length)break;
     }
     placed.push(best!.box);
     return best!;
@@ -139,11 +169,10 @@ function placeChips(points:{x:number;y:number;label:string}[],rings:XY[],in3D:bo
 }
 
 /**
- * True when a fixed 3D diagram reads cleanly: no marker or floor point sits on a line that does not end at it (a drop
- * line through another marker, or a raised point drawn on an axis it is not on); every tick number found a clear spot
- * (nearest its own tick, touching nothing, not beside a point or drop line); the axis letters touch no line or marker
- * and sit beside no point; and each chip is nearer its own point than any other and covers no number, letter, other
- * marker or chip, or the origin.
+ * True when a fixed 3D diagram reads cleanly: no marker or floor point overlaps another, sits on a line that does not
+ * end at it (a drop line through another marker, or a point drawn on an axis it is not on) or within a readable gap of
+ * an axis, an axis end or an axis letter; no axis letter touches a line or sits beside a point or its drop line; every
+ * axis keeps at least two numbers; and every chip found a clear place.
  */
 export function coordinateClear(scene:CoordinateScene){
   if(scene.dimensions!==3)return true;
@@ -156,15 +185,31 @@ export function coordinateClear(scene:CoordinateScene){
   return clear;
 }
 const clearCache=new Map<string,boolean>();
+/** The markers and floor points with the 3D coordinates they stand for. */
+const pointsOf=(scene:CoordinateScene,G:ReturnType<typeof coordinateGeometry>)=>[...G.marks.map((m,i)=>({m,v:scene.points[i].values})),...G.rings.map((m,i)=>({m,v:[G.floorPoints[i].x,G.floorPoints[i].y,0]}))];
+/** What crowds the markers and floor points, before any label is placed. */
+function markerProblems(scene:CoordinateScene){
+  const G=coordinateGeometry(scene),at=(p:XY,q:XY)=>Math.hypot(p.x-q.x,p.y-q.y)<.5,found:string[]=[];
+  const points=pointsOf(scene,G);
+  // A point whose other coordinates are 0 really is on that axis (the first three lines are the axes).
+  const onAxis=(v:number[],axis:number)=>v.every((c,k)=>k===axis||!c);
+  points.forEach(({m,v},i)=>{
+    if(points.some((q,j)=>j!==i&&!at(q.m,m)&&Math.hypot(q.m.x-m.x,q.m.y-m.y)<2*MARKER_R+GAP.readable))found.push('markers overlap');
+    G.lines.forEach((g,k)=>{
+      if(at(g.a,m)||at(g.b,m)||(k<3&&onAxis(v,k)))return;
+      if(pointSegment(m,g.a,g.b)<MARKER_R+(k<3?GAP.readable:GAP.line))found.push(k<3?'marker by an axis':'marker on a line');
+    });
+    if(G.lines.slice(0,3).some((g,k)=>!onAxis(v,k)&&[g.a,g.b].some(e=>Math.hypot(e.x-m.x,e.y-m.y)<MARKER_R+GAP.readable)))found.push('marker by an axis end');
+    if(G.axisNameBoxes.some(b=>pointRect(m,b)-MARKER_R<GAP.readable))found.push('marker by an axis letter');
+  });
+  // An axis letter beside a point or its drop line would read with it, and none touches a line.
+  const drops=G.lines.filter(l=>l.kind==='drop');
+  if(G.axisNameBoxes.some(b=>G.lines.some(l=>segmentRectGap(l,b)<GAP.line)||besidePoint(b,points.map(p=>p.m),drops,null,MARKER_R,BESIDE_FIXED)))found.push('axis letter by a point');
+  return found;
+}
 function measureClear(scene:CoordinateScene){
   // The markers are checked first: they need no labels, so most crowded draws are turned down without laying any out.
-  const G=coordinateGeometry(scene),at=(p:XY,q:XY)=>Math.hypot(p.x-q.x,p.y-q.y)<.5;
-  const points=[...G.marks.map((m,i)=>({m,v:scene.points[i].values})),...G.rings.map((m,i)=>({m,v:[G.floorPoints[i].x,G.floorPoints[i].y,0]}))];
-  // A point whose other coordinates are 0 really is on that axis (the first three lines are the axes).
-  const onAxis=(v:number[],axis:number)=>axis<3&&v.every((c,k)=>k===axis||!c);
-  if(!points.every(({m,v})=>G.lines.every((g,i)=>at(g.a,m)||at(g.b,m)||onAxis(v,i)||pointSegment(m,g.a,g.b)>=8+HARD.line)))return false;
-  const L=coordinateLayout(scene),o=L.pos(L.origin);
-  // A chip may cover lines (it has a white background) but not a number, an axis letter, another marker or chip, or the origin.
-  const chipClear=(c:{x:number;y:number;box:Rect},i:number)=>[...L.marks.filter((_,j)=>j!==i),...L.rings].every(q=>Math.hypot(q.x-L.marks[i].x,q.y-L.marks[i].y)<.5||Math.hypot(q.x-c.x,q.y-c.y)>Math.hypot(L.marks[i].x-c.x,L.marks[i].y-c.y))&&pointRect(o,c.box)>=4&&[...L.tickLabels.map(t=>t.box),...L.axisNameBoxes,...L.chips.filter((_,j)=>j!==i).map(d=>d.box)].every(b=>rectGap(b,c.box)>0)&&L.marks.every((m,j)=>j===i||pointRect(m,c.box)>8);
-  return L.tickLabels.every(t=>!t.crowded.length)&&L.chips.every(chipClear)&&L.axisNameBoxes.every(L.nameClear);
+  if(markerProblems(scene).length)return false;
+  const L=coordinateLayout(scene);
+  return [0,1,2].every(axis=>L.tickLabels.filter(t=>t.axis===axis&&t.numbered).length>=2)&&L.chips.every(c=>!c.crowded.length);
 }

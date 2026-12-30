@@ -7,7 +7,9 @@
 //     line that does not end at it (it would look like a point on that axis or guide);
 //  3. no number sits beside a marker or a drop line, where it could be read as that point's coordinate; axis letters
 //     keep 12 units from markers, drop lines and markers' letters (they would read together, "P y").
-// Fixed views also keep each marker's chip off the origin and nearer its own point than any other point or floor point.
+// Fixed views also keep every number at its axis's one fixed offset from its tick, at least two numbers per axis, numbers a
+// readable gap apart, markers and floor points apart from each other and a readable gap from every axis (line, ends and
+// letter) they are not on, and each chip off every line, label, marker and the origin and clearly nearest its own point.
 import assert from "node:assert/strict";
 import { level8Question } from "../data/activities/level8/questions.ts";
 import { LEVEL8_TEACHING } from "../data/activities/level8/teaching/guides.ts";
@@ -67,23 +69,46 @@ function rotatable(spec, where) {
 let diagrams = 0;
 function fixed(scene, where) {
   diagrams++;
-  const L = coordinateLayout(scene), origin = L.pos(L.origin);
-  measure(`${where} ${JSON.stringify(scene.points.map((p) => p.values))}`, {
-    numbers: L.tickLabels.map((t) => ({ text: String(t.t), box: t.box, tick: t.p })),
+  const L = coordinateLayout(scene), origin = L.pos(L.origin), here = `${where} ${JSON.stringify(scene.points.map((p) => p.values))}`;
+  const numbers = L.tickLabels.filter((t) => t.numbered), points = [...L.marks, ...L.rings];
+  const values = [...scene.points.map((p) => p.values), ...L.floorPoints.map((f) => [f.x, f.y, 0])];
+  const onAxis = (i, axis) => values[i].every((c, k) => k === axis || !c);
+  // Every number sits at its axis's one fixed offset: 17 units straight out from the floor for x and y, 17 left for z.
+  const along = (axis) => { const a = L.pos(L.axisPoint(axis, 1)); return { x: a.x - origin.x, y: a.y - origin.y }; };
+  L.offsets.forEach((o, axis) => {
+    const ok = axis === 2 ? o.x === -17 && o.y === 0 : Math.abs(Math.hypot(o.x, o.y) - 17) < 1e-9 && Math.abs(o.x * along(axis).x + o.y * along(axis).y) < 1e-6 && o.x * along(1 - axis).x + o.y * along(1 - axis).y < 0;
+    if (!ok) fail(here, `the ${"xyz"[axis]} numbers' offset is not straight out from the axis`);
+  });
+  for (const t of numbers) if (dist(centre(t.box), { x: t.p.x + L.offsets[t.axis].x, y: t.p.y + L.offsets[t.axis].y }) > 0.01) fail(here, `number ${t.t} has moved off its fixed place`);
+  for (const axis of [0, 1, 2]) if (numbers.filter((t) => t.axis === axis).length < 2) fail(here, `the ${"xyz"[axis]}-axis has fewer than two numbers`);
+  for (const t of numbers) for (const u of numbers) if (t !== u && rectGap(t.box, u.box) < 6) fail(here, `numbers ${t.t} and ${u.t} are too close to read apart`);
+  measure(here, {
+    numbers: numbers.map((t) => ({ text: String(t.t), box: t.box, tick: t.p })),
     labels: L.axisNameBoxes.map((box, i) => ({ text: "xyz"[i], box, isLetter: true })),
-    lines: L.lines, markers: [...L.marks, ...L.rings], markerRadius: 8, gap: BESIDE_FIXED, letterGap: BESIDE_FIXED, reach: 23.5,
+    lines: L.lines, markers: points, markerRadius: 8, gap: BESIDE_FIXED, letterGap: BESIDE_FIXED, reach: 17.5,
     // A point or floor point whose other coordinates are 0 really is on that axis (the first three lines are the axes).
-    onIt: (i, g) => { const axis = L.lines.indexOf(g), v = i < L.marks.length ? scene.points[i].values : [L.floorPoints[i - L.marks.length].x, L.floorPoints[i - L.marks.length].y, 0]; return axis >= 0 && axis < 3 && v.every((c, k) => k === axis || !c); },
+    onIt: (i, g) => { const axis = L.lines.indexOf(g); return axis >= 0 && axis < 3 && onAxis(i, axis); },
     dots: [origin, ...L.tickLabels.map((t) => t.p)],
     drops: L.lines.filter((g) => g.kind === "drop"),
   });
-  // A marker's chip has a white background, so it may cover lines, but never a number, an axis letter, another marker or chip, or the origin.
+  // Markers and floor points: never overlapping, and a readable gap from every axis they are not on, its ends and its letter.
+  points.forEach((m, i) => {
+    if (points.some((q, j) => j !== i && dist(q, m) >= 0.5 && dist(q, m) < 22)) fail(here, "two markers overlap");
+    L.lines.slice(0, 3).forEach((g, axis) => {
+      if (onAxis(i, axis)) return;
+      if (pointSegment(m, g) < 14) fail(here, `a marker is within a readable gap of the ${"xyz"[axis]}-axis`);
+      if (dist(m, g.a) < 14 || dist(m, g.b) < 14) fail(here, `a marker is by the end of the ${"xyz"[axis]}-axis`);
+    });
+    if (L.axisNameBoxes.some((b) => pointRect(m, b) < 14)) fail(here, "a marker is by an axis letter");
+  });
+  // Chips: on no line, number, letter, marker, other chip or the origin, and clearly nearest their own point.
   L.chips.forEach((c, i) => {
-    const label = `the "${L.marks[i].label}" chip`;
-    if (pointRect(origin, c.box) < 4) fail(where, `${label} covers the origin`);
-    if ([...L.tickLabels.map((t) => t.box), ...L.axisNameBoxes, ...L.chips.filter((_, j) => j !== i).map((d) => d.box)].some((b) => rectGap(b, c.box) <= 0)) fail(where, `${label} covers a label`);
-    if (L.marks.some((m, j) => j !== i && pointRect(m, c.box) <= 8)) fail(where, `${label} covers another marker`);
-    if ([...L.marks.filter((_, j) => j !== i), ...L.rings].some((q) => dist(q, L.marks[i]) > 0.5 && dist(q, c) <= dist(L.marks[i], c))) fail(where, `${label} is nearer another point than its own`);
+    const label = `the "${L.marks[i].label}" chip`, own = L.marks[i];
+    if (L.lines.some((g) => segmentRectGap(g, c.box) < 6)) fail(here, `${label} is within a readable gap of a line`);
+    if (pointRect(origin, c.box) < 4) fail(here, `${label} covers the origin`);
+    if ([...numbers.map((t) => t.box), ...L.axisNameBoxes, ...L.chips.filter((_, j) => j !== i).map((d) => d.box)].some((b) => rectGap(b, c.box) < 10)) fail(here, `${label} is beside a number, letter or chip`);
+    if (points.some((m) => pointRect(m, c.box) < 10)) fail(here, `${label} touches a marker`);
+    if (points.some((q) => dist(q, own) > 0.5 && dist(q, c) * 0.6 <= dist(own, c))) fail(here, `${label} is not clearly nearest its own point`);
   });
 }
 
@@ -114,6 +139,18 @@ for (const p of grid) for (const q of grid) {
   if (frontViewClear(spec)) rotatable(spec, "every P and Q");
 }
 
+// The 3D printer route (Week 8 Lesson 3 and the Week 8 quiz): 4,000 draws, every one with three different points.
+let printers = 0;
+for (let s = 0; printers < 4000 && s < 40000; s++) {
+  const q = level8Question("space", 8, 3, s * 104729 + 11);
+  if (!q.prompt.startsWith("A 3D printer nozzle")) continue;
+  printers++;
+  const pts = q.space8Visual.coordinate.points.map((p) => p.values.join());
+  if (new Set(pts).size !== 3) fail(`printer ${pts.join(" → ")}`, "two of the three points are the same, so a leg is zero");
+  fixed(q.space8Visual.coordinate, "printer");
+}
+assert.equal(printers, 4000, "too few 3D printer draws");
+
 LEVEL8_TEACHING.space.forEach((week, w) => week.forEach((guide, l) => {
   const visual = guide.example?.space8Visual;
   if (visual?.space) rotatable(visual.space, `guide W${w + 1}L${l + 1}`);
@@ -123,4 +160,4 @@ LEVEL8_TEACHING.space.forEach((week, w) => week.forEach((guide, l) => {
 if (process.env.LIST) console.log(failures.join("\n"));
 assert.deepEqual(failures.slice(0, 12), [], `${failures.length} label failures`);
 assert(views > 500 && diagrams > 1000, `too few diagrams were laid out (${views} rotatable views, ${diagrams} fixed)`);
-console.log(`PASS: ${views} rotatable views and ${diagrams} fixed 3D diagrams; every number is nearest its own tick, nothing touches, no number sits beside a point or drop line, no marker sits on another line.`);
+console.log(`PASS: ${views} rotatable views and ${diagrams} fixed 3D diagrams (${printers} 3D printer routes); every number at its fixed place by its own tick, nothing touching or beside a point, markers clear of the axes and each other, chips clearly nearest their own point.`);

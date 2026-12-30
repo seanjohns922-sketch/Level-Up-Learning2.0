@@ -373,11 +373,11 @@
   },
   "8/space/8/1": {
     "title": "Follow a route through a 3D grid",
-    "signature": "67c00981f522970c749070ef5478630d259c5f10cec72c125717564ddde3f695"
+    "signature": "cb0714c469a9def1ca2c6d63cd92a67ea022e915bfeea1588feff334a4209ce8"
   },
   "8/space/8/2": {
     "title": "Locate vertices and vertical columns",
-    "signature": "a6a1e9f10056ae82cb4ea58e7d47f273e57ab29b06b799ba504239aa0c9a8846"
+    "signature": "6d6b23079470d0e24d3724838eb614851fc47dcc99ed183b6b68ac058980ef29"
   },
   "8/space/8/3": {
     "title": "Describe a practical 3D position",

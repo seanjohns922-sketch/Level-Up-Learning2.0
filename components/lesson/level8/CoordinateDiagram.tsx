@@ -20,7 +20,7 @@ export default function CoordinateDiagram({scene}:{scene:Scene}) {
     {dims===3&&tickLabels.map(l=><circle key={`${l.axis}-${l.t}`} cx={l.p.x} cy={l.p.y} r="3" fill={ink} stroke="#fff" strokeWidth="2"/>)}
     {marks.map((m,i)=><circle key={i} cx={m.x} cy={m.y} r="8" fill="#6d3bd1" stroke="#fff" strokeWidth="2.5"/>)}
     {/* Tick numbers sit above the points and dashed lines, with a white halo, so neither can hide them. */}
-    <g stroke="#fff" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">{tickLabels.map(l=><text key={`${l.axis}-${l.t}`} x={l.x} y={l.y} textAnchor="middle" fontSize="18" fontWeight="600" fill={ink}>{l.t}</text>)}</g>
+    <g stroke="#fff" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">{tickLabels.filter(l=>l.numbered).map(l=><text key={`${l.axis}-${l.t}`} x={l.x} y={l.y} textAnchor="middle" fontSize="18" fontWeight="600" fill={ink}>{l.t}</text>)}</g>
     {marks.map((m,i)=><g key={i}>{chip(chips[i].x,chips[i].y,m.label)}</g>)}
   </svg><p className="mt-1 text-center text-sm font-semibold" style={{color:ink}}>{scene.caption}</p>{scene.showCoordinates!==false&&<div className="mt-2 flex flex-wrap justify-center gap-2">{scene.points.map((p,i)=><span key={i} className="rounded-lg px-3 py-1 text-base font-bold" style={{background:'#e7e0f5',color:ink}}>{p.label}: ({p.values.join(', ')})</span>)}</div>}<ReadAloudBtn text={speech} label="Read coordinate diagram"/></div>;
 }

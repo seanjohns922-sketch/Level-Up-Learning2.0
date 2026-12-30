@@ -26,7 +26,7 @@ for(const [realm,weeks] of Object.entries(LEVEL8_TEACHING)){
   if(g.example===weeks[w-1][l-1].example){
    // Fixed examples have their own explicitly authored diagrams. Never inherit
    // unrelated visual or answer metadata from the generated question.
-   const fixedVisuals={measurement:{key:'measurement8Visual',lessons:new Set(['1/1','1/2','1/3','2/1','4/2','4/3','5/1','5/3','6/2','8/3','9/2','9/3','12/2'])},space:{key:'space8Visual',lessons:new Set(['1/3','2/1','2/2','2/3','3/3','4/1','6/1','6/3','7/2','8/1','8/3','9/3','10/3'])},pattern:{key:'algebra8Visual',lessons:new Set(['7/2','12/3'])},statistics:{key:'cave7Visual',lessons:new Set(['4/2','10/2'])},chance:{key:'chance8Visual',lessons:new Set(['9/3','10/3'])}};
+   const fixedVisuals={measurement:{key:'measurement8Visual',lessons:new Set(['1/1','1/2','1/3','2/1','4/2','4/3','5/1','5/3','6/2','8/3','9/2','9/3','12/2'])},space:{key:'space8Visual',lessons:new Set(['1/3','2/1','2/2','2/3','3/3','4/1','6/1','6/3','7/2','8/1','8/2','8/3','9/3','10/3'])},pattern:{key:'algebra8Visual',lessons:new Set(['7/2','12/3'])},statistics:{key:'cave7Visual',lessons:new Set(['4/2','10/2'])},chance:{key:'chance8Visual',lessons:new Set(['9/3','10/3'])}};
    // Measurement W10 L3 compares two taps side by side, so its example carries its own authored table.
    const own=fixedVisuals[realm];
    for(const key of ['cave7Visual','measurement8Visual','number8Visual','algebra8Visual','chance8Visual','space8Visual','answerSpec'])if(!(own?.lessons.has(`${w}/${l}`)&&key===own.key)&&!(realm==='measurement'&&`${w}/${l}`==='10/3'&&key==='cave7Visual'))assert(!(key in g.example),'Replacement example must not inherit unrelated visual or answer metadata');
@@ -83,8 +83,8 @@ const distance=level8TeachingGuide('space',8,3);
 assert.equal(distance.example.answer,Math.hypot(1-0,5-3).toFixed(2));
 assert(distance.steps.join(' ').includes('√5 ≈ 2.24 m'));
 const route=level8TeachingGuide('space',8,1);
-assert.equal(Number(route.example.answer),Math.abs(-2-4)+Math.abs(8-2)+Math.abs(9-0));
-assert(route.steps.join(' ').includes('From (4, 2, 0) to (−2, 8, 9)'));
+assert.equal(Number(route.example.answer),Math.abs(-2-4)+Math.abs(2-11)+Math.abs(0-9));
+assert(route.steps.join(' ').includes('From (4, 11, 9) to (−2, 2, 0)'));
 const sample=level8TeachingGuide('statistics',1,1);
 assert.equal(Number(sample.example.answer),5500/275);
 assert(sample.steps.join(' ').includes('275 ÷ 5500 = 1/20'));
