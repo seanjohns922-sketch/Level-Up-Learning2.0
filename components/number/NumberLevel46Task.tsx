@@ -214,7 +214,7 @@ export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }
       {plan.kind === "grid" ? <GridScene plan={plan} {...mark} /> : null}
       {plan.kind === "wall" ? <WallScene plan={plan} {...mark} /> : null}
       {plan.kind === "area" ? <AreaScene plan={plan} {...mark} /> : null}
-      {plan.kind === "money" ? <MoneyScene plan={plan} context={<MoneyContext question={question} />} {...mark} /> : null}
+      {plan.kind === "money" ? <MoneyScene plan={plan} context={<MoneyContext question={question} />} contextBeside={hasPriceBoard(question)} {...mark} /> : null}
       {plan.kind === "tiles" ? <TilesScene plan={plan} options={options} answer={answer} {...mark} /> : null}
       {plan.kind === "thermo" ? <ThermoScene plan={plan} options={options} {...mark} /> : null}
       {plan.kind === "plane" ? <PlaneScene plan={plan} {...mark} /> : null}
@@ -225,6 +225,12 @@ export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }
       ) : null}
     </DragTaskCard>
   );
+}
+
+/** A shop's named price board (Level 4 Week 8): tall enough to sit beside the money rather than above it. */
+function hasPriceBoard(question: Year2QuestionData) {
+  const visual = (question as { visual?: { type: string; boardLabel?: string } }).visual;
+  return visual?.type === "shopping_list" && Boolean(visual.boardLabel);
 }
 
 /** What the money task is about: the price board, or the item with the real notes and coins paid. */

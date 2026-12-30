@@ -141,19 +141,40 @@ function WallStrip({ label, parts, shaded, onShade, locked = false, tone, note, 
   );
 }
 
+/** The smallest readable label (px in drawing units) for an area-model box. */
+const AREA_LABEL_MIN = 13;
+const AREA_CALLOUT_SIZE = 18;
+/** Room beside (or under) the model for the label of a box too narrow to hold it. */
+const AREA_CALLOUT_ROOM = { right: 110, below: 34 };
+
+const areaLabelText = (sum: string, asked: boolean) => (asked ? `${sum} = ?` : sum);
+/** The largest font (capped) at which [text] fits across [width]. */
+const fitAcross = (text: string, width: number, cap: number) => Math.min(cap, (width - 10) / (text.length * 0.62));
+/** Whether a box's label can sit inside it: on one line, or for the asked box on two ("9 × 8" over "= ?"). */
+function areaLabelFitsInside(width: number, height: number, sum: string, asked: boolean) {
+  if (fitAcross(areaLabelText(sum, asked), width, Math.min(20, height * 0.5)) >= AREA_LABEL_MIN) return true;
+  return asked && fitAcross(sum, width, Math.min(20, height * 0.32)) >= AREA_LABEL_MIN;
+}
+
 /**
  * A Level 4 area-model box label (one row, so a box can be narrow): every box is labelled, sized to
- * stay inside its box, on two lines ("9 × 8" over "= ?") when one line would cross the cut.
+ * stay inside its box, on two lines ("9 × 8" over "= ?") when one line would cross the cut. A box too
+ * narrow for a readable label (the 1 of 8 × 41) has it drawn just outside, at [callout].
  */
-function AreaBoxLabel({ cx, cy, width, height, sum, asked }: { cx: number; cy: number; width: number; height: number; sum: string; asked: boolean }) {
+function AreaBoxLabel({ cx, cy, width, height, sum, asked, callout }: {
+  cx: number; cy: number; width: number; height: number; sum: string; asked: boolean;
+  callout?: { x: number; y: number; anchor: "start" | "middle" };
+}) {
   const fill = asked ? "#c2410c" : "#0f2f2a";
-  const fit = (text: string, cap: number) => Math.min(cap, (width - 10) / (text.length * 0.62));
-  const oneLine = asked ? `${sum} = ?` : sum;
-  const single = fit(oneLine, Math.min(20, height * 0.5));
+  const oneLine = areaLabelText(sum, asked);
+  if (callout && !areaLabelFitsInside(width, height, sum, asked)) {
+    return <text x={callout.x} y={callout.y + AREA_CALLOUT_SIZE * 0.35} textAnchor={callout.anchor} fontSize={AREA_CALLOUT_SIZE} fontWeight={900} fill={fill}>{oneLine}</text>;
+  }
+  const single = fitAcross(oneLine, width, Math.min(20, height * 0.5));
   if (!asked || single >= 14) {
     return <text x={cx} y={cy + single * 0.35} textAnchor="middle" fontSize={single} fontWeight={900} fill={fill}>{oneLine}</text>;
   }
-  const size = fit(sum, Math.min(20, height * 0.32));
+  const size = fitAcross(sum, width, Math.min(20, height * 0.32));
   return (
     <text textAnchor="middle" fontSize={size} fontWeight={900} fill={fill}>
       <tspan x={cx} y={cy - size * 0.2}>{sum}</tspan>
@@ -177,6 +198,14 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
   const scale = Math.min(AREA_W / plan.top, AREA_H / plan.left);
   const [w, h] = [plan.top * scale, plan.left * scale];
   const [ox, oy] = [56, 40];
+  // Level 4 multiplies by one digit (9 × 71): only the 2-digit side is split.
+  const oneDigitSide = plan.left < 10 || plan.top < 10;
+  const askedBox = (row: number, col: number) => Boolean(plan.ask && plan.ask.row === row && plan.ask.col === col);
+  // A ones box too narrow for its label (8 × 41) gets room beside the model (or under it, when the rows
+  // are split), reserved from the start so the model does not jump when the cut lands.
+  const calloutRight = oneDigitSide && cols.length > 1 && !areaLabelFitsInside(cols[1]! * scale, h, `${plan.left} × ${cols[1]}`, askedBox(0, 1));
+  const calloutBelow = oneDigitSide && rows.length > 1 && !areaLabelFitsInside(w, rows[1]! * scale, `${rows[1]} × ${plan.top}`, askedBox(1, 0));
+  const [vbW, vbH] = [w + ox + 20 + (calloutRight ? AREA_CALLOUT_ROOM.right : 0), h + oy + 20 + (calloutBelow ? AREA_CALLOUT_ROOM.below : 0)];
   const splitX = cols.length === 1 || cutX === cols[0];
   const splitY = rows.length === 1 || cutY === rows[0];
   const ready = splitX && splitY;
@@ -185,8 +214,8 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
   const unitsAt = (event: PointerEvent<SVGSVGElement>, side: "x" | "y") => {
     const box = svgRef.current?.getBoundingClientRect();
     if (!box?.width) return side === "x" ? cutX : cutY;
-    const sx = ((event.clientX - box.left) / box.width) * (w + ox + 20);
-    const sy = ((event.clientY - box.top) / box.height) * (h + oy + 20);
+    const sx = ((event.clientX - box.left) / box.width) * vbW;
+    const sy = ((event.clientY - box.top) / box.height) * vbH;
     return side === "x" ? Math.max(1, Math.min(plan.top, Math.round((sx - ox) / scale))) : Math.max(1, Math.min(plan.left, Math.round((sy - oy) / scale)));
   };
   const setCut = (side: "x" | "y", n: number) => (side === "x" ? (cols.length > 1 && n !== cutX && setCutX(n)) : (rows.length > 1 && n !== cutY && setCutY(n)));
@@ -194,8 +223,8 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
     if (drag.current) return;
     const box = svgRef.current?.getBoundingClientRect();
     if (!box?.width) return;
-    const sx = ((event.clientX - box.left) / box.width) * (w + ox + 20);
-    const sy = ((event.clientY - box.top) / box.height) * (h + oy + 20);
+    const sx = ((event.clientX - box.left) / box.width) * vbW;
+    const sy = ((event.clientY - box.top) / box.height) * vbH;
     // The nearer cut line (or edge handle) is the one picked up.
     const dx = cols.length > 1 ? Math.abs(sx - (ox + cutX * scale)) : Infinity;
     const dy = rows.length > 1 ? Math.abs(sy - (oy + cutY * scale)) : Infinity;
@@ -214,8 +243,6 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
     const n = (side === "x" ? cutX : cutY) + delta * (event.shiftKey ? 10 : 1);
     setCut(side, Math.max(1, Math.min(side === "x" ? plan.top : plan.left, n)));
   };
-  // Level 4 multiplies by one digit (9 × 71): only the 2-digit side is split.
-  const oneDigitSide = plan.left < 10 || plan.top < 10;
   const asked = plan.ask;
   const label = asked ? `${rows[asked.row]} × ${cols[asked.col]} =` : `${plan.left} × ${plan.top} =`;
   const hint = !splitX ? `Drag the orange cut along the top to split ${plan.top} into ${cols[0]} and ${cols[1]}.`
@@ -224,7 +251,7 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
   let x0 = 0;
   return (
     <Beside aside={<SlimTypedAnswer tone="number" label={label} units={[""]} ready={ready} waitingNote={oneDigitSide ? `Split ${Math.max(plan.left, plan.top)} into tens and ones first.` : "Split both sides into tens and ones first."} onSubmit={(typed) => (ready ? markTyped(plan.answer, mark)(typed) : undefined)} />}>
-      <svg ref={svgRef} viewBox={`0 0 ${w + ox + 20} ${h + oy + 20}`} style={{ width: `min(100%, ${Math.round(((w + ox + 20) / (h + oy + 20)) * 380)}px)` }} className="mx-auto block touch-none select-none" data-area-model={`${cutX}x${cutY}`}
+      <svg ref={svgRef} viewBox={`0 0 ${vbW} ${vbH}`} style={{ width: `min(100%, ${Math.round((vbW / vbH) * 380)}px)` }} className="mx-auto block touch-none select-none" data-area-model={`${cutX}x${cutY}`}
         role="img" aria-label={`Area model for ${plan.left} × ${plan.top}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
         {xParts.map((xw, ci) => {
           const left = x0; x0 += xw;
@@ -236,7 +263,8 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
               <g key={`${ci}-${ri}`}>
                 <rect x={ox + left * scale} y={oy + top * scale} width={xw * scale} height={yh * scale} fill={isAsked ? "#ffedd5" : ready ? ["#ccfbf1", "#e0f2fe", "#ecfccb", "#f5f3ff"][ri * 2 + ci] : "#ecfdf5"} stroke="#0f2f2a" strokeWidth={2} />
                 {ready && oneDigitSide ? (
-                  <AreaBoxLabel cx={ox + (left + xw / 2) * scale} cy={oy + (top + yh / 2) * scale} width={xw * scale} height={yh * scale} sum={`${yh} × ${xw}`} asked={Boolean(isAsked)} />
+                  <AreaBoxLabel cx={ox + (left + xw / 2) * scale} cy={oy + (top + yh / 2) * scale} width={xw * scale} height={yh * scale} sum={`${yh} × ${xw}`} asked={Boolean(isAsked)}
+                    callout={calloutRight && ci === 1 ? { x: ox + w + 10, y: oy + h / 2, anchor: "start" } : calloutBelow && ri === 1 ? { x: ox + w / 2, y: oy + h + 30, anchor: "middle" } : undefined} />
                 ) : ready && xw * scale > 46 && yh * scale > 26 ? <text x={ox + (left + xw / 2) * scale} y={oy + (top + yh / 2) * scale + 6} textAnchor="middle" fontSize={Math.min(20, yh * scale * 0.5)} fontWeight={900} fill={isAsked ? "#c2410c" : "#0f2f2a"}>{yh} × {xw}{isAsked ? " = ?" : ""}</text> : null}
               </g>
             );
@@ -264,7 +292,21 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
 
 /* ── Real money: drag notes and coins to pay the total or give the change ── */
 const MAX_PIECES = 30;
-export function MoneyScene({ plan, context, ...mark }: { plan: Plan<"money">; context: ReactNode } & Mark) {
+const moneyName = (value: number) => (value >= 1 ? `$${value}` : `${Math.round(value * 100)}c`);
+/** Pieces (sorted biggest first) as one entry per value with its count. */
+const groupMoney = (pieces: number[]) =>
+  pieces.reduce<Array<{ value: number; count: number }>>((groups, value) => {
+    const last = groups[groups.length - 1];
+    return last && last.value === value ? [...groups.slice(0, -1), { value, count: last.count + 1 }] : [...groups, { value, count: 1 }];
+  }, []);
+/** [pieces] without one piece of [value]. */
+const removeOne = (pieces: number[], value: number) => {
+  const at = pieces.indexOf(value);
+  return at < 0 ? pieces : [...pieces.slice(0, at), ...pieces.slice(at + 1)];
+};
+
+/** [contextBeside]: a tall context (the Level 4 Week 8 price board) sits beside the money, so Check stays on an iPad screen. */
+export function MoneyScene({ plan, context, contextBeside = false, ...mark }: { plan: Plan<"money">; context: ReactNode; contextBeside?: boolean } & Mark) {
   const [pieces, setPieces] = useState<number[]>([]);
   const [done, setDone] = useState(false);
   const total = pieces.reduce((sum, value) => sum + toCents(value), 0);
@@ -278,17 +320,25 @@ export function MoneyScene({ plan, context, ...mark }: { plan: Plan<"money">; co
     const typed = plan.options.find((o) => typedNumberMatches(o.replace("$", ""), String(cents / 100))) ?? money(cents);
     return cents === toCents(plan.answer) ? mark.onCorrect?.(typed) : mark.onWrong?.(typed);
   };
-  return (
-    <div className="flex flex-col gap-3">
-      {context}
+  const workspace = (
+    <>
       <div data-drop-target={done ? undefined : "money-counter"} data-money-counter={money(total)}
-        className="flex min-h-[132px] flex-wrap items-center justify-center gap-3 rounded-xl border-[3px] border-dashed border-[#9fd9cf] bg-[#fbfefd] p-3 data-[drag-over]:border-solid data-[drag-over]:border-[#0f766e] data-[drag-over]:shadow-[0_0_0_6px_rgba(15,118,110,0.15)]">
+        className={`flex ${contextBeside ? "min-h-[100px]" : "min-h-[132px]"} flex-wrap items-center justify-center gap-3 rounded-xl border-[3px] border-dashed border-[#9fd9cf] bg-[#fbfefd] p-3 data-[drag-over]:border-solid data-[drag-over]:border-[#0f766e] data-[drag-over]:shadow-[0_0_0_6px_rgba(15,118,110,0.15)]`}>
         <span className="basis-full text-center text-[13px] font-black uppercase tracking-[0.14em] text-[#0f766e]">{zone}{plan.mode === "change" && plan.paid ? ` · paid $${plan.paid}` : ""}</span>
-        {pieces.length ? pieces.map((value, i) => (
-          <button key={`${value}-${i}`} type="button" disabled={done} aria-label={`Take a ${value >= 1 ? `$${value}` : `${Math.round(value * 100)}c`} back`} onClick={() => setPieces((current) => current.filter((_, j) => j !== i))} className="rounded-xl transition active:scale-95">
-            <MoneyArt value={value} />
-          </button>
-        )) : <span className="text-[16px] font-bold text-[#6b8f88]">Drag notes and coins here, or tap them.</span>}
+        {!pieces.length ? <span className="text-[16px] font-bold text-[#6b8f88]">Drag notes and coins here, or tap them.</span>
+          : contextBeside ? groupMoney(pieces).map(({ value, count }) => (
+            // Beside a price board the pay zone is half as wide: like notes and coins share one picture with
+            // a count ("× 6"), drawn a little smaller, so even a big payment stays on one line and Check on screen.
+            <button key={value} type="button" disabled={done} aria-label={`Take a ${moneyName(value)} back (${count} given)`} onClick={() => setPieces((current) => removeOne(current, value))} className="relative rounded-xl transition active:scale-95" style={{ zoom: 0.8 }}>
+              <MoneyArt value={value} />
+              {count > 1 ? <span className="absolute -right-2 -top-2 rounded-full bg-[#0f766e] px-2 py-0.5 text-[19px] font-black text-white shadow">× {count}</span> : null}
+            </button>
+          ))
+          : pieces.map((value, i) => (
+            <button key={`${value}-${i}`} type="button" disabled={done} aria-label={`Take a ${moneyName(value)} back`} onClick={() => setPieces((current) => current.filter((_, j) => j !== i))} className="rounded-xl transition active:scale-95">
+              <MoneyArt value={value} />
+            </button>
+          ))}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3 rounded-xl bg-[#f0fbf8] p-3" data-money-till>
         {till.map((piece) => (
@@ -304,6 +354,20 @@ export function MoneyScene({ plan, context, ...mark }: { plan: Plan<"money">; co
         {plan.mode === "change" ? <button type="button" disabled={done || pieces.length > 0} onClick={() => submit(0)} data-money-none className="min-h-[52px] rounded-xl border-2 border-[#0f766e] bg-white px-5 text-lg font-black text-[#0f766e] disabled:opacity-40">No {zone.toLowerCase()}</button> : null}
         <button type="button" disabled={done || !pieces.length} onClick={() => setPieces([])} className="min-h-[52px] rounded-xl border-2 border-[#9fd9cf] bg-white px-5 text-[16px] font-black text-[#0f2f2a] disabled:opacity-40">Start again</button>
       </div>
+    </>
+  );
+  if (contextBeside) {
+    return (
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="min-w-0">{context}</div>
+        <div className="flex min-w-0 flex-col gap-3">{workspace}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {context}
+      {workspace}
     </div>
   );
 }

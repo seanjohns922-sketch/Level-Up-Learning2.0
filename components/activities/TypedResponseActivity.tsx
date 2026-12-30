@@ -967,6 +967,16 @@ function isEquivalentNumberSequence(input: string, expected: string) {
   return inputParts.every((part, index) => part === expectedParts[index]);
 }
 
+/** The chart box each column-multiplication step is answered in. */
+const COLUMN_MULTIPLICATION_STEP_FIELD = {
+  ones_digit: "onesDigit",
+  carry: "carry",
+  ones_row: "onesRowLeading",
+  tens_row: "tensRow",
+  total: "total",
+  done: null,
+} as const;
+
 function getColumnMultiplicationButtonLabel(
   step: "ones_digit" | "carry" | "ones_row" | "tens_row" | "total" | "done"
 ) {
@@ -2538,6 +2548,13 @@ export default function TypedResponseActivity({
         questionData.visual.topValue,
         questionData.visual.bottomValue
       );
+      // An empty box is not an answer: ask for one instead of marking it wrong (the sheet once read
+      // "You entered: Submitted response").
+      const stepField = COLUMN_MULTIPLICATION_STEP_FIELD[multiplicationStep];
+      if (stepField && !columnChartInputs[stepField].trim()) {
+        setMultiplicationFeedback("Type a number in the box first.");
+        return;
+      }
 
       if (multiplicationStep === "ones_digit") {
         if (normalizeNumberInput(columnChartInputs.onesDigit) === String(stepData.onesDigit)) {

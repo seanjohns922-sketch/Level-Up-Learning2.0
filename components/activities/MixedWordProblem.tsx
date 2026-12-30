@@ -25,6 +25,9 @@ export default function MixedWordProblem({
   const [operationReady, setOperationReady] = useState(!needsOperationChoice);
   const [operationFeedback, setOperationFeedback] = useState("");
 
+  // A shop's named price board (Level 4 Week 8) is tall, so the choices pair up and the item fits an iPad screen.
+  const priceBoard = questionData.visual?.type === "shopping_list" && Boolean(questionData.visual.boardLabel);
+
   function chooseOperation(operation: string) {
     setPickedOperation(operation);
     if (operation === questionData.correctOperation) {
@@ -123,7 +126,7 @@ export default function MixedWordProblem({
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-3">
+      <div className={priceBoard ? "mt-4 grid gap-3 sm:grid-cols-2" : "mt-6 grid gap-3"}>
         {questionData.options.map((option) => (
           <button
             key={option}

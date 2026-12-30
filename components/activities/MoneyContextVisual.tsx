@@ -93,22 +93,30 @@ export default function MoneyContextVisual({
     const showType = visual.items.some((item) => item.detail && item.detail !== "Standard");
     // A long shop price board (Level 4 Week 8) splits into two columns, so the question and answer stay on screen.
     const half = Math.ceil(visual.items.length / 2);
-    const columns = visual.boardLabel && visual.items.length > 6 ? [visual.items.slice(0, half), visual.items.slice(half)] : [visual.items];
+    const long = Boolean(visual.boardLabel) && visual.items.length > 6;
+    const budgetChip = visual.budget ? (
+      <div className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-sm font-black text-amber-900">
+        Budget: {formatDollars(visual.budget)}
+      </div>
+    ) : null;
+    const columns = long ? [visual.items.slice(0, half), visual.items.slice(half)] : [visual.items];
+    // The long board is drawn compact, and its two halves sit side by side only when its own box is
+    // wide enough: beside the money workspace it is one tidy column.
     return (
-      <div className="mt-4 rounded-2xl border border-teal-100 bg-teal-50 p-4">
-        <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
-          {visual.boardLabel ? `${visual.title} Price Board` : visual.title}
+      <div className={long ? "@container rounded-2xl border border-teal-100 bg-teal-50 p-3" : "mt-4 rounded-2xl border border-teal-100 bg-teal-50 p-4"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
+            {visual.boardLabel ? `${visual.title} Price Board` : visual.title}
+          </div>
+          {long && visual.budget ? budgetChip : null}
         </div>
-        <div className="mt-3 rounded-2xl bg-white p-4 shadow-sm">
-          {visual.budget ? (
-            <div className="mb-3 inline-flex rounded-full bg-amber-100 px-3 py-1 text-sm font-black text-amber-900">
-              Budget: {formatDollars(visual.budget)}
-            </div>
-          ) : null}
-          <div className={`grid gap-3 ${columns.length > 1 ? "md:grid-cols-2" : ""}`}>
+        <div className={long ? "mt-2 rounded-2xl bg-white p-2 shadow-sm" : "mt-3 rounded-2xl bg-white p-4 shadow-sm"}>
+          {!long && visual.budget ? <div className="mb-3">{budgetChip}</div> : null}
+          <div className={`grid ${long ? "@2xl:grid-cols-2 @2xl:gap-2" : "gap-3"}`}>
             {columns.map((items, column) => (
               <div key={column} className="overflow-hidden rounded-xl border border-slate-100">
-                <div className={`grid ${showType ? "grid-cols-[1.4fr_1fr_88px]" : "grid-cols-[1fr_88px]"} bg-slate-50 px-3 py-2 text-xs font-black uppercase tracking-wide text-slate-500`}>
+                {/* One column reads as one table: the second half's heading shows only when the halves sit side by side. */}
+                <div className={`${long && column > 0 ? "hidden @2xl:grid" : "grid"} ${showType ? "grid-cols-[1.4fr_1fr_88px]" : "grid-cols-[1fr_88px]"} bg-slate-50 px-3 ${long ? "py-1" : "py-2"} text-xs font-black uppercase tracking-wide text-slate-500`}>
                   <div>Item</div>
                   {showType ? <div>Type</div> : null}
                   <div className="text-right">Price</div>
@@ -116,7 +124,7 @@ export default function MoneyContextVisual({
                 {items.map((item) => (
                   <div
                     key={`${item.label}-${item.price}-${item.quantity ?? 1}`}
-                    className={`grid ${showType ? "grid-cols-[1.4fr_1fr_88px]" : "grid-cols-[1fr_88px]"} items-center border-t border-slate-100 px-3 ${columns.length > 1 ? "py-2" : "py-3"}`}
+                    className={`grid ${showType ? "grid-cols-[1.4fr_1fr_88px]" : "grid-cols-[1fr_88px]"} items-center border-t border-slate-100 px-3 ${long ? "py-0.5" : "py-3"}`}
                   >
                     <div className="text-base font-black text-slate-900">{item.label}</div>
                     {showType ? <div className="text-sm text-slate-500">{item.detail ?? "Standard"}</div> : null}
