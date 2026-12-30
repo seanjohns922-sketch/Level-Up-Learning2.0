@@ -10,6 +10,7 @@ import { generateQuestion } from "@/data/activities/year2/lessonEngine";
 import { YEAR4_PROGRAM } from "@/data/programs/year4";
 import { missingCorrect } from "./test-support/answer-key-checks";
 import { getPracticeTaskCorrectAnswer } from "@/lib/practice-task-answer";
+import { buildLevelFourWeek3VoyageQuiz } from "@/data/activities/starpath/level4/compositeQuizzes";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a Professor Gauge claim that equals the true reading
@@ -296,4 +297,27 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+// Starpath Week 3 quiz: every build comes from a written brief. No socket is outlined, each part has a
+// clue that never names its shape, and its numbered marker sits in its own box, clear of the others.
+// "Which one is complete?" is not always answered with the same sentence.
+{
+  const quiz = buildLevelFourWeek3VoyageQuiz();
+  const builds = quiz.filter((task) => task.kind === "starpathComposite" && task.figure);
+  assert(builds.length >= 5, `Starpath Level 4 Week 3 quiz has only ${builds.length} builds`);
+  for (const task of builds) {
+    if (task.kind !== "starpathComposite" || !task.figure) continue;
+    const brief = task.partBrief ?? [];
+    assert.deepEqual(brief.map((line) => line.partId), task.figure.parts.map((part) => part.id), `${task.prompt}: the brief does not cover every part`);
+    for (const line of brief) {
+      const part = task.figure.parts.find((candidate) => candidate.id === line.partId)!;
+      assert(!/triangle|square|rectangle|circle/i.test(line.clue), `${task.prompt}: the clue for ${part.label} names a shape: "${line.clue}"`);
+      const { x, y, w, h } = part.hit;
+      assert(line.at.x >= x && line.at.x <= x + w && line.at.y >= y && line.at.y <= y + h, `${task.prompt}: the marker for ${part.label} is outside it`);
+    }
+    for (const [i, a] of brief.entries()) for (const b of brief.slice(i + 1)) assert(Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) >= 20, `${task.prompt}: markers ${a.partId} and ${b.partId} overlap`);
+  }
+  const reasons = quiz.flatMap((task) => (task.kind === "starpathComposite" && task.figureOptions?.length ? [task.reasonOptions?.find((option) => option.id === task.correctReasonId)?.label.replace(/\b(an?|the) [a-z -]+\b/g, "") ?? ""] : []));
+  assert(new Set(reasons).size > 1, `Starpath Level 4 Week 3 quiz: the right reason is always "${reasons[0]}"`);
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath Week 3 quiz builds come from a brief, with no shape named or outlined, and its right reasons vary; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

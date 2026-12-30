@@ -2977,6 +2977,9 @@ export type PracticeTask = (
       // Figure-based build (W1/W3): assemble a composite figure from familiar shapes.
       figure?: { id: string; name: string; viewBox: string; parts: Array<{ id: string; label: string; shape: string; solid: string; ghost: string; hit: { x: number; y: number; w: number; h: number } }> };
       buildPalette?: string[];
+      // A build from a written brief (Level 4 Week 3 quiz): the sockets are not outlined; each part is a
+      // numbered marker at `at` (viewBox units) and is described in words, without naming its shape.
+      partBrief?: Array<{ partId: string; clue: string; at: { x: number; y: number } }>;
       // Figure-based judgment: a rendered figure to analyse, or rendered figures to compare.
       figureSvg?: string;
       figureOptions?: Array<{ id: string; svg: string }>;

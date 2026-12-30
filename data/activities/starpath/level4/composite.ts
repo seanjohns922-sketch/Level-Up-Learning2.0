@@ -83,6 +83,57 @@ function figureBuild(round: number, mode: CompositeTask["mode"], targetNumber: n
   };
 }
 
+// A familiar shape described by its features, never by its name, for a written brief.
+const SHAPE_CLUE: Record<string, string> = {
+  triangle: "3 straight sides and 3 corners",
+  square: "4 straight sides, all the same length",
+  rectangle: "4 straight sides: 2 long and 2 short",
+  circle: "round, with no corners",
+};
+
+type Box = { x: number; y: number; w: number; h: number };
+/** Markers closer than this (viewBox units) would touch on screen. */
+const MARKER_SPACING = 26;
+
+/**
+ * Where each part's numbered marker sits: inside its own box, clear of every smaller part's box and of
+ * the markers already placed. Small parts are placed first, at their centres; a larger part that holds
+ * one (a wall round its door) moves its marker to a free spot of its own.
+ */
+export function briefMarkers(parts: Array<{ id: string; hit: Box }>): Map<string, { x: number; y: number }> {
+  const area = (box: Box) => box.w * box.h;
+  const inside = (point: { x: number; y: number }, box: Box) => point.x >= box.x && point.x <= box.x + box.w && point.y >= box.y && point.y <= box.y + box.h;
+  const spots = [[0.5, 0.5], [0.5, 0.25], [0.5, 0.75], [0.25, 0.5], [0.75, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] as const;
+  const placed = new Map<string, { x: number; y: number }>();
+  for (const part of [...parts].sort((a, b) => area(a.hit) - area(b.hit))) {
+    const candidates = spots.map(([fx, fy]) => ({ x: Math.round(part.hit.x + part.hit.w * fx), y: Math.round(part.hit.y + part.hit.h * fy) }));
+    const gap = (point: { x: number; y: number }) => Math.min(Infinity, ...[...placed.values()].map((other) => Math.hypot(other.x - point.x, other.y - point.y)));
+    const clear = (point: { x: number; y: number }) => !parts.some((other) => other !== part && area(other.hit) < area(part.hit) && inside(point, other.hit));
+    const best = candidates.find((point) => clear(point) && gap(point) >= MARKER_SPACING)
+      ?? candidates.reduce((a, b) => (gap(b) > gap(a) ? b : a));
+    placed.set(part.id, best);
+  }
+  return placed;
+}
+
+/**
+ * The Week 3 quiz's builds: the same figure, but no socket shows the shape it needs. Each part is a
+ * numbered marker on the figure's shadow and the brief describes it ("Roof: 3 straight sides and 3
+ * corners"), so the child chooses each familiar shape from its features, as the lessons' briefs ask.
+ */
+export function briefBuild(task: CompositeTask): CompositeTask {
+  const figure = task.figure;
+  if (!figure) return task;
+  const noun = figure.name.toLowerCase();
+  const markers = briefMarkers(figure.parts);
+  return {
+    ...task,
+    speakText: `Read the brief. Pick the familiar shape each numbered part needs, then tap that part's number to build the ${noun}.`,
+    partBrief: figure.parts.map((part) => ({ partId: part.id, clue: SHAPE_CLUE[part.shape] ?? part.shape, at: markers.get(part.id)! })),
+    feedback: { ...task.feedback, wrong: "Read each part's clue in the brief: its sides and corners tell you the familiar shape." },
+  };
+}
+
 // ── Figure scan (W1 "Shapes Within Shapes") — name the components ──────────────
 function figureScan(round: number, targetNumber: number): CompositeTask {
   const fig = getL4Figure(round);
@@ -115,6 +166,16 @@ function figureScan(round: number, targetNumber: number): CompositeTask {
   };
 }
 
+/** Why the complete build is better, in one of three wordings: every part, the part the other lost, or keeping that part. */
+function completeReason(round: number, noun: string, lostPart: string): string {
+  const wordings = [
+    `It has every part that makes it look like ${withArticle(noun)}.`,
+    `The other ${noun} is missing its ${lostPart}.`,
+    `It keeps the ${lostPart}, so it still looks like ${withArticle(noun)}.`,
+  ];
+  return wordings[((round % wordings.length) + wordings.length) % wordings.length]!;
+}
+
 // ── Figure compare (W1/W3 "Evaluate") — pick the complete build + reason ───────
 function figureCompare(round: number, targetNumber: number): CompositeTask {
   const fig = getL4Figure(round);
@@ -134,9 +195,10 @@ function figureCompare(round: number, targetNumber: number): CompositeTask {
     designBrief: `A good model keeps every part that gives the ${noun} its shape.`,
     figureOptions: correctFirst ? [{ id: "a", svg: complete }, { id: "b", svg: broken }] : [{ id: "a", svg: broken }, { id: "b", svg: complete }],
     correctOptionId: correctFirst ? "a" : "b",
-    // Every reason names the object and sounds possible; only one is about the model's shape.
+    // Every reason names the object and sounds possible; only one is about the model's shape. The right
+    // reason is worded three ways, so it is never the same sentence every time.
     reasonOptions: rotate([
-      { id: "whole", label: `It has every part that makes it look like ${withArticle(noun)}.` },
+      { id: "whole", label: completeReason(round, noun, fig.parts.find((part) => part.id === dropId)!.label.toLowerCase()) },
       { id: "simple", label: `It uses fewer shapes, so the ${noun} is simpler.` },
       { id: "big", label: `Its shapes are bigger, so the ${noun} is easier to see.` },
     ], round % 3),

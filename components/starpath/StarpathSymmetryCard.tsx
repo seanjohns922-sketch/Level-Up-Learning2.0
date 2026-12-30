@@ -85,13 +85,15 @@ export default function StarpathSymmetryCard({ task, onCorrect, onWrong, assessm
 
   const isTurn = task.rotation !== undefined;
   const turnLabel = task.rotation === 90 ? "quarter turn" : "half turn";
-  const helperText = assessmentMode ? "Choose a colour, then tap a cell to place or remove a tile. Submit when your design is ready." : task.mode === "repair"
+  // A design the child creates must use at least this many tiles; the screen says so.
+  const tileFloor = task.mode === "create" && (task.minSeedCells ?? 1) > 1 ? ` Use at least ${task.minSeedCells} tiles.` : "";
+  const helperText = (assessmentMode ? "Choose a colour, then tap a cell to place or remove a tile. Press Test when your design is ready." : task.mode === "repair"
     ? isTurn
       ? "One tile does not match the turn. Tap it, then choose the colour its turn-partners show."
       : "One tile does not match its mirror. Tap it, then choose the colour its partner shows."
     : isTurn
       ? `Place tiles — the glow shows where each one lands after a ${turnLabel} around the centre.`
-      : "Place tiles — the mirror shows where each one must be matched.";
+      : "Place tiles — the mirror shows where each one must be matched.") + tileFloor;
 
   // Tap an empty cell to place the chosen colour; tap a tile of the same colour to
   // clear it; tap a tile of a different colour to recolour it — so a mismatch is
@@ -128,7 +130,7 @@ export default function StarpathSymmetryCard({ task, onCorrect, onWrong, assessm
         </div>
       ) : null}
       {!optionsMode ? <p className="text-center text-sm font-bold text-slate-500">{helperText}</p> : isTurn && !assessmentMode ? <p className="text-center text-sm font-bold text-slate-500">Use Turn it to see whether the pattern lands back on itself, then choose.</p> : null}
-      <div className="l4sym-stage mx-auto max-w-sm rounded-3xl p-4">
+      <div className="l4sym-stage mx-auto max-w-xs rounded-3xl p-4">
         <div className="relative">
           <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${task.size}, minmax(0, 1fr))` }}>
             {Array.from({ length: task.size * task.size }, (_, index) => {

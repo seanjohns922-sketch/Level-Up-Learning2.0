@@ -27,7 +27,8 @@ function routeFault(task: Task, route: GridMove[]): string {
   return `${fault} ${task.feedback.wrong}`;
 }
 
-function RouteGrid({ task, route = [], showGoal = true }: { task: Task; route?: GridMove[]; showGoal?: boolean }) {
+/** `narrow` draws the grid smaller, so a written path's commands and the next step stay on an iPad screen. */
+function RouteGrid({ task, route = [], showGoal = true, narrow = false }: { task: Task; route?: GridMove[]; showGoal?: boolean; narrow?: boolean }) {
   const positions = [{ ...task.start }];
   for (const move of route) {
     const last = positions.at(-1)!;
@@ -39,7 +40,7 @@ function RouteGrid({ task, route = [], showGoal = true }: { task: Task; route?: 
   const checkpoints = new Set((task.checkpoints ?? []).map((cell) => `${cell.r}:${cell.c}`));
   const end = positions.at(-1)!;
   return (
-    <div className="mx-auto w-full max-w-2xl rounded-2xl border border-cyan-300/30 bg-slate-950 p-2.5 shadow-[0_16px_40px_rgba(8,145,178,0.18)]">
+    <div className={`mx-auto w-full ${narrow ? "max-w-xl" : "max-w-2xl"} rounded-2xl border border-cyan-300/30 bg-slate-950 p-2.5 shadow-[0_16px_40px_rgba(8,145,178,0.18)]`}>
       <div className="grid gap-1" style={{ gridTemplateColumns: `1.6rem repeat(${task.cols}, minmax(0, 1fr))` }}>
         <div />
         {task.columnLabels.map((label) => <div key={label} className="pb-1 text-center text-xs font-black text-cyan-200">{label}</div>)}
@@ -89,7 +90,7 @@ export default function StarpathGridRouteCard({ task, onCorrect, onWrong }: { ta
   function choose(id: string) { if (settled) return; setSettled(true); if (id === task.correctOptionId) onCorrect(id); else onWrong(id); }
   return <div className="space-y-4">
     <TaskHeading prompt={task.prompt} speech={task.speakText} />
-    <div>{typedMode ? null : <p className="mx-auto mb-3 max-w-xl text-center text-sm font-bold text-slate-600">{task.rule}</p>}<RouteGrid task={task} route={shownRoute} showGoal={!typedMode} /></div>
+    <div>{typedMode ? null : <p className="mx-auto mb-3 max-w-xl text-center text-sm font-bold text-slate-600">{task.rule}</p>}<RouteGrid task={task} route={shownRoute} showGoal={!typedMode} narrow={task.mode === "author" || task.mode === "checkpoint"} /></div>
     {typedMode ? <><RouteStrip route={task.route ?? []} /><div className="mx-auto flex max-w-xs gap-2"><input value={answer} onChange={(event) => setAnswer(event.target.value.toUpperCase())} maxLength={3} aria-label="Final grid reference" className="min-w-0 flex-1 rounded-lg border-2 border-violet-200 px-4 py-3 text-center text-xl font-black uppercase" placeholder="?" /><button type="button" onClick={submitTyped} className="rounded-lg bg-violet-700 px-4 text-white" aria-label="Check reference"><Check /></button></div></> : null}
     {(task.mode === "author" || task.mode === "checkpoint") ? <><RouteStrip route={moves} /><div className="flex flex-wrap justify-center gap-2">{(Object.keys(ICONS) as GridMove[]).map((move) => { const Icon = ICONS[move]; return <button key={move} type="button" disabled={settled || moves.length >= task.maxSteps} onClick={() => setMoves((current) => [...current, move])} title={WORDS[move]} aria-label={`Add ${WORDS[move]} command`} className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-violet-200 bg-white text-violet-800 disabled:opacity-40"><Icon /></button>; })}<button type="button" disabled={settled || !moves.length} onClick={() => setMoves([])} title="Reset route" aria-label="Reset route" className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-slate-200 bg-white"><RotateCcw /></button><button type="button" disabled={settled || !moves.length} onClick={runAuthored} title="Run route" aria-label="Run route" className="flex h-12 w-12 items-center justify-center rounded-lg bg-violet-700 text-white disabled:opacity-40"><Play /></button></div></> : null}
     {(task.mode === "debug" || task.mode === "compare") ? <div className={["grid gap-3", (task.routeOptions?.length ?? 0) > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"].join(" ")}>{task.routeOptions?.map((option) => <button type="button" key={option.id} disabled={settled} onClick={() => choose(option.id)} className="rounded-lg border-2 border-violet-200 bg-white p-3 text-left hover:border-cyan-500"><span className="font-black text-violet-950">{option.label}</span><RouteStrip route={option.route} /></button>)}</div> : null}
