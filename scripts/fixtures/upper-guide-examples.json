@@ -369,11 +369,11 @@
   },
   "8/space/7/3": {
     "title": "Rotate a view without changing position",
-    "signature": "d710a0e5ce8a2cb3eea106589aa40834034860487e13b63b6d9bd64572b38876"
+    "signature": "7f65bbea8ed74eb90a26403ac04140cf828cd6651967ef9fbacb417e9f032cef"
   },
   "8/space/8/1": {
     "title": "Follow a route through a 3D grid",
-    "signature": "e3457f551d420291eed798ede54f6c10bd48c2980afbaa5333e4804b02f25e11"
+    "signature": "67c00981f522970c749070ef5478630d259c5f10cec72c125717564ddde3f695"
   },
   "8/space/8/2": {
     "title": "Locate vertices and vertical columns",
@@ -381,7 +381,7 @@
   },
   "8/space/8/3": {
     "title": "Describe a practical 3D position",
-    "signature": "d58d363ed0c52ce9ee22c32aa67a6d3d3746b15a28f77296343c645beab52849"
+    "signature": "458fd25bfed84686fe80c1fb69f796eb766ede73e6ec600ee763acd46e4c9437"
   },
   "8/space/9/1": {
     "title": "Trace a congruence or similarity flowchart",
@@ -657,7 +657,7 @@
   },
   "8/statistics/9/3": {
     "title": "Report findings and acknowledge uncertainty",
-    "signature": "0258f3ff44c4f9eea577f205e4a16f2b4e3fb0f2b06d79ce4dbd35fd584aa4e8"
+    "signature": "d1c1bb46520833df3057260b79e3b080dccded611463ceea315db11e80450606"
   },
   "8/statistics/10/1": {
     "title": "Critique a data collection plan",
