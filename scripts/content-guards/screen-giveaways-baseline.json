@@ -396,18 +396,6 @@
     "example": "Die game: you win on an even number, I win on an odd number. Is it fair? — \"Yes, three even and three odd numbers\" among \"No, odds win more often\", \"No, 6 is impossible\", \"No, evens win more often\""
   },
   {
-    "key": "L4|chance|lesson|w6|l3|only long option",
-    "level": 4,
-    "realm": "chance",
-    "src": "lesson",
-    "week": 6,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "A fair coin was tossed 30 times. Expected heads is about 15, and heads came up 16. What does this show? — \"Actual results can be close but not exact\" among \"The coin is unfair for sure\", \"Heads is certain\", \"Tails is impossible\""
-  },
-  {
     "key": "L4|chance|quiz|w1|l2|only long option",
     "level": 4,
     "realm": "chance",
