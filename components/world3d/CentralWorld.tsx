@@ -13,6 +13,7 @@ import { PlayHudPanel, usePlayInput } from "@/components/world3d/play-places/pla
 import { PremiumHomeWorldContext } from "@/components/world3d/premium-homes/PremiumHomeContext";
 import { PremiumHomeUpgradeRows } from "@/components/world3d/premium-homes/PremiumHomeUpgradeRows";
 import { SkateKitWorldContext } from "@/components/world3d/premium-items/SkatePieces";
+import { marketplaceDestination, marketplacePreview } from "@/lib/world3d/marketplace-destination";
 import { SKATE_KIT, skateHeightAt, skatePiece, type PlacedSkatePiece } from "@/lib/world3d/skate-kit";
 import { buildKitLevel, nextBuildKitUpgrade, type BuildKit } from "@/lib/world3d/build-kits";
 import { RACE_KIT, RACE_PIECE_KEYS } from "@/lib/world3d/race-kit";
@@ -854,7 +855,7 @@ export default function CentralWorld() {
   const [placedCustomisations, setPlacedCustomisations] = useState<CentralWorldPlacement[]>(() => readCentralWorldPlacements(placementScope));
   const [smartStreetsChosen, setSmartStreetsChosen] = useState(() => { try { return localStorage.getItem(`${SMART_STREETS_KEY}:${placementScope}`) !== "0"; } catch { return true; } });
   const homePlacement = getCentralWorldHome(placedCustomisations);
-  const requestedBuildItemKey = searchParams.get("build");
+  const requestedBuildItemKey = visitId ? null : searchParams.get("build");
   const hubV2 = isCentralWorldV2Enabled(searchParams);
   // The bigger hub's home is the fixed treehouse; today's hub keeps the movable lodge.
   const homeAnchors = hubV2 ? HUB_V2_TREEHOUSE_ANCHORS : getCentralWorldHomeAnchors(homePlacement);
@@ -903,15 +904,17 @@ export default function CentralWorld() {
   const [groundTiles, setGroundTiles] = useState<CentralWorldGroundTile[]>(() => readCentralWorldGroundTiles(placementScope));
   const [buildPlacement, setBuildPlacement] = useState<CentralWorldPlacement | null>(null);
 
+  const initialLayout = useRef<Promise<void> | undefined>(undefined);
   // The learner's world lives on their account: load it here (so it follows them
   // to any device), or move a world built before that up to the account.
   useEffect(() => {
+    initialLayout.current = undefined;
     if (preview || !isSyncedWorldScope(placementScope)) return;
     if (visitId) return;
     let cancelled = false;
     const refresh = () => {
       if (document.visibilityState === "hidden" || hasPendingWorldLayoutSave(placementScope)) return;
-      void fetchServerWorldLayout(placementScope)
+      return fetchServerWorldLayout(placementScope)
       .then((layout) => {
         if (cancelled || !worldQueue(placementScope)?.accept(layout?.revision ?? 0)) return;
         if (!layout) {
@@ -926,7 +929,7 @@ export default function CentralWorld() {
       })
       .catch((error) => console.warn("[central-world] account world could not be loaded; using this browser's copy", error));
     };
-    refresh();
+    initialLayout.current = refresh();
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -1559,7 +1562,9 @@ export default function CentralWorld() {
         : null;
     if (!request) return;
     void request
-      .then((next) => {
+      .then(async (next) => {
+        // On a second device the wallet can arrive before the saved world.
+        if (requestedBuildItemKey) await initialLayout.current;
         if (cancelled) return;
         const merged = mergeCentralWorldCatalogue(next);
         const nextItemsById = new Map([...merged.items, CENTRAL_WORLD_HOME_ITEM, ...CENTRAL_WORLD_STARTER_SCENERY].map((item) => [item.item_key, item]));
@@ -1581,21 +1586,38 @@ export default function CentralWorld() {
         setEquipped(merged.equipped);
 
         const requestedItem = requestedBuildItemKey ? nextItemsById.get(requestedBuildItemKey) : undefined;
-        const requestedUse = requestedItem ? ownedWorldUse(requestedItem) : null;
-        if (requestedItem && requestedUse?.kind === "go") {
-          setEconomyMessage(requestedUse.hint);
-        } else if (requestedBuildItemKey && requestedItem && ownedKeys.has(requestedBuildItemKey)) {
-          const nextBuildPlacement = selectCentralWorldInventoryPlacement(requestedItem, nextPlacements, { gridX: -5, gridZ: 5 });
-          const size = itemGroundSize(requestedItem);
+        const requestedUse = requestedItem ? marketplaceDestination(requestedItem, ownedKeys) : null;
+        if (requestedUse?.kind === "go") {
+          if (requestedUse.car) {
+            const choice = { ...readCarChoice(placementScope), style: requestedUse.car };
+            setCarChoice(choice);
+            writeCarChoice(placementScope, choice);
+          }
+          if (requestedUse.boat) setBoatChoice(requestedUse.boat);
+          if (requestedUse.kit) {
+            setLibrarySection("build");
+            setPaletteTab(requestedUse.kit);
+            setScenerySearch("");
+            setWalkBuild(true);
+            setPickerOpen(true);
+          } else {
+            setEconomyMessage(requestedUse.hint);
+          }
+        } else if (requestedBuildItemKey && requestedItem && requestedUse?.kind === "place") {
+          const nextBuildPlacement = marketplacePreview(requestedItem, nextPlacements, nextItemsById,
+            readCentralWorldGroundTiles(placementScope), buildRules, hubV2 ? hubCanStand : () => true);
+          const size = itemGroundSize(requestedItem, nextBuildPlacement.rotation);
           const cell = { gridX: nextBuildPlacement.gridX, gridZ: nextBuildPlacement.gridZ };
           setSelectedInventoryItemKey(requestedBuildItemKey);
           setBuildPlacement(nextBuildPlacement);
           setEditCursor(cell);
           setWalkBuild(true);
           const [standX, standZ] = standBehind(cell.gridX, cell.gridZ, size, buildGrid.cellSize);
-          setSpawnTarget([standX, 0.75, standZ]);
-          setSpawnYaw(0);
-          setSpawnNonce((value) => value + 1);
+          if (!hubV2 || hubCanStand(standX, standZ)) {
+            setSpawnTarget([standX, 0.75, standZ]);
+            setSpawnYaw(0);
+            setSpawnNonce((value) => value + 1);
+          }
         } else if (requestedBuildItemKey) {
           setEconomyMessage("Unlock this item in the Marketplace before placing it.");
         }
@@ -1606,7 +1628,7 @@ export default function CentralWorld() {
     return () => {
       cancelled = true;
     };
-  }, [placementScope, preview, requestedBuildItemKey, student?.studentId, buildGrid.cellSize, visitId]);
+  }, [placementScope, preview, requestedBuildItemKey, student?.studentId, buildGrid.cellSize, buildRules, hubV2, visitId]);
 
   // Pan the build camera/cursor by whole cells. The avatar stays put — panning no
   // longer teleports it to follow the cursor — and the cursor is clamped to the

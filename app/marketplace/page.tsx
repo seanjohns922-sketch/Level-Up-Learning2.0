@@ -82,8 +82,10 @@ export default function MarketplacePage() {
     setBusy(true); setMessage(null); setOutfitDestination(null);
     try {
       if (selectedWorldUse) {
-        const query = [preview ? "teacher_preview=1" : null, selectedWorldUse.kind === "place" ? `build=${encodeURIComponent(selected.item_key)}` : null].filter(Boolean).join("&");
-        router.push(query ? `/world?${query}` : "/world");
+        const query = new URLSearchParams();
+        if (preview) query.set("teacher_preview", "1");
+        query.set("build", selected.item_key);
+        router.push(`/world?${query}`);
         return;
       }
       const next = selectedOwned
