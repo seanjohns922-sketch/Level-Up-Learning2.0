@@ -1130,6 +1130,14 @@ const geometry=(shape:'rectangle'|'triangle'|'crossedLines',labels:string[],capt
 
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const patternFormAliases: readonly (readonly [RegExp, string])[] = [
+  // A lone x ("y = −x − 3") and a coefficient ("y = 2x + 1") are the same form.
+  [/^What number goes in the box\? .*$/, "Missing number in a box"],
+  [/^What is the y-intercept of .*$/, "y-intercept of a rule"],
+  [/^Reading from left to right, does the graph of .*$/, "Slope up, down or flat"],
+  [/^Write the rule of a line with the same y-intercept as .*$/, "Same y-intercept, new x-coefficient"],
+  [/^The graph of .* is moved (?:up|down) .*$/, "Move a line up or down"],
+  [/^Solve \(.*\)\/\d+ = \(.*\)\/\d+\.$/, "Solve an equation with fractions"],
+  [/^Solve [−-]?\d*\(.*\) = [−-]?\d+\.$/, "Solve a bracket equation"],
   // Every rule in this conjecture is one form, whatever its numbers ("y = x + 1", "y = −2x").
   [/^Sam's conjecture:.*$/, "Sam's conjecture"],
   // Reading a solution from a graph is one form per task, whatever the line's rule.
