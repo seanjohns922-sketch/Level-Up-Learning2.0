@@ -5,12 +5,12 @@ import {
   type Level8Realm,
 } from "@/lib/level8-config";
 import { pickLevel7LessonQuiz, promptTemplate } from "@/lib/level7-quiz";
-import { numberLessons } from "./number";
-import { measurementLessons } from "./measurement";
-import { spaceLessons } from "./space";
-import { patternLessons } from "./pattern";
-import { statisticsLessons } from "./statistics";
-import { chanceLessons } from "./chance";
+import { numberLessons, numberFormAliases } from "./number";
+import { measurementLessons, measurementFormAliases } from "./measurement";
+import { spaceLessons, spaceFormAliases } from "./space";
+import { patternLessons, patternFormAliases } from "./pattern";
+import { statisticsLessons, statisticsFormAliases } from "./statistics";
+import { chanceLessons, chanceFormAliases } from "./chance";
 import { question, type LessonFactory } from "./shared";
 export const LEVEL8_FACTORIES: Record<Level8Realm, LessonFactory[]> = {
   number: numberLessons,
@@ -50,8 +50,22 @@ export function generateLevel8Question(_level: unknown, lesson: Lesson) {
     Math.floor(Math.random() * 0x7fffffff),
   );
 }
-/** "A 9 L tank" and "An 80 L tank" are one question form, so the article is evened out before the numbers are blanked. */
-const level8PromptTemplate = (prompt: string) => promptTemplate(prompt.replace(/\b[Aa]n?\b(?= [$\d])/g, "a"));
+const LEVEL8_FORM_ALIASES: Record<Level8Realm, readonly (readonly [RegExp, string])[]> = {
+  number: numberFormAliases,
+  measurement: measurementFormAliases,
+  space: spaceFormAliases,
+  pattern: patternFormAliases,
+  statistics: statisticsFormAliases,
+  chance: chanceFormAliases,
+};
+/**
+ * The question form of a prompt. "A 9 L tank" and "An 80 L tank" are one form, so the article is evened out
+ * before the numbers are blanked; each realm also lists wordings that only swap a name or shape.
+ */
+export const level8PromptTemplate = (realm: Level8Realm, prompt: string) =>
+  promptTemplate(
+    LEVEL8_FORM_ALIASES[realm].reduce((text, [pattern, form]) => text.replace(pattern, form), prompt.replace(/\b[Aa]n?\b(?= [$\d])/g, "a")),
+  );
 export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
   if (!Number.isInteger(week) || week < 1 || week >= LEVEL8_WEEK_COUNTS[realm])
     throw new Error("The final week uses the post-test, not a quiz");
@@ -64,7 +78,7 @@ export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
       (q) => q.prompt,
       `Level 8 ${realm} ${week}/${lesson}`,
       taken,
-      level8PromptTemplate,
+      (prompt) => level8PromptTemplate(realm, prompt),
     ).map((q, i) => ({
       ...q,
       id: `y8-${realm}-w${week}-quiz-l${lesson}-${i + 1}`,

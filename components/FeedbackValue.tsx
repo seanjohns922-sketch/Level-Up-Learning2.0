@@ -9,7 +9,7 @@ export default function FeedbackValue({ value, unit, labels, asEntered = false }
   const pair = labels?.length === 2 ? text.match(/^(\d+),\s*(\d+)$/) : null;
   if (pair && labels) {
     const [a, b] = [Number(pair[1]), Number(pair[2])];
-    if (/24-hour/i.test(labels[0])) text = `${a}:${String(b).padStart(2, "0")}`;
+    if (/24-hour/i.test(labels[0])) text = `${String(a).padStart(2, "0")}:${String(b).padStart(2, "0")}`;
     else if (/^hours?$/i.test(labels[0]) && /^minutes?$/i.test(labels[1])) text = [a ? `${a} h` : "", b ? `${b} min` : ""].filter(Boolean).join(" ") || "0 min";
     else if (/^minutes?$/i.test(labels[0]) && /^seconds?$/i.test(labels[1])) text = [a ? `${a} min` : "", b ? `${b} s` : ""].filter(Boolean).join(" ") || "0 s";
   }
@@ -17,8 +17,10 @@ export default function FeedbackValue({ value, unit, labels, asEntered = false }
   if (number !== null && unit === "$") {
     const abs = Math.abs(number).toLocaleString("en-AU", { minimumFractionDigits: Number.isInteger(number) ? 0 : 2, maximumFractionDigits: 2 });
     text = `${number < 0 ? "-" : ""}$${abs}`;
-  } else if (number !== null && unit) {
-    text = unit === "%" || unit === "°" || unit === "°C" || unit === "°F" ? `${text}${unit}` : `${text} ${unit}`;
+  } else if (number !== null) {
+    // Large values are grouped as in the working ("800,000"), and a unit never wraps away from its number.
+    const shown = !asEntered && Math.abs(number) >= 10000 ? number.toLocaleString("en-AU", { maximumFractionDigits: 10 }) : text;
+    text = !unit ? shown : unit === "%" || unit === "°" || unit === "°C" || unit === "°F" ? `${shown}${unit}` : `${shown}\u00a0${unit}`;
   }
   // An improper fraction also shows its mixed number, so it matches working that ends "= −4 11/12".
   const improper = text.match(/^(-?)(\d+)\/(\d+)$/);
