@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { jugMarks } from "@/lib/measuring-scales";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * The reusable Measurelands Measuring Jug — reads capacity in mL or L.
@@ -48,15 +49,11 @@ export function MeasurelandsJug({
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const yFor = (v: number) => Y_BOT - (Math.max(0, Math.min(max, v)) / max) * (Y_BOT - Y_TOP);
-  const minorStep = minorStepProp ?? majorStep / 5;
-  const steps = Math.round(max / minorStep);
   const waterY = yFor(value);
 
   const ticks = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const v = Number((i * minorStep).toFixed(4));
+  for (const [i, { value: v, major }] of jugMarks(max, majorStep, minorStepProp).entries()) {
     const y = yFor(v);
-    const major = Math.abs(v / majorStep - Math.round(v / majorStep)) < 1e-6;
     ticks.push(<line key={`t${i}`} x1={X_R - (major ? 20 : 10)} y1={y} x2={X_R - 2} y2={y} stroke={TICK} strokeWidth={major ? 2 : 1} strokeLinecap="round" opacity={major ? 0.95 : 0.6} />);
     if (major) {
       ticks.push(

@@ -3,10 +3,12 @@
 //           representation and answer form (alignment.ts, features.ts).
 //   CHECK 2 qa:answer-recompute — every answer that can be worked out from what is shown is
 //           re-computed and compared with the marked answer (recompute.ts).
+//   CHECK 3 qa:screen-giveaways — what each component draws (its numbered marks, readouts, labels and
+//           chips) does not give the answer away, and no weekly quiz repeats a question (screen-giveaways.ts).
 // Each level is drawn in its own process (two at a time) so memory stays modest. See docs/content-guards.md.
 //
-//   node <loader flags> scripts/content-guards/run.ts [--check alignment|recompute|all] [--levels 0,1,...]
-//        [--lesson-seeds 200] [--quiz-builds 40] [--findings file.md] [--update-baseline]
+//   node <loader flags> scripts/content-guards/run.ts [--check alignment|recompute|screen-giveaways|all] [--levels 0,1,...]
+//        [--lesson-seeds 200] [--quiz-builds 40] [--findings file.md] [--screen-findings dir] [--update-baseline]
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -14,13 +16,15 @@ import path from "node:path";
 import { allowedBy } from "@/scripts/content-guards/alignment-allowlist";
 import { CATEGORIES, alignmentViolations, categoryOf, type AlignmentViolation } from "@/scripts/content-guards/alignment";
 import { writeFindings } from "@/scripts/content-guards/findings";
+import { screenKey, writeScreenFindings, type ScreenFindingGroup } from "@/scripts/content-guards/screen-findings";
 import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-module";
-import type { BaselineEntry, KnownWrongAnswer, LevelSummary, RecomputeGroup, WrongAnswer } from "@/scripts/content-guards/summary";
+import type { BaselineEntry, KnownWrongAnswer, LevelSummary, RecomputeGroup, ScreenBaselineEntry, WrongAnswer } from "@/scripts/content-guards/summary";
 import { REALM_NAMES, levelName, type Realm } from "@/scripts/content-guards/types";
 
 const HERE = "scripts/content-guards";
 const ALIGNMENT_BASELINE = path.join(HERE, "quiz-lesson-alignment-baseline.json");
 const KNOWN_WRONG_ANSWERS = path.join(HERE, "known-wrong-answers.json");
+const SCREEN_BASELINE = path.join(HERE, "screen-giveaways-baseline.json");
 
 
 const args = process.argv.slice(2);
@@ -30,9 +34,11 @@ const levels = option("levels", "0,1,2,3,4,5,6,7,8").split(",").map(Number);
 const lessonSeeds = option("lesson-seeds", "200");
 const quizBuilds = option("quiz-builds", "40");
 const findingsFile = option("findings", "");
+const screenFindingsDir = option("screen-findings", "");
 const updateBaseline = args.includes("--update-baseline");
 const runsAlignment = check === "all" || check === "alignment";
 const runsRecompute = check === "all" || check === "recompute";
+const runsScreen = check === "all" || check === "screen-giveaways";
 
 const readJson = <T>(file: string, fallback: T): T => (fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as T) : fallback);
 const writeJson = (file: string, value: unknown) => fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
@@ -136,6 +142,36 @@ if (runsRecompute) {
   const fixedWrong = knownWrong.filter((entry) => levels.includes(entry.level) && !wrongAnswers.some((w) => w.key === entry.key));
   if (fixedWrong.length) console.log(`answer-recompute: fixed — remove from ${KNOWN_WRONG_ANSWERS}: ${fixedWrong.map((e) => e.key).join("; ")}`);
   console.log(`answer-recompute: ${recomputed} answers re-computed; ${wrongAnswers.length} wrong (${stillWrong.length} known, being fixed)`);
+}
+
+// CHECK 3
+if (runsScreen) {
+  const groups: ScreenFindingGroup[] = summaries.flatMap((s) => s.screen.map((g) => ({ ...g, level: s.level, key: screenKey(s.level, g) })));
+  const baseline = readJson<ScreenBaselineEntry[]>(SCREEN_BASELINE, []);
+  const known = new Set(baseline.map((entry) => entry.key));
+  const newGroups = groups.filter((g) => !known.has(g.key));
+  const certain = groups.filter((g) => g.certainty === "certain");
+  if (updateBaseline) {
+    const entries: ScreenBaselineEntry[] = groups.map((g) => ({ key: g.key, level: g.level, realm: g.realm, src: g.src, week: g.week, lesson: g.lesson, family: g.family, rule: g.rule, certainty: g.certainty, example: `${g.examples[0]!.prompt} — ${g.examples[0]!.detail}`.slice(0, 240) }));
+    writeJson(SCREEN_BASELINE, entries.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric: true })));
+    console.log(`screen-giveaways: baseline rewritten with ${entries.length} findings (${certain.length} certain) (${SCREEN_BASELINE})`);
+  } else {
+    // Only a new certain finding fails; a new "check" finding needs teaching judgement and is reported.
+    for (const g of newGroups.filter((g) => g.certainty === "certain")) {
+      const e = g.examples[0]!;
+      fail(`NEW screen giveaway ${levelName(g.level)} ${REALM_NAMES[g.realm]} ${g.src === "quiz" ? "weekly quiz" : "lesson"} Week ${g.week} Lesson ${g.lesson}: ${g.rule} (${g.count}/${g.drawn}). e.g. "${e.prompt}" — ${e.detail}`);
+    }
+    const toCheck = newGroups.filter((g) => g.certainty === "check");
+    if (toCheck.length) console.log(`screen-giveaways: ${toCheck.length} new findings need teaching judgement (not failing): ${toCheck.slice(0, 8).map((g) => g.key).join("; ")}${toCheck.length > 8 ? " …" : ""}`);
+    const current = new Set(groups.map((g) => g.key));
+    const fixed = baseline.filter((entry) => !current.has(entry.key) && levels.includes(entry.level));
+    console.log(`screen-giveaways: ${groups.length} findings (${certain.length} certain, ${groups.length - certain.length} to check); ${newGroups.length} new; baseline ${baseline.length} known`);
+    if (fixed.length) console.log(`screen-giveaways: ${fixed.length} baseline entries are fixed — run npm run qa:screen-giveaways:baseline to remove them: ${fixed.map((e) => e.key).join("; ")}`);
+  }
+  if (screenFindingsDir) {
+    writeScreenFindings(screenFindingsDir, { groups, baseline, summaries, lessonSeeds: Number(lessonSeeds), quizBuilds: Number(quizBuilds) });
+    console.log(`screen findings written to ${screenFindingsDir}/findings.md and findings.json`);
+  }
 }
 
 if (findingsFile) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { thermometerLabelEvery } from "@/lib/measuring-scales";
 
 /* ── The reusable Measurelands Thermometer ────────────────────────────────────
  * A premium glass tube with a brass bulb and engraved Celsius scale, or a brass
@@ -58,7 +59,7 @@ export function MeasurelandsThermometer({
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const yFor = (v: number) => BOT_Y - ((Math.max(min, Math.min(max, v)) - min) / (max - min)) * (BOT_Y - TOP_Y);
   // A wide scale (more than 30 degrees below and above) labels every 10; a short one every 5.
-  const labelEvery = max - min > 30 ? 10 : 5;
+  const labelEvery = thermometerLabelEvery(min, max);
 
   if (display === "digital") {
     return <DigitalThermometer value={value} size={width} uid={uid} />;

@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { fmt } from "@/data/activities/year6Measurelands/metricLadders";
+import { labScale } from "@/lib/measuring-scales";
 
 // Measurement Lab instruments — a jug (capacity), dial scale (mass) and tape
 // (length). The scale is marked in the SMALL unit (mL / g / cm), so a task given
@@ -25,9 +26,7 @@ export function MeasurelandsLabInstrument({
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragging = useRef(false);
-  const snap = (v: number) => Math.max(0, Math.min(max, Math.round(v / step) * step));
-  const major = Math.max(step, Math.round(max / 4)); // label ~4 values
-  const minor = major / 2;
+  const { marks, snap } = labScale(max, step); // about 4 numbered values
   const rel = (e: React.PointerEvent) => { const r = svgRef.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, vb: r }; };
   // Tap anywhere on the instrument to set it, or press and drag from there; the drag holds while the
   // pointer is down even outside the picture.
@@ -56,8 +55,8 @@ export function MeasurelandsLabInstrument({
     const lvl = (v: number) => jBot - (v / max) * jh;
     const move = (e: React.PointerEvent) => { if (!dragging.current || !onChange) return; const { y, vb } = rel(e); onChange(snap(((jBot - (y / vb.height) * H) / jh) * max)); };
     const ticks: React.ReactNode[] = [];
-    for (let v = 0; v <= max; v += minor) {
-      const y = lvl(v), isMaj = v % major === 0;
+    for (const { value: v, major: isMaj } of marks) {
+      const y = lvl(v);
       ticks.push(<line key={`t${v}`} x1={jx + jw} y1={y} x2={jx + jw + (isMaj ? 14 : 8)} y2={y} stroke="#6d5b2a" strokeWidth={isMaj ? 1.8 : 1} />);
       if (isMaj) ticks.push(<text key={`l${v}`} x={jx + jw + 18} y={y + 4} fontSize={12} fontWeight={800} fill="#5a4423">{fmt(v)} {smallUnit}</text>);
     }
@@ -80,8 +79,8 @@ export function MeasurelandsLabInstrument({
     const px = (v: number) => tx + (v / max) * tw;
     const move = (e: React.PointerEvent) => { if (!dragging.current || !onChange) return; const { x, vb } = rel(e); onChange(snap((((x / vb.width) * W - tx) / tw) * max)); };
     const ticks: React.ReactNode[] = [];
-    for (let v = 0; v <= max; v += minor) {
-      const x = px(v), isMaj = v % major === 0;
+    for (const { value: v, major: isMaj } of marks) {
+      const x = px(v);
       ticks.push(<line key={`t${v}`} x1={x} y1={tTop} x2={x} y2={tTop + (isMaj ? 16 : 8)} stroke="#6d5b2a" strokeWidth={isMaj ? 1.8 : 1} />);
       if (isMaj) ticks.push(<text key={`l${v}`} x={x} y={tTop + 32} textAnchor="middle" fontSize={12} fontWeight={800} fill="#5a4423">{fmt(v)}</text>);
     }
@@ -105,8 +104,7 @@ export function MeasurelandsLabInstrument({
   const pt = (v: number, rr: number): [number, number] => [cx + rr * Math.cos(ang(v)), cy - rr * Math.sin(ang(v))];
   const move = (e: React.PointerEvent) => { if (!dragging.current || !onChange) return; const { x, y, vb } = rel(e); let a = Math.atan2(cy - (y / vb.height) * H, (x / vb.width) * W - cx); if (a < 0) a = 0; if (a > Math.PI) a = Math.PI; onChange(snap(((Math.PI - a) / Math.PI) * max)); };
   const ticks: React.ReactNode[] = [];
-  for (let v = 0; v <= max; v += minor) {
-    const isMaj = v % major === 0;
+  for (const { value: v, major: isMaj } of marks) {
     const [x1, y1] = pt(v, R), [x2, y2] = pt(v, R - (isMaj ? 16 : 9));
     ticks.push(<line key={`t${v}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#6d5b2a" strokeWidth={isMaj ? 1.8 : 1} />);
     if (isMaj) { const [lx, ly] = pt(v, R - 30); ticks.push(<text key={`l${v}`} x={lx} y={ly + 4} textAnchor="middle" fontSize={11} fontWeight={800} fill="#5a4423">{fmt(v)}</text>); }

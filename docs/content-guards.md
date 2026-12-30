@@ -1,15 +1,18 @@
-# Content guards: quiz–lesson alignment and answer re-computation
+# Content guards: quiz–lesson alignment, answer re-computation and screen giveaways
 
-Two permanent checks run on every build (`npm run -s prebuild` ends with `npm run qa:content-guards`).
+Three permanent checks run on every build (`npm run -s prebuild` ends with `npm run qa:content-guards`).
 They draw every lesson generator and weekly quiz builder for Ground and Levels 1–8 headlessly, through
 the entry points the app uses, with a seeded `Math.random`, so every run sees the same items. No dev server or browser is needed.
 
 | Command | What it does |
 |---|---|
-| `npm run qa:content-guards` | Both checks, one collection (this is the build gate) |
+| `npm run qa:content-guards` | All three checks, one collection (this is the build gate) |
 | `npm run qa:quiz-lesson-alignment` | CHECK 1 only |
 | `npm run qa:answer-recompute` | CHECK 2 only |
 | `npm run qa:content-guards:baseline` | Rewrite the CHECK 1 baseline from today's findings |
+| `npm run qa:screen-giveaways` | CHECK 3 only |
+| `npm run qa:screen-giveaways:baseline` | Rewrite the CHECK 3 baseline from today's findings |
+| `npm run qa:screen-giveaways -- --screen-findings dir` | Also write CHECK 3's findings.md and findings.json to `dir` |
 | `npm run qa:content-guards -- --findings path.md` | Also write the full findings list as Markdown |
 
 Options: `--levels 0,5,7`, `--lesson-seeds N` (default 200 draws per lesson slot), `--quiz-builds N` (default 40 builds of each weekly quiz).
@@ -77,9 +80,26 @@ A rule only judges an item it can read completely. Anything it cannot read is sk
 
 **Wrong answers are never baselined.** A wrong answer fails the build. If one is already being fixed, it goes in `scripts/content-guards/known-wrong-answers.json` with a note. Known ones are printed loudly on every run until they are gone. The list must be emptied, not grown.
 
+## CHECK 3 — qa:screen-giveaways
+
+The rule (Sean, 30 Dec 2026): **what the screen draws must not do the child's work.** Two live mistakes passed every data check: a Level 3 line from 10,000 to 100,000 numbered every 1,000 (91 overlapping numbers), and tenths lines that numbered every tenth, so "Place 2.7" meant matching a printed label.
+
+The check works out what each component prints from the component's own display logic, which lives in `lib/number-line-scale.ts` (NumberLineActivity, NumberLineTap, the integer, fraction and Level 8 lines, the coordinate grid, the Ground–Level 2 quiz number line) and `lib/measuring-scales.ts` (jug, thermometer, mass scale dial and display, Measurement Lab instrument, estimate slider). `npm run qa:number-line-scale` proves those functions draw exactly what the components drew before they moved there (`scripts/test-support/drawn-scales-golden.json`). The rules are in `scripts/content-guards/screen-giveaways.ts`:
+
+- **Scales.** More than 20 numbered gaps fails. A placement or reading answer that is a printed number fails, and so does a target on the line's end, or a flag, marker, slider or needle that starts on the answer. A dial reading of its maximum points at the printed 0.
+- **Printed answers.** The answer printed in the helper, a hint, the placeholder, a statement, a picture's label, title, caption or single marked point, a digital readout, the flag chip, or the shaded support bar. Not giveaways: the number being placed, a value the prompt already gives (a known fact used to derive another, data being compared), several marked points (data being compared or ordered).
+- **Only distinct option.** The correct choice is the only one with a unit, the only fraction among whole numbers, or much the longest (twice the next and 20 characters more is certain; 1.5 times and 12 more is to check).
+- **Repeats.** The same question twice in one weekly quiz build, compared as the child sees it (`quizQuestionKey`, without ids and lesson tags).
+
+Every finding is **certain** (clearly wrong) or **check** (needs teaching judgement). Teaching intent is read from the week topic, lesson title, focus and curriculum codes (`lesson-context.ts`): reading a printed mark is the skill in numeral lessons; reading a jug, thermometer or dial at a printed mark is "check" until a lesson teaches reading between the marks; a helper or hint line in a lesson is "check", in a quiz "certain".
+
+**Baseline:** `scripts/content-guards/screen-giveaways-baseline.json`, one entry per finding, keyed `L<level>|<realm>|<lesson or quiz>|w<week>|l<lesson>|<rule>`. A new certain finding fails the build; a new "check" finding is printed but does not fail. Fixed entries are listed on every run: run `npm run qa:screen-giveaways:baseline` to drop them. The count should only go down.
+
+Not covered: rulers (every centimetre is numbered and reading the number at the end is the skill), Starpath grids, graphs and charts read as data, and the prompt itself (a prompt number equal to the answer is almost always the design: a fact family, an angle a turn keeps, a commutative sentence), except a number to round that is already rounded.
+
 ## What the checks cannot see
 
-- **Pixels.** The checks read generated data. They cannot see a picture a component draws from its own logic, for example digital readouts, needle labels or a hands-on board's layout. Help a component adds by itself is only caught when its kind and scene are listed in quiz-help.ts: a new card, or new help in a card, has to be added there.
+- **Pixels.** The checks read generated data. Only the scales CHECK 3 reads through lib/ are seen as drawn; any other picture a component draws from its own logic (a hands-on board's layout, label overlap from font size) is not. Help a component adds by itself is only caught when its kind and scene are listed in quiz-help.ts: a new card, or new help in a card, has to be added there.
 - **Screen-reader labels.** Some aria-labels state the answer (clock, scale, jug, thermometer and fraction-picture labels). They are heard only with assistive technology and are not flagged.
 - **Interpretation signal.** It is read from the option wording. A method question whose options are values ("Which form is most efficient for 12.5% of 96?") is treated as an easier form, and a word answer to a reading question (a shape name, a graph category) as interpretation.
 - **Booster tasks.** Level 1 Week 12 Lesson 2 (targeted revision) runs earlier lessons' tasks as boosters, so its quiz questions are allowlisted.

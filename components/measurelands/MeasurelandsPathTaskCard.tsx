@@ -13,6 +13,7 @@ import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/Measur
 import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { estimateSlider } from "@/lib/measuring-scales";
 
 /** The intro helper's words when a lesson gives none of its own (task.introLines). */
 const DEFAULT_INTRO_LINES = ["We can measure things using equal blocks.", "We line them up end-to-end and count the blocks."];
@@ -1505,11 +1506,7 @@ function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTas
 
 // Guess & check — drag a slider to your estimate, then reveal the real length.
 function EstimateSliderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
-  const actual = task.correctAnswer ?? 6;
-  const min = task.estimateMin ?? Math.max(1, actual - 2);
-  const max = task.estimateMax ?? actual + 2;
-  const tolerance = task.estimateTolerance ?? 1;
-  const start = Math.min(max, Math.max(min, task.estimateStart ?? actual));
+  const { actual, min, max, tolerance, start } = estimateSlider(task);
   const [guess, setGuess] = useState(start);
   const [checked, setChecked] = useState(false);
   const wonRef = useRef(false);

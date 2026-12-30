@@ -1,6 +1,7 @@
 "use client";
 
 import type { IntegerNumberLineVisualData } from "@/data/activities/year2/lessonEngine";
+import { integerLineLayout } from "@/lib/number-line-scale";
 
 export default function IntegerNumberLineVisual({
   visual,
@@ -9,51 +10,11 @@ export default function IntegerNumberLineVisual({
   visual: IntegerNumberLineVisualData;
   title?: string;
 }) {
-  const min = visual.min ?? -10;
-  const max = visual.max ?? 10;
-  const safeMin = Math.min(min, max);
-  const safeMax = Math.max(min, max);
-
-  const clampValue = (value: number) => Math.min(safeMax, Math.max(safeMin, value));
+  const { min: safeMin, max: safeMax, ticks, labelled, markerValue, highlightedValues, startValue, endValue } = integerLineLayout(visual);
   const getPercent = (value: number) => {
-    const clamped = clampValue(value);
+    const clamped = Math.min(safeMax, Math.max(safeMin, value));
     return ((clamped - safeMin) / (safeMax - safeMin || 1)) * 100;
   };
-
-  const ticks = Array.from(
-    { length: safeMax - safeMin + 1 },
-    (_, i) => safeMin + i
-  );
-
-  const markerValue =
-    typeof visual.markerValue === "number"
-      ? clampValue(visual.markerValue)
-      : typeof visual.target === "number"
-        ? clampValue(visual.target)
-        : undefined;
-
-  const highlightedValues = (visual.highlightedValues ?? visual.highlights ?? []).map(clampValue);
-
-  const startValue =
-    typeof visual.startValue === "number"
-      ? clampValue(visual.startValue)
-      : typeof visual.start === "number"
-        ? clampValue(visual.start)
-        : undefined;
-
-  const movement =
-    typeof visual.movement === "number"
-      ? visual.movement
-      : typeof visual.jump === "number"
-        ? visual.jump
-        : undefined;
-
-  const endValue =
-    typeof visual.end === "number"
-      ? clampValue(visual.end)
-      : startValue !== undefined && typeof movement === "number" && !visual.hideEnd
-        ? clampValue(startValue + movement)
-        : undefined;
 
   if (
     markerValue === undefined &&
@@ -65,15 +26,7 @@ export default function IntegerNumberLineVisual({
     return null;
   }
 
-  const labelStep = ticks.length <= 13 ? 1 : ticks.length <= 25 ? 2 : 2;
-  const showDenseEndpoints = ticks.length <= 25;
-  const shouldLabel = (tick: number) => {
-    if (tick === 0) return true;
-    if (labelStep === 1) return true;
-    if ((tick - safeMin) % labelStep === 0) return true;
-    if (showDenseEndpoints && (tick === safeMin || tick === safeMax)) return true;
-    return false;
-  };
+  const numbered = new Set(labelled);
 
   const arrowLeft =
     startValue !== undefined && endValue !== undefined
@@ -170,7 +123,7 @@ export default function IntegerNumberLineVisual({
                       : "h-[18px] w-[2px] bg-slate-400",
                 ].join(" ")}
               />
-              {shouldLabel(tick) ? (
+              {numbered.has(tick) ? (
                 <div
                   className={[
                     "mt-2 -translate-x-1/2 whitespace-nowrap text-center tabular-nums",

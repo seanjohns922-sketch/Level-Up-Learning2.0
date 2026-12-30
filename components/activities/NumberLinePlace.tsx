@@ -5,18 +5,7 @@ import type { NumberLinePlaceQuestion } from "@/data/activities/year2/lessonEngi
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import DragPiece from "@/components/drag/DragPiece";
 import { FractionText, MathFormattedText } from "@/components/FractionText";
-
-function parseFraction(label: string) {
-  const trimmed = label.trim();
-  if (!trimmed.includes("/")) {
-    const whole = Number(trimmed);
-    return { whole, numerator: 0, denominator: 1, value: whole };
-  }
-  const [wholePart, fractionPart] = trimmed.includes(" ") ? trimmed.split(" ") : ["0", trimmed];
-  const [numerator, denominator] = fractionPart.split("/").map(Number);
-  const whole = Number(wholePart);
-  return { whole, numerator, denominator, value: whole + numerator / denominator };
-}
+import { fractionPlaceLine, parseFraction } from "@/lib/number-line-scale";
 
 function formatNumberLineLabel(step: number, denominator: number) {
   if (step === 0) return "0";
@@ -103,12 +92,7 @@ export default function NumberLinePlace({
   const [animatedFraction, setAnimatedFraction] = useState<string | null>(null);
   const lineRef = useRef<HTMLDivElement | null>(null);
 
-  const fractionOptions = questionData.options ?? ["1/5", "1/2", "4/5"];
-  const targetFraction = questionData.targetFraction ?? fractionOptions[0] ?? "1/2";
-  const parsedTarget = useMemo(() => parseFraction(targetFraction), [targetFraction]);
-  const denominator =
-    questionData.partitionDenominator ?? questionData.denominator ?? parsedTarget.denominator ?? 1;
-  const maxWhole = questionData.maxWhole ?? Math.max(1, Math.ceil(parsedTarget.value));
+  const { targetFraction, denominator, maxWhole } = useMemo(() => fractionPlaceLine(questionData), [questionData]);
   const showPartitions = questionData.showPartitions ?? true;
   const isPointPick = questionData.mode === "pick_point" && Boolean(questionData.pointOptions?.length);
   const lineStops = useMemo(

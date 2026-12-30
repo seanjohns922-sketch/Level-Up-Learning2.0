@@ -2,7 +2,13 @@
 // (10,000 to 100,000 once drew a numbered mark every 1,000), and lines that already read well keep
 // their marks.
 import assert from "node:assert/strict";
-import { MAX_NUMBER_LINE_LABEL_GAPS, niceStep } from "../lib/number-line-scale.ts";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import * as numberLine from "../lib/number-line-scale.ts";
+import * as measuring from "../lib/measuring-scales.ts";
+import { drawnScales, libImpl } from "./test-support/drawn-scales-cases.mjs";
+
+const { MAX_NUMBER_LINE_LABEL_GAPS, niceStep } = numberLine;
 
 for (let span = 1; span <= 2_000_000; span += span < 1000 ? 1 : span < 100_000 ? 7 : 997) {
   const step = niceStep(span);
@@ -16,4 +22,18 @@ for (const [span, step] of Object.entries(unchanged)) assert.equal(niceStep(Numb
 // The Level 3 Week 1 Lesson 1 lines.
 assert.equal(niceStep(90_000), 5000);
 assert.equal(niceStep(100_000), 10_000);
-console.log("Number line labels: every span up to 2,000,000 has at most 20 numbered gaps; well-spaced lines unchanged.");
+// The display logic moved out of the components (NumberLineActivity, NumberLineTap, the integer, fraction
+// and Level 8 lines, the jug, thermometer, mass scale, lab instrument and estimate slider) draws exactly
+// what it drew before: the golden copy was recorded from the components' own code at 1165909e1.
+/** One short fingerprint per case keeps the golden copy small; a mismatch names the family and case. */
+function fingerprints(drawn) {
+  return Object.fromEntries(Object.entries(drawn).map(([family, cases]) => [family, cases.map((c) => createHash("sha256").update(JSON.stringify(c)).digest("hex").slice(0, 12))]));
+}
+const golden = JSON.parse(fs.readFileSync(new URL("./test-support/drawn-scales-golden.json", import.meta.url), "utf8"));
+const drawn = fingerprints(drawnScales(libImpl(numberLine, measuring)));
+for (const family of Object.keys(golden)) {
+  assert.equal(drawn[family].length, golden[family].length, `${family}: the case list changed; re-record the golden copy`);
+  drawn[family].forEach((print, i) => assert.equal(print, golden[family][i], `${family} case ${i} draws differently from before the move into lib/`));
+}
+
+console.log("Number line labels: every span up to 2,000,000 has at most 20 numbered gaps; well-spaced lines unchanged; every drawn scale matches its pre-move output.");

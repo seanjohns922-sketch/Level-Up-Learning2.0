@@ -191,7 +191,7 @@ const COUNTED_OPTION = /^[−-]?\d[\d,.]*\s+[a-z-]+(\s+[a-z-]+){0,2}\.?$/i;
 const isValueOption = (value: string) => [VALUE_OPTION, PLACE_VALUE_OPTION, NUMBER_WORD_OPTION, COUNTED_OPTION].some((pattern) => pattern.test(value));
 const OPTION_LISTS = ["options", "textOptions", "choices", "displayOptions", "unitOptions", "numberOptions", "tickOptions", "differenceOptions", "problemOptions", "reasonOptions", "detectiveOptions", "diagnoseOptions"];
 
-function optionText(option: unknown): string | null {
+export function optionText(option: unknown): string | null {
   if (typeof option === "string" || typeof option === "number") return String(option);
   if (!isItem(option)) return null;
   for (const key of ["label", "text", "value", "display"]) if (typeof option[key] === "string" || typeof option[key] === "number") return String(option[key]);

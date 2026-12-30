@@ -1,6 +1,7 @@
 "use client";
 
 import type { CartesianGridVisualData } from "@/data/activities/year2/lessonEngine";
+import { integerTicks } from "@/lib/number-line-scale";
 
 const SIZE = 320;
 const PADDING = 28;
@@ -34,8 +35,8 @@ export default function CartesianGridVisual({
   selectedPoint?: { x: number; y: number } | null;
   onPointSelect?: (point: { x: number; y: number }) => void;
 }) {
-  const xTicks = Array.from({ length: visual.xMax - visual.xMin + 1 }, (_, i) => visual.xMin + i);
-  const yTicks = Array.from({ length: visual.yMax - visual.yMin + 1 }, (_, i) => visual.yMin + i);
+  const xTicks = integerTicks(visual.xMin, visual.xMax);
+  const yTicks = integerTicks(visual.yMin, visual.yMax);
   const zeroX = toSvgX(0, visual.xMin, visual.xMax);
   const zeroY = toSvgY(0, visual.yMin, visual.yMax);
 

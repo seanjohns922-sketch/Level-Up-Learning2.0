@@ -6,8 +6,11 @@ import { LevelSources, installSeededRandom } from "@/scripts/content-guards/sour
 import { featuresOf, unwrap, type Features } from "@/scripts/content-guards/features";
 import { quizHelpOf } from "@/scripts/content-guards/quiz-help";
 import { recompute, type Recomputed } from "@/scripts/content-guards/recompute";
+import { lessonContexts } from "@/scripts/content-guards/lesson-context";
+import { screenGiveawaysOf, shownQuestion, type ScreenFinding } from "@/scripts/content-guards/screen-giveaways";
+import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
 import type { Draw, Realm } from "@/scripts/content-guards/types";
-import type { Axis, LevelSummary, LessonFeatures, QuizFeature, RecomputeGroup } from "@/scripts/content-guards/summary";
+import type { Axis, LevelSummary, LessonFeatures, QuizFeature, RecomputeGroup, ScreenGroup } from "@/scripts/content-guards/summary";
 
 const [levelArg, out, lessonSeeds, quizBuilds, sessionModule] = process.argv.slice(2);
 const level = Number(levelArg);
@@ -19,6 +22,10 @@ console.warn = () => {};
 const lessons = new Map<string, LessonFeatures>();
 const quizzes = new Map<string, QuizFeature>();
 const recomputed = new Map<string, RecomputeGroup>();
+const screen = new Map<string, ScreenGroup>();
+const drawnPerLesson = new Map<string, number>();
+const quizBuildKeys = new Map<string, Map<string, string>>();
+const contexts = lessonContexts(level);
 const counts = { lessonItems: 0, quizItems: 0, recomputed: 0 };
 const AXES = ["kind", "rep", "form"] as const;
 
@@ -66,6 +73,30 @@ function addRecompute(draw: Draw, result: Recomputed) {
   recomputed.set(key, entry);
 }
 
+// CHECK 3: what the screen draws (screen-giveaways.ts), and repeated questions within one quiz build.
+function addScreen(draw: Draw, findings: ScreenFinding[]) {
+  const lessonKey = `${draw.src}|${draw.realm}|${draw.week}|${draw.lesson}`;
+  drawnPerLesson.set(lessonKey, (drawnPerLesson.get(lessonKey) ?? 0) + 1);
+  for (const finding of findings) {
+    const key = `${lessonKey}|${finding.rule}`;
+    const entry = screen.get(key) ?? { src: draw.src, realm: draw.realm, week: draw.week, lesson: draw.lesson, family: finding.family, rule: finding.rule, certainty: finding.certainty, count: 0, drawn: 0, examples: [] };
+    entry.count += 1;
+    if (entry.examples.length < 3) entry.examples.push({ prompt: promptOf(draw), detail: finding.detail, slot: draw.slot });
+    screen.set(key, entry);
+  }
+}
+
+function repeatsOf(draw: Draw): ScreenFinding[] {
+  if (draw.src !== "quiz") return [];
+  const build = `${draw.realm}|${draw.week}|${draw.draw}`;
+  const seen = quizBuildKeys.get(build) ?? new Map<string, string>();
+  quizBuildKeys.set(build, seen);
+  const key = quizQuestionKey(shownQuestion(unwrap(draw.item)));
+  const first = seen.get(key);
+  if (first === undefined) seen.set(key, draw.slot);
+  return first === undefined ? [] : [{ family: "repeat", rule: "repeated question", certainty: "certain", detail: `${first} and ${draw.slot} are the same question in one quiz` }];
+}
+
 const sources = new LevelSources(level, { lessonSeeds: Number(lessonSeeds), quizBuilds: Number(quizBuilds), sessionModule: sessionModule! }, (draw) => {
   const features = featuresOf(draw);
   if (draw.src === "lesson") {
@@ -76,6 +107,7 @@ const sources = new LevelSources(level, { lessonSeeds: Number(lessonSeeds), quiz
     addQuiz(draw, features);
   }
   for (const result of recompute(draw)) addRecompute(draw, result);
+  addScreen(draw, [...screenGiveawaysOf(draw, contexts.get(`${draw.realm}|${draw.week}|${draw.lesson}`)), ...repeatsOf(draw)]);
 });
 await sources.run();
 
@@ -85,6 +117,7 @@ const summary: LevelSummary = {
   lessons: [...lessons.values()],
   quizzes: [...quizzes.values()],
   recompute: [...recomputed.values()],
+  screen: [...screen.values()].map((group) => ({ ...group, drawn: drawnPerLesson.get(`${group.src}|${group.realm}|${group.week}|${group.lesson}`) ?? 0 })),
   errors: sources.errors,
 };
 fs.writeFileSync(out!, JSON.stringify(summary));

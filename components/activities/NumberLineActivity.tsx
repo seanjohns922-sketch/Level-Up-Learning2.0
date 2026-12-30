@@ -3,54 +3,14 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import DragPiece from "@/components/drag/DragPiece";
 import type { NumberLineQuestion } from "@/data/activities/year2/lessonEngine";
-import { niceStep } from "@/lib/number-line-scale";
+import { decimalPlaces, fmt, numberLineDisplay, roundTo, type NumberLineDisplay } from "@/lib/number-line-scale";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-
-const fmt = (n: number, maxFractionDigits = 3) =>
-  n.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: n % 1 === 0 ? 0 : maxFractionDigits,
-  });
-
-function decimalPlaces(n: number) {
-  if (Number.isInteger(n)) return 0;
-  const text = n.toString();
-  if (text.includes("e-")) {
-    const [, exponent] = text.split("e-");
-    return Number(exponent);
-  }
-  return text.split(".")[1]?.length ?? 0;
-}
-
-function roundTo(value: number, digits: number) {
-  return Number(value.toFixed(Math.max(0, digits)));
-}
-
-function buildTickRange(min: number, max: number, step: number) {
-  const digits = decimalPlaces(step);
-  const values: number[] = [];
-  for (let value = min; value <= max + step / 2; value += step) {
-    values.push(roundTo(value, digits));
-  }
-  return values;
-}
-
-type DisplayConfig = {
-  min: number;
-  max: number;
-  snapStep: number;
-  majorTicks: number[];
-  minorTicks: number[];
-  labelTicks: number[];
-  helper: string;
-  fractionDigits: number;
-};
 
 /**
  * One arrow-key step for the flag: the biggest 1-2-5 step whose half still lands inside the marking
  * tolerance, so every answer can be reached from the keyboard (0 to 100 moves by 1, 0 to 10,000 by 100).
  */
-function getKeyboardStep(questionData: NumberLineQuestion, displayConfig: DisplayConfig) {
+function getKeyboardStep(questionData: NumberLineQuestion, displayConfig: NumberLineDisplay) {
   const unit = displayConfig.snapStep < 1 ? displayConfig.snapStep : 1;
   const most = 2 * getNumberLineTolerance(questionData, displayConfig);
   let step = unit;
@@ -60,7 +20,7 @@ function getKeyboardStep(questionData: NumberLineQuestion, displayConfig: Displa
 
 function getNumberLineTolerance(
   questionData: NumberLineQuestion,
-  displayConfig: DisplayConfig
+  displayConfig: NumberLineDisplay
 ) {
   const step = displayConfig.snapStep;
   const range = displayConfig.max - displayConfig.min || 1;
@@ -76,194 +36,6 @@ function getNumberLineTolerance(
   // fair "closest correct region", with a small floor for wider displayed
   // ranges.
   return Math.max(step / 2, range * 0.008);
-}
-
-/**
- * "Markers show every 100" must name the gap between the marks actually drawn: a long whole-number
- * line draws fewer marks than the question's own step (0 to 10,000 shows every 500).
- */
-function markerHelper(helper: string, markStep: number) {
-  return helper.replace(/Markers show every \d[\d,]*(?:\.\d+)?/, `Markers show every ${fmt(markStep)}`);
-}
-
-function getDisplayConfig(questionData: NumberLineQuestion): DisplayConfig {
-  const originalMin = questionData.min;
-  const originalMax = questionData.max;
-  const originalStep = questionData.step;
-  const expectedPlaces = decimalPlaces(questionData.expected);
-  const stepPlaces = decimalPlaces(originalStep);
-
-  if (questionData.mode === "rounding") {
-    const span = originalMax - originalMin;
-    const majorStep = niceStep(span);
-    const majorTicks = buildTickRange(originalMin, originalMax, majorStep);
-    const minorStep = majorStep / 2;
-    const minorTicks =
-      minorStep >= 1 && span / minorStep <= 40
-        ? buildTickRange(originalMin, originalMax, minorStep).filter(
-            (tick) => !majorTicks.some((major) => Math.abs(major - tick) < 1e-9)
-          )
-        : [];
-    return {
-      min: originalMin,
-      max: originalMax,
-      snapStep: originalStep,
-      majorTicks,
-      minorTicks,
-      labelTicks: majorTicks,
-      helper: questionData.helper,
-      fractionDigits: 0,
-    };
-  }
-
-  const isDecimalQuestion =
-    originalStep < 1 || expectedPlaces > 0 || stepPlaces > 0 || originalMax - originalMin <= 6;
-
-  if (!isDecimalQuestion) {
-    const span = originalMax - originalMin;
-    const majorStep = niceStep(span);
-    const majorTicks = buildTickRange(originalMin, originalMax, majorStep);
-    const minorStep = majorStep / 2;
-    const minorTicks =
-      minorStep >= 1 && span / minorStep <= 40
-        ? buildTickRange(originalMin, originalMax, minorStep).filter(
-            (tick) => !majorTicks.some((major) => Math.abs(major - tick) < 1e-9)
-          )
-        : [];
-    return {
-      min: originalMin,
-      max: originalMax,
-      snapStep: originalStep,
-      majorTicks,
-      minorTicks,
-      labelTicks: majorTicks,
-      helper: markerHelper(questionData.helper, minorTicks.length ? minorStep : majorStep),
-      fractionDigits: 0,
-    };
-  }
-
-  // Choose the displayed scale from the target value itself, not the generator's
-  // raw step metadata. Otherwise a tenths question like 0.7 can be incorrectly
-  // forced into a thousandths window such as 0.70 to 0.71.
-  const targetPlaces = expectedPlaces > 0 ? expectedPlaces : stepPlaces;
-  const forceFullRange = questionData.displayStyle === "full_range";
-
-  if (targetPlaces >= 3) {
-    if (forceFullRange) {
-      const min = originalMin;
-      const max = originalMax;
-      const majorTicks = buildTickRange(min, max, 0.1);
-      const minorTicks = buildTickRange(min, max, 0.001).filter(
-        (tick) => !majorTicks.some((major) => Math.abs(major - tick) < 1e-9)
-      );
-      return {
-        min,
-        max,
-        snapStep: 0.001,
-        majorTicks,
-        minorTicks,
-        labelTicks: majorTicks,
-        helper: "Each small tick shows 0.001.",
-        fractionDigits: 3,
-      };
-    }
-    const windowSize = 0.01;
-    const snapStep = 0.001;
-    const min = roundTo(Math.floor(questionData.expected / windowSize) * windowSize, 3);
-    const max = roundTo(min + windowSize, 3);
-    const majorTicks = [min, max];
-    const minorTicks = buildTickRange(min, max, snapStep).filter(
-      (tick) => !majorTicks.some((major) => Math.abs(major - tick) < 1e-9)
-    );
-    return {
-      min,
-      max,
-      snapStep,
-      majorTicks,
-      minorTicks,
-      labelTicks: majorTicks,
-      helper: "Each small tick shows 0.001.",
-      fractionDigits: 3,
-    };
-  }
-
-  if (targetPlaces === 2) {
-    const snapStep = 0.01;
-    if (forceFullRange) {
-      const min = originalMin;
-      const max = originalMax;
-      const majorTicks = buildTickRange(min, max, 0.1);
-      const minorTicks = buildTickRange(min, max, snapStep).filter(
-        (tick) => !majorTicks.some((major) => Math.abs(major - tick) < 1e-9)
-      );
-      return {
-        min,
-        max,
-        snapStep,
-        majorTicks,
-        minorTicks,
-        labelTicks: majorTicks,
-        helper: "Each small tick shows 0.01.",
-        fractionDigits: 2,
-      };
-    }
-    const wholeMin = Math.floor(questionData.expected);
-    const isLessThanOne = questionData.expected >= 0 && questionData.expected < 1;
-    const min = isLessThanOne
-      ? roundTo(Math.floor(questionData.expected / 0.1) * 0.1, 2)
-      : wholeMin;
-    const max = isLessThanOne ? roundTo(min + 0.1, 2) : wholeMin + 1;
-    const majorTicks = isLessThanOne ? [min, max] : buildTickRange(min, max, 0.1);
-    const minorTicks = buildTickRange(min, max, snapStep).filter(
-      (tick) => !majorTicks.some((major) => Math.abs(major - tick) < 1e-9)
-    );
-    return {
-      min,
-      max,
-      snapStep,
-      majorTicks,
-      minorTicks,
-      labelTicks: isLessThanOne ? majorTicks : [min, max],
-      helper: "Each small tick shows 0.01.",
-      fractionDigits: 2,
-    };
-  }
-
-  const useBenchmarks =
-    originalMin === 0 &&
-    originalMax === 1 &&
-    questionData.expected >= 0 &&
-    questionData.expected <= 1;
-
-  if (useBenchmarks) {
-    const majorTicks = buildTickRange(0, 1, 0.1);
-    return {
-      min: 0,
-      max: 1,
-      snapStep: 0.1,
-      majorTicks,
-      minorTicks: [],
-      // Only the whole numbers are labelled: a label on every tenth would print the answer.
-      labelTicks: [0, 1],
-      helper: "Each interval shows 0.1.",
-      fractionDigits: 1,
-    };
-  }
-
-  const min = Math.floor(questionData.expected);
-  const max = min + 1;
-  const majorTicks = buildTickRange(min, max, 0.1);
-  return {
-    min,
-    max,
-    snapStep: 0.1,
-    majorTicks,
-    minorTicks: [],
-    // Only the whole numbers are labelled: a label on every tenth would print the answer.
-    labelTicks: [min, max],
-    helper: "Each interval shows 0.1.",
-    fractionDigits: 1,
-  };
 }
 
 function NumberLineVisual({
@@ -486,7 +258,7 @@ export default function NumberLineActivity({
   const [typedMisses, setTypedMisses] = useState(0);
   const [isCorrect, setIsCorrect] = useState(false);
 
-  const displayConfig = useMemo(() => getDisplayConfig(questionData), [questionData]);
+  const displayConfig = useMemo(() => numberLineDisplay(questionData), [questionData]);
   const displayRange = displayConfig.max - displayConfig.min || 1;
   const keyStep = useMemo(() => getKeyboardStep(questionData, displayConfig), [questionData, displayConfig]);
 

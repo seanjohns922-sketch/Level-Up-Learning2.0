@@ -58,6 +58,8 @@
     "qa:quiz-lesson-alignment": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts --check alignment",
     "qa:answer-recompute": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts --check recompute",
     "qa:content-guards:baseline": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts --check alignment --update-baseline",
+    "qa:screen-giveaways": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts --check screen-giveaways",
+    "qa:screen-giveaways:baseline": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts --check screen-giveaways --update-baseline",
     "qa:guided-lesson-feedback": "node scripts/guided-lesson-feedback-audit.mjs",
     "qa:question-read-aloud": "node scripts/question-read-aloud-audit.mjs",
     "qa:realm-lesson-home": "node scripts/realm-lesson-home-audit.mjs",

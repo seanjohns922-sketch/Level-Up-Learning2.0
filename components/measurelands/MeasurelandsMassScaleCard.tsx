@@ -12,23 +12,13 @@ import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import DragPiece from "@/components/drag/DragPiece";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, readingOf, weighTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import { typedQuantityMatches } from "@/lib/typed-answers";
+import { massScaleConfig, massScaleDisplay } from "@/lib/measuring-scales";
 
 type MassScaleTask = Extract<PracticeTask, { kind: "massScale" }>;
 type MassItem = NonNullable<MassScaleTask["object"]>;
 
 function massLabel(item: Pick<MassItem, "mass" | "unit">) {
   return `${item.mass} ${item.unit}`;
-}
-
-function scaleConfig(unit: "g" | "kg", mass: number, precision?: boolean) {
-  if (precision) {
-    // Level 4 partial graduations: g dial reads to 50 g (100 g majors), kg dial
-    // reads to 0.5 kg (1 kg majors). One minor between labelled majors.
-    if (unit === "g") return { max: 1000, majorStep: 100, minorStep: 50 };
-    return { max: 5, majorStep: 1, minorStep: 0.5 };
-  }
-  if (unit === "g") return { max: 1000, majorStep: 250 };
-  return { max: mass > 10 ? 20 : 10, majorStep: mass > 10 ? 5 : 1 };
 }
 
 function Shell({
@@ -99,10 +89,10 @@ function ScaleView({
   /** A Level 4 weighing: the needle swings to the reading. */
   weighing?: boolean;
 }) {
-  const config = scaleConfig(item.unit, item.mass, precision);
+  const config = massScaleConfig(item.unit, item.mass, precision);
   // Level 4 reads the analog dial by default (the interpreting skill); a digital
   // readout is used only as an explicit cross-check.
-  const resolvedDisplay = display ?? (precision ? "dial" : item.unit === "g" ? "dial" : "digital");
+  const resolvedDisplay = massScaleDisplay(item.unit, precision, display);
   return (
     <MeasurelandsScale
       value={empty ? 0 : item.mass}

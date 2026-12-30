@@ -3,29 +3,9 @@
 import { Check, Flag } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import DragPiece from "@/components/drag/DragPiece";
+import { tapLineTicks } from "@/lib/number-line-scale";
 
 const fmt = (n: number) => n.toLocaleString();
-
-/* Pick a clean tick step so we get 5–11 labelled ticks */
-function niceStep(span: number): number {
-  if (span <= 10) return 1;
-  if (span <= 20) return 2;
-  if (span <= 50) return 5;
-  if (span <= 100) return 10;
-  if (span <= 200) return 20;
-  if (span <= 500) return 50;
-  if (span <= 1000) return 100;
-  if (span <= 2000) return 200;
-  if (span <= 5000) return 500;
-  if (span <= 10000) return 1000;
-  if (span <= 20000) return 2000;
-  if (span <= 50000) return 5000;
-  if (span <= 100000) return 10000;
-  if (span <= 200000) return 20000;
-  if (span <= 500000) return 50000;
-  if (span <= 1000000) return 100000;
-  return Math.pow(10, Math.floor(Math.log10(span)) - 1);
-}
 
 export default function NumberLineTap({
   min,
@@ -48,30 +28,7 @@ export default function NumberLineTap({
 
   const range = max - min || 1;
 
-  const ticks = useMemo(() => {
-    const span = max - min;
-    const step = niceStep(span);
-    const values: number[] = [];
-    const start = Math.ceil(min / step) * step;
-    for (let v = start; v <= max; v += step) values.push(v);
-    if (values[0] !== min) values.unshift(min);
-    if (values[values.length - 1] !== max) values.push(max);
-    return values;
-  }, [min, max]);
-
-  const minorTicks = useMemo(() => {
-    const span = max - min;
-    const majorStep = niceStep(span);
-    const minorStep = majorStep / 2;
-    if (minorStep < 1 || span / minorStep > 40) return [];
-    const values: number[] = [];
-    const start = Math.ceil(min / minorStep) * minorStep;
-    for (let v = start; v <= max; v += minorStep) {
-      if (v % majorStep === 0 && v >= min) continue;
-      values.push(v);
-    }
-    return values;
-  }, [min, max]);
+  const { ticks, minorTicks } = useMemo(() => tapLineTicks(min, max), [min, max]);
 
   /** Where a tap or a dropped flag lands, snapped to the nearest whole number (with a little give near the target). */
   function placeAt(clientX: number, pointerType: string) {

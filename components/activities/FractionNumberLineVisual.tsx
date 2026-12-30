@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FractionText } from "@/components/FractionText";
 import type { FractionNumberLineVisualData } from "@/data/activities/year2/lessonEngine";
+import { fractionLineRange, wholeNumbersBetween } from "@/lib/number-line-scale";
 import { getRealmTheme } from "@/lib/useRealmTheme";
 
 function parseFractionValue(label: string) {
@@ -51,8 +52,7 @@ export default function FractionNumberLineVisual({
   successLabel?: string | null;
   wrongLabel?: string | null;
 }) {
-  const min = visual.min ?? 0;
-  const max = Math.max(min + 1, visual.max ?? visual.maxValue ?? 1);
+  const { min, max } = fractionLineRange(visual);
   const subdivisions = visual.subdivisions;
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
   const getPercent = (value: number) => {
@@ -103,10 +103,7 @@ export default function FractionNumberLineVisual({
 
   const activeLabel = hoveredLabel ?? previewLabel ?? successLabel ?? wrongLabel ?? null;
   const benchmarkTicks = min === 0 && max === 1 && !subdivisions ? [0.25, 1 / 3, 0.5, 2 / 3, 0.75] : [];
-  const wholeTicks: number[] = [];
-  for (let value = Math.ceil(min); value <= Math.floor(max); value += 1) {
-    wholeTicks.push(value);
-  }
+  const wholeTicks = wholeNumbersBetween(min, max);
   const subdivisionTicks: number[] = [];
   if (subdivisions && subdivisions >= 2) {
     const startWhole = Math.floor(min);

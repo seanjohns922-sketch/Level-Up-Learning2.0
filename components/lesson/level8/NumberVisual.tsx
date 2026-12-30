@@ -2,14 +2,15 @@
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { Number8Visual } from "@/data/activities/level8/number-visual";
 import { number8VisualSpeech } from "@/data/activities/level8/number-visual";
+import { level8LineTicks } from "@/lib/number-line-scale";
 
 // Level 8 Number diagrams. Each one supports the question without showing its answer.
 const INK = "#3c2a63", MUTED = "#5b5078", ACCENT = "#0f766e", WARM = "#c2410c";
 
 function NumberLine({ v }: { v: Extract<Number8Visual, { kind: "numberline" }> }) {
   const W = 360, L = 24, R = 336, span = v.max - v.min, x = (n: number) => L + ((n - v.min) / span) * (R - L);
-  const ticks: number[] = [];
-  for (let n = v.min; n <= v.max + 1e-9; n += v.step) ticks.push(Number(n.toFixed(6)));
+  const { ticks, labelled } = level8LineTicks(v);
+  const numbered = new Set(labelled);
   return (
     <svg viewBox={`0 0 ${W} 112`} className="mx-auto w-full max-w-lg" role="img" aria-label={number8VisualSpeech(v)}>
       <line x1={L - 14} x2={R + 14} y1={70} y2={70} stroke={INK} strokeWidth={2.5} markerEnd="url(#n8-arrow)" markerStart="url(#n8-arrow)" />
@@ -18,7 +19,7 @@ function NumberLine({ v }: { v: Extract<Number8Visual, { kind: "numberline" }> }
       {ticks.map((n) => (
         <g key={n}>
           <line x1={x(n)} x2={x(n)} y1={62} y2={78} stroke={INK} strokeWidth={1.6} />
-          {v.labelTicks !== false && (ticks.length <= 9 || Math.round((n - v.min) / v.step) % 2 === 0) && <text x={x(n)} y={100} textAnchor="middle" fontSize={17} fill={INK}>{n < 0 ? `−${-n}` : n}</text>}
+          {numbered.has(n) && <text x={x(n)} y={100} textAnchor="middle" fontSize={17} fill={INK}>{n < 0 ? `−${-n}` : n}</text>}
         </g>
       ))}
       {v.points.map((p, i) => (

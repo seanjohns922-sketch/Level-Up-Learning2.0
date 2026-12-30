@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useInBrowser } from "@/lib/use-in-browser";
 import { taskNeedsPagePrompt } from "@/lib/task-prompt";
+import { quizLineLabelled } from "@/lib/number-line-scale";
 import Number7AccessGate from "@/components/lesson/Number7AccessGate";
 import { measurement7Quiz } from "@/data/activities/year7Measurement/questions";
 import { number7Quiz } from "@/data/activities/year7Number/questions";
@@ -9832,7 +9833,7 @@ function SessionPage({
                         {currentQuiz.visual.ticks.map((tick) => {
                           const line = currentQuiz.visual as { type: "number_line"; min: number; max: number; labels?: number[] };
                           const position = ((tick - line.min) / (line.max - line.min)) * 100;
-                          const labelled = !line.labels || line.labels.includes(tick);
+                          const labelled = quizLineLabelled(line, tick);
                           return (
                             <div
                               key={`${currentQuiz.id}-tick-${tick}`}

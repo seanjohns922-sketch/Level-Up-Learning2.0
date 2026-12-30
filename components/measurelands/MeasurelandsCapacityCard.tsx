@@ -13,18 +13,12 @@ import DragPiece from "@/components/drag/DragPiece";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, pourTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import { typedQuantityMatches } from "@/lib/typed-answers";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { jugMinorStep } from "@/lib/measuring-scales";
 
 type CapTask = Extract<PracticeTask, { kind: "capacity" }>;
 
 function toMl(v: number, unit: "mL" | "L") {
   return unit === "L" ? v * 1000 : v;
-}
-
-// Level 4 partial graduations: litre jugs read to 0.5 L, millilitre jugs to
-// 250 mL (minors unlabelled). Level 3 keeps the default majorStep/5 spacing.
-function jugMinorStep(unit: "mL" | "L", precision?: boolean): number | undefined {
-  if (!precision) return undefined;
-  return unit === "L" ? 0.5 : 250;
 }
 
 /* ── Gold/violet Meazurex shell (matches the other Measurelands cards) ── */

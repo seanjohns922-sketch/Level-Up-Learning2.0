@@ -46,7 +46,7 @@ const help = (tag: HelpTag, where: string, shown: string): QuizHelp => ({ value:
 const HINT_KEYS = ["hint", "hintText", "tip", "tips", "supportText", "coaching", "coachText", "coachLine", "strategyClue", "strategyHint", "workedExample"];
 const HELP_FLAGS = ["showWorkedExample", "showStrategyClue", "showSupportModel", "supportVisual", "showHint", "showMeWhy", "showRunningCount", "showRunningTotal", "arrayReveal"];
 /** Question kinds whose component hides `helper` in a quiz (renderMode === "lesson" only). */
-const HELPER_HIDDEN_IN_QUIZ = new Set(["multiple_choice", "typed_response", "number_order"]);
+export const HELPER_HIDDEN_IN_QUIZ = new Set(["multiple_choice", "typed_response", "number_order"]);
 /** Prompt or read-aloud wording that coaches the method rather than asking the question. */
 const COACHING = /\b(remember|hint|tip)\b\s*[:—-]|\bskill guide\b|\bif you need help\b|\bfirst (calculate|work out|find|count)\b|\bcount the symbols\b.*\bthen multiply\b|\bmultiply length by width\b|\buse rows times columns\b|\bwork out \d+ times \d+\b|\bwork out each total using the key\b/i;
 
@@ -87,13 +87,13 @@ function dataHelp(item: Item, task: Item): QuizHelp[] {
   return found;
 }
 
-const promptOf = (task: Item, item: Item) => [task.prompt, task.speakText, task.question, item.prompt].map(text).filter(Boolean).join(" ");
+export const promptOf = (task: Item, item: Item) => [task.prompt, task.speakText, task.question, item.prompt].map(text).filter(Boolean).join(" ");
 
 /** "Use the known fact…": the known-fact card is the question (Level 5 Pattern Peaks Week 1). */
-const knownFactQuestion = (task: Item) => /^use the known fact/i.test(text(task.prompt));
+export const knownFactQuestion = (task: Item) => /^use the known fact/i.test(text(task.prompt));
 
 const ANSWER_KEYS = ["answer", "correctAnswer", "correctValue", "answerValue", "correctNumber", "expected", "expectedValue"];
-function answerOf(task: Item): string | null {
+export function answerOf(task: Item): string | null {
   for (const key of ANSWER_KEYS) {
     const value = task[key];
     if (typeof value === "number" && Number.isFinite(value)) return String(value);
@@ -120,14 +120,14 @@ function visualLabels(task: Item): string[] {
  * labels: a caption listing the data (three or more numbers) is the question's own data.
  */
 const NUMERIC_ANSWER = /^[−-]?(\d[\d,]*(\.\d+)?|\d+\s*\/\s*\d+)$/;
-function containsAnswer(shown: string, answer: string): boolean {
+export function containsAnswer(shown: string, answer: string): boolean {
   if (!NUMERIC_ANSWER.test(answer) || answer.length < 2) return false;
   if ((shown.match(/\d+(\.\d+)?/g) ?? []).length > 2) return false;
   return mentions(shown, answer);
 }
 
 /** A value the prompt already gives is not given away by a label that repeats it. */
-function mentions(shown: string, answer: string): boolean {
+export function mentions(shown: string, answer: string): boolean {
   const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const forms = [answer];
   const fraction = /^(\d+)\s*\/\s*(\d+)$/.exec(answer);

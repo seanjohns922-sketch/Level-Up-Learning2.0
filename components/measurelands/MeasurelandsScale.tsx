@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { dialLabels } from "@/lib/measuring-scales";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * The reusable Measurelands Scale — reads mass in grams or kilograms.
@@ -54,7 +55,6 @@ export function MeasurelandsScale({
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const unitWord = unit === "g" ? "grams" : "kilograms";
-  const majorCount = Math.round(max / majorStep);
   const step = minorStep ?? majorStep / 5;
   const minorTicks = Math.round(max / step);
 
@@ -68,8 +68,7 @@ export function MeasurelandsScale({
     ticks.push(<line key={`t${m}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={MARK} strokeWidth={isMajor ? 2 : 1} strokeLinecap="round" opacity={isMajor ? 0.95 : 0.6} />);
   }
   const numbers = [];
-  for (let k = 0; k < majorCount; k += 1) {
-    const v = k * majorStep;
+  for (const [k, v] of dialLabels(max, majorStep).entries()) {
     const a = (v / max) * 360;
     const [x, y] = pointFor(a, R - 26);
     numbers.push(
