@@ -1811,7 +1811,7 @@ export function Year2LessonEngine({
                     answerLabel={isConstructedAnswer || currentQuestion?.kind === "typed_response" || handsOnTyped || (level3Plan && level3Typed(level3Plan)) || (number46Plan && numberPlanTyped(number46Plan)) || (pattern46Plan && pattern46Typed(pattern46Plan)) ? "You entered" : "You chose"}
                     studentAnswer={<FeedbackValue value={withCommas(wrongFeedback.studentAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} asEntered />}
                     strikeStudentAnswer={String(wrongFeedback.studentAnswer ?? "").trim().length > 1}
-                    correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
+                    correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} groupFrom={isLevel8 && /\d,\d{3}/.test(`${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`) ? 1000 : undefined} />}
                     explanation={wrongFeedback.explanation}
                     speech={{
                       text: sheetShowMeWhy ? wrongSheetSpeech(wrongFeedback.correctAnswer, wrongFeedback.explanation) : buildIncorrectFeedbackSpeech({
