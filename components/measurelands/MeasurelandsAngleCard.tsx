@@ -131,6 +131,12 @@ function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorre
   const figs = task.figures ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Find the Angle"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      {task.context ? (
+        <div className="flex items-center justify-center gap-3 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] px-4 py-2">
+          <span className="text-6xl leading-none" aria-hidden="true">{task.context.emoji}</span>
+          <span className="text-xl font-black text-[#2c1c07]">{task.context.label}</span>
+        </div>
+      ) : null}
       <div className="grid grid-cols-3 gap-3">
         {figs.map((f) => (
           <button key={f.id} type="button" onClick={() => (f.id === task.correctId ? onCorrect() : (setWrong(f.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`flex flex-col items-center rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === f.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>

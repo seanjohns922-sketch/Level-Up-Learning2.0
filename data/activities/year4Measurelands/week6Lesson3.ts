@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickAcrossMidday, pickElapsed, fmtDur, shuffle, choose, randInt, randRange, roundTo, CARNIVAL_EVENTS, PLANNER_EVENTS } from "@/data/activities/year4Measurelands/week6Common";
+import { pickAcrossMidday, pickElapsed, fmtDur, shuffle, randInt, randRange, roundTo, CARNIVAL_EVENTS, PLANNER_EVENTS } from "@/data/activities/year4Measurelands/week6Common";
 
 // ── Measurelands · Level 4 · Week 6 · Lesson 3 — "Solve Time Problems" (AC9M4M03) ──
 // Real-world time: journeys, carnivals and schedules.
@@ -53,12 +53,18 @@ function buildBusTask(): TimeTask {
 // Activity B — Sports Carnival (MCQ).
 function buildCarnivalTask(): TimeTask {
   const picks = shuffle(CARNIVAL_EVENTS).slice(0, 3);
-  const events = picks.map((e) => {
-    const start = roundTo(randRange(540, 660), 5); // 9–11 am
-    const dur = choose([15, 20, 30, 45]);
-    return { id: e.id, label: e.label, emoji: e.emoji, startMin: start, finishMin: start + dur, dur };
-  });
-  // ensure distinct finish times and durations
+  // Durations come without repeats and finish times are redrawn until distinct,
+  // so "lasts the longest" and "finishes first" each have exactly one answer.
+  const durs = shuffle([15, 20, 30, 45]);
+  let events: Array<{ id: string; label: string; emoji: string; startMin: number; finishMin: number; dur: number }> = [];
+  for (let guard = 0; guard < 50; guard += 1) {
+    events = picks.map((e, i) => {
+      const start = roundTo(randRange(540, 660), 5); // 9–11 am
+      const dur = durs[i]!;
+      return { id: e.id, label: e.label, emoji: e.emoji, startMin: start, finishMin: start + dur, dur };
+    });
+    if (new Set(events.map((e) => e.finishMin)).size === events.length) break;
+  }
   const askLongest = randInt(2) === 0;
   let correct;
   if (askLongest) correct = events.reduce((a, b) => (b.dur > a.dur ? b : a));

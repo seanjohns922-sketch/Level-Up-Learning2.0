@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { cityFor, pickDistinctTemps, weatherEmoji, shuffle, choose, DAYS } from "@/data/activities/year4Measurelands/week3Common";
+import { cityFor, pickDistinctTemps, pickTemp, weatherEmoji, shuffle, choose, DAYS } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 3 — "Temperature Investigations" (AC9M4M01) ──
 // Use temperature readings to compare, order and solve real-world weather problems.
@@ -82,17 +82,28 @@ function buildOrderTask(): TempTask {
 }
 
 // Activity C — Weather Investigation.
-type WeatherQ = { q: string; badge: string; pick: "min" | "max"; min: number; max: number };
+// "Jumper" and "swimming" are judgement questions, so exactly one day is
+// sensible: the target day sits in [band] and the other two days sit in
+// [others], far enough apart that no second day could also be right.
+// "Hottest" and "coldest" are strict extremes, so any three distinct days work.
+type TempRange = readonly [number, number];
+type WeatherQ = { q: string; pick: "min" | "max"; band?: TempRange; others?: TempRange; min: number; max: number };
 const WEATHER_QS: WeatherQ[] = [
-  { q: "Which day should we wear a jumper?", badge: "Weather Investigation", pick: "min", min: 4, max: 24 },
-  { q: "Which day is best for swimming?", badge: "Weather Investigation", pick: "max", min: 14, max: 38 },
-  { q: "Which day is the hottest?", badge: "Weather Investigation", pick: "max", min: 10, max: 38 },
-  { q: "Which day is the coldest?", badge: "Weather Investigation", pick: "min", min: 4, max: 30 },
+  { q: "Which day should we wear a jumper?", pick: "min", band: [5, 11], others: [21, 30], min: 4, max: 24 },
+  { q: "Which day is best for swimming?", pick: "max", band: [30, 37], others: [12, 20], min: 14, max: 38 },
+  { q: "Which day is the hottest?", pick: "max", min: 10, max: 38 },
+  { q: "Which day is the coldest?", pick: "min", min: 4, max: 30 },
 ];
+
+function weatherTemps(spec: WeatherQ): number[] {
+  if (!spec.band || !spec.others) return pickDistinctTemps(3, spec.min, spec.max);
+  const target = pickTemp(spec.band[0], spec.band[1]);
+  return shuffle([target, ...pickDistinctTemps(2, spec.others[0], spec.others[1])]);
+}
 
 function buildWeatherTask(): TempTask {
   const spec = choose(WEATHER_QS);
-  const temps = pickDistinctTemps(3, spec.min, spec.max);
+  const temps = weatherTemps(spec);
   const days = shuffle(DAYS).slice(0, 3);
   const items = temps.map((value, i) => ({ id: `d${i}`, label: days[i]!, emoji: weatherEmoji(value), value }));
   const target = spec.pick === "max"
@@ -103,7 +114,7 @@ function buildWeatherTask(): TempTask {
     scene: "compare",
     prompt: spec.q,
     speakText: `${spec.q} Use the temperatures.`,
-    badgeLabel: spec.badge,
+    badgeLabel: "Weather Investigation",
     items,
     correctLabel: target.label,
     feedback: {

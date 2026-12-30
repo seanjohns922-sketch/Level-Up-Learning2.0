@@ -380,7 +380,8 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
   if (!item) return null;
   // Level 3 reads three dials side by side: each is framed to its face with big numbers, and the object
   // sits once beside them, so all three scales and their letters fit an iPad screen without scrolling.
-  // Level 4 (precision) keeps the whole scales under the object.
+  // Level 4 (precision) names the object and mass in the prompt, so its room goes to whole scales with
+  // dials big enough to read.
   const faces = !task.precision;
   const scaleButtons = (
     <div className="grid gap-3 sm:grid-cols-3">
@@ -407,7 +408,7 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
             {/* Every scale uses the object's dial: a 10 kg candidate on its own 0-10 dial would sit on top of 0. */}
             <ScaleView
               item={candidate}
-              size={faces ? 260 : 170}
+              size={260}
               precision={task.precision}
               display={scale.scaleType}
               dialMass={item.mass}
@@ -428,12 +429,7 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
           {scaleButtons}
         </div>
       ) : (
-        <>
-          <div className="rounded-[28px] border border-[rgba(214,184,108,0.45)] bg-white p-4 text-center shadow-sm">
-            <ObjectBadge item={item} showMass />
-          </div>
-          {scaleButtons}
-        </>
+        scaleButtons
       )}
     </Shell>
   );

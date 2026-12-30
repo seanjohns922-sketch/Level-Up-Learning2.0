@@ -73,20 +73,32 @@ function buildTurnTask(): AngleTask {
 }
 
 // Activity C — Find the angle in a Measurelands object.
+// The object is shown (as its picture) above the choices, so only objects whose
+// picture visibly opens into an angle are used, each with the angle type its
+// picture shows.
+const PICTURED_ANGLE_OBJECTS: ReadonlyArray<{ label: string; type: AngleType; plural: boolean }> = [
+  { label: "scissors", type: "acute", plural: true },
+  { label: "clock hands", type: "acute", plural: true },
+  { label: "fan", type: "obtuse", plural: false },
+  { label: "open book", type: "obtuse", plural: false },
+];
+
 function buildObjectTask(): AngleTask {
-  const obj = choose(ANGLE_OBJECTS.filter((o) => o.types.includes("acute") || o.types.includes("obtuse")));
-  const type = choose(obj.types.filter((t) => t === "acute" || t === "obtuse")) ?? "acute";
-  const angle = angleFigure(type);
+  const pictured = choose([...PICTURED_ANGLE_OBJECTS]);
+  const obj = ANGLE_OBJECTS.find((o) => o.label === pictured.label)!;
+  const angle = angleFigure(pictured.type);
   const figs = shuffle([angle, ...distractors()]);
+  const makes = pictured.plural ? "make" : "makes";
   return {
     kind: "angleQuest",
     scene: "pickAngle",
-    prompt: `Where is the angle in the ${obj.label}?`,
-    speakText: `The ${obj.label} makes an angle. Which picture shows the angle?`,
+    prompt: `The ${obj.label} ${makes} an angle. Which picture shows an angle?`,
+    speakText: `Look at the ${obj.label}. It ${makes} an angle. Which picture shows an angle?`,
     badgeLabel: "Find Angles Around Measurelands",
+    context: { label: obj.label, emoji: obj.emoji },
     figures: figs,
     correctId: angle.id,
-    feedback: { correct: `Yes — the ${obj.label} opens into an angle.`, wrong: "Look for the turn between two lines." },
+    feedback: { correct: `Yes — like the ${obj.label}, two lines meet at a point and open into an angle.`, wrong: "Look for two lines that meet at a point and make a turn." },
   };
 }
 

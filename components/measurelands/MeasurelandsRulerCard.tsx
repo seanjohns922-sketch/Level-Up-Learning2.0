@@ -278,6 +278,7 @@ export function RulerWithObject({
   taps,
   precision,
   objectShape,
+  flat,
 }: {
   rulerCm: number;
   objectShape?: "pencil";
@@ -286,6 +287,8 @@ export function RulerWithObject({
   taps?: Taps;
   /** Level 4: draw millimetre graduations with a longer 5 mm mark. */
   precision?: boolean;
+  /** Draw the object as a slim tinted bar, not its picture, so several rulers stack in little height. */
+  flat?: boolean;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const [hover, setHover] = useState<number | "edge" | null>(null);
@@ -293,7 +296,7 @@ export function RulerWithObject({
   const withTaps = !!taps;
   const objTop = 8;
   const tapGap = withTaps ? 40 : 0;
-  const art = object ? RULER_OBJECT_ART[object.label.toLowerCase()] : undefined;
+  const art = object && !flat ? RULER_OBJECT_ART[object.label.toLowerCase()] : undefined;
   const objW = object ? object.lengthCm * CM_PX : 0;
   // A real picture keeps its true shape, so its height follows its length; it rests on the ruler's top edge.
   const objH = art ? objW / art.aspect : OBJ_H;
@@ -794,10 +797,11 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
               </span>
               {/* "Which is longer?" is answered by reading the rulers, so the lengths stay hidden. */}
               {isDifferenceQuestion ? (
-                <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{obj.lengthCm} cm</span>
+                <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-4 py-1 text-2xl font-black text-[#5b21b6]">{obj.lengthCm} cm</span>
               ) : null}
             </div>
-            <RulerWithObject rulerCm={task.rulerCm} object={obj} precision={task.precision} />
+            {/* The Level 4 (precision) difference question gives both lengths, so slim bars keep the answer buttons on screen. */}
+            <RulerWithObject rulerCm={task.rulerCm} object={obj} precision={task.precision} flat={isDifferenceQuestion && task.precision} />
           </div>
         ))}
       </div>
@@ -853,15 +857,21 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
                 picked ? "border-[#c0564e] bg-[rgba(252,224,224,0.6)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"
               }`}
             >
-              <div className="mb-0.5 flex items-center justify-between px-1">
-                <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-[#a98b52]">Reads</span>
-                <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{opt.claim} cm</span>
+              {/* The reading sits beside its ruler, large, and the object is a slim bar, so all three rulers fit on an iPad screen. */}
+              <div className="flex items-center gap-3">
+                <div className="flex w-28 shrink-0 flex-col items-center gap-1">
+                  <span className="text-sm font-black uppercase tracking-[0.12em] text-[#a98b52]">Reads</span>
+                  <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-1 text-2xl font-black text-[#5b21b6]">{opt.claim} cm</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <RulerWithObject
+                    rulerCm={task.rulerCm}
+                    object={object ? { ...object, startCm: opt.startCm } : undefined}
+                    precision={task.precision}
+                    flat
+                  />
+                </div>
               </div>
-              <RulerWithObject
-                rulerCm={task.rulerCm}
-                object={object ? { ...object, startCm: opt.startCm } : undefined}
-                precision={task.precision}
-              />
             </div>
           );
         })}

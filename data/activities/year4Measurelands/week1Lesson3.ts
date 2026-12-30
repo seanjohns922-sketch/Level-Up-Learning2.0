@@ -53,6 +53,17 @@ function buildIntroTask(): RulerTask {
   };
 }
 
+/**
+ * Three "how much longer" choices. The step is the largest of 1, 0.5 and 0.2 cm
+ * that leaves room for two choices below the difference, so the answer can sit
+ * lowest, in the middle or highest. Without this, a small difference (0.9 cm)
+ * could only have larger choices and was always the smallest button.
+ */
+function differenceChoices(diff: number): number[] {
+  const step = [1, 0.5, 0.2].find((s) => tenths(diff - 2 * s) >= 0.1) ?? 0.1;
+  return spreadOptions(diff, step, { min: 0.1 });
+}
+
 // Activity A — Which Is Longer? (sometimes: how much longer?).
 function buildCompareTask(): RulerTask {
   const [a, b] = pickDistinct(2);
@@ -74,7 +85,7 @@ function buildCompareTask(): RulerTask {
       compareObjects: shuffle([first, second]),
       compareMode: "longer",
       correctLabel: longer.label,
-      differenceOptions: spreadOptions(diff, 1, { min: 0.1 }),
+      differenceOptions: differenceChoices(diff),
       correctDifference: diff,
       feedback: {
         correct: `Yes — ${longer.lengthCm} take away the other measurement leaves ${diff} cm.`,

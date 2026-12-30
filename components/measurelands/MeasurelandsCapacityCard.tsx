@@ -262,7 +262,7 @@ function MatchJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect:
             onClick={() => (j.id === task.correctJugId ? onCorrect() : (setWrong(j.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))}
             className={`rounded-[24px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === j.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}
           >
-            <MeasurelandsJug value={j.value} unit={j.unit} max={j.max} majorStep={j.majorStep} minorStep={jugMinorStep(j.unit, task.precision)} size={150} />
+            <MeasurelandsJug value={j.value} unit={j.unit} max={j.max} majorStep={j.majorStep} minorStep={jugMinorStep(j.unit, task.precision)} size={task.precision ? 280 : 150} />
           </button>
         ))}
       </div>
