@@ -61,7 +61,8 @@ const censusOrSample: Form[] = [
   },
   (r) => {
     const cost = r(2, 9), pop = 100 * r(20, 90), n = 10 * r(5, 30);
-    return { prompt: `Each survey costs $${cost} to run. How much is saved by surveying a sample of ${n} instead of all ${pop} people?`, answer: cost * (pop - n), unit: "$", steps: [`Census: ${pop} × $${cost} = $${pop * cost}. Sample: ${n} × $${cost} = $${n * cost}.`, `Saving: $${cost * (pop - n)}.`] };
+    const money = (v: number) => `$${v.toLocaleString("en-AU")}`;
+    return { prompt: `Each survey costs $${cost} to run. How much is saved by surveying a sample of ${n} instead of all ${pop} people?`, answer: cost * (pop - n), unit: "$", steps: [`Census: ${pop} × $${cost} = ${money(pop * cost)}. Sample: ${n} × $${cost} = ${money(n * cost)}.`, `Saving: ${money(cost * (pop - n))}.`] };
   },
   (r) => {
     const mins = pick(r, [2, 3, 4, 5, 6]), pop = 60 * r(5, 20);
@@ -117,8 +118,15 @@ const practicalLimits: Form[] = [
     return { prompt: `A survey budget is $${budget} and each response costs $${cost}. What is the largest sample you can afford?`, answer: Math.floor(budget / cost), unit: "responses", steps: [`${budget} ÷ ${cost} = ${rounded(budget / cost, 2)}.`, `Round down: ${Math.floor(budget / cost)}.`] };
   },
   (r) => {
-    const item = pick(r, ["the burn time of every candle it sells", "the strength of every rope by pulling until it snaps", "the taste of every biscuit it bakes"]);
-    return yesNo(`Could a company use a census to test ${item}?`, false, ["Testing destroys or uses up each item.", "A census would leave nothing to sell, so a sample is used."]);
+    const [item, possible] = pick(r, [
+      ["the burn time of every candle it sells", false],
+      ["the strength of every rope by pulling until it snaps", false],
+      ["the taste of every biscuit it bakes", false],
+      ["the weight of every parcel it sends", true],
+      ["the serial number of every laptop it sells", true],
+      ["the size label on every shirt it packs", true],
+    ] as const);
+    return yesNo(`Could a company use a census to check ${item}?`, possible, possible ? ["Checking does not damage the item.", "Every item can be checked and still sold, so a census is possible."] : ["Testing destroys or uses up each item.", "A census would leave nothing to sell, so a sample is used."]);
   },
   (r) => {
     const sent = 20 * r(10, 30), back = r(Math.round(sent * 0.3), Math.round(sent * 0.9));
@@ -444,8 +452,8 @@ const sameSize: Form[] = [
     return { prompt: "Four random samples give these mean reaction times (hundredths of a second). What is the mean of the four sample means?", answer: sum(ms) / 4, steps: [`Sum: ${sum(ms)}.`, `${sum(ms)} ÷ 4 = ${sum(ms) / 4}.`], visual: table("Sample means", ["Sample", "1", "2", "3", "4"], [["Mean", ...ms]]) };
   },
   (r) => {
-    const a = r(148, 154), b = a + r(2, 5);
-    return yesNo(`Two random samples of 30 students gave mean heights of ${a} cm and ${b} cm. Does this mean one sample was collected incorrectly?`, false, ["Random samples naturally give different results.", "This variation is expected, even when both are done correctly."]);
+    const a = r(148, 154), b = a + r(2, 5), slip = r(0, 1) === 1, shown = slip ? rounded(b / 10, 1) : b;
+    return yesNo(`Two random samples of 30 students gave mean heights of ${a} cm and ${shown} cm. Does this suggest a mistake in one of the samples?`, slip, slip ? [`No group of students has a mean height of ${shown} cm.`, `It looks like ${b} cm recorded with the decimal point in the wrong place, so check that sample.`] : ["Random samples naturally give different results.", "A difference this small is expected, even when both are done correctly."]);
   },
   (r) => {
     const a = list(r, 11, 1, 10), b = list(r, 11, 1, 10);
@@ -470,7 +478,7 @@ const proportions: Form[] = [
     return { prompt: "Three random samples of 50 are combined. What percentage of all 150 students are in favour, to one decimal place?", answer: pct(sum(cs), 150), unit: "%", steps: [`Total in favour: ${cs.join(" + ")} = ${sum(cs)}.`, `${sum(cs)} ÷ 150 × 100 ${(100 * sum(cs)) / 150 === pct(sum(cs), 150) ? "=" : "≈"} ${pct(sum(cs), 150)}%.`], visual: table("In favour (out of 50)", ["Sample", "1", "2", "3"], [["In favour", ...cs]]) };
   },
   (r) => {
-    const n = 40, a = r(8, 30), b = r(8, 30);
+    const n = 40, a = r(8, 30), b = (a + r(1, 22) - 8) % 23 + 8;
     return { prompt: `Sample A: ${a} of ${n} chose cycling. Sample B: ${b} of ${n} chose cycling. What is the difference in percentage points? (Larger minus smaller.)`, answer: Math.abs(pct(a, n) - pct(b, n)), unit: "percentage points", steps: [`A: ${pct(a, n)}%. B: ${pct(b, n)}%.`, `Difference: ${Math.abs(pct(a, n) - pct(b, n))}.`] };
   },
 ];
@@ -480,7 +488,7 @@ const estimateCount: Form[] = [
     return { prompt: `${a} of ${n} randomly sampled students cycle to school. Estimate how many of the school's ${pop} students cycle.`, answer: (a / n) * pop, unit: "students", steps: [`Sample proportion: ${a}/${n}.`, `${a}/${n} × ${pop} = ${(a / n) * pop}. This is an estimate, not an exact count.`] };
   },
   (r) => {
-    const days = 60, wet = pick(r, [12, 15, 18, 20, 24, 30]), month = 30;
+    const days = 60, wet = pick(r, [12, 18, 20, 24, 30]), month = 30;
     return { prompt: `Over the last two Aprils, it rained on ${wet} of the ${days} days. Use this relative frequency to estimate the number of rainy days in a 30-day April.`, answer: (wet / days) * month, unit: "days", steps: [`Relative frequency: ${wet}/${days} = ${fraction(wet, days)}.`, `${fraction(wet, days)} × 30 = ${(wet / days) * month}.`] };
   },
   (r) => {
@@ -504,9 +512,10 @@ const sizeRuns: Form[] = [
     return { prompt: "Five samples of size 10 and five of size 100 estimate the percentage of students who walk. What is the range of the size-10 estimates?", answer: range(small), unit: "percentage points", steps: [`Size 10: ${small.join(", ")}.`, `Range = ${range(small)}.`], visual: table("Estimates (%)", ["Sample size", "Run 1", "Run 2", "Run 3", "Run 4", "Run 5"], [["10", ...small], ["100", ...big]]) };
   },
   (r) => {
-    const small = sampleMeans(r, 5, 50, 15), big = sampleMeans(r, 5, 50, 4);
+    const [lo, hi] = pick(r, [[10, 100], [20, 200], [25, 250], [40, 400]] as const), small = sampleMeans(r, 5, 50, 15), big = sampleMeans(r, 5, 50, 4);
     if (range(big) >= range(small)) small[0] = Math.min(...small) - 6;
-    return { prompt: "Which sample size gave the smaller range of estimates? Enter the sample size.", answer: 100, steps: [`Range for size 10: ${range(small)}. Range for size 100: ${range(big)}.`, "The larger samples varied less."], visual: table("Estimates (%)", ["Sample size", "Run 1", "Run 2", "Run 3", "Run 4", "Run 5"], [["10", ...small], ["100", ...big]]) };
+    const rows = [[String(lo), ...small], [String(hi), ...big]];
+    return { prompt: "Which sample size gave the smaller range of estimates? Enter the sample size.", answer: hi, steps: [`Range for size ${lo}: ${range(small)}. Range for size ${hi}: ${range(big)}.`, "The larger samples varied less."], visual: table("Estimates (%)", ["Sample size", "Run 1", "Run 2", "Run 3", "Run 4", "Run 5"], r(0, 1) ? rows : rows.reverse()) };
   },
   (r) => {
     const size = pick(r, [10, 20, 50]), runs = r(5, 20);
@@ -559,11 +568,11 @@ const uncertainty: Form[] = [
   },
   (r) => {
     const est = r(42, 58), m = r(3, 7), lo = est - m, hi = est + m, sure = lo > 50 || hi < 50;
-    return ({...yesNo(`A poll estimates ${est}% ± ${m}% support a proposal. Can we be confident whether a majority supports it?`, sure, [`The likely interval is ${lo}% to ${hi}%.`, sure ? `The whole interval is ${lo > 50 ? "above" : "below"} 50%, so yes.` : "The interval includes 50%, so we cannot be sure."]), ...{numberVisual:{kind:"numberline",title:`Estimate ${est}% ± ${m} percentage points`,min:0,max:100,step:10,points:[{value:est,label:`Estimate ${est}%`},{value:50,label:"50%"}]}}});
+    return ({...yesNo(`A poll estimates ${est}% ± ${m}% support a proposal. Can we tell from this poll whether or not a majority supports it?`, sure, [`The likely interval is ${lo}% to ${hi}%.`, sure ? `The whole interval is ${lo > 50 ? "above" : "below"} 50%, so yes.` : "The interval includes 50%, so we cannot be sure."]), ...{numberVisual:{kind:"numberline",title:`Estimate ${est}% ± ${m} percentage points`,min:0,max:100,step:10,points:[{value:est,label:`Estimate ${est}%`},{value:50,label:"50%"}]}}});
   },
   (r) => {
-    const sizes = [10, 50, 200], ranges = [r(25, 40), r(10, 20), r(2, 8)];
-    return { prompt: "Which sample size gave the smallest range of estimates? Enter the sample size.", answer: 200, steps: ["Compare the ranges.", `Size 200 has the smallest range (${ranges[2]}).`], visual: table("Repeated sampling", ["Sample size", "Range of estimates (%)"], sizes.map((s, i) => [s, ranges[i]])) };
+    const sizes = pick(r, [[10, 50, 200], [20, 80, 300], [25, 100, 400], [15, 60, 250]] as const), ranges = [r(25, 40), r(10, 20), r(2, 8)];
+    return { prompt: "Which sample size gave the smallest range of estimates? Enter the sample size.", answer: sizes[2], steps: ["Compare the ranges.", `Size ${sizes[2]} has the smallest range (${ranges[2]}).`], visual: table("Repeated sampling", ["Sample size", "Range of estimates (%)"], sizes.map((s, i) => [s, ranges[i]])) };
   },
   (r) => {
     const small = `${r(45, 60)}% from a sample of 25`, large = `${r(40, 55)}% from a random sample of 400`, bigIsA = r(0, 1) === 1, best = bigIsA ? "A" : "B";
@@ -578,7 +587,8 @@ const uncertainty: Form[] = [
 /* ---------- Week 7: how changing data changes a summary ---------- */
 const changeMean: Form[] = [
   (r) => {
-    const n = r(4, 7), m = r(10, 30), shift = (n + 1 - ((n * m + m) % (n + 1))) % (n + 1), add = m + shift + (n + 1) * r(0, 2), total = n * m + add;
+    // add = m + (n + 1)k keeps the new mean whole (it becomes m + k); k ≠ 0 so the answer is never the old mean.
+    const n = r(4, 7), m = r(10, 30), add = m + (n + 1) * pick(r, [-1, 1, 2, 3]), total = n * m + add;
     return { prompt: `A data set of ${n} values has mean ${m}. The value ${add} is added. What is the new mean?`, answer: total / (n + 1), steps: [`Old sum: ${n} × ${m} = ${n * m}. New sum: ${total}.`, `${total} ÷ ${n + 1} = ${total / (n + 1)}.`] };
   },
   (r) => {
@@ -625,11 +635,13 @@ const changeMedianRange: Form[] = [
     const cases: [string, string, string][] = [
       ["The largest value is made much larger.", "Mean only", "The mean uses every value; the middle value is unchanged."],
       ["Every value is increased by 5.", "Both", "Every value shifts, so mean and median both increase by 5."],
-      ["A value equal to the mean is added to a data set.", "Neither", "The total and count rise in step, and the middle stays balanced in this case."],
+      ["The values are written down in a different order.", "Neither", "The total, the count and the ordered middle value all stay the same."],
+      ["The data 4, 6, 8, 10, 12 are changed to 4, 6, 9, 10, 11.", "Median only", "Both totals are 40, so the mean stays 8, but the middle value changes from 8 to 9."],
+      // Keep this case last: the Week 7 Lesson 2 guide example (seed 7007) uses it.
       ["The smallest value is made even smaller.", "Mean only", "The mean drops, but the middle value stays the same."],
     ];
-    const [text, answer, why] = pick(r, cases.slice(0, 2).concat(cases.slice(3)));
-    return { prompt: `${text} Which of the mean and median change?`, answer, choices: ["Mean only", "Median only", "Both", "Neither"], steps: [why, answer === "Both" ? "Shifting every value moves the middle value too." : "The median depends only on the middle position."] };
+    const [text, answer, why] = pick(r, cases);
+    return { prompt: `${text} Which of the mean and median change?`, answer, choices: ["Mean only", "Median only", "Both", "Neither"], steps: [why, answer === "Both" ? "Shifting every value moves the middle value too." : answer === "Neither" ? "Reordering changes nothing that is calculated." : answer === "Median only" ? "The mean depends on the total; the median depends on the middle value." : "The median depends only on the middle position."] };
   },
 ];
 const chooseSummary: Form[] = [
@@ -673,6 +685,8 @@ const questionPopulation: Form[] = [
     const qs: [string, string[], string][] = [
       ["How long do Year 8 students at our school spend on homework each night?", ["All Year 8 students at our school", "All students in Australia", "Our teachers", "Year 8 students who do homework"], "The question is about every Year 8 student at the school."],
       ["What is the most popular lunch item in our canteen?", ["Students who buy lunch at our canteen", "All Australians", "Canteen staff", "Students who bring lunch from home"], "The question is about people who buy from the canteen."],
+      ["How do people in our town usually get to work?", ["Working adults in our town", "Everyone in our town", "Students at our school", "Bus drivers in our town"], "The question is about adults in the town who go to work."],
+      ["How many hours of sleep do Year 7 students at our school get on a school night?", ["All Year 7 students at our school", "All students at our school", "Year 7 students who go to bed early", "Parents of our Year 7 students"], "The question is about every Year 7 student at the school."],
     ];
     const [q, options, why] = pick(r, qs);
     return { prompt: `Investigation question: "${q}" What is the target population?`, answer: options[0], choices: options, steps: ["The population is everyone the question is about.", why] };
@@ -698,8 +712,8 @@ const questionPopulation: Form[] = [
     return { prompt: `A sample will be ${p}% of a population of ${pop}. How many people should be sampled?`, answer: (pop * p) / 100, unit: "people", steps: [`${p}% of ${pop}.`, `= ${(pop * p) / 100}.`] };
   },
   (r) => {
-    const t = pick(r, TOPICS), classes = r(4, 8), per = r(3, 6);
-    return { prompt: `To study ${t}, ${per} students are chosen at random from each of ${classes} classes. What is the sample size?`, answer: classes * per, unit: "students", steps: [`${per} from each of ${classes} classes.`, `${per} × ${classes} = ${classes * per}.`] };
+    const classes = r(4, 8), per = r(3, 6);
+    return { prompt: `For a school survey, ${per} students are chosen at random from each of ${classes} classes. What is the sample size?`, answer: classes * per, unit: "students", steps: [`${per} from each of ${classes} classes.`, `${per} × ${classes} = ${classes * per}.`] };
   },
 ];
 const ethicalFair: Form[] = [
@@ -720,12 +734,18 @@ const ethicalFair: Form[] = [
     return { prompt: `A school has ${boys} boys and ${girls} girls. A sample of ${size} is taken in proportion. How many boys and girls are chosen?`, answer: `${(boys * size) / total}, ${(girls * size) / total}`, input: "list", labels: ["Boys", "Girls"], steps: [`Boys: ${boys}/${total} × ${size} = ${(boys * size) / total}.`, `Girls: ${girls}/${total} × ${size} = ${(girls * size) / total}.`] };
   },
   (r) => {
-    const t = pick(r, TOPICS);
-    return { prompt: `Which sampling plan is fairest for a study of ${t} across the whole school?`, answer: "Randomly choose students from every year level", choices: ["Randomly choose students from every year level", "Ask your own class", "Ask students at the school gate at 8 am", "Ask for volunteers on social media"], steps: ["Every group in the population should have a fair chance.", "Random selection from every year level avoids selection bias."] };
+    const [population, fair, unfair, why] = pick(r, [
+      ["the whole school", "Pick names at random from every year level", ["Ask your own class", "Ask students at the gate at 8 am", "Ask for volunteers online"], "Random selection from every year level gives every student a chance."],
+      ["all Year 8 students", "Draw names at random from the Year 8 roll", ["Ask the Year 8 sport team", "Ask Year 8s in the library", "Ask the first 20 Year 8s at lunch"], "A random draw from the full Year 8 roll gives every Year 8 student the same chance."],
+      ["all students who catch the bus", "Randomly pick riders from every bus route", ["Ask riders on one bus", "Ask your friends who catch the bus", "Ask the first riders off each bus"], "Random riders from every route represent all bus travellers."],
+    ] as const);
+    return { prompt: `Which sampling plan is fairest for a survey of ${population}?`, answer: fair, choices: [fair, ...unfair], steps: ["Every member of the population should have a fair chance of being chosen.", why] };
   },
   (r) => {
     const t = pick(r, TOPICS);
-    return { prompt: `A survey about ${t} asks for these details. Which one should be left out?`, answer: "Home address", choices: ["Home address", "Year level", "Answer to the survey question", "Whether the answer is for a school day"], steps: ["Collect only what is needed to answer the question.", "A home address is personal and not needed."] };
+    const [leaveOut, why] = pick(r, [["Home address", "A home address is personal and not needed."], ["Phone number", "A phone number is personal and not needed."], ["Full name", "A name identifies the student and is not needed."], ["Date of birth", "A date of birth is personal; year level is enough."]] as const);
+    const needed = pick(r, [["Year level", "Answer to the survey question", "School day or weekend"], ["Year level", "Answer to the survey question", "Class"]] as const);
+    return { prompt: `A survey about ${t} asks for these details. Which one should be left out?`, answer: leaveOut, choices: [leaveOut, ...needed], steps: ["Collect only what is needed to answer the question.", why] };
   },
   (r) => {
     const responses = 10 * r(5, 20), anon = r(0, 1) === 1;
@@ -812,8 +832,8 @@ const analyse: Form[] = [
 const report: Form[] = [
   (r) => {
     const a = r(18, 32), pop = 50 * r(10, 30);
-    const good = `About ${Math.round((100 * a) / 50)}% of the sample walk, so roughly ${(a / 50) * pop} of the ${pop} students may walk.`;
-    return { prompt: `${a} of a random sample of 50 students walk to school. Which conclusion is best?`, answer: good, choices: [good, `Exactly ${(a / 50) * pop} students walk to school.`, `${a} students at the school walk.`, "No conclusion is possible from a sample."], steps: ["A sample supports an estimate, not an exact count.", "Good reports use words such as 'about' or 'roughly'."] };
+    const est = (a / 50) * pop, good = `Roughly ${est} of the ${pop} students walk.`;
+    return { prompt: `${a} of a random sample of 50 students walk to school. The school has ${pop} students. Which conclusion is best?`, answer: good, choices: [good, `Exactly ${est} of the ${pop} students walk.`, `Only ${a} of the ${pop} students walk.`, "A sample cannot tell us anything."], steps: [`${a}/50 × ${pop} = ${est}, so about ${est} students may walk.`, "A sample supports an estimate, not an exact count, so good reports use words such as 'about' or 'roughly'."] };
   },
   (r) => {
     const p = r(30, 60), m = pick(r, [4, 5, 6]), pop = 100 * r(5, 15);
