@@ -5,12 +5,27 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Play, RotateCcw, X } 
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import { PositionObjectVisual } from "@/components/starpath/StarpathPositionCards";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { runGridRoute, type GridMove } from "@/data/activities/starpath/level4/gridRoute";
-import { normaliseGridReference } from "@/lib/starpath-grid-reference";
+import { gridRouteSolution, runGridRoute, type GridMove } from "@/data/activities/starpath/level4/gridRoute";
+import { gridReferenceForCell, normaliseGridReference } from "@/lib/starpath-grid-reference";
 
 type Task = Extract<PracticeTask, { kind: "starpathGridRoute" }>;
 const ICONS = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight };
 const WORDS = { up: "Up", down: "Down", left: "Left", right: "Right" };
+// Picture arrows stay readable on the wrong-answer sheet, which strikes through the child's answer.
+const ARROWS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️" };
+const arrows = (route: GridMove[]) => route.map((move) => ARROWS[move]).join(" ");
+
+/** Where a written path went wrong, then the task's own reminder: "Your path ends at G2, but the goal is H2. Start at …". */
+function routeFault(task: Task, route: GridMove[]): string {
+  const result = runGridRoute(task, route);
+  const name = (cell: { r: number; c: number }) => gridReferenceForCell(task, cell) ?? "";
+  const offMap = result.position.r < 0 || result.position.r >= task.rows || result.position.c < 0 || result.position.c >= task.cols;
+  const atGoal = result.position.r === task.goal.r && result.position.c === task.goal.c;
+  const fault = result.firstFault !== null
+    ? offMap ? `Your path leaves the map at move ${result.firstFault + 1}.` : `Your path runs into the closed sector at ${name(result.position)}.`
+    : atGoal ? `Your path reaches ${name(task.goal)} but misses the relay.` : `Your path ends at ${name(result.position)}, but the goal is ${name(task.goal)}.`;
+  return `${fault} ${task.feedback.wrong}`;
+}
 
 function RouteGrid({ task, route = [], showGoal = true }: { task: Task; route?: GridMove[]; showGoal?: boolean }) {
   const positions = [{ ...task.start }];
@@ -54,7 +69,7 @@ function RouteStrip({ route }: { route: GridMove[] }) {
   return <div className="flex min-h-12 flex-wrap items-center justify-center gap-1.5">{route.map((move, index) => { const Icon = ICONS[move]; return <span key={`${move}-${index}`} className="flex h-10 w-10 items-center justify-center rounded-lg border border-violet-200 bg-white"><Icon className="h-5 w-5" /></span>; })}</div>;
 }
 
-export default function StarpathGridRouteCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function StarpathGridRouteCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string, explanation?: string) => void }) {
   const [moves, setMoves] = useState<GridMove[]>([]);
   const [answer, setAnswer] = useState("");
   const [settled, setSettled] = useState(false);
@@ -64,7 +79,13 @@ export default function StarpathGridRouteCard({ task, onCorrect, onWrong }: { ta
   // only the start and the command strip, and the child tracks each move.
   const shownRoute = typedMode ? [] : task.route ?? moves;
   function submitTyped() { if (!answer.trim() || settled) return; setSettled(true); if (normaliseGridReference(answer) === normaliseGridReference(task.expectedReference ?? "")) onCorrect(answer); else onWrong(answer); }
-  function runAuthored() { if (!moves.length || settled) return; setSettled(true); if (runGridRoute(task, moves).valid) onCorrect(JSON.stringify(moves)); else onWrong(moves.join(",")); }
+  function runAuthored() {
+    if (!moves.length || settled) return;
+    setSettled(true);
+    if (runGridRoute(task, moves).valid) { onCorrect(JSON.stringify(moves)); return; }
+    const solution = gridRouteSolution(task);
+    onWrong(arrows(moves), solution ? arrows(solution) : undefined, routeFault(task, moves));
+  }
   function choose(id: string) { if (settled) return; setSettled(true); if (id === task.correctOptionId) onCorrect(id); else onWrong(id); }
   return <div className="space-y-4">
     <TaskHeading prompt={task.prompt} speech={task.speakText} />

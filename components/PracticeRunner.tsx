@@ -1042,7 +1042,7 @@ export function PracticeRunner({
     return nextQuestionsAnswered;
   }
 
-  function markWrong(studentAnswer?: string | number | null, correctAnswerOverride?: string | null) {
+  function markWrong(studentAnswer?: string | number | null, correctAnswerOverride?: string | null, explanationOverride?: string | null) {
     if (finished || status !== "idle" || scoredThisTurnRef.current) return;
     scoredThisTurnRef.current = true;
     const topicLabel = formatPracticeTopicLabel(task.kind);
@@ -1062,7 +1062,7 @@ export function PracticeRunner({
           ? "Incorrect attempt"
           : chosenOptionLabel(task, String(studentAnswer)),
       correctAnswer: resolvedCorrectAnswer,
-      explanation: getPracticeTaskWrongExplanation(task),
+      explanation: explanationOverride?.trim() ? explanationOverride : getPracticeTaskWrongExplanation(task),
       taskId: `${resumeLessonKey ?? "lesson"}-q${questionNumber}`,
       taskData: task,
       week: liveContext?.week ?? null,

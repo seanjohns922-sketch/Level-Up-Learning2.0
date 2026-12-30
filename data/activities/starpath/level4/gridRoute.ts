@@ -26,6 +26,12 @@ export function runGridRoute(task: Pick<GridRouteTask, "rows" | "cols" | "start"
   return { valid: position.r === task.goal.r && position.c === task.goal.c && visited.size === required.size, position, firstFault: null };
 }
 
+/** One path that solves a written-route task (through each relay, then to the goal), or null if it is blocked. */
+export function gridRouteSolution(task: Pick<GridRouteTask, "rows" | "cols" | "start" | "goal" | "blocked" | "checkpoints">): GridMove[] | null {
+  const route = routeFor(task.start, [...(task.checkpoints ?? []), task.goal]);
+  return runGridRoute(task, route).valid ? route : null;
+}
+
 function routeFor(start: { r: number; c: number }, points: Array<{ r: number; c: number }>): GridMove[] {
   const moves: GridMove[] = [];
   const current = { ...start };
@@ -164,6 +170,21 @@ function make(round: number, mode: GridRouteTask["mode"], target: number, layout
   }
   if (mode === "trace" || mode === "missingReference") {
     return { ...base, route, expectedReference, prompt: mode === "trace" ? "Trace the dispatch. Which reference does it reach?" : "Complete the route log with the missing final reference.", speakText: `Start at ${ref(rows, cols, start)}. Follow every command, then type the final cell reference.` };
+  }
+  if ((mode === "author" || mode === "checkpoint") && layoutFor !== testLayout) {
+    // The wrong-answer sheet shows the child's path as arrows with where it went wrong, and one path that works.
+    const from = ref(rows, cols, start);
+    return {
+      ...base,
+      prompt: mode === "author" ? `Write a path from ${from} to ${expectedReference}.` : `Write a path that visits the relay before ${expectedReference}.`,
+      speakText: "Build the commands, run them, and revise the route until every condition passes.",
+      feedback: {
+        correct: base.feedback.correct,
+        wrong: mode === "author"
+          ? `Start at ${from} and move one cell for each arrow. The path must end on ${expectedReference}. The correct answer shows one path that works.`
+          : `Start at ${from} and move one cell for each arrow. The path must visit the relay at ${ref(rows, cols, checkpoint)}, keep out of the closed sector, and end on ${expectedReference}. The correct answer shows one path that works.`,
+      },
+    };
   }
   if (mode === "author" || mode === "checkpoint") {
     return { ...base, prompt: mode === "author" ? `Write a path from ${ref(rows, cols, start)} to ${expectedReference}.` : `Author a route that visits the relay before ${expectedReference}.`, speakText: `Build the commands, run them, and revise the route until every condition passes.` };

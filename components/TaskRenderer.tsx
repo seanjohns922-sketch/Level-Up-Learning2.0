@@ -259,7 +259,8 @@ import { isPracticeTaskSafe } from "@/lib/task-safety";
 type Callbacks = {
   markCorrect: () => void;
   markCorrectSoft: () => void;
-  markWrong: (studentAnswer?: string | number | null, correctAnswer?: string | null) => void;
+  /** [explanation]: what went wrong in this answer, when the task's own wrong-answer line does not say it. */
+  markWrong: (studentAnswer?: string | number | null, correctAnswer?: string | null, explanation?: string | null) => void;
   advanceIntro?: () => void;
   markAttempted?: () => void;
   recordAssessmentAnswer?: (correct: boolean, response: string) => void;
@@ -385,9 +386,9 @@ function TaskRendererInner({
     markCorrect();
   }, 0);
   const onCS = () => setTimeout(() => markCorrectSoft(), 0);
-  const onW = (studentAnswer?: string | number | null, correctAnswer?: string | null) => {
+  const onW = (studentAnswer?: string | number | null, correctAnswer?: string | null, explanation?: string | null) => {
     if (assessmentMode && recordAssessmentAnswer && studentAnswer != null) { recordAssessmentAnswer(false, String(studentAnswer)); return; }
-    markWrong(studentAnswer, correctAnswer);
+    markWrong(studentAnswer, correctAnswer, explanation);
   };
   // This renderer fans out across many legacy task variants with different payload shapes.
   // Keep the cast local so the switch stays compact without changing runtime behavior.
