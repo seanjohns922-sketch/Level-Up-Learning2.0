@@ -268,8 +268,9 @@ export default function NumberLineActivity({
       const raw = displayConfig.min + pct * displayRange;
       const step = displayConfig.snapStep;
       const digits = decimalPlaces(step);
+      // Decimal lines, and Level 3-4 rounding windows (a mark at every rounding unit), snap to their marks.
       const snapped =
-        step < 1
+        step < 1 || questionData.roundingWindow
           ? roundTo(
               Math.round((raw - displayConfig.min) / step) * step + displayConfig.min,
               digits
@@ -277,7 +278,7 @@ export default function NumberLineActivity({
           : Math.round(raw);
       setPlaced(Math.max(displayConfig.min, Math.min(displayConfig.max, snapped)));
     },
-    [checked, displayConfig, displayRange]
+    [checked, displayConfig, displayRange, questionData.roundingWindow]
   );
   const handleLineClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
