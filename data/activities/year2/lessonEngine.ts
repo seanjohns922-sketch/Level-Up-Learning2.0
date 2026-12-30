@@ -10436,7 +10436,8 @@ function generateGenericQuestion(
         prompt: "Which is the best benchmark for comparing 3/5 and 7/12?",
         answer: "1/2",
         options: ["0", "1/2", "1"],
-        helper: "Both fractions sit near the halfway point.",
+        // Names the method, not the benchmark: "near the halfway point" gave the answer away.
+        helper: "Find the benchmark both fractions are closest to.",
         // The line shows where the two fractions sit; marking or naming 1/2 would give the answer.
         visual: makeFractionNumberLineVisual(["7/12", "3/5"], "Compare the positions"),
       },

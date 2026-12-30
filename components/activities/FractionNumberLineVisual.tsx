@@ -88,18 +88,22 @@ export default function FractionNumberLineVisual({
 
   const previewMarker = markers.find((marker) => marker.label === previewLabel) ?? null;
 
-  const positionedMarkers = [...markers]
-    .sort((left, right) => left.left - right.left)
-    .reduce<Array<(typeof markers)[number] & { lane: number }>>((acc, marker) => {
-      const previous = acc[acc.length - 1];
-      const tooClose = previous ? marker.left - previous.left < 8 : false;
-      const lane = tooClose ? (previous.lane + 1) % 3 : 0;
-      acc.push({
-        ...marker,
-        lane,
-      });
-      return acc;
-    }, []);
+  const sortedMarkers = [...markers].sort((left, right) => left.left - right.left);
+  const closeTo = (a?: { left: number }, b?: { left: number }) => !!a && !!b && Math.abs(a.left - b.left) < 8;
+  // Exactly two marks close together (3/5 and 7/12) sit side by side on one row: smaller dots, the left
+  // one's label to its left and the right one's to its right, so neither label covers the other.
+  // Three or more close marks step down in lanes, as before.
+  const splayed = (index: number) =>
+    closeTo(sortedMarkers[index - 1], sortedMarkers[index]) !== closeTo(sortedMarkers[index], sortedMarkers[index + 1]) &&
+    !closeTo(sortedMarkers[index - 2], sortedMarkers[index - 1]) &&
+    !closeTo(sortedMarkers[index + 1], sortedMarkers[index + 2]);
+  const positionedMarkers = sortedMarkers.reduce<Array<(typeof markers)[number] & { lane: number; side: "left" | "right" | null }>>((acc, marker, index) => {
+    const previous = acc[acc.length - 1];
+    const side = splayed(index) ? (closeTo(sortedMarkers[index], sortedMarkers[index + 1]) ? "left" : "right") : null;
+    const lane = side || !previous || !closeTo(previous, marker) ? 0 : (previous.lane + 1) % 3;
+    acc.push({ ...marker, lane, side });
+    return acc;
+  }, []);
 
   const activeLabel = hoveredLabel ?? previewLabel ?? successLabel ?? wrongLabel ?? null;
   const benchmarkTicks = min === 0 && max === 1 && !subdivisions ? [0.25, 1 / 3, 0.5, 2 / 3, 0.75] : [];
@@ -256,7 +260,8 @@ export default function FractionNumberLineVisual({
                 >
                   <div
                     className={[
-                      "mx-auto h-5 w-5 rounded-full border-2 transition-all duration-200",
+                      "mx-auto rounded-full border-2 transition-all duration-200",
+                      marker.side ? "h-3.5 w-3.5" : "h-5 w-5",
                       isActive || isLocked
                         ? "shadow-[0_0_0_10px_rgba(56,189,248,0.14)] scale-110"
                         : "shadow-[0_0_0_8px_rgba(148,163,184,0.12)]",
@@ -272,12 +277,13 @@ export default function FractionNumberLineVisual({
                   <div className="mt-2 h-[34px] w-px bg-gradient-to-b from-slate-300/80 to-transparent" />
                   <div
                     className={[
-                      "mt-1 rounded-xl bg-white px-3 py-2 text-slate-950 shadow-sm ring-1 ring-slate-200 transition-all duration-150",
+                      "mt-1 rounded-xl bg-white px-3 py-2 text-xl font-bold text-slate-950 shadow-sm ring-1 ring-slate-200 transition-all duration-150",
+                      marker.side === "left" ? "-translate-x-[calc(50%+6px)]" : marker.side === "right" ? "translate-x-[calc(50%+6px)]" : "",
                       showLabel ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-1 opacity-0",
                       isActive ? "ring-sky-300 shadow-[0_8px_24px_rgba(56,189,248,0.16)]" : "",
                     ].join(" ")}
                   >
-                    <FractionText value={marker.label} size="sm" />
+                    <FractionText value={marker.label} />
                   </div>
                 </button>
               </div>
