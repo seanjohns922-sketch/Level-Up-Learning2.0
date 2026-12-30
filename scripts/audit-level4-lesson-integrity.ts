@@ -277,6 +277,11 @@ for (let run = 0; run < RUNS; run += 1) {
           const descending = lengths.every((value, i) => i === 0 || lengths[i - 1]! > value);
           assert(!ascending && !descending, `${id}: the order cards start sorted: ${lengths.join(", ")}`);
         }
+        // "Which object is longer?" draws both real pictures on two rulers on one iPad screen: only long, thin
+        // objects, so neither picture is squashed and the ruler numbers stay readable.
+        if (task?.kind === "rulerMeasure" && task.scene === "compare" && task.precision && !task.differenceOptions?.length) {
+          for (const object of task.compareObjects ?? []) assert(!["leaf", "feather", "toy car", "scissors"].includes(object.label), `${id}: "Which object is longer?" draws a wide ${object.label}`);
+        }
         // Weather days: a snowflake or blazing sun would answer "jumper" or "swimming" without the thermometer.
         if (task?.kind === "temperature" && task.scene === "compare") {
           for (const item of task.items ?? []) {
@@ -288,4 +293,4 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler"; order cards never start sorted; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler"; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

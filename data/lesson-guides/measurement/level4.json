@@ -619,9 +619,50 @@
   ],
   "tip": "Look for the corner where two lines meet.",
   "visual": {
-   "kind": "angle",
-   "degrees": 90,
-   "label": "right angle"
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "visual",
+      "visual": {
+       "kind": "angle",
+       "degrees": 130,
+       "label": "?"
+      },
+      "label": "Door opened wide (seen from above)",
+      "focus": [
+       1,
+       2
+      ],
+      "share": true
+     },
+     {
+      "type": "visual",
+      "visual": {
+       "kind": "clock",
+       "hour": 3,
+       "minute": 0
+      },
+      "label": "Clock at 3:00",
+      "focus": [
+       1,
+       2
+      ],
+      "share": true
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "Door: obtuse · Clock: right angle",
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
+   ]
   }
  },
  "8:1": {

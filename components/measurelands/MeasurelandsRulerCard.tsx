@@ -105,8 +105,11 @@ function RulerDefs({ uid, rulerCm, rulerTop, children }: { uid: string; rulerCm:
   );
 }
 
-/** The timber body, its engraved marks and the red zero: everything of the ruler but the object. Needs RulerDefs in the same SVG. */
-function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow }: { uid: string; rulerCm: number; rulerTop: number; precision?: boolean; zeroGlow?: boolean }) {
+/**
+ * The timber body, its engraved marks and the red zero: everything of the ruler but the object. Needs RulerDefs
+ * in the same SVG. `numberScale` enlarges the engraved numbers, for a ruler drawn smaller than usual on screen.
+ */
+function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow, numberScale = 1 }: { uid: string; rulerCm: number; rulerTop: number; precision?: boolean; zeroGlow?: boolean; numberScale?: number }) {
   const bodyX = BODY_X;
   const bodyW = bodyWidth(rulerCm);
   // Engraved centimetre marks. Majors (every 5) are longer/bolder; every cm is
@@ -131,7 +134,7 @@ function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow }: { uid: strin
           x={x}
           y={rulerTop + 40}
           textAnchor="middle"
-          fontSize={major ? 13 : 11}
+          fontSize={(major ? 13 : 11) * numberScale}
           fontWeight={major ? 800 : 600}
           fill={MARK}
           opacity={i === 0 ? 0 : 0.95}
@@ -214,7 +217,7 @@ function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow }: { uid: strin
       <g>
         <rect x={x0 - 2} y={rulerTop} width={4} height={24} rx={2} fill={ZERO_RED} stroke="#8E1111" strokeWidth={0.5} />
         <path d={`M ${x0 - 5} ${rulerTop - 1} L ${x0 + 5} ${rulerTop - 1} L ${x0} ${rulerTop + 6} Z`} fill={ZERO_RED} />
-        <text x={x0} y={rulerTop + 40} textAnchor="middle" fontSize={13} fontWeight={900} fill={ZERO_RED}>
+        <text x={x0} y={rulerTop + 40} textAnchor="middle" fontSize={13 * numberScale} fontWeight={900} fill={ZERO_RED}>
           0
         </text>
         {/* zero glows gold when its tap target is hovered */}
@@ -264,13 +267,16 @@ function ObjectOnRuler({ uid, object, art, objectShape, x, top, width, height }:
   );
 }
 
-/** The drawing's size in SVG units. A real picture keeps its true shape, so its height follows its length. */
-function rulerDrawingSize(rulerCm: number, object: ObjModel | undefined, opts: { flat?: boolean; withTaps?: boolean }) {
+/**
+ * The drawing's size in SVG units. A real picture keeps its true shape, so its height follows its length,
+ * up to `maxPictureH` (a taller picture is drawn that tall, its length unchanged).
+ */
+function rulerDrawingSize(rulerCm: number, object: ObjModel | undefined, opts: { flat?: boolean; withTaps?: boolean; maxPictureH?: number }) {
   const objTop = 8;
   const tapGap = opts.withTaps ? 40 : 0;
   const art = object && !opts.flat ? RULER_OBJECT_ART[object.label.toLowerCase()] : undefined;
   const objW = object ? object.lengthCm * CM_PX : 0;
-  const objH = art ? objW / art.aspect : OBJ_H;
+  const objH = art ? Math.min(objW / art.aspect, opts.maxPictureH ?? Infinity) : OBJ_H;
   // The picture rests on the ruler's top edge.
   const rulerTop = objTop + objH + tapGap - (art && !opts.withTaps ? 3 : 0);
   return { objTop, art, objW, objH, rulerTop, svgH: rulerTop + RULER_H + 6, w: xForCm(rulerCm) + PAD };
@@ -278,6 +284,14 @@ function rulerDrawingSize(rulerCm: number, object: ObjModel | undefined, opts: {
 
 /** The usual on-screen width: 1.5× the drawing's units, at most 800 px. */
 const rulerDisplayWidth = (w: number) => Math.min(w * 1.5, 800);
+
+/**
+ * The smallest ruler number (CSS px) on a fitted ruler: an 11-unit number drawn at [scale] is enlarged to
+ * at least this. The lesson page zooms to fit an iPad screen (FitToScreen, about 0.86 on 1180x820), so
+ * 17.5 still shows at least 15 px.
+ */
+const RULER_NUMBER_MIN_PX = 17.5;
+const fitNumberScale = (scale: number) => Math.max(1, RULER_NUMBER_MIN_PX / (11 * scale));
 
 /**
  * The one reusable Measurelands Ruler (Level 3–6). A handcrafted timber rule with
@@ -294,7 +308,7 @@ export function RulerWithObject({
   precision,
   objectShape,
   flat,
-  maxDisplayWidth,
+  fit,
 }: {
   rulerCm: number;
   objectShape?: "pencil";
@@ -305,14 +319,17 @@ export function RulerWithObject({
   precision?: boolean;
   /** Draw the object as a slim tinted bar, not its picture, so several rulers stack in little height. */
   flat?: boolean;
-  /** Cap the on-screen width (px). Rulers given the same cap and rulerCm share one scale. */
-  maxDisplayWidth?: number;
+  /**
+   * Draw at `scale` px per unit (not the usual 1.5×) with the picture at most `maxPictureH` units tall,
+   * the numbers enlarged to stay readable. Rulers given the same fit and rulerCm share one scale.
+   */
+  fit?: { scale: number; maxPictureH: number };
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const [hover, setHover] = useState<number | "edge" | null>(null);
 
   const withTaps = !!taps;
-  const { objTop, art, objW, objH, rulerTop, svgH, w } = rulerDrawingSize(rulerCm, object, { flat, withTaps });
+  const { objTop, art, objW, objH, rulerTop, svgH, w } = rulerDrawingSize(rulerCm, object, { flat, withTaps, maxPictureH: fit?.maxPictureH });
   const tapCy = rulerTop - 20;
 
   const bodyX = BODY_X;
@@ -322,7 +339,7 @@ export function RulerWithObject({
 
   // Drawn 1.5× larger than its coordinates so objects and numbers read clearly on a tablet.
   return (
-    <div className="mx-auto w-full" style={{ maxWidth: Math.min(rulerDisplayWidth(w), maxDisplayWidth ?? Infinity) }}>
+    <div className="mx-auto w-full" style={{ maxWidth: fit ? w * fit.scale : rulerDisplayWidth(w) }}>
       <svg viewBox={`0 0 ${w} ${svgH}`} width="100%" role="img" aria-label={object ? `${object.label} on a ruler` : "A ruler"}>
         <RulerDefs uid={uid} rulerCm={rulerCm} rulerTop={rulerTop}>
           {object ? (
@@ -333,7 +350,7 @@ export function RulerWithObject({
           ) : null}
         </RulerDefs>
 
-        <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={hover === 0} />
+        <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={hover === 0} numberScale={fit ? fitNumberScale(fit.scale) : 1} />
 
         {/* ── Object resting on the ruler, left edge on the selected start mark ── */}
         {object ? (
@@ -772,23 +789,24 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: Rule
 }
 
 /* ── Activity C — Which Is Longer?: compare two measured objects ── */
-const COMPARE_RULER_MAX_PX = 220;
+/** The height (CSS px) both Level 4 "Which is longer?" rulers share, so both cards fit an iPad screen. */
+const COMPARE_RULERS_PX = 290;
+/** The tallest a picture on those rulers is drawn (units); the objects asked are long and thin, so few reach it. */
+const COMPARE_PICTURE_MAX_H = 70;
 function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
   const objects = task.compareObjects ?? [];
   const differenceOptions = task.differenceOptions ?? [];
   const isDifferenceQuestion = differenceOptions.length > 0;
-  // Level 4 "Which is longer?" keeps the real pictures, so a wide leaf can stand far taller than its ruler.
-  // Both rulers share the one width that keeps the taller picture's drawing within COMPARE_RULER_MAX_PX,
-  // so both cards fit an iPad screen and stay on the same scale.
-  const sharedWidth =
-    task.precision && !isDifferenceQuestion && objects.length > 0
-      ? Math.min(
-          ...objects.map((obj) => {
-            const { w, svgH } = rulerDrawingSize(task.rulerCm, obj, {});
-            return (COMPARE_RULER_MAX_PX * w) / svgH;
-          }),
-        )
-      : undefined;
+  // Level 4 "Which is longer?" keeps the real pictures on two rulers. Both share one scale, as large as
+  // the usual 1.5× (at most 800 px wide) allows while the two drawings stay within COMPARE_RULERS_PX tall;
+  // the ruler numbers grow to stay readable when that scale is smaller.
+  const fit = (() => {
+    if (!task.precision || isDifferenceQuestion || !objects.length) return undefined;
+    const sizes = objects.map((obj) => rulerDrawingSize(task.rulerCm, obj, { maxPictureH: COMPARE_PICTURE_MAX_H }));
+    const totalH = sizes.reduce((sum, size) => sum + size.svgH, 0);
+    const scale = Math.min(1.5, 800 / sizes[0]!.w, COMPARE_RULERS_PX / totalH);
+    return { scale, maxPictureH: COMPARE_PICTURE_MAX_H };
+  })();
   return (
     <Shell badge={task.badgeLabel ?? "Which Is Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-1 gap-3">
@@ -810,11 +828,12 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
                 else onWrong();
               }
             }}
-            className={`rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] p-3 text-left ${
+            className={`relative rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] text-left ${fit ? "p-2" : "p-3"} ${
               isDifferenceQuestion ? "" : "cursor-pointer transition hover:-translate-y-0.5 active:scale-[0.99]"
             }`}
           >
-            <div className="mb-1 flex items-center justify-between px-2">
+            {/* Beside fitted rulers the name sits in the card's corner, so the rulers keep the height. */}
+            <div className={fit ? "absolute left-4 top-3" : "mb-1 flex items-center justify-between px-2"}>
               <span className="text-lg font-black text-[#2c1c07]">
                 {obj.icon} {obj.label}
               </span>
@@ -829,7 +848,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
               object={obj}
               precision={task.precision}
               flat={isDifferenceQuestion && task.precision}
-              maxDisplayWidth={sharedWidth}
+              fit={fit}
             />
           </div>
         ))}

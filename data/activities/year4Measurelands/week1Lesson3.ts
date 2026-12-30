@@ -28,10 +28,10 @@ function getMemory(lessonId: string): LessonMemory {
 }
 
 /** Pick n objects with distinct labels AND distinct millimetre lengths. */
-function pickDistinct(n: number, maxLen = W1_MAX_RULER): W1Object[] {
+function pickDistinct(n: number, maxLen = W1_MAX_RULER, exclude: readonly string[] = []): W1Object[] {
   const chosen: W1Object[] = [];
   for (let attempt = 0; attempt < 200 && chosen.length < n; attempt += 1) {
-    const o = pickW1Object({ maxLen, exclude: chosen.map((c) => c.label) });
+    const o = pickW1Object({ maxLen, exclude: [...exclude, ...chosen.map((c) => c.label)] });
     if (chosen.some((c) => c.lengthCm === o.lengthCm)) continue;
     chosen.push(o);
   }
@@ -64,14 +64,22 @@ function differenceChoices(diff: number): number[] {
   return spreadOptions(diff, step, { min: 0.1 });
 }
 
+/**
+ * "Which object is longer?" lays both real pictures on two rulers on one iPad screen, so it uses long,
+ * thin objects: a wide picture (a 10 cm leaf stands about 7 cm tall) cannot fit beside readable rulers
+ * without being squashed. These still appear in the measuring and ordering tasks.
+ */
+const WIDE_PICTURES = ["leaf", "feather", "toy car", "scissors"] as const;
+
 // Activity A — Which Is Longer? (sometimes: how much longer?).
 function buildCompareTask(): RulerTask {
-  const [a, b] = pickDistinct(2);
+  const askDifference = randInt(2) === 0;
+  // The "how much longer?" question draws slim bars, so any object can be asked.
+  const [a, b] = pickDistinct(2, W1_MAX_RULER, askDifference ? [] : WIDE_PICTURES);
   const first = a!;
   const second = b!;
   const longer = first.lengthCm > second.lengthCm ? first : second;
   const rulerCm = rulerFor(Math.max(first.lengthCm, second.lengthCm), 2);
-  const askDifference = randInt(2) === 0;
   if (askDifference) {
     const diff = tenths(Math.abs(first.lengthCm - second.lengthCm));
     return {
