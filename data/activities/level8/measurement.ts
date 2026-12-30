@@ -372,6 +372,8 @@ export const measurementFormAliases: readonly (readonly [RegExp, string])[] = [
   // "(9, 12, ?)" and "(?, 42, 58)" are one form, and so are Monty's flights on different days.
   [/^\(.*\) is a Pythagorean triple\. What is the missing number\?$/, "Missing number in a Pythagorean triple"],
   [/\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g, "Day"],
+  // Monty's and Elsa's long-haul flights are one setup, whether the question asks for the landing day or time.
+  [/^(?:Monty leaves Brisbane|Elsa leaves Johannesburg) .* flight to .*$/, "A long-haul flight"],
   // The heater cost and the heater model review share a context, so a quiz asks only one of them.
   [/^(?:A heater uses|A model estimates a heater’s monthly cost).*$/, "Heater"],
   // A concrete batch is one form whichever ingredient is given.
