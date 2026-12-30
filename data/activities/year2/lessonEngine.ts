@@ -2,6 +2,7 @@ import type { Lesson } from "@/data/programs/year1";
 import type { ActivityType, LessonActivity } from "@/data/programs/types";
 import { LEVEL8_LESSON_MODE } from "@/lib/level8-config";
 import { choiceSlot, hasMeaningfulOrder, placeAnswer } from "@/lib/choice-order";
+import { numberLineDisplay } from "@/lib/number-line-scale";
 
 export type PlaceValueName =
   | "hundred_thousands"
@@ -1132,7 +1133,8 @@ function year5FractionJump(mode: FractionJumpMode): NumberLinePlaceQuestion {
     denominator = pickOne([5, 6, 8, 10]);
     forward = Math.random() < 0.5;
     jumpParts = randInt(1, denominator - 2);
-    startParts = forward ? randInt(1, denominator - jumpParts) : randInt(jumpParts + 1, denominator);
+    // A forward jump lands before 1, the line's numbered end, so the landing point is never printed.
+    startParts = forward ? randInt(1, denominator - jumpParts - 1) : randInt(jumpParts + 1, denominator);
   } else if (mode === "fraction_jump_related") {
     const [big, small] = pickOne([[2, 4], [2, 8], [4, 8], [5, 10], [3, 6], [2, 6], [2, 10]] as const);
     denominator = small;
@@ -1152,8 +1154,9 @@ function year5FractionJump(mode: FractionJumpMode): NumberLinePlaceQuestion {
     denominator = pickOne([2, 3, 4]);
     maxWhole = 3;
     jumpParts = randInt(1, denominator - 1);
+    // A forward jump lands before 3, the line's numbered end.
     startParts = forward
-      ? randInt(denominator + 1, denominator * maxWhole - jumpParts)
+      ? randInt(denominator + 1, denominator * maxWhole - jumpParts - 1)
       : randInt(Math.max(jumpParts + 1, denominator + 1), denominator * maxWhole - 1);
     if (startParts % denominator === 0) return year5FractionJump(mode);
   }
@@ -7942,6 +7945,11 @@ function generateInteractiveQuestion(
     // sit on the line's labelled end: always ask for a number between the whole numbers.
     let value = randomStepValue(lowest, max, step);
     while (step < 1 && Number.isInteger(value)) value = randomStepValue(lowest, max, step);
+    // Level 2 lines number every 100: a target on a numbered mark or an end would be matched, not placed.
+    if (lesson.id.startsWith("y2-")) {
+      const printed = numberLineDisplay({ kind: "number_line", prompt: "", helper: "", expected: value, min, max, step, mode, displayStyle }).labelTicks;
+      while (printed.includes(value)) value = randomStepValue(lowest, max, step);
+    }
     return {
       kind: "number_line",
       prompt:
@@ -10415,7 +10423,8 @@ function generateGenericQuestion(
         answer: "1/2",
         options: ["0", "1/2", "1"],
         helper: "Both fractions sit near the halfway point.",
-        visual: makeFractionNumberLineVisual(["1/2", "7/12", "3/5"], "Benchmark around 1/2"),
+        // The line shows where the two fractions sit; marking or naming 1/2 would give the answer.
+        visual: makeFractionNumberLineVisual(["7/12", "3/5"], "Compare the positions"),
       },
       {
         prompt: "Which is greater: 3/5 or 7/12?",
@@ -15317,6 +15326,8 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "y6_integer_position_order") {
+    // A marked point is read on a -10 to 10 line, which numbers every second integer: the point is
+    // always an odd number and never an end, so it is read from the marks around it, not printed.
     const templates: Array<{
       prompt: string;
       answer: string;
@@ -15328,35 +15339,35 @@ function generateGenericQuestion(
         prompt: "Which integer is marked on the number line?",
         answer: "-3",
         options: ["-5", "-3", "3", "5"],
-        visual: { type: "integer_number_line", min: -6, max: 6, target: -3, emphasis: "position" },
+        visual: { type: "integer_number_line", min: -10, max: 10, target: -3, emphasis: "position" },
         helper: "Check the tick mark.",
       },
       {
         prompt: "Which integer is marked on the number line?",
         answer: "3",
         options: ["-3", "2", "3", "4"],
-        visual: { type: "integer_number_line", min: -6, max: 6, target: 3, emphasis: "position" },
+        visual: { type: "integer_number_line", min: -10, max: 10, target: 3, emphasis: "position" },
         helper: "Count from zero carefully.",
       },
       {
         prompt: "Which integer is marked on the number line?",
-        answer: "0",
-        options: ["-1", "0", "1", "10"],
-        visual: { type: "integer_number_line", min: -6, max: 6, target: 0, emphasis: "position" },
-        helper: "Zero sits in the centre.",
+        answer: "1",
+        options: ["-1", "0", "1", "2"],
+        visual: { type: "integer_number_line", min: -10, max: 10, target: 1, emphasis: "position" },
+        helper: "Count from zero carefully.",
       },
       {
         prompt: "Which integer is marked on the number line?",
-        answer: "-6",
+        answer: "-5",
         options: ["-6", "-5", "5", "6"],
-        visual: { type: "integer_number_line", min: -6, max: 6, target: -6, emphasis: "position" },
+        visual: { type: "integer_number_line", min: -10, max: 10, target: -5, emphasis: "position" },
         helper: "Count from zero carefully.",
       },
       {
         prompt: "Which integer is marked on the number line?",
         answer: "5",
         options: ["-5", "4", "5", "6"],
-        visual: { type: "integer_number_line", min: -6, max: 6, target: 5, emphasis: "position" },
+        visual: { type: "integer_number_line", min: -10, max: 10, target: 5, emphasis: "position" },
         helper: "Check the tick mark.",
       },
       {
@@ -15468,21 +15479,21 @@ function generateGenericQuestion(
         prompt: "Where is the marked point?",
         answer: "-1",
         options: ["-2", "-1", "1", "2"],
-        visual: { type: "integer_number_line", min: -6, max: 6, target: -1, emphasis: "position" },
+        visual: { type: "integer_number_line", min: -10, max: 10, target: -1, emphasis: "position" },
         helper: "Use the tick, not the gap.",
       },
       {
         prompt: "Where is the marked point?",
-        answer: "4",
-        options: ["3", "4", "-4", "5"],
-        visual: { type: "integer_number_line", min: -6, max: 6, target: 4, emphasis: "position" },
+        answer: "7",
+        options: ["6", "7", "-7", "8"],
+        visual: { type: "integer_number_line", min: -10, max: 10, target: 7, emphasis: "position" },
         helper: "Check the tick mark.",
       },
       {
         prompt: "Which integer is marked on the number line?",
-        answer: "-8",
-        options: ["-8", "-6", "6", "8"],
-        visual: { type: "integer_number_line", min: -10, max: 10, target: -8, emphasis: "position" },
+        answer: "-9",
+        options: ["-9", "-7", "7", "9"],
+        visual: { type: "integer_number_line", min: -10, max: 10, target: -9, emphasis: "position" },
         helper: "Count left from zero carefully.",
       },
       {
@@ -15541,28 +15552,30 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "y6_integer_apply_think") {
+    // A move shows its start only: the landing point is the answer, so it is not drawn (hideEnd),
+    // and no move lands on an end of the line.
     const templates = [
-      { prompt: "You start at 0 and move 4 spaces left. Where are you?", answer: "-4", visual: { type: "integer_number_line", min: -6, max: 6, start: 0, jump: -4, showArrow: true, emphasis: "movement" } },
-      { prompt: "You start at -2 and move 5 spaces right. Where are you?", answer: "3", visual: { type: "integer_number_line", min: -6, max: 6, start: -2, jump: 5, showArrow: true, emphasis: "movement" } },
-      { prompt: "You start at 4 and move 6 spaces left. Where are you?", answer: "-2", visual: { type: "integer_number_line", min: -6, max: 6, start: 4, jump: -6, showArrow: true, emphasis: "movement" } },
-      { prompt: "You start at -5 and move 3 spaces right. Where are you?", answer: "-2", visual: { type: "integer_number_line", min: -6, max: 6, start: -5, jump: 3, showArrow: true, emphasis: "movement" } },
-      { prompt: "You start at 1 and move 4 spaces left. Where are you?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 1, jump: -4, showArrow: true, emphasis: "movement" } },
-      { prompt: "You start at -1 and move 7 spaces right. Where are you?", answer: "6", visual: { type: "integer_number_line", min: -6, max: 6, start: -1, jump: 7, showArrow: true, emphasis: "movement" } },
+      { prompt: "You start at 0 and move 4 spaces left. Where are you?", answer: "-4", visual: { type: "integer_number_line", min: -6, max: 6, start: 0, jump: -4, hideEnd: true, emphasis: "movement" } },
+      { prompt: "You start at -2 and move 5 spaces right. Where are you?", answer: "3", visual: { type: "integer_number_line", min: -6, max: 6, start: -2, jump: 5, hideEnd: true, emphasis: "movement" } },
+      { prompt: "You start at 4 and move 6 spaces left. Where are you?", answer: "-2", visual: { type: "integer_number_line", min: -6, max: 6, start: 4, jump: -6, hideEnd: true, emphasis: "movement" } },
+      { prompt: "You start at -5 and move 3 spaces right. Where are you?", answer: "-2", visual: { type: "integer_number_line", min: -6, max: 6, start: -5, jump: 3, hideEnd: true, emphasis: "movement" } },
+      { prompt: "You start at 1 and move 4 spaces left. Where are you?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 1, jump: -4, hideEnd: true, emphasis: "movement" } },
+      { prompt: "You start at -1 and move 6 spaces right. Where are you?", answer: "5", visual: { type: "integer_number_line", min: -6, max: 6, start: -1, jump: 6, hideEnd: true, emphasis: "movement" } },
       { prompt: "Which integer is further from zero: -7 or 4? Type the integer.", answer: "-7", visual: { type: "integer_number_line", min: -8, max: 6, highlights: [-7, 0, 4], emphasis: "distance" } },
       { prompt: "Which integer is closer to zero: -2 or -8? Type the integer.", answer: "-2", visual: { type: "integer_number_line", min: -8, max: 2, highlights: [-8, -2, 0], emphasis: "distance" } },
       { prompt: "Enter the missing number: -5, -4, __, -2, -1", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 1, highlights: [-5, -4, -3, -2, -1], emphasis: "position" } },
-      { prompt: "You start at 2 and move 6 spaces left. Where are you?", answer: "-4", visual: { type: "integer_number_line", min: -6, max: 6, start: 2, jump: -6, showArrow: true, emphasis: "movement" } },
-      { prompt: "You start at -6 and move 3 spaces right. Where are you?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: -6, jump: 3, showArrow: true, emphasis: "movement" } },
+      { prompt: "You start at 2 and move 6 spaces left. Where are you?", answer: "-4", visual: { type: "integer_number_line", min: -6, max: 6, start: 2, jump: -6, hideEnd: true, emphasis: "movement" } },
+      { prompt: "You start at -6 and move 3 spaces right. Where are you?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: -6, jump: 3, hideEnd: true, emphasis: "movement" } },
       { prompt: "How far is -9 from zero?", answer: "9", visual: { type: "integer_number_line", min: -10, max: 2, highlights: [-9, 0], emphasis: "distance" } },
-      { prompt: "Which integer is 5 spaces to the right of -2?", answer: "3", visual: { type: "integer_number_line", min: -6, max: 6, start: -2, jump: 5, showArrow: true, emphasis: "movement" } },
-      { prompt: "Which integer is 4 spaces to the left of 1?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 1, jump: -4, showArrow: true, emphasis: "movement" } },
+      { prompt: "Which integer is 5 spaces to the right of -2?", answer: "3", visual: { type: "integer_number_line", min: -6, max: 6, start: -2, jump: 5, hideEnd: true, emphasis: "movement" } },
+      { prompt: "Which integer is 4 spaces to the left of 1?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 1, jump: -4, hideEnd: true, emphasis: "movement" } },
       { prompt: "Enter the missing number: -1, 0, 1, __, 3", answer: "2", visual: { type: "integer_number_line", min: -2, max: 4, highlights: [-1, 0, 1, 2, 3], emphasis: "position" } },
       { prompt: "How far is 7 from zero?", answer: "7", visual: { type: "integer_number_line", min: -2, max: 8, highlights: [0, 7], emphasis: "distance" } },
-      { prompt: "You start at -1 and move 4 spaces left. Where are you?", answer: "-5", visual: { type: "integer_number_line", min: -6, max: 4, start: -1, jump: -4, showArrow: true, emphasis: "movement" } },
-      { prompt: "You start at 5 and move 8 spaces left. Where are you?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 5, jump: -8, showArrow: true, emphasis: "movement" } },
+      { prompt: "You start at -1 and move 4 spaces left. Where are you?", answer: "-5", visual: { type: "integer_number_line", min: -6, max: 4, start: -1, jump: -4, hideEnd: true, emphasis: "movement" } },
+      { prompt: "You start at 5 and move 8 spaces left. Where are you?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 5, jump: -8, hideEnd: true, emphasis: "movement" } },
       { prompt: "Which integer is greater, -3 or 1? Type the greater integer.", answer: "1", visual: { type: "integer_number_line", min: -4, max: 2, highlights: [-3, 1], emphasis: "compare" } },
       { prompt: "Which integer is smaller, -6 or -2? Type the smaller integer.", answer: "-6", visual: { type: "integer_number_line", min: -6, max: 2, highlights: [-6, -2], emphasis: "compare" } },
-      { prompt: "What number is 3 spaces from zero on the left?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 0, jump: -3, showArrow: true, emphasis: "movement" } },
+      { prompt: "What number is 3 spaces from zero on the left?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 0, jump: -3, hideEnd: true, emphasis: "movement" } },
       { prompt: "Enter the missing number: 2, 1, 0, __, -2", answer: "-1", visual: { type: "integer_number_line", min: -3, max: 3, highlights: [2, 1, 0, -1, -2], emphasis: "position" } },
     ] as const;
     const chosen = pickBalancedTemplate(templates);
@@ -15904,7 +15917,7 @@ function generateGenericQuestion(
       { prompt: "Temperature starts at -6°C. It rises 9°C, then drops 7°C. What is the final temperature?", answer: "-4", helper: "Track both changes in order.", context: "temperature", title: "Temperature path", start: -6, change: 9, secondaryChange: -7, min: -15, max: 15, changeLabel: "Rise", secondaryChangeLabel: "Then drop", unitSuffix: "°C", noteText: "Work through both changes before deciding the end.", numberLine: { type: "integer_number_line", min: -15, max: 15, markerValue: -6, emphasis: "movement" } },
       { prompt: "You start on floor -5. You go up 12 floors, then down 9 floors. Where are you now?", answer: "-2", helper: "Up first, then back down.", context: "elevator", title: "Lift journey", start: -5, change: 12, secondaryChange: -9, min: -15, max: 15, changeLabel: "Up", secondaryChangeLabel: "Then down", noteText: "Hold the starting floor and apply both moves.", numberLine: { type: "integer_number_line", min: -15, max: 15, markerValue: -5, emphasis: "movement" } },
       { prompt: "A player starts at 4 points. They lose 9 points, then gain 6 points. What is the final score?", answer: "1", helper: "The score changes twice.", context: "score", title: "Score tracker", start: 4, change: -9, secondaryChange: 6, min: -12, max: 12, changeLabel: "Lose", secondaryChangeLabel: "Then gain", noteText: "Follow each score change in order.", numberLine: { type: "integer_number_line", min: -12, max: 12, markerValue: 4, emphasis: "movement" } },
-      { prompt: "Bank balance is -$20. You deposit $15, then spend $12. What is the final balance?", answer: "-17", helper: "A deposit helps, then spending lowers the balance again.", context: "balance", title: "Balance tracker", start: -20, change: 15, secondaryChange: -12, min: -25, max: 25, changeLabel: "Deposit", secondaryChangeLabel: "Then spend", unitPrefix: "$", noteText: "Combine both balance changes carefully.", numberLine: { type: "integer_number_line", min: -25, max: 25, markerValue: -20, emphasis: "movement" } },
+      { prompt: "Bank balance is -$20. You deposit $15, then spend $12. What is the final balance?", answer: "-17", helper: "A deposit helps, then spending lowers the balance again.", context: "balance", title: "Balance tracker", start: -20, change: 15, secondaryChange: -12, min: -25, max: 25, changeLabel: "Deposit", secondaryChangeLabel: "Then spend", unitPrefix: "$", noteText: "Combine both balance changes carefully.", numberLine: { type: "integer_number_line", min: -24, max: 4, markerValue: -20, emphasis: "movement" } },
       { prompt: "A temperature ends at 3°C after rising 8°C. What was the starting temperature?", answer: "-5", helper: "Work backwards from the end value.", context: "temperature", title: "Temperature reverse", end: 3, change: 8, min: -12, max: 12, currentLabel: "End", changeLabel: "Rise", unitSuffix: "°C", noteText: "Use the ending temperature, then reverse the rise.", numberLine: { type: "integer_number_line", min: -12, max: 12, markerValue: 3, emphasis: "position" } },
       { prompt: "A diver ends at -2 m after rising 6 m. Where did they start?", answer: "-8", helper: "Rising means the start was lower.", context: "elevation", title: "Depth reverse", end: -2, change: 6, min: -12, max: 12, currentLabel: "End", changeLabel: "Rise", unitSuffix: " m", noteText: "Reverse the movement to find the start.", numberLine: { type: "integer_number_line", min: -12, max: 12, markerValue: -2, emphasis: "position" } },
       { prompt: "A team starts at -7 points. They gain 11 points, then lose 5 points. What is the final score?", answer: "-1", helper: "Gain first, then subtract the loss.", context: "score", title: "Score tracker", start: -7, change: 11, secondaryChange: -5, min: -15, max: 15, changeLabel: "Gain", secondaryChangeLabel: "Then lose", noteText: "Track the score across both moves.", numberLine: { type: "integer_number_line", min: -15, max: 15, markerValue: -7, emphasis: "movement" } },

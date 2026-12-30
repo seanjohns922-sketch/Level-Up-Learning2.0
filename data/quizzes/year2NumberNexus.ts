@@ -225,7 +225,8 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     }
     if (week === 3 && lesson === 3) {
       const lower = [0, 200, 400, 600, 800][index]!;
-      const estimate = lower + [60, 130, 80, 150, 40][index]!;
+      // Never on a numbered mark (every 50): the marker is read between the marks.
+      const estimate = lower + [60, 130, 80, 120, 40][index]!;
       const upper = lower + 200;
       return choice(
         questionId,

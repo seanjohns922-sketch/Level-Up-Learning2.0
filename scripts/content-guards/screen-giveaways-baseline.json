@@ -1,29 +1,5 @@
 [
   {
-    "key": "L1|number|lesson|w2|l3|answer is a printed number · NumberLineTap",
-    "level": 1,
-    "realm": "number",
-    "src": "lesson",
-    "week": 2,
-    "lesson": 3,
-    "family": "scale",
-    "rule": "answer is a printed number · NumberLineTap",
-    "certainty": "certain",
-    "example": "Tap where 35 belongs. — places 35; the line prints 0, 5, 10, 15 … 45, 50 (11 numbers)"
-  },
-  {
-    "key": "L1|number|lesson|w2|l3|target at the line's end · NumberLineTap",
-    "level": 1,
-    "realm": "number",
-    "src": "lesson",
-    "week": 2,
-    "lesson": 3,
-    "family": "scale",
-    "rule": "target at the line's end · NumberLineTap",
-    "certainty": "certain",
-    "example": "Tap where 0 belongs. — 0 is the end of the 0–50 line"
-  },
-  {
     "key": "L1|number|quiz|w11|l1|only long option",
     "level": 1,
     "realm": "number",
@@ -132,30 +108,6 @@
     "example": "Which event happens first? — \"Grandparent Visit\" among \"Music\", \"Sport\""
   },
   {
-    "key": "L2|number|lesson|w1|l3|answer is a printed number · NumberLineActivity",
-    "level": 2,
-    "realm": "number",
-    "src": "lesson",
-    "week": 1,
-    "lesson": 3,
-    "family": "scale",
-    "rule": "answer is a printed number · NumberLineActivity",
-    "certainty": "certain",
-    "example": "Place 700 on the number line. — places 700; the line prints 100, 200, 300, 400 … 900, 1000 (10 numbers)"
-  },
-  {
-    "key": "L2|number|lesson|w3|l1|answer is a printed number · NumberLineActivity",
-    "level": 2,
-    "realm": "number",
-    "src": "lesson",
-    "week": 3,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "answer is a printed number · NumberLineActivity",
-    "certainty": "certain",
-    "example": "Estimate where 600 belongs on the number line. — places 600; the line prints 0, 100, 200, 300 … 900, 1000 (11 numbers)"
-  },
-  {
     "key": "L2|number|lesson|w3|l2|the number is already rounded",
     "level": 2,
     "realm": "number",
@@ -166,30 +118,6 @@
     "rule": "the number is already rounded",
     "certainty": "check",
     "example": "A charity walk had 80 participants. What is 80 rounded to the nearest 10? — \"A charity walk had 80 participants. What is 80 rounded to the nearest 10? A charity walk had 80 participants. What is 80\" — 80 is already rounded"
-  },
-  {
-    "key": "L2|number|lesson|w3|l3|answer is a printed number · NumberLineActivity",
-    "level": 2,
-    "realm": "number",
-    "src": "lesson",
-    "week": 3,
-    "lesson": 3,
-    "family": "scale",
-    "rule": "answer is a printed number · NumberLineActivity",
-    "certainty": "certain",
-    "example": "Estimate where 200 belongs on the number line. — places 200; the line prints 0, 100, 200, 300 … 900, 1000 (11 numbers)"
-  },
-  {
-    "key": "L2|number|quiz|w3|l3|answer is a printed number · quiz number line",
-    "level": 2,
-    "realm": "number",
-    "src": "quiz",
-    "week": 3,
-    "lesson": 3,
-    "family": "scale",
-    "rule": "answer is a printed number · quiz number line",
-    "certainty": "certain",
-    "example": "What is the best estimate for the marker? — reads 750; the line prints 600, 650, 700, 750, 800"
   },
   {
     "key": "L2|space|lesson|w4|l2|only long option",
@@ -816,30 +744,6 @@
     "example": "Which mistake shows a strategy misunderstanding? — \"Thinking 12 × 30 should be treated the same as 12 × 3\" among \"Using compensation for 19 × 5\", \"Using partitioning for 907 × 8\", \"Checking 352 × 5 with estimation\""
   },
   {
-    "key": "L5|number|lesson|w8|l1|target at the line's end · NumberLinePlace",
-    "level": 5,
-    "realm": "number",
-    "src": "lesson",
-    "week": 8,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "target at the line's end · NumberLinePlace",
-    "certainty": "certain",
-    "example": "Start at 4/5. Jump forward 1/5. Put the flag where you land. — 1 is the end of the 0–1 line"
-  },
-  {
-    "key": "L5|number|lesson|w8|l3|target at the line's end · NumberLinePlace",
-    "level": 5,
-    "realm": "number",
-    "src": "lesson",
-    "week": 8,
-    "lesson": 3,
-    "family": "scale",
-    "rule": "target at the line's end · NumberLinePlace",
-    "certainty": "certain",
-    "example": "Ava walks 2 2/3 km, then 1/3 km more. How far has she walked? Jump on the line, then put the flag where you land. — 3 is the end of the 0–3 line"
-  },
-  {
     "key": "L5|number|lesson|w10|l3|answer in the helper",
     "level": 5,
     "realm": "number",
@@ -1044,54 +948,6 @@
     "example": "What went wrong? 721 ÷ 100 = 72.1 — \"Digits moved too few places\" among \"Too many zeros\", \"Correct\""
   },
   {
-    "key": "L6|number|lesson|w4|l1|answer is a printed number · IntegerNumberLineVisual",
-    "level": 6,
-    "realm": "number",
-    "src": "lesson",
-    "week": 4,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "answer is a printed number · IntegerNumberLineVisual",
-    "certainty": "certain",
-    "example": "Where is the marked point? — reads 4; the line prints -6, -5, -4, -3 … 5, 6 (13 numbers)"
-  },
-  {
-    "key": "L6|number|lesson|w4|l1|target at the line's end · IntegerNumberLineVisual",
-    "level": 6,
-    "realm": "number",
-    "src": "lesson",
-    "week": 4,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "target at the line's end · IntegerNumberLineVisual",
-    "certainty": "certain",
-    "example": "Which integer is marked on the number line? — -6 is the end of the -6–6 line"
-  },
-  {
-    "key": "L6|number|lesson|w4|l3|crowded scale · IntegerNumberLineVisual",
-    "level": 6,
-    "realm": "number",
-    "src": "lesson",
-    "week": 4,
-    "lesson": 3,
-    "family": "scale",
-    "rule": "crowded scale · IntegerNumberLineVisual",
-    "certainty": "certain",
-    "example": "Bank balance is -$20. You deposit $15, then spend $12. What is the final balance? — 26 numbered gaps from -25 to 25: -25, -23, -21, -19 … 23, 25 (27 numbers)"
-  },
-  {
-    "key": "L6|number|lesson|w5|l2|answer in the picture title",
-    "level": 6,
-    "realm": "number",
-    "src": "lesson",
-    "week": 5,
-    "lesson": 2,
-    "family": "printed",
-    "rule": "answer in the picture title",
-    "certainty": "certain",
-    "example": "Which is the best benchmark for comparing 3/5 and 7/12? — shows \"Benchmark around 1/2\"; the answer is 1/2"
-  },
-  {
     "key": "L6|number|lesson|w5|l2|only fraction among whole numbers",
     "level": 6,
     "realm": "number",
@@ -1128,42 +984,6 @@
     "example": "7.005 + 6.78 = 13.685 — \"Place value addition error\" among \"Multiplied\", \"Nothing wrong\""
   },
   {
-    "key": "L6|number|lesson|w10|l1|answer is a printed number · IntegerNumberLineVisual",
-    "level": 6,
-    "realm": "number",
-    "src": "lesson",
-    "week": 10,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "answer is a printed number · IntegerNumberLineVisual",
-    "certainty": "certain",
-    "example": "Where is the marked point? — reads -1; the line prints -6, -5, -4, -3 … 5, 6 (13 numbers)"
-  },
-  {
-    "key": "L6|number|lesson|w10|l1|target at the line's end · IntegerNumberLineVisual",
-    "level": 6,
-    "realm": "number",
-    "src": "lesson",
-    "week": 10,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "target at the line's end · IntegerNumberLineVisual",
-    "certainty": "certain",
-    "example": "Which integer is marked on the number line? — -6 is the end of the -6–6 line"
-  },
-  {
-    "key": "L6|number|lesson|w10|l2|crowded scale · IntegerNumberLineVisual",
-    "level": 6,
-    "realm": "number",
-    "src": "lesson",
-    "week": 10,
-    "lesson": 2,
-    "family": "scale",
-    "rule": "crowded scale · IntegerNumberLineVisual",
-    "certainty": "certain",
-    "example": "Bank balance is -$20. You deposit $15, then spend $12. What is the final balance? — 26 numbered gaps from -25 to 25: -25, -23, -21, -19 … 23, 25 (27 numbers)"
-  },
-  {
     "key": "L6|number|lesson|w10|l3|answer in the picture subtitle",
     "level": 6,
     "realm": "number",
@@ -1186,30 +1006,6 @@
     "rule": "only long option",
     "certainty": "check",
     "example": "Which statement best explains the final decision? — \"The plan works, with $47 left over\" among \"The plan does not work\", \"The tickets cost $300\""
-  },
-  {
-    "key": "L6|number|quiz|w4|l1|answer is a printed number · IntegerNumberLineVisual",
-    "level": 6,
-    "realm": "number",
-    "src": "quiz",
-    "week": 4,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "answer is a printed number · IntegerNumberLineVisual",
-    "certainty": "certain",
-    "example": "Which integer is marked on the number line? — reads -6; the line prints -10, -8, -6, -4 … 8, 10 (11 numbers)"
-  },
-  {
-    "key": "L6|number|quiz|w4|l3|crowded scale · IntegerNumberLineVisual",
-    "level": 6,
-    "realm": "number",
-    "src": "quiz",
-    "week": 4,
-    "lesson": 3,
-    "family": "scale",
-    "rule": "crowded scale · IntegerNumberLineVisual",
-    "certainty": "certain",
-    "example": "A bank balance is -$20. You deposit $15, then spend $12. What is the final balance? — 26 numbered gaps from -25 to 25: -25, -23, -21, -19 … 23, 25 (27 numbers)"
   },
   {
     "key": "L6|pattern|lesson|w6|l3|answer in the helper",
@@ -1450,54 +1246,6 @@
     "rule": "only long option",
     "certainty": "check",
     "example": "Why does a triangle’s exterior angle equal the sum of the two non-adjacent interior angles? — \"Both are what remains of 180° after subtracting the adjacent interior angle.\" among \"All three interior angles are equal.\", \"An exterior angle al"
-  },
-  {
-    "key": "L7|number|lesson|w6|l1|answer is a printed number · FractionNumberLineVisual",
-    "level": 7,
-    "realm": "number",
-    "src": "lesson",
-    "week": 6,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "answer is a printed number · FractionNumberLineVisual",
-    "certainty": "certain",
-    "example": "Start at P. Move 1/2 to the right. What decimal do you reach? — reads 3; the line prints 0, 1, 2, 3, 4"
-  },
-  {
-    "key": "L7|number|lesson|w6|l2|answer is a printed number · FractionNumberLineVisual",
-    "level": 7,
-    "realm": "number",
-    "src": "lesson",
-    "week": 6,
-    "lesson": 2,
-    "family": "scale",
-    "rule": "answer is a printed number · FractionNumberLineVisual",
-    "certainty": "certain",
-    "example": "Move 1/2 left from P. Give the new decimal. — reads -4; the line prints -5, -4, -3, -2, -1, 0, 1"
-  },
-  {
-    "key": "L7|number|quiz|w6|l1|answer is a printed number · FractionNumberLineVisual",
-    "level": 7,
-    "realm": "number",
-    "src": "quiz",
-    "week": 6,
-    "lesson": 1,
-    "family": "scale",
-    "rule": "answer is a printed number · FractionNumberLineVisual",
-    "certainty": "certain",
-    "example": "Start at P. Move 1/4 to the right. What decimal do you reach? — reads 2; the line prints 0, 1, 2, 3"
-  },
-  {
-    "key": "L7|number|quiz|w6|l2|answer is a printed number · FractionNumberLineVisual",
-    "level": 7,
-    "realm": "number",
-    "src": "quiz",
-    "week": 6,
-    "lesson": 2,
-    "family": "scale",
-    "rule": "answer is a printed number · FractionNumberLineVisual",
-    "certainty": "certain",
-    "example": "Move 1/2 right from P. Give the new decimal. — reads -4; the line prints -6, -5, -4, -3, -2, -1, 0, 1"
   },
   {
     "key": "L7|pattern|lesson|w8|l2|only long option",

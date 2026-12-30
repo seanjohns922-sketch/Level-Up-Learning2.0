@@ -1,5 +1,6 @@
 import type { PracticeTask, Difficulty } from "./practice-task";
 import { diffRange } from "./practice-task";
+import { tapLineTicks } from "@/lib/number-line-scale";
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -114,7 +115,11 @@ function genTypeNumber(d: Difficulty, min = 0, max = 120): PracticeTask {
 
 function genNumberLineTap(d: Difficulty, min = 0, max = 120): PracticeTask {
   const [lo, hi] = diffRange(d, [0, 50], [0, 80], [min, max]);
-  const target = randInt(lo, hi);
+  // The target sits between the numbered marks, never on one or on an end, so the child places it
+  // from the marks around it rather than matching a printed number.
+  const printed = new Set(tapLineTicks(lo, hi).ticks);
+  const targets = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((n) => !printed.has(n));
+  const target = targets[randInt(0, targets.length - 1)]!;
   return { kind: "numberLineTap", prompt: `Tap where ${target} belongs.`, min: lo, max: hi, target, difficulty: d };
 }
 
