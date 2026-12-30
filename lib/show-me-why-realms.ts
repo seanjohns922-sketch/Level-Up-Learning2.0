@@ -5,6 +5,7 @@ import { durationAmount, type DurUnit } from "@/data/activities/year3Measureland
 import { benchResult, benchSentence, rampTestTask } from "@/lib/starpath-level3-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { getQuestionExplanation } from "@/lib/lesson-answer";
+import { massScaleConfig } from "@/lib/measuring-scales";
 import {
   joinLines,
   listAnd,
@@ -168,10 +169,15 @@ const massUnit: Builder = (t, ctx) => {
 
 const DIAL_MAX = (mass: number) => (mass <= 10 ? 10 : mass <= 100 ? 100 : mass <= 1000 ? 1000 : Math.ceil(mass / 1000) * 1000);
 const dialOf = (item: { label?: string; emoji?: string; mass: number; unit: string }, toneValue?: Tone) => ({ value: item.mass, max: DIAL_MAX(item.mass), step: DIAL_MAX(item.mass) / 4, unit: item.unit, label: item.label, icon: item.emoji, tone: toneValue });
+/** The dial the task itself drew (Level 3 scales: numbered majors, five spaces between), so the replay's needle matches it. `dialMass` picks the dial, as the match task puts every scale on the object's dial. */
+const taskDialOf = (item: { label?: string; emoji?: string; mass: number; unit: "g" | "kg" }, toneValue: Tone | undefined, dialMass = item.mass) => {
+  const { max, majorStep, minorStep } = massScaleConfig(item.unit, dialMass);
+  return { value: item.mass, max, step: majorStep, minor: minorStep ?? majorStep / 5, unit: item.unit, label: item.label, icon: item.emoji, tone: toneValue };
+};
 const massScale: Builder = (t, ctx) => {
   const o = t.object;
-  if (t.scene === "read" && o) return show({ kind: "dial", dials: [dialOf(o, "right")] }, `Follow the needle from 0 and read the mark it stops at: ${withUnit(o.mass, o.unit)}.`);
-  if (t.scene === "match" && t.scales) return show({ kind: "dial", dials: t.scales.map((s: { id: string; mass: number; unit: string }) => dialOf({ mass: s.mass, unit: s.unit }, tone(s.id === t.correctOptionId, isPick(ctx, s.id)))) }, `Read each needle. Only one stops at ${withUnit(o.mass, o.unit)}.`);
+  if (t.scene === "read" && o) return show({ kind: "dial", dials: [taskDialOf(o, "right")] }, `Follow the needle from 0 and read the mark it stops at: ${withUnit(o.mass, o.unit)}.`);
+  if (t.scene === "match" && t.scales) return show({ kind: "dial", dials: t.scales.map((s: { id: string; mass: number; unit: "g" | "kg" }) => taskDialOf({ mass: s.mass, unit: s.unit }, tone(s.id === t.correctOptionId, isPick(ctx, s.id)), o.mass)) }, `Read each needle. Only one stops at ${withUnit(o.mass, o.unit)}.`);
   if (t.scene === "realistic" && o) return sensible(t, ctx, `Think how heavy a ${o.label} feels in your hands: about ${withUnit(o.mass, o.unit)}.`);
   const items: { label: string; emoji?: string; mass: number; unit: string }[] = t.items ?? [];
   if (!items.length) return null;
