@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
+import { typedQuantityWords } from "@/lib/typed-answers";
 import { useLessonLevel } from "@/lib/level1-look";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, perimeterOnceTypedTask, TYPED_PERIMETER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -310,7 +311,7 @@ function Keypad({ answer, unit, hint, addends, onCorrect, onWrong }: { answer: n
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<"idle" | "wrong">("idle");
   const add = (d: string) => { setStatus("idle"); setTyped((c) => (c === "0" ? d : c.length >= 4 ? c : `${c}${d}`)); };
-  const check = () => { if (!typed) return; if (Number(typed) === answer) onCorrect(typed); else { setStatus("wrong"); onWrong(typed); } };
+  const check = () => { if (!typed) return; if (Number(typed) === answer) onCorrect(typed); else { setStatus("wrong"); onWrong(typedQuantityWords(typed, unit)); } };
   return (
     <div className="rounded-[24px] border-2 border-[rgba(214,184,108,0.52)] bg-white p-3 shadow-sm">
       {addends && addends.length > 0 ? (
@@ -442,9 +443,7 @@ function MeasureEveryRulerScene({ task, onCorrect, onWrong }: { task: SurveyorTa
     if (next.size === total) onCorrect(task.sideLabels.map((n) => `${n} ${task.unit}`).join(", "));
   };
   const allMeasured = measured.size === total;
-  // The child's reading carries the unit, as the right answer does: "6 cm", not "6".
-  const withUnit = (typed?: string) => (typed && /^\d+(\.\d+)?$/.test(typed.trim()) ? `${typed.trim()} ${task.unit}` : typed);
-  const wrong = (typed?: string) => onWrong(withUnit(typed), `${length} ${task.unit}`, `The side starts at 0 and finishes at the ${length} mark, so it is ${length} ${task.unit}.`);
+  const wrong = (typed?: string) => onWrong(typed, `${length} ${task.unit}`, `The side starts at 0 and finishes at the ${length} mark, so it is ${length} ${task.unit}.`);
   return (
     <Shell badge={task.badgeLabel ?? "Measure Every Side"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className={BESIDE_ANSWER}>
@@ -507,7 +506,7 @@ function SpotMissedScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onC
       {task.statement ? <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div> : null}
       <div className="grid grid-cols-2 gap-3">
         {opts.map((o) => (
-          <button key={o.id} type="button" onClick={() => (o.correct ? onCorrect() : (setWrong(o.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`min-h-[70px] rounded-[24px] border-2 px-4 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>{o.label}</button>
+          <button key={o.id} type="button" onClick={() => (o.correct ? onCorrect() : (setWrong(o.id), onWrong(o.label), window.setTimeout(() => setWrong(null), 600)))} className={`min-h-[70px] rounded-[24px] border-2 px-4 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>{o.label}</button>
         ))}
       </div>
     </Shell>

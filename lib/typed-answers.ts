@@ -196,3 +196,9 @@ export function typedQuizAnswerCorrect(
     exactText ? writtenFormMatches(text, answer) : typedAnswerMatches(text, answer, decimalPlaces),
   );
 }
+
+/** A typed measurement as the review shows it: a bare number takes its unit ("3" → "3 cm"); anything else stays as typed. */
+export function typedQuantityWords(typed: string, unit: string): string {
+  const text = typed.trim();
+  return /^\d+(\.\d+)?$/.test(text) ? `${text} ${unit}` : text;
+}

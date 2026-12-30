@@ -188,6 +188,9 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null 
   }
   // Level 4 "How much longer is the spoon?" (precision rulers) is answered with the difference, not the longer object's name.
   if (task.kind === "rulerMeasure" && task.precision && typeof task.correctDifference === "number") return `${task.correctDifference} cm`;
+  // A ruler reading is a length in centimetres: "13 cm", not "13".
+  if (task.kind === "rulerMeasure" && typeof task.correctAnswer === "number") return `${task.correctAnswer} cm`;
+  if (task.kind === "perimeterCalc") return perimeterAnswer(task);
   const genericTask = task as Record<string, unknown>;
   for (const key of ["correctAnswer", "answer", "correctOption", "correctLabel", "correctReason", "targetNumber", "targetDeg"]) {
     const value = genericTask[key];
@@ -196,6 +199,17 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null 
     }
   }
   return statisticaChoiceAnswer(task);
+}
+
+/**
+ * A perimeter question's answer in words: the total with its unit ("34 cm"), or, for "Did Professor Gauge
+ * find the perimeter correctly?", the choice that is right.
+ */
+function perimeterAnswer(task: Extract<PracticeTask, { kind: "perimeterCalc" }>): string | null {
+  const total = task.perimeter ?? task.sideLabels.reduce((sum, side) => sum + side, 0);
+  if (task.scene === "spotMissed") return task.answerValue === total ? "Yes — that's right" : "No — a side was missed";
+  const value = task.correctNumber ?? task.answerValue ?? (task.scene === "intro" ? undefined : total);
+  return value === undefined ? null : `${value} ${task.answerUnit ?? task.unit}`;
 }
 
 const STATISTICA_DISPLAY_NAMES = { line: "Line graph", column: "Column graph", table: "Table" } as const;

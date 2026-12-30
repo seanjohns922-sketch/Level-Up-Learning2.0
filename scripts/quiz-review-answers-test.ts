@@ -16,6 +16,7 @@ import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Qui
 import { getLastProgramWeek } from "@/lib/program-weeks";
 import { practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
 import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-module";
+import { typedQuantityWords } from "@/lib/typed-answers";
 
 const root = process.cwd();
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
@@ -98,6 +99,34 @@ for (const year of ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Y
   }
 }
 assert.ok(handsOn > 500, `Only ${handsOn} hands-on session quiz items were reviewed.`);
+
+// 2b. Measurelands ruler and perimeter items (Level 4 W4 and the Levels 3–6 perimeter weeks): the right answer
+//     is the length with its unit ("13 cm", "34 m") or the right choice, never a bare number or the
+//     "See the worked example" placeholder; a typed wrong answer carries its unit ("3 cm").
+let lengths = 0;
+for (const year of ["Year 3", "Year 4", "Year 5", "Year 6"]) {
+  const plan = getCurriculumPlan(year, "measurement");
+  for (let week = 1; week < getLastProgramWeek("measurement", year); week += 1) {
+    const questions = session.buildQuizQuestionsFor({ year, week: String(week), isMeasurementRealm: true, quizWeekPlan: plan.find((item: { week: number }) => item.week === week) });
+    for (const question of Array.isArray(questions) ? questions : []) {
+      const task = (question as { practiceTask?: PracticeTask }).practiceTask;
+      const asked = task?.kind === "perimeterCalc" ? !["intro", "measureEvery"].includes(task.scene) : task?.kind === "rulerMeasure" && typeof task.correctAnswer === "number";
+      if (!task || !asked) continue;
+      const right = practiceTaskReview(task).correctAnswer ?? "";
+      assert.match(right, /^(\d+(\.\d+)? (cm|m)|Yes — that's right|No — a side was missed)$/, `${year} Week ${week} measurement "${(task as { prompt: string }).prompt}": the right answer reads ${JSON.stringify(right)}`);
+      lengths += 1;
+    }
+  }
+}
+assert.ok(lengths > 20, `Only ${lengths} Measurelands ruler and perimeter quiz items were checked.`);
+assert.equal(typedQuantityWords("3", "cm"), "3 cm");
+assert.equal(typedQuantityWords("3 cm", "cm"), "3 cm");
+for (const [file, report] of [
+  ["components/measurelands/MeasureTypedNumber.tsx", "onWrong(typedQuantityWords(text, unit))"],
+  ["components/measurelands/MeasurelandsRulerCard.tsx", 'onWrong(typedQuantityWords(typed ?? "", "cm"))'],
+  ["components/measurelands/MeasurelandsSurveyorCard.tsx", "onWrong(typedQuantityWords(typed, unit))"],
+  ["components/measurelands/MeasurelandsSurveyorCard.tsx", "onWrong(o.label)"],
+] as const) assert.ok(read(file).includes(report), `${file} no longer reports the child's typed length with its unit.`);
 
 // 3. The realm quizzes (Starpath, Statistica, Chance Hollow, Pattern Peaks; Levels 7–8 share the
 //    component): an option id the child pressed reads as its label, and the right answer is words.

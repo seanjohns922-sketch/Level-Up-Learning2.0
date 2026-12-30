@@ -1,12 +1,13 @@
 "use client";
 
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
-import { typedQuantityMatches } from "@/lib/typed-answers";
+import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 
 /**
  * A measured number typed instead of picked from three (Levels 4-6 "typed, not picked"): "52",
  * "52 m" and "52 metres" are all the answer the choices marked as right; anything else is wrong.
- * The typed text goes to the card as the child's answer, as a tapped choice did.
+ * The typed text goes to the card as the child's answer, as a tapped choice did; a wrong one carries its
+ * unit ("3 cm"), so the sheet and the quiz review read it as a length.
  */
 export function MeasureTypedNumber({ label, unit, answer, ready = true, waitingNote = "", onCorrect, onWrong }: {
   label: string;
@@ -20,7 +21,7 @@ export function MeasureTypedNumber({ label, unit, answer, ready = true, waitingN
 }) {
   return (
     <SlimTypedAnswer tone="measure" label={label} units={[unit]} ready={ready} waitingNote={waitingNote}
-      onSubmit={([typed]) => { if (!ready) return; const text = typed ?? ""; if (typedQuantityMatches(text, answer, unit)) onCorrect(text); else onWrong(text); }} />
+      onSubmit={([typed]) => { if (!ready) return; const text = typed ?? ""; if (typedQuantityMatches(text, answer, unit)) onCorrect(text); else onWrong(typedQuantityWords(text, unit)); }} />
   );
 }
 

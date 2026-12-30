@@ -9,7 +9,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
 import { estimateLineUpTask, MEASURELANDS_HANDS_ON_LEVEL, rulerLineUpHint, rulerLineUpTask, rulerStartOffset, settleRuler } from "@/lib/measurelands-level3-hands-on";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, rulerTypedTask } from "@/lib/measurelands-level4-6-hands-on";
-import { typedQuantityMatches } from "@/lib/typed-answers";
+import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 
 type RulerTask = Extract<PracticeTask, { kind: "rulerMeasure" }>;
@@ -697,7 +697,7 @@ function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
  * both ends is the skill, so there is nothing to line up.
  * In a quiz (assessmentMode) the ruler still has to be lined up, but the coaching lines are gone.
  * ───────────────────────────────────────────────────────────────────────────*/
-function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const fixedStart = (task.object?.startCm ?? 0) > 0;
   const [linedUp, setLinedUp] = useState(fixedStart);
   if (!rulerTypedTask(task)) return null;
@@ -705,7 +705,7 @@ function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: R
   const check = ([typed]: string[]) => {
     if (!linedUp) return;
     if (typedQuantityMatches(typed ?? "", task.correctAnswer, "cm")) onCorrect();
-    else onWrong();
+    else onWrong(typedQuantityWords(typed ?? "", "cm"));
   };
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -732,7 +732,7 @@ function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: R
 }
 
 /* ── Activity B — Measure the Object: read the length in whole cm ── */
-function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const detectiveOptions = task.detectiveOptions ?? [];
   const isDetective = detectiveOptions.length > 0;
   const level = useLessonLevel();
