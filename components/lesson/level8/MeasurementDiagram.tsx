@@ -163,9 +163,25 @@ export default function MeasurementDiagram({ visual: v }: { visual: Measurement8
       break;
     }
     case 'ratio': {
-      const total = n.reduce((a, b) => a + b, 0), x0 = 60, w = 640 / total, names = n.map((_, i) => labels[i].split(':')[0]), tot = labels[n.length], sum = tot ? after(tot) : '';
+      // labels[i] is "Name: N parts" with an optional "; amount". One more label says what the given amount covers:
+      // "Total: …" spans the whole bar; "Difference: …" spans the extra parts of the larger share, drawn as two bars.
+      const total = n.reduce((a, b) => a + b, 0), names = n.map((_, i) => labels[i].split(':')[0]), extra = labels[n.length], span = extra?.split(':')[0];
+      if (extra && span !== 'Total' && span !== 'Difference') throw new Error('A ratio bar labels a total or a difference, not: ' + extra);
       const texture = (name: string, i: number) => name === 'Cement' ? k.u('cement') : name === 'Sand' ? k.u('sand') : name === 'Gravel' ? k.u('gravel') : name === 'Water' ? k.u('water') : ['#9a6cf0', '#7dd3c0', '#f4cf8a'][i];
-      content = <Frame k={k} height={380}>{sum && Dim(x0, 62, x0 + 640, 62, `${sum} total`)}<g {...shade(k)}>{n.map((c, i) => { const x = x0 + n.slice(0, i).reduce((a, b) => a + b, 0) * w; return <rect key={i} x={x} y="104" width={c * w} height="120" fill={texture(names[i], i)}/>; })}</g><rect x={x0} y="104" width="640" height="120" fill="none" stroke={INK} strokeWidth="3"/><path d={Array.from({ length: total - 1 }, (_, i) => `M${x0 + (i + 1) * w} 104v120`).join('')} stroke="#fff" strokeOpacity=".85" strokeWidth="2" strokeDasharray="6 5"/>{n.map((c, i) => { const x = x0 + (n.slice(0, i).reduce((a, b) => a + b, 0) + c / 2) * w, cx = Math.min(Math.max(x, 110), 650), bits = after(labels[i]).split('; '); return <g key={i}>{Lab(cx, 256 + (c * w < 130 && i % 2 ? 76 : 0), names[i], { size: 22 })}{Lab(cx, 288 + (c * w < 130 && i % 2 ? 76 : 0), bits[0], { size: 20 })}{bits[1] && Lab(cx, 322 + (c * w < 130 && i % 2 ? 76 : 0), bits[1], { size: 20 })}</g>; })}</Frame>;
+      const parts = (x: number, y: number, count: number, w: number, h: number) => <path d={Array.from({ length: count - 1 }, (_, i) => `M${x + (i + 1) * w} ${y}v${h}`).join('')} stroke="#fff" strokeOpacity=".85" strokeWidth="2" strokeDasharray="6 5"/>;
+      if (span === 'Difference') {
+        // Comparison model: one bar per share, left-aligned, so the difference is the larger bar's overhang.
+        // Only the smaller share may carry an amount (above its bar); the difference is bracketed under the overhang.
+        const x0 = 190, w = 520 / Math.max(...n), h = 92, rows = [92, 204], edge = x0 + Math.min(...n) * w, given = after(labels[0]).split('; ')[1];
+        if (n.length !== 2 || n[0] >= n[1] || labels[1].includes('; ')) throw new Error('A difference bar compares a smaller first share with a larger second share');
+        content = <Frame k={k} height={400}>{n.map((c, i) => { const y = rows[i], bits = after(labels[i]).split('; '); return <g key={i}><g {...shade(k)}><rect x={x0} y={y} width={c * w} height={h} fill={texture(names[i], i)}/></g><rect x={x0} y={y} width={c * w} height={h} fill="none" stroke={INK} strokeWidth="3"/>{parts(x0, y, c, w, h)}{Lab(98, y + h / 2 - 18, names[i], { size: 22 })}{Lab(98, y + h / 2 + 22, bits[0], { size: 20 })}</g>; })}
+          {given && <>{Dim(x0, 70, edge, 70, '')}{Lab((x0 + edge) / 2, 32, given)}</>}
+          <path d={`M${edge} ${rows[0]}V${rows[1] + h + 18}`} stroke={INK} strokeWidth="2.5" strokeDasharray="8 6"/>
+          {Dim(edge, 318, x0 + n[1] * w, 318, '')}{Lab((edge + x0 + n[1] * w) / 2, 360, after(extra))}</Frame>;
+        break;
+      }
+      const x0 = 60, w = 640 / total;
+      content = <Frame k={k} height={380}>{extra && Dim(x0, 62, x0 + 640, 62, `${after(extra)} total`)}<g {...shade(k)}>{n.map((c, i) => { const x = x0 + n.slice(0, i).reduce((a, b) => a + b, 0) * w; return <rect key={i} x={x} y="104" width={c * w} height="120" fill={texture(names[i], i)}/>; })}</g><rect x={x0} y="104" width="640" height="120" fill="none" stroke={INK} strokeWidth="3"/>{parts(x0, 104, total, w, 120)}{n.map((c, i) => { const x = x0 + (n.slice(0, i).reduce((a, b) => a + b, 0) + c / 2) * w, cx = Math.min(Math.max(x, 110), 650), bits = after(labels[i]).split('; '); return <g key={i}>{Lab(cx, 256 + (c * w < 130 && i % 2 ? 76 : 0), names[i], { size: 22 })}{Lab(cx, 288 + (c * w < 130 && i % 2 ? 76 : 0), bits[0], { size: 20 })}{bits[1] && Lab(cx, 322 + (c * w < 130 && i % 2 ? 76 : 0), bits[1], { size: 20 })}</g>; })}</Frame>;
       break;
     }
     default: throw new Error('Missing Measurement lesson diagram: ' + v.variant);
