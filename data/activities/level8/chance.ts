@@ -577,8 +577,9 @@ const mutuallyExclusive: Form[] = [
 /**
  * "At least one" by counting outcomes or by the complement. Each two-event form asks either for the
  * probability or for the number of outcomes, so a quiz does not ask "What is P(at least one …)?" over and over.
- * `experiment` names the kind of setup (coins, two dice, numbered spinners): a quiz asks about each kind once,
- * whatever its numbers (two coins and three coins are one experiment).
+ * `experiment` names the kind of setup (coins, two dice, two spinners): a quiz asks about each kind once,
+ * whatever its numbers or sections (two coins and three coins are one experiment; so are numbered and red spinners).
+ * Every item in the lesson carries one, so no setup slips past that rule.
  */
 const atLeastAsk = (r: R, experiment: string, setup: string, event: string, hits: number, total: number, noneSteps: string): Pick<QuestionDraft, "prompt" | "answer" | "steps" | "experiment"> =>
   r(0, 1) === 0
@@ -601,17 +602,17 @@ const atLeastOne: Form[] = [
   (r) => {
     // "Not both" is the complement of a single outcome, (Red, Red).
     const a = r(3, 6), b = r(3, 6), total = a * b, setup = `${a === b ? `Two fair spinners each have ${a} equal sections.` : `Two fair spinners have ${a} and ${b} equal sections.`} Each has one red section.`;
-    return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), prompt: `${setup} What is P(not both red)?`, answer: fraction(total - 1, total), steps: [`Both red is one outcome, (Red, Red), of the ${total}.`, `Not both red is its complement: ${total} − 1 = ${total - 1} outcomes, so P = ${pf(total - 1, total)}.`], experiment: "red spinners" };
+    return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), prompt: `${setup} What is P(not both red)?`, answer: fraction(total - 1, total), steps: [`Both red is one outcome, (Red, Red), of the ${total}.`, `Not both red is its complement: ${total} − 1 = ${total - 1} outcomes, so P = ${pf(total - 1, total)}.`], experiment: "two spinners" };
   },
   (r) => {
     // The complement of "no X" is "at least one X"; the complement of "two X" is "at most one X".
     const [one, many] = pick(r, [["head", "heads"], ["six", "sixes"], ["red", "reds"]] as const), fromNone = r(0, 1) === 1;
     const [ev, answer] = fromNone ? [`No ${many}`, `At least one ${one}`] : [`Two ${many}`, `At most one ${one}`];
-    return { prompt: `Two trials are done. What is the complement of “${ev.toLowerCase()}”?`, answer, choices: [`At least one ${one}`, `At most one ${one}`, `Exactly one ${one}`, fromNone ? `Two ${many}` : `No ${many}`], steps: ["The complement contains every outcome not in the event.", fromNone ? `If there are not zero ${many}, there is at least one: “${answer}”.` : `If there are not two ${many}, there are zero or one: “${answer}”.`] };
+    return { prompt: `Two trials are done. What is the complement of “${ev.toLowerCase()}”?`, answer, choices: [`At least one ${one}`, `At most one ${one}`, `Exactly one ${one}`, fromNone ? `Two ${many}` : `No ${many}`], steps: ["The complement contains every outcome not in the event.", fromNone ? `If there are not zero ${many}, there is at least one: “${answer}”.` : `If there are not two ${many}, there are zero or one: “${answer}”.`], experiment: `two trials of ${many}` };
   },
   (r) => {
     const a = r(3, 5), b = r(3, 5), noEven = Math.ceil(a / 2) * Math.ceil(b / 2);
-    return { ...grid("Two spinners", "Spinner A", "Spinner B", range(1, a), range(1, b), "pair"), ...atLeastAsk(r, "numbered spinners", `Spinner A (1 to ${a}) and spinner B (1 to ${b}) are spun.`, "even number", a * b - noEven, a * b, `No even means both odd: ${Math.ceil(a / 2)} × ${Math.ceil(b / 2)} = ${noEven} of the ${a * b} outcomes.`) };
+    return { ...grid("Two spinners", "Spinner A", "Spinner B", range(1, a), range(1, b), "pair"), ...atLeastAsk(r, "two spinners", `Spinner A (1 to ${a}) and spinner B (1 to ${b}) are spun.`, "even number", a * b - noEven, a * b, `No even means both odd: ${Math.ceil(a / 2)} × ${Math.ceil(b / 2)} = ${noEven} of the ${a * b} outcomes.`) };
   },
   (r) => {
     // The complement is given, so "at least one" is one subtraction from 1.
@@ -620,7 +621,7 @@ const atLeastOne: Form[] = [
       [`A player takes two shots at goal. The probability of missing both is ${none}.`, "scoring at least one goal"],
       [`Two lights are tested. The probability that neither works is ${none}.`, "at least one light working"],
     ] as const);
-    return { prompt: `${setup} What is the probability of ${event}?`, answer: dec(1 - none), steps: [`“${cap(event)}” is the complement of the given event.`, `1 − ${none} = ${dec(1 - none)}.`] };
+    return { prompt: `${setup} What is the probability of ${event}?`, answer: dec(1 - none), steps: [`“${cap(event)}” is the complement of the given event.`, `1 − ${none} = ${dec(1 - none)}.`], experiment: "given complement" };
   },
   (r) => {
     // "At most one" is the complement of "both". Two bags are an experiment of their own, so this form never
@@ -852,6 +853,8 @@ const eventLists=(e:ReturnType<typeof twoEvents>):Partial<QuestionDraft>=>({visu
 
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const chanceFormAliases: readonly (readonly [RegExp, string])[] = [
+  // Counting the outcomes in "not A" is one form whether a spinner, cards or a bag holds them.
+  [/^.* How many \w+ are in “not A”\?$/, "Count the outcomes in not A"],
   // The counter colour and "1 does both" / "2 do both" do not change the form.
   [/\btaking an? \w+ counter\b/g, "taking a colour counter"],
   [/\b(?:does|do) both\b/g, "do both"],
@@ -872,11 +875,11 @@ export const chanceFormAliases: readonly (readonly [RegExp, string])[] = [
   [/^Mia lists the outcomes of .*$/, "Find the missing outcome in a list"],
   [/^Two dice are rolled\. How many outcomes .*\?$/, "Count two-dice outcomes that meet a condition"],
   [/^Two trials are done\. What is the complement of .*\?$/, "Complement of a two-trial event"],
-  // "At least one" items are one form per ask (a probability or a count), whatever the coins, dice, spinners or
+  // "At least one" items are one form, as a probability or a count, whatever the coins, dice, spinners or
   // given complement, so a quiz asks at most two of them.
-  [/^.* What is P\(at least one [^)]*\)\?$/, "Probability of at least one"],
-  [/^.* What is the probability of (?:rain on at least one day|scoring at least one goal|at least one light working)\?$/, "Probability of at least one"],
-  [/^.* How many of the \d+ outcomes have at least one .*\?$/, "Count outcomes with at least one"],
+  [/^.* What is P\(at least one [^)]*\)\?$/, "At least one"],
+  [/^.* What is the probability of (?:rain on at least one day|scoring at least one goal|at least one light working)\?$/, "At least one"],
+  [/^.* How many of the \d+ outcomes have at least one .*\?$/, "At least one"],
   [/^.* How many of the \d+ outcomes have at most one .*\?$/, "Count outcomes with at most one"],
   [/^.* What is P\(not both [^)]*\)\?$/, "Probability of not both"],
   [/^Which regions of the Venn diagram show the students who .*\?$/, "Shade the Venn regions for an event"],
