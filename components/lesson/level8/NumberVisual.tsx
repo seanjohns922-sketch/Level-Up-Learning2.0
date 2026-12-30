@@ -95,7 +95,7 @@ function Division({ v }: { v: Extract<Number8Visual, { kind: "division" }> }) {
 }
 
 function PercentBar({ v }: { v: Extract<Number8Visual, { kind: "percentbar" }> }) {
-  const unit = v.unit ?? "", amount = v.hideBase ? "?" : unit === "$" ? `$${v.base}` : `${v.base}${unit ? ` ${unit}` : ""}`;
+  const unit = v.unit ?? "", amount = v.hideBase ? "?" : unit === "$" ? `$${v.base.toLocaleString("en-AU", Number.isInteger(v.base) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${v.base}${unit ? ` ${unit}` : ""}`;
   const whole = v.direction > 0 ? 100 + v.percent : 100;
   return (
     <div role="img" aria-label={number8VisualSpeech(v)} className="py-2">
