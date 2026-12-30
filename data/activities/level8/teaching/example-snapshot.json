@@ -57,9 +57,7 @@
  "space W6L2": "An isosceles trapezium has base angles of 76°. Find each of its top angles. → 104",
  "space W7L1": "On which axis does the point (0, 0, 3) lie? Type x, y or z. → z",
  "space W7L3": "Rotate the view a quarter turn. What is P’s x-coordinate now? → 4",
- "space W8L1": "A drone flies along the axes from (4, 11, 0) to (−2, 17, 9) metres. What is the total distance flown? → 21",
  "space W8L2": "A vertical pole stands from (4, 2, 0) to (4, 2, 2). What are the coordinates of its midpoint? → 4, 2, 1",
- "space W8L3": "Two lights hang at the same height: (3, 2, 3) and (4, 3, 3) m. What is the straight-line distance between them, correct to two decimal places? → 1.41",
  "space W9L1": "Triangle A: 9, 11, 12. Triangle B: 9, 11, 12. Use the algorithm to classify the pair. → Congruent",
  "space W9L2": "An algorithm outputs “Similar” for a pair whose scale factor is 1. What should it output? → Congruent",
  "space W10L1": "Are these triangles congruent, similar but not congruent, or neither? → Congruent",
@@ -138,7 +136,6 @@
  "chance W8L3": "What percentage of trials gave at least one head? Round to one decimal place. → 79.7",
  "chance W9L1": "Two dice are rolled 216 times. How many doubles would you expect? → 36",
  "chance W9L2": "Group A ran 40 trials of a simulation and Group B ran 700. Whose experimental probability is likely to be more reliable? → Group B, because it used 700 trials",
- "chance W9L3": "A fair two-coin simulation is run 352 times. About how many trials should give exactly one head? → 176",
  "chance W10L1": "P(not A) = 8/14. Find P(A). → 3/7",
  "chance W10L2": "A card is drawn from cards numbered 1 to 20. What is P(an odd number and a prime number)? → 7/20"
 }

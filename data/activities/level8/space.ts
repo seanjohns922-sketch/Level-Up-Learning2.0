@@ -1,5 +1,6 @@
 import { triangle8, type Polygon8 } from "@/data/assessments/revisions/level8StarpathFiveForms";
 import { aOrAn, coordinateView3D, fraction, random, rounded, table, type LessonFactory, type QuestionDraft } from "./shared";
+import { frontViewClear } from "@/lib/level8-space-labels";
 
 // Level 8 Space (AC9M8SP01–SP04). Each lesson draws from several question forms covering
 // fluency, reasoning and problem-solving, modelled on the Year 8 Victorian Curriculum textbook
@@ -290,12 +291,12 @@ const w6l3: Form[] = [
 const p3 = (r: R, zMin = 1, xyMin = 0) => { const x = r(xyMin, 4); let y = r(xyMin, 4); while (y === x) y = r(xyMin, 4); return { x, y, z: r(zMin, 4) }; };
 const triple = (p: { x: number; y: number; z: number }) => `${p.x}, ${p.y}, ${p.z}`;
 const XYZ = { input: "list" as const, labels: ["x", "y", "z"] };
-/** True when two floor positions are drawn well apart in the 3D grid (CoordinateDiagram's view: x − y across, x + y into the page). */
+/** True when two floor positions are drawn well apart in the 3D grid (CoordinateDiagram's view: y − x across, x + y into the page). */
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs((a.x - a.y) - (b.x - b.y)) >= 2;
 type P3 = { x: number; y: number; z: number };
 /**
  * In the coordinate diagram each floor step lifts a point about a third of a unit, so a raised point with
- * x + y = 3 or 6 is drawn level with a lower z tick and reads as the wrong height.
+ * x + y = 3 or 6 is drawn level with a higher z tick and reads as the wrong height.
  */
 const p3Level = (r: R) => { let p = p3(r); for (let t = 0; t < 30 && (p.x + p.y) % 3 === 0; t++) p = p3(r); return p; };
 /** Redraws a pair until the two are drawn well apart (at least 40% of the largest coordinate), and neither raised point sits on the z-axis line. */
@@ -305,18 +306,36 @@ function apartIn3D(make: () => [P3, P3]) {
   for (let t = 0; t < 40 && !far(pair); t++) pair = make();
   return pair;
 }
+/*
+ * The rotatable 3D grid shows the front view, with the origin nearest the viewer (lib/level8-space-labels). The z-axis
+ * then runs up the middle of the picture, in line with the floor's diagonal (x = y): no point or box corner is on that
+ * diagonal, and where two points are shown, a box's corner is marked, or the view turns, each point keeps 2 units
+ * between x and y, so no marker or drop line crowds the z-axis numbers.
+ */
+const offZ = (r: R, zMin: number, xyMin = 0) => { let p = p3(r, zMin, xyMin); for (let t = 0; t < 40 && Math.abs(p.x - p.y) < 2; t++) p = p3(r, zMin, xyMin); return p; };
+const cuboid = (r: R) => { const x = r(2, 4), y = choose(r, [2, 3, 4].filter((v) => v !== x)); return { x, y, z: r(2, 4) }; };
+/**
+ * A point for a rotation question. In the quarter-turned view its drop line crosses the back axis at tick x + y,
+ * where the 4 is numbered, so x + y is never 4.
+ */
+const turnable = (r: R) => { let p = offZ(r, 1); for (let t = 0; t < 40 && p.x + p.y === 4; t++) p = offZ(r, 1); return p; };
 const w7l1: Form[] = [
   (r) => { const p = p3(r); return { prompt: "What are the coordinates of P? Enter x, then y, then z.", answer: triple(p), ...XYZ, steps: ["Follow the dashed lines from P to each axis.", `x = ${p.x}, y = ${p.y}, z = ${p.z}.`], ...space({ point: p, caption: "Each axis runs from 0 to 4. Read x, then y, then the height z.", readCoordinates: false }) }; },
   (r) => { const p = p3Level(r); return { ...coordinates([{values:[p.x,p.y,p.z],label:"P"}],"x and y locate the point on the floor; z measures height."), prompt: `Point P is at (${triple(p)}). How many units is it above the floor (the x–y plane)?`, answer: p.z, steps: ["The third coordinate, z, is the height.", `P is ${p.z} unit${p.z === 1 ? "" : "s"} above the floor.`] }; },
   () => ({ ...coordinates([{values:[2,3,4],label:"Drone"}],"A position needs east–west, north–south and height."), prompt: "How many coordinates are needed to describe the position of a drone flying above a city?", answer: 3, steps: ["A map position needs two coordinates (east and north).", "The drone also has a height, so it needs a third coordinate: 3."] }),
-  (r) => { const p = { x: r(1, 4), y: r(1, 4), z: 0 }; return { prompt: "Point P is on the floor. What are its coordinates? Enter x, then y, then z.", answer: triple(p), ...XYZ, steps: ["A point on the floor has height z = 0.", `P = (${triple(p)}).`], ...space({ point: p, caption: "Each axis runs from 0 to 4.", readCoordinates: false }) }; },
+  (r) => { const x = r(1, 4), p = { x, y: choose(r, [1, 2, 3, 4].filter((v) => v !== x)), z: 0 }; return { prompt: "Point P is on the floor. What are its coordinates? Enter x, then y, then z.", answer: triple(p), ...XYZ, steps: ["A point on the floor has height z = 0.", `P = (${triple(p)}).`], ...space({ point: p, caption: "Each axis runs from 0 to 4.", readCoordinates: false }) }; },
   (r) => { const axis = choose(r, ["x", "y", "z"] as const), n = r(1, 4), pt = { x: axis === "x" ? n : 0, y: axis === "y" ? n : 0, z: axis === "z" ? n : 0 }; return { ...coordinates([{values:[pt.x,pt.y,pt.z],label:"P"}],"Locate P relative to the axes."), prompt: `On which axis does the point (${triple(pt)}) lie? Type x, y or z.`, answer: axis, input: "text", steps: ["Two of its coordinates are zero.", `Only the ${axis}-coordinate is non-zero, so it lies on the ${axis}-axis.`] }; },
 ];
 
 const w7l2: Form[] = [
-  (r) => { const p = p3(r), q = p3(r, 0); return { prompt: "What are the coordinates of point Q? Enter x, then y, then z.", answer: triple(q), ...XYZ, steps: ["Q’s position is shown by the second marked point.", `Q = (${triple(q)}).`], ...space({ extraPoints: [{ point: q, label: "Q" }], point: p, pointLabel: "P", caption: `P is at (${triple(p)}). Find Q using the grid.` }) }; },
+  (r) => {
+    // Q is not on an axis, neither marker sits on the other's dashed lines, and every label has a clear spot.
+    const p = offZ(r, 1); let q = offZ(r, 0);
+    for (let t = 0; t < 60 && ((q.z === 0 && (q.x === 0 || q.y === 0)) || !frontViewClear({ point: p, pointLabel: "P", extraPoints: [{ point: q, label: "Q" }], caption: "", clearLabels: true })); t++) q = offZ(r, 0);
+    return { prompt: "What are the coordinates of point Q? Enter x, then y, then z.", answer: triple(q), ...XYZ, steps: ["Q’s position is shown by the second marked point.", `Q = (${triple(q)}).`], ...space({ extraPoints: [{ point: q, label: "Q" }], point: p, pointLabel: "P", caption: `P is at (${triple(p)}). Find Q using the grid.` }) };
+  },
   // At least 2 high: a 1-high box hides an axis between its top and bottom faces in two of the four views.
-  (r) => { const p = p3(r, 2, 1); return { prompt: `A box has one corner at the origin and the opposite corner at P(${triple(p)}). What is its volume?`, answer: p.x * p.y * p.z, unit: "cubic units", steps: [`The box is ${p.x} unit${p.x === 1 ? "" : "s"} long, ${p.y} unit${p.y === 1 ? "" : "s"} wide and ${p.z} unit${p.z === 1 ? "" : "s"} high.`, `${p.x} × ${p.y} × ${p.z} = ${p.x * p.y * p.z} cubic units.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max: p }, point: p, caption: "The box runs from the origin to P." }) }; },
+  (r) => { const p = offZ(r, 2, 1); return { prompt: `A box has one corner at the origin and the opposite corner at P(${triple(p)}). What is its volume?`, answer: p.x * p.y * p.z, unit: "cubic units", steps: [`The box is ${p.x} unit${p.x === 1 ? "" : "s"} long, ${p.y} unit${p.y === 1 ? "" : "s"} wide and ${p.z} unit${p.z === 1 ? "" : "s"} high.`, `${p.x} × ${p.y} × ${p.z} = ${p.x * p.y * p.z} cubic units.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max: p }, point: p, caption: "The box runs from the origin to P." }) }; },
   (r) => {
     // Either point can be the higher one, and the two markers are never drawn on top of each other.
     const lo = r(0, 3), hi = r(lo + 1, 4), aHigher = r(0, 1) === 1; let a = p3Level(r), b = p3Level(r);
@@ -328,15 +347,14 @@ const w7l2: Form[] = [
 ];
 
 const w7l3: Form[] = [
-  (r) => { const p = p3(r); return { prompt: "Turn the view using the rotate button. What is P’s height, z?", answer: p.z, steps: ["Turning the view does not move the point.", `Its height stays z = ${p.z}.`], ...space({ point: p, readCoordinates:false, caption: "Use the rotate button to look from different sides." }) }; },
-  (r) => r(0, 1) === 1 ? ({ ...space({point:{x:2,y:3,z:2},caption:"Rotate the view and compare the axes.",readCoordinates:false}), prompt: "When you rotate the view of a 3D grid, do the coordinates of a point change?", answer: "No", steps: ["Rotating the view changes how you see the grid, not where the point is.", "Its coordinates stay the same."] }) : ({ ...space({point:{x:2,y:3,z:2},caption:"Rotate the view and compare the axes.",readCoordinates:false}), prompt: "A drone at this point flies 2 units straight up. Do its coordinates change?", answer: "Yes", steps: ["Flying up moves the drone itself, so its height changes.", "Its z-coordinate goes from 2 to 4. Only turning the view leaves the coordinates the same."] }),
-  (r) => { const max = { x: r(2, 4), y: r(2, 4), z: r(2, 4) }; return { prompt: "A box sits with one corner at the origin. What are the coordinates of the top corner furthest from the origin?", answer: triple(max), ...XYZ, steps: ["The furthest corner has the largest x, y and z.", `(${triple(max)}).`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max }, caption: "The box’s edges run along the grid lines." }) }; },
+  (r) => { const p = turnable(r); return { prompt: "Turn the view using the rotate button. What is P’s height, z?", answer: p.z, steps: ["Turning the view does not move the point.", `Its height stays z = ${p.z}.`], ...space({ point: p, readCoordinates:false, rotate: true, caption: "Use the rotate button to look from different sides." }) }; },
+  (r) => r(0, 1) === 1 ? ({ ...space({point:{x:2,y:3,z:2},caption:"Rotate the view and compare the axes.",readCoordinates:false,rotate:true}), prompt: "When you rotate the view of a 3D grid, do the coordinates of a point change?", answer: "No", steps: ["Rotating the view changes how you see the grid, not where the point is.", "Its coordinates stay the same."] }) : ({ ...space({point:{x:2,y:3,z:2},caption:"Rotate the view and compare the axes.",readCoordinates:false,rotate:true}), prompt: "A drone at this point flies 2 units straight up. Do its coordinates change?", answer: "Yes", steps: ["Flying up moves the drone itself, so its height changes.", "Its z-coordinate goes from 2 to 4. Only turning the view leaves the coordinates the same."] }),
+  (r) => { const max = cuboid(r); return { prompt: "A box sits with one corner at the origin. What are the coordinates of the top corner furthest from the origin?", answer: triple(max), ...XYZ, steps: ["The furthest corner has the largest x, y and z.", `(${triple(max)}).`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max }, caption: "The box’s edges run along the grid lines." }) }; },
   (r) => { const x = r(1, 9), y = r(1, 9), floor = r(2, 8); return { ...coordinates([{values:[x,y,floor],label:"Office"}],"x and y give the map position; z gives the level.",3,false), prompt: `On a street map, a building is at (${x}, ${y}). An office is on level ${floor} of that building. Using z for the level, what are the office’s 3D coordinates?`, answer: `${x}, ${y}, ${floor}`, ...XYZ, steps: ["The map gives x and y.", `Add the level as z: (${x}, ${y}, ${floor}).`] }; },
   (r) => {
-    // P's coordinates are read from the grid, not given in the prompt. P sits away from the z-axis so its label stays clear of the tick numbers.
-    let p = p3(r); for (let t = 0; t < 30 && Math.abs(p.x - p.y) < 2; t++) p = p3(r);
-    const axis = choose(r, ["x", "y"] as const);
-    return { prompt: `Rotate the view a quarter turn. What is P’s ${axis}-coordinate now?`, answer: p[axis], steps: ["Rotating the view does not move P, so its coordinates stay the same.", `Follow P’s dashed line to the ${axis}-axis: ${axis} = ${p[axis]}.`], ...space({ point: p, readCoordinates: false, caption: "Use the rotate button, then follow P’s dashed lines to the axes." }) };
+    // P's coordinates are read from the grid, not given in the prompt.
+    const p = turnable(r), axis = choose(r, ["x", "y"] as const);
+    return { prompt: `Rotate the view a quarter turn. What is P’s ${axis}-coordinate now?`, answer: p[axis], steps: ["Rotating the view does not move P, so its coordinates stay the same.", `Follow P’s dashed line to the ${axis}-axis: ${axis} = ${p[axis]}.`], ...space({ point: p, readCoordinates: false, rotate: true, caption: "Use the rotate button, then follow P’s dashed lines to the axes." }) };
   },
 ];
 
@@ -357,8 +375,8 @@ const w8l1: Form[] = [
 
 const w8l2: Form[] = [
   (r) => { const a = p3(r, 0), h = r(a.z + 1, a.z + 4); return { ...coordinates([{values:[a.x,a.y,a.z],label:"A"}],`B is directly above A at height ${h}.`), prompt: `Point A is (${triple(a)}). Point B is directly above A at a height of ${h}. What are B’s coordinates?`, answer: `${a.x}, ${a.y}, ${h}`, ...XYZ, steps: ["Directly above means the same x and y.", `B = (${a.x}, ${a.y}, ${h}).`] }; },
-  (r) => { const max = { x: r(2, 4), y: r(2, 4), z: r(2, 4) }, onAxis = r(0, 1) === 1; return onAxis ? { prompt: `A cuboid has one corner at the origin and the opposite corner at (${triple(max)}). How many of its corners lie on the x-axis?`, answer: 2, steps: ["A corner on the x-axis has y = 0 and z = 0.", `Those corners are (0, 0, 0) and (${max.x}, 0, 0): 2 corners.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max }, caption: "A cuboid on the 3D grid." }) } : { prompt: `A cuboid has one corner at the origin and the opposite corner at (${triple(max)}). How many of its corners have z = ${max.z}?`, answer: 4, steps: ["The top face of the cuboid is at height z = " + max.z + ".", "The top face has 4 corners."], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max }, caption: "A cuboid on the 3D grid." }) }; },
-  (r) => { const max = { x: r(2, 4), y: r(2, 4), z: r(2, 4) }, axis = choose(r, ["x", "y", "z"] as const); return { ...space({box:{min:{x:0,y:0,z:0},max},caption:"Cuboid with edges parallel to the axes."}), prompt: `A cuboid runs from (0, 0, 0) to (${triple(max)}). How long are its edges parallel to the ${axis}-axis?`, answer: max[axis], unit: "units", steps: [`Edges parallel to the ${axis}-axis change only the ${axis}-coordinate.`, `From 0 to ${max[axis]}: ${max[axis]} units.`] }; },
+  (r) => { const max = cuboid(r), onAxis = r(0, 1) === 1; return onAxis ? { prompt: `A cuboid has one corner at the origin and the opposite corner at (${triple(max)}). How many of its corners lie on the x-axis?`, answer: 2, steps: ["A corner on the x-axis has y = 0 and z = 0.", `Those corners are (0, 0, 0) and (${max.x}, 0, 0): 2 corners.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max }, caption: "A cuboid on the 3D grid." }) } : { prompt: `A cuboid has one corner at the origin and the opposite corner at (${triple(max)}). How many of its corners have z = ${max.z}?`, answer: 4, steps: ["The top face of the cuboid is at height z = " + max.z + ".", "The top face has 4 corners."], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max }, caption: "A cuboid on the 3D grid." }) }; },
+  (r) => { const max = cuboid(r), axis = choose(r, ["x", "y", "z"] as const); return { ...space({box:{min:{x:0,y:0,z:0},max},caption:"Cuboid with edges parallel to the axes."}), prompt: `A cuboid runs from (0, 0, 0) to (${triple(max)}). How long are its edges parallel to the ${axis}-axis?`, answer: max[axis], unit: "units", steps: [`Edges parallel to the ${axis}-axis change only the ${axis}-coordinate.`, `From 0 to ${max[axis]}: ${max[axis]} units.`] }; },
   (r) => { const x = r(0, 4), y = r(0, 4), z = r(1, 4), good = `(${x}, ${y}, ${z})`, opts = [good, `(${y === x ? (x + 1) % 5 : y}, ${x}, ${z})`, `(${x}, ${z}, ${y})`, `(${z}, ${y}, ${x})`].filter((v, i, a) => a.indexOf(v) === i); return { ...coordinates([{values:[x,y,0],label:"Floor point"}],"Choose the point directly above this floor point."), prompt: `Which point is directly above (${x}, ${y}, 0)?`, answer: good, choices: opts.length > 1 ? opts : [good, `(${x}, ${y + 1}, ${z})`], steps: ["Directly above keeps the same x and y; only z changes.", `${good}.`] }; },
   (r) => { const x = r(0, 4), y = r(0, 4), top = 2 * r(1, 2); return { ...coordinates([{values:[x,y,0],label:"Base"},{values:[x,y,top],label:"Top"}],"Find the point halfway up the vertical pole."), prompt: `A vertical pole stands from (${x}, ${y}, 0) to (${x}, ${y}, ${top}). What are the coordinates of its midpoint?`, answer: `${x}, ${y}, ${top / 2}`, ...XYZ, steps: ["The pole is vertical, so x and y stay the same.", `Halfway up: z = ${top} ÷ 2 = ${top / 2}.`] }; },
 ];

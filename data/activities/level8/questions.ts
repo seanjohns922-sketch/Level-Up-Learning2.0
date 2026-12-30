@@ -11,6 +11,7 @@ import { statisticsLessons, statisticsFormAliases } from "./statistics";
 import { chanceLessons, chanceFormAliases } from "./chance";
 import { decimalPlacesAsked, question, type LessonFactory } from "./shared";
 import { LEVEL8_TEACHING } from "./teaching/guides";
+import { coordinateClear } from "@/lib/level8-coordinate-layout";
 export const LEVEL8_FACTORIES: Record<Level8Realm, LessonFactory[]> = {
   number: numberLessons,
   measurement: measurementLessons,
@@ -39,8 +40,12 @@ export function level8Question(
     throw new Error(`Missing Level 8 lesson ${realm}/${week}/${lesson}`);
   // An answer asked for "to N decimal places" is never a whole number, or the instruction would be
   // pointless (an exact 62%, or 59.0 that reads as 59), so such a draw is redrawn from a derived seed.
+  // A fixed 3D diagram whose labels or markers would crowd each other (lib/level8-coordinate-layout) is redrawn the same way.
+  const redrawn = (q: ReturnType<typeof question>) =>
+    (q.answerSpec?.kind === "number" && decimalPlacesAsked(q.prompt) && Number.isInteger(Number(q.answer))) ||
+    (q.space8Visual?.coordinate !== undefined && !coordinateClear(q.space8Visual.coordinate));
   let q = question(realm, week, lesson, seed, factory(seed >>> 0));
-  for (let redraw = 1; redraw <= 20 && q.answerSpec?.kind === "number" && decimalPlacesAsked(q.prompt) && Number.isInteger(Number(q.answer)); redraw++) {
+  for (let redraw = 1; redraw <= 80 && redrawn(q); redraw++) {
     const next = (seed + redraw * 0x9e3779b1) >>> 0;
     q = question(realm, week, lesson, next, factory(next));
   }

@@ -1,4 +1,4 @@
-import {g} from './shared';
+import {g,withUnit} from './shared';
 import {spaceTeachingDiagrams as d} from '../space';
 export const spaceTeaching = [
 [
@@ -37,9 +37,9 @@ g("With z as height, a point directly below another has the same horizontal coor
 g("Coordinates describe position relative to fixed axes. Rotating your view changes the picture, not the object's coordinates.", "Read the point's x-coordinate from the labelled fixed x-axis: it is 4.|Now imagine viewing the same grid from another direction.|The point has not moved relative to the axes, so its x-coordinate remains 4.", "Distinguish moving a camera from moving the point or changing the coordinate system.")
 ],
 [
-g("For a route constrained to grid axes, add the absolute change along each axis. This is not the direct straight-line distance.", "From (4, 11, 0) to (−2, 17, 9), x changes by −2 − 4 = −6: travel 6 units.|y changes by 17 − 11 = 6: travel 6 units.|z changes by 9 − 0 = 9: travel 9 units.|Axis-route length = 6 + 6 + 9 = 21 units.", "Negative displacement gives direction, not a negative distance."),
+withUnit(g("For a route constrained to grid axes, add the absolute change along each axis. This is not the direct straight-line distance.", "From (4, 2, 0) to (−2, 8, 9), x changes by −2 − 4 = −6: travel 6 units.|y changes by 8 − 2 = 6: travel 6 units.|z changes by 9 − 0 = 9: travel 9 units.|Axis-route length = 6 + 6 + 9 = 21 units.", "Negative displacement gives direction, not a negative distance.", "A drone flies along the axes from (4, 2, 0) to (−2, 8, 9) metres. What is the total distance flown?", "21"), "m"),
 g("For a vertical column, x and y stay fixed. A midpoint is halfway between each pair of corresponding coordinates.", "The endpoints (4, 2, 0) and (4, 2, 2) share x = 4 and y = 2.|Midpoint height = (0 + 2) ÷ 2 = 1.|So the midpoint is (4, 2, 1).", "It is one unit above the lower end and one unit below the upper end."),
-g("Points at the same height lie in a horizontal plane. Their x- and y-differences form the legs of a right triangle.", "For (3, 2, 3) and (4, 3, 3), both heights are 3, so there is no vertical difference.|Horizontal coordinate differences are 4 − 3 = 1 and 3 − 2 = 1.|Direct distance = √(1² + 1²) = √2 ≈ 1.41 m.", "The direct distance is shorter than the 1 + 1 = 2 m route along the grid axes.")
+withUnit(g("Points at the same height lie in a horizontal plane. Their x- and y-differences form the legs of a right triangle.", "For (0, 3, 3) and (1, 5, 3), both heights are 3, so there is no vertical difference.|Horizontal coordinate differences are 1 − 0 = 1 and 5 − 3 = 2.|Direct distance = √(1² + 2²) = √5 ≈ 2.24 m.", "The direct distance is shorter than the 1 + 2 = 3 m route along the grid axes.", "Two lights hang at the same height: (0, 3, 3) and (1, 5, 3) m. What is the straight-line distance between them, correct to two decimal places?", "2.24"), "m")
 ],
 [
 g("Trace an algorithm in order. For side-based triangle comparison, match corresponding sides and distinguish equal lengths from proportional lengths.", "Match side lengths 9, 11, 12 with 9, 11, 12.|Compute ratios: 9/9 = 1, 11/11 = 1, 12/12 = 1.|All are 1, so take the congruent branch.", "Congruent triangles are also similar, but a sorter asking for the most specific label should output congruent."),
@@ -63,8 +63,11 @@ const diagrams:Record<string,NonNullable<import('../shared').QuestionDraft['spac
  '4/1':{polygons:[d.aasTri(5,40,65,'First triangle',undefined,['','','']),d.aasTri(7,65,75,'Second triangle',undefined,['','',''])]},
  '6/1':{polygons:[d.namedQuad('kite','Kite ABCD',{diagonal:[0,2],sideLabels:['a','b','b','a']})]},
  '6/3':{polygons:[{...d.rect(6,4,'Counterexample: rectangle'),diagonals:true}]},
- // In this fixed view P(4, 1, 3)'s drop line ran through the x = 3 tick; P(4, 3, 1)'s runs clear of every tick.
+ // P(4, 3, 1) and its floor point keep clear of the axes and their numbers.
  '7/2':d.coordinates([{values:[4,3,1],label:'P'}],'Directly below P, the floor point keeps x = 4 and y = 3.').spaceVisual!,
+ // A drone route and two lights whose markers, drop lines and numbers keep clear of each other in this fixed view.
+ '8/1':d.coordinates([{values:[4,2,0],label:'Start'},{values:[-2,8,9],label:'Finish'}],'Travel along the axes.').spaceVisual!,
+ '8/3':d.coordinates([{values:[0,3,3],label:'A'},{values:[1,5,3],label:'B'}],'Both lights are at the same height. Find their straight-line separation.').spaceVisual!,
  '9/3':{polygons:[d.rect(3,2,'Reference'),d.rect(3,2,'Test A'),d.rect(6,4,'Test B'),d.rect(7,4,'Test C')]},
  '10/3':{polygons:[d.namedQuad('rhombus','A non-square rhombus',{sideLabels:['5','5','5','5']}),d.namedQuad('square','A square',{sideLabels:['4','4','4','4']})]},
 };

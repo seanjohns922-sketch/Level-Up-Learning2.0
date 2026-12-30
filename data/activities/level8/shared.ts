@@ -41,10 +41,12 @@ export type Level8Question = MultipleChoiceQuestion & {
 };
 export type LessonFactory = (seed: number) => QuestionDraft;
 /**
- * Where a 3D point lands in the coordinate diagram's view, in grid units: x − y runs across and x + y into the
- * page (each floor step lifts a point about a third of a unit), z straight up. Generators use it to keep points apart.
+ * Where a 3D point lands in the coordinate diagram's view, in grid units: y − x runs across and x + y into the
+ * page (each floor step lifts a point about a third of a unit), z straight up. The origin is the nearest corner, as in
+ * the rotatable grid's front view, so the x-axis runs off to the left, the y-axis to the right, and every point with
+ * positive coordinates, with its drop line, sits behind them. Generators use it to keep points apart.
  */
-export const coordinateView3D = (x: number, y: number, z: number) => ({ x: (x - y) * 0.95, y: (x + y) * 0.34 - z });
+export const coordinateView3D = (x: number, y: number, z: number) => ({ x: (y - x) * 0.95, y: -(x + y) * 0.34 - z });
 /** Rounds half away from zero on the decimal value, so 6.7215 → 6.722 (toFixed gives 6.721). */
 export const rounded = (n: number, places = 2) => {
   const text = String(Math.abs(n));
