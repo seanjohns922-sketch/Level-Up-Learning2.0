@@ -36,6 +36,7 @@ import {
 } from "@/lib/measurelands-level2-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { addUnitsKind, containerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
 
 type QuizModule = Record<string, unknown>;
 const y24 = { buildWeek4QuizTasks: () => [
@@ -180,6 +181,16 @@ for (const [level, resolve] of [[1, resolveY1MeasurelandsLessonTask], [2, resolv
 for (const key of ["L1 lesson cube", "L1 lesson cup", "L1 lesson block", "L1 quiz cube", "L1 quiz cup", "L1 podium", "L1 train", "L1 sticker",
   "L2 lesson cube", "L2 lesson cup", "L2 lesson block", "L2 quiz cube", "L2 quiz cup", "L2 quiz block", "L2 podium", "L2 clock", "L2 turn", "L2 parts"]) {
   assert.ok(handsOnSeen.get(key), `Hands-on: no task reached "${key}", so the scene was never checked.`);
+}
+
+// Level 2 Week 4 quiz, Lesson 1: no two questions are the same with only the object renamed (three
+// re-measures of one 9-small-block picture, answer 9, were Ribbon, Cord and Rope).
+for (let build = 0; build < 2000; build += 1) {
+  const tasks = buildY2MeasurelandsWeek4Lesson1QuizTasks() as Extract<PracticeTask, { kind: "measurePath" }>[];
+  const unnamed = tasks.map(({ objectLabel, ...shown }) =>
+    quizQuestionKey({ ...shown, prompt: shown.prompt.replace(objectLabel!.toLowerCase(), "it") }));
+  assert.equal(new Set(unnamed).size, tasks.length, `L2 W4 quiz build ${build}: a question repeats with only the object renamed (${tasks.map((task) => `${task.scene} ${task.pathLength}`).join(", ")}).`);
+  assert.equal(new Set(tasks.map((task) => task.objectLabel)).size, tasks.length, `L2 W4 quiz build ${build}: an object is used twice.`);
 }
 
 // Quiz dispatch: every Measurelands level, Ground to Level 6, has a branch for the level as a

@@ -61,11 +61,15 @@ function shuffle<T>(items: T[]): T[] {
   return next;
 }
 
-function pickObject(memory: LessonMemory): { obj: Obj; wholeBig: number; smallCount: number } {
-  const pool = OBJECTS.filter((o) => !memory.recent.includes(o.label));
-  const obj = choose(pool.length ? pool : OBJECTS);
+/** `avoidLengths`: lengths already asked in this scene, so the quiz never draws the same picture twice. */
+function pickObject(memory: LessonMemory, avoidLengths: readonly number[] = []): { obj: Obj; wholeBig: number; smallCount: number } {
+  const freeLengths = (o: Obj) =>
+    Array.from({ length: o.max - o.min + 1 }, (_, k) => o.min + k).filter((length) => !avoidLengths.includes(length));
+  const fits = OBJECTS.filter((o) => freeLengths(o).length > 0);
+  const pool = fits.filter((o) => !memory.recent.includes(o.label));
+  const obj = choose(pool.length ? pool : fits);
   memory.recent = [obj.label, ...memory.recent].slice(0, memory.keep ?? 3);
-  const wholeBig = obj.min + randInt(obj.max - obj.min + 1);
+  const wholeBig = choose(freeLengths(obj));
   return { obj, wholeBig, smallCount: wholeBig * 2 + 1 }; // rope = wholeBig + a half
 }
 function countOptions(smallCount: number): number[] {
@@ -87,8 +91,8 @@ function buildIntroTask(): MeasurePathTask {
 }
 
 // ── Activity 1 — measure big, re-measure small, count ──
-function buildReMeasureTask(memory: LessonMemory): MeasurePathTask {
-  const { obj, wholeBig, smallCount } = pickObject(memory);
+function buildReMeasureTask(memory: LessonMemory, avoidLengths?: readonly number[]): MeasurePathTask {
+  const { obj, wholeBig, smallCount } = pickObject(memory, avoidLengths);
   return {
     kind: "measurePath",
     scene: "reMeasure",
@@ -129,8 +133,8 @@ function buildMeasureYourWayTask(memory: LessonMemory): MeasurePathTask {
 
 // ── Activity 3 — same length? (bigger number ≠ longer). N big blocks and 2N
 //    small blocks measure the SAME object (both exact). ──
-function buildSameLengthTask(memory: LessonMemory): MeasurePathTask {
-  const { obj, wholeBig } = pickObject(memory);
+function buildSameLengthTask(memory: LessonMemory, avoidLengths?: readonly number[]): MeasurePathTask {
+  const { obj, wholeBig } = pickObject(memory, avoidLengths);
   const smallExact = wholeBig * 2;
   const correct = "The same length";
   return {
@@ -171,22 +175,16 @@ export function resetY2MeasurelandsWeek4Lesson1TaskSessionState() {
   lessonMemory.clear();
 }
 
-// 5 fixed tasks for the weekly quiz: covers all three activities. Five different objects, so no two
-// questions read alike ("Measure the chain with the big blocks" twice), and the two same-length questions
-// use different numbers ("5 big blocks or 10 small blocks" twice, only the object changed).
+// 5 fixed tasks for the weekly quiz: covers all three activities. Five different objects, and no two
+// questions of a kind share a length: three re-measures of the same 9-small-block picture (answer 9) were
+// the same question with only the object renamed. Every object has three lengths, so one is always free.
 export function buildY2MeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
-  const build = () => {
-    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [], keep: 5 };
-    // Measure-your-way is open-ended practice with no wrong answer, so the quiz re-measures instead.
-    return [
-      buildReMeasureTask(seed),
-      buildSameLengthTask(seed),
-      buildReMeasureTask(seed),
-      buildSameLengthTask(seed),
-      buildReMeasureTask(seed),
-    ];
-  };
-  let tasks = build();
-  for (let draw = 1; draw < 20 && tasks[1]!.pathLength === tasks[3]!.pathLength; draw += 1) tasks = build();
-  return tasks;
+  const memory: LessonMemory = { introShown: true, cursor: 0, recent: [], keep: 5 };
+  // Measure-your-way is open-ended practice with no wrong answer, so the quiz re-measures instead.
+  const reMeasure1 = buildReMeasureTask(memory);
+  const sameLength1 = buildSameLengthTask(memory);
+  const reMeasure2 = buildReMeasureTask(memory, [reMeasure1.pathLength!]);
+  const sameLength2 = buildSameLengthTask(memory, [sameLength1.pathLength!]);
+  const reMeasure3 = buildReMeasureTask(memory, [reMeasure1.pathLength!, reMeasure2.pathLength!]);
+  return [reMeasure1, sameLength1, reMeasure2, sameLength2, reMeasure3];
 }
