@@ -14,7 +14,9 @@ const {default:Visual,measurement8Speech}=h.load('components/assessment/Year8Mea
 const Cave=h.load('components/lesson/cave7/Cave7Visual.tsx').default;
 // Reviewed exceptions: arithmetic, notation, conceptual choice or numerical
 // triple testing whose entire evidence is already in the question.
-const textOnly=new Set(['2/1/5','2/2/2','2/2/3','2/3/1','3/1/1','7/1/3','7/2/4','8/3/1','9/1/4','10/2/4']);
+// 7/1/1 and 7/1/2: a to-scale triangle would show the answer (which side is
+// the hypotenuse; acute or obtuse; 8/3/5 reuses 7/1/2). 11/3/5 and 12/3/5 judge a model in words.
+const textOnly=new Set(['2/1/5','2/2/2','2/2/3','2/3/1','3/1/1','7/1/1','7/1/2','7/1/3','7/2/4','8/3/1','8/3/5','9/1/4','10/2/4','11/3/5','12/3/5']);
 const rows=[],gallery=[];
 let checked=0,illustrated=0;
 try {

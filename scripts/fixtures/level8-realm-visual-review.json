@@ -976,6 +976,16 @@
     "visualRequired": true,
     "reviewedPrompt": "Use the tax table. What percentage of a $145,000 income is paid as tax? Round to one decimal place."
   },
+  "number/w12l3/6": {
+    "visualRequired": false,
+    "reason": "Numerical or symbolic calculation/classification; all quantities and operations are stated in the prompt.",
+    "reviewedPrompt": "Tom’s model says a 25% rise followed by a 25% fall brings $400 back to $400. Check his model. What is the real final amount?"
+  },
+  "number/w12l3/7": {
+    "visualRequired": false,
+    "reason": "Judging a model in words; the situation is stated in the prompt.",
+    "reviewedPrompt": "A café’s model says its monthly sales of $6,000 will grow by 15% every month, forever. Which is the best reason the model may stop making sense?"
+  },
   "space/w1l1/1": {
     "visualRequired": true,
     "reviewedPrompt": "These triangles are congruent. Find the length x."
@@ -2893,7 +2903,7 @@
   },
   "statistics/uncertainty/2": {
     "visualRequired": true,
-    "reviewedPrompt": "A poll estimates 58% ± 7% support a proposal. Can we be confident whether a majority supports it?"
+    "reviewedPrompt": "A poll estimates 58% ± 7% support a proposal. Can we tell from this poll whether or not a majority supports it?"
   },
   "statistics/uncertainty/3": {
     "visualRequired": true,
@@ -3390,7 +3400,8 @@
     "reviewedPrompt": "A coin is tossed three times. How many paths does the tree diagram have?"
   },
   "chance/buildTree/4": {
-    "visualRequired": true,
+    "visualRequired": false,
+    "reason": "Choosing the tree's shape from the story is the skill; drawing the matching tree would show the answer.",
     "reviewedPrompt": "Which tree matches “toss a coin, then spin a spinner with 6 sections”?"
   },
   "chance/buildTree/5": {

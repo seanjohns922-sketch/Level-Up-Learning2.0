@@ -9,19 +9,19 @@
   },
   "8/number/1/3": {
     "title": "Understand pi as an irrational number",
-    "signature": "01f5912174a5a3bb6423ec0722b8e79e8fa72fba291a04448c5b1b7422f5012c"
+    "signature": "34a46b8c2f1268fa9d10f4d9bb5d89005fdee21bf7fd7b2204beea2097ac67b4"
   },
   "8/number/2/1": {
     "title": "Multiply powers with the same base",
-    "signature": "0b115920e83ab347c162826b813ab413be2dd66fc37e894194b84f116db98f53"
+    "signature": "d7feae6f977c2fae980adc578afc8369da9fb25ee4076f9211cfbd7ac3dd25e8"
   },
   "8/number/2/2": {
     "title": "Divide powers with the same base",
-    "signature": "1bb2c9bf3479fef9fcf015d9730fb4760e0b5618708024c328c7a01db9cb56cd"
+    "signature": "d9af7c590d180346113b19504d2e28e9b3f9f66faebf7b05571471e0501961c5"
   },
   "8/number/2/3": {
     "title": "Explain the zero exponent",
-    "signature": "5eec504b03b76b7a10da9d373746bcbf80a5d24e4939e160479fdba77d578a8c"
+    "signature": "7caad739a364a26c1043145b799746724dbdd0af95bc352b25904edfe01cadf5"
   },
   "8/number/3/1": {
     "title": "Raise a power to a power",
@@ -125,7 +125,7 @@
   },
   "8/number/11/2": {
     "title": "Use a supplied income-tax table",
-    "signature": "f087d4bc437c87e67c05aa809bbf4ab077f07a4d17125c7342b02a43b46603a3"
+    "signature": "52119802a8a239b1c109be76d263ac63a4631f8f0ad72a8479adb95de117b3d9"
   },
   "8/number/11/3": {
     "title": "Compare financial choices and assumptions",
@@ -141,7 +141,7 @@
   },
   "8/number/12/3": {
     "title": "Check and explain a percentage model",
-    "signature": "2137344b0a77d5b18bf85ac2647a3b8f85fd65e6b4cafeab60c3c4dd26c71dfd"
+    "signature": "5c5db8c0cd8142ce17d1349e839c341a04930e4e3c569c6895bf9819bcdaf8ca"
   },
   "8/measurement/1/1": {
     "title": "Find missing boundary lengths",
@@ -201,7 +201,7 @@
   },
   "8/measurement/5/3": {
     "title": "Calculate the area of a circle",
-    "signature": "e84b6f254a70c88f071a3c9579d0ef8a79f7655f9dfb0e95e39ec420878f56ff"
+    "signature": "6a2d6d1af08f1b36c06c0ee051432972a6972aafae75f8f1246b4f7fe19d7f4e"
   },
   "8/measurement/6/1": {
     "title": "Find a radius from area or circumference",
@@ -213,7 +213,7 @@
   },
   "8/measurement/6/3": {
     "title": "Choose a formula for a circular design",
-    "signature": "7f81ad0a7f5618afd3b8803844105f39d723fb7d669c4138f0ba33ab433faf85"
+    "signature": "dc3aaa89c2b926a814ecf1e30036fe33b05bcece2c2e03642c536024ca90e255"
   },
   "8/measurement/7/1": {
     "title": "Identify the hypotenuse",
@@ -237,7 +237,7 @@
   },
   "8/measurement/8/3": {
     "title": "Recognise and check Pythagorean triples",
-    "signature": "5ee6b871564a97e130a4767d93f885e8155828a14c53617fe9f8fdb11ad64c3c"
+    "signature": "f7998124ed437e6425873bccd3816d536c19f49f24811d591e7924a1248e0282"
   },
   "8/measurement/9/1": {
     "title": "Convert times using supplied UTC offsets",
@@ -249,7 +249,7 @@
   },
   "8/measurement/9/3": {
     "title": "Plan a meeting across dates and time zones",
-    "signature": "af67a74cb16ca65f8c7808e06cd5e88850117b7ebec144caaec91238151bb600"
+    "signature": "569c7dcfaea81c00cb328f1d8fb8bedce89c3fc0f28cb731fed95e2bed6b9d8a"
   },
   "8/measurement/10/1": {
     "title": "Read a rate and its units",
@@ -261,7 +261,7 @@
   },
   "8/measurement/10/3": {
     "title": "Compare flow and consumption rates",
-    "signature": "3c7f5c7f7d4b1e79e116a23742be6f1bdae7a3da05b09dbe6c153388ad7d585b"
+    "signature": "e54dad72e97fc1a391592041c2d16f89de191dc1e72f4b52b76e02689a97f301"
   },
   "8/measurement/11/1": {
     "title": "Use a map scale",
@@ -457,7 +457,7 @@
   },
   "8/pattern/5/1": {
     "title": "Collect variable terms on one side",
-    "signature": "1b3e45e0ecb060bf1e0f7c3e06b2840c5d737ebc63c959f5142a054adc939964"
+    "signature": "f4d44453fed8863d8b72cdec8fb33ef3f83344ee4ea0c083355004245e32926b"
   },
   "8/pattern/5/2": {
     "title": "Solve equations containing brackets",
@@ -529,7 +529,7 @@
   },
   "8/pattern/11/1": {
     "title": "Compare two pricing or pay models",
-    "signature": "87175ecc7b458a405204b682c833c9b85b1c95fb7be9537c3c998d508591d961"
+    "signature": "fbfc7f538546397fe785838746a6c5d8134cc30a2920efae7a64bcb865f20b84"
   },
   "8/pattern/11/2": {
     "title": "Use a model to meet a budget or target",
@@ -569,7 +569,7 @@
   },
   "8/statistics/2/2": {
     "title": "Spot selection and response bias",
-    "signature": "05193caead587c79ad28208b44431fca8f21d357588cea82e434568de5bd6773"
+    "signature": "56fa0e100afe10f4c1daed5f408971353706362658a9e686709dd2f5ad5c5332"
   },
   "8/statistics/2/3": {
     "title": "Consider measurement precision and error",
@@ -605,7 +605,7 @@
   },
   "8/statistics/5/2": {
     "title": "Compare sample proportions",
-    "signature": "c244ad7988d2c4d38786b8865508b0d9d1c20032571980d1e2af9ea3ffe79148"
+    "signature": "0694f30050ca36f171dd4013e91b91f9a1f2ca176c0c89634b9c1015a1221133"
   },
   "8/statistics/5/3": {
     "title": "Use a sample to estimate a population count",
@@ -629,7 +629,7 @@
   },
   "8/statistics/7/2": {
     "title": "Compare changes to median and range",
-    "signature": "a3772573a059c4320418c1f1ffe2f245e4b794fdd24db831db50a2bbc0fe92ba"
+    "signature": "3e474e86329937db303a8a2633bb19b983ae77d4e62d47b488663d5bbae4a979"
   },
   "8/statistics/7/3": {
     "title": "Choose a useful summary for a distribution",
@@ -637,7 +637,7 @@
   },
   "8/statistics/8/1": {
     "title": "Choose a question and target population",
-    "signature": "b9495b90d24eae523218ffed35ac8a66948c55a85da5aaee5e16abf635f16858"
+    "signature": "9ac24f55c42b66ccefc0169e2cdd9fcf6537f7228df637ad396360c1ce4017ee"
   },
   "8/statistics/8/2": {
     "title": "Plan an ethical and fair sample",
@@ -681,7 +681,7 @@
   },
   "8/chance/1/3": {
     "title": "Find complements from decimals and percentages",
-    "signature": "3bc5f794d8959456da41699197536ebbfa1a7c2e2d31c6b230dd5ffd05ccd5bf"
+    "signature": "1e397282545923d04fe385d786b8cc6a56fed81c94746d1e79d68884c6b81bd2"
   },
   "8/chance/2/1": {
     "title": "Find a missing probability",
@@ -713,7 +713,7 @@
   },
   "8/chance/4/2": {
     "title": "Read row, column and joint totals",
-    "signature": "67b7c6f577854635842c9a91614b2310cfb3c6c6a246864bbb49289cd8d67790"
+    "signature": "8874b35f6ef8657414580e864dd24a3013c2c813f3b7742c66ab6aeb9c94e56b"
   },
   "8/chance/4/3": {
     "title": "Calculate probabilities from a two-way table",
@@ -725,7 +725,7 @@
   },
   "8/chance/5/2": {
     "title": "Read outcomes along branches",
-    "signature": "83ed0fe95789ea5f97f722ac7f2b026119e066e8c2d57a5dac0581bfccb31968"
+    "signature": "27b3a186f393309ad569a71228982006bd14b94f7e7a6917ad3efe2a7c2b7d41"
   },
   "8/chance/5/3": {
     "title": "Use a tree to find a probability",
@@ -733,7 +733,7 @@
   },
   "8/chance/6/1": {
     "title": "Place outcomes into four regions",
-    "signature": "68a94a3fec869a24b79f6ac189e9c7f23d647b82a2e440c2739e4b73a49bd18f"
+    "signature": "1458c852419541b6bb007faaf947091ade062fa153c21c7c0a01b182a3ef3dc9"
   },
   "8/chance/6/2": {
     "title": "Find both, neither and either event",
@@ -749,7 +749,7 @@
   },
   "8/chance/7/2": {
     "title": "Compare exclusive or and mutually exclusive events",
-    "signature": "52588123f13d172bf61cd30f60f88443d05e49eadbdd079ce013eb6cbac3dc14"
+    "signature": "3588d5d46a696314898af1e476e4200d0ace4d1257a66374bc30bc6bad8da688"
   },
   "8/chance/7/3": {
     "title": "Find at least one using outcomes or complements",
@@ -773,7 +773,7 @@
   },
   "8/chance/9/2": {
     "title": "Compare small and large trial runs",
-    "signature": "f38ec1f03f36746ed021674691272930601a418f70a63026bffee12f1b03740c"
+    "signature": "df0e760a80d0d3be31b94a3064d8dfc6333d854f6316359bbac2be87700e2f28"
   },
   "8/chance/9/3": {
     "title": "Explain variation and review a simulation model",
