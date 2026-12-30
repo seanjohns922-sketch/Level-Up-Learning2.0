@@ -1,4 +1,4 @@
-import {g} from './shared';
+import {g, withUnit} from './shared';
 import {table} from '../shared';
 export const statisticsTeaching = [
 [
@@ -48,10 +48,11 @@ g("An investigation report should connect a claim to evidence and identify limit
 ],
 [
 g("Critique a collection plan by checking the population, selection method, question wording, measurement conditions and privacy.", "Asking only friends at lunch creates a convenience sample and excludes many students.|Asking 'Why is the new menu so good?' assumes a positive opinion.|Use a random selection from the whole school and neutral response options.|Collect voluntary anonymous responses and report the response rate.", "Explain how each improvement addresses a specific weakness rather than simply asking more people.", "A student asks only friends at lunch 'Why is the new menu so good?' and reports that the whole school likes it. Improve the plan.", "Use a representative selection and neutral, voluntary questions"),
-g("Compare distributions using the same measures and units, and distinguish a difference observed in samples from a proven population difference.", "For the shown frequency table, weighted total = 7 × 5 + 8 × 3 + 10 × 1 = 69.|Total frequency = 5 + 3 + 1 = 9, so mean = 69 ÷ 9 ≈ 7.67.|Also inspect the scores' spread and shape; one mean cannot describe both.|Repeated fair samples may give different summaries, so a sample difference needs cautious interpretation.", "Zero frequency contributes no observations. Use the sample total, not the number of table rows.", "The table shows dance scores. Find the mean score, to two decimal places.", "7.67"),
+withUnit(g("Compare distributions using the same measures and units, and distinguish a difference observed in samples from a proven population difference.", "Each sample has 9 values, so each median is the (9 + 1) ÷ 2 = 5th ordered value: 4 books in Sample A and 4 books in Sample B.|Ranges: Sample A 11 − 1 = 10 books; Sample B 6 − 2 = 4 books.|The centres match (4 = 4), but Sample A's range is 10 − 4 = 6 books larger: its results are more spread out, with a long tail up to 11.|Both are random samples of 9 students from the same year group, so the gap comes partly from which students were chosen. Another two samples of 9 would give different medians and ranges.", "A sample difference is evidence about the year group only after repeated or larger samples show the same pattern.", "Two random samples of 9 Year 8 students record how many books they read this term. Compare the distributions. How much larger is Sample A's range than Sample B's?", "6"), "books"),
 g("A clear report states who was sampled, how, what was found and what remains uncertain. Evidence supports a limited conclusion, not a universal claim.", "Compute the observed proportion: 12 of 20 is 12/20 = 60%.|Report '60% of our 20 respondents preferred cycling'.|The respondents were volunteers from one class, so the sample may not represent the school.|Replace 'the whole school prefers cycling' with a limited finding and propose random sampling across classes.", "Include the sample size and method so readers can assess the claim.", "A report says 'The whole school prefers cycling' after 12 of 20 volunteers from one class chose it. Rewrite the finding and limitation.", "60% of 20 respondents chose cycling; this sample may not represent the school")
 ]
 ];
 
-// Fixed examples get the table their working uses: dance scores 7 to 10 with frequencies 5, 3, 0 and 1.
-for (const [week, lesson] of [[4, 2], [10, 2]]) statisticsTeaching[week - 1][lesson - 1].example!.cave7Visual = table("Dance scores", ["Score", "7", "8", "9", "10"], [["Frequency", 5, 3, 0, 1]]);
+// Fixed examples get the data their working uses.
+statisticsTeaching[3][1].example!.cave7Visual = table("Dance scores", ["Score", "7", "8", "9", "10"], [["Frequency", 5, 3, 0, 1]]);
+statisticsTeaching[9][1].example!.cave7Visual = { kind: "dotplot", title: "Books read this term", unit: "Books", min: 0, max: 12, labelRow: true, groups: [{ label: "Sample A", values: [1, 2, 3, 3, 4, 5, 6, 8, 11] }, { label: "Sample B", values: [2, 3, 3, 4, 4, 4, 5, 5, 6] }] };
