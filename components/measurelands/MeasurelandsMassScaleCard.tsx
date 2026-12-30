@@ -80,6 +80,7 @@ function ScaleView({
   empty = false,
   weighing = false,
   dialMass,
+  frame,
 }: {
   item: MassItem;
   size?: number;
@@ -91,6 +92,7 @@ function ScaleView({
   empty?: boolean;
   /** A Level 4 weighing: the needle swings to the reading. */
   weighing?: boolean;
+  frame?: "whole" | "face";
 }) {
   const config = massScaleConfig(item.unit, dialMass ?? item.mass, precision);
   // The 0-20 kg dial is read to its 1 kg marks (17, 18 or 19 kg): bigger, with clear minor marks.
@@ -110,6 +112,7 @@ function ScaleView({
       size={readToTheKilogram ? Math.max(size, 240) : size}
       swing={weighing}
       clearMinorTicks={readToTheKilogram}
+      frame={frame}
     />
   );
 }
@@ -375,41 +378,63 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
   const scales = task.scales ?? [];
   const [wrong, setWrong] = useState<string | null>(null);
   if (!item) return null;
+  // Level 3 reads three dials side by side: each is framed to its face with big numbers, and the object
+  // sits once beside them, so all three scales and their letters fit an iPad screen without scrolling.
+  // Level 4 (precision) keeps the whole scales under the object.
+  const faces = !task.precision;
+  const scaleButtons = (
+    <div className="grid gap-3 sm:grid-cols-3">
+      {scales.map((scale, index) => {
+        const candidate = { label: item.label, emoji: item.emoji, mass: scale.mass, unit: scale.unit };
+        // Named by letter: printing each reading would answer the question for the child.
+        const label = `Scale ${String.fromCharCode(65 + index)}`;
+        return (
+          <button
+            key={scale.id}
+            type="button"
+            onClick={() => {
+              if (scale.id === task.correctOptionId) onCorrect();
+              else {
+                setWrong(scale.id);
+                onWrong();
+                window.setTimeout(() => setWrong(null), 650);
+              }
+            }}
+            className={`relative rounded-[24px] border-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 ${
+              wrong === scale.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.58)]"
+            }`}
+          >
+            {/* Every scale uses the object's dial: a 10 kg candidate on its own 0-10 dial would sit on top of 0. */}
+            <ScaleView
+              item={candidate}
+              size={faces ? 260 : 170}
+              precision={task.precision}
+              display={scale.scaleType}
+              dialMass={item.mass}
+              frame={faces ? "face" : "whole"}
+            />
+            <div className="text-center text-lg font-black text-[#2c1c07]">{label}</div>
+            <OptionReadAloudButton text={label} className="absolute right-2 top-2" />
+          </button>
+        );
+      })}
+    </div>
+  );
   return (
     <Shell badge={task.badgeLabel ?? "Match the Scale"} prompt={task.prompt} speakText={task.speakText}>
-      <div className="rounded-[28px] border border-[rgba(214,184,108,0.45)] bg-white p-4 text-center shadow-sm">
-        <ObjectBadge item={item} showMass />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {scales.map((scale, index) => {
-          const candidate = { label: item.label, emoji: item.emoji, mass: scale.mass, unit: scale.unit };
-          // Named by letter: printing each reading would answer the question for the child.
-          const label = `Scale ${String.fromCharCode(65 + index)}`;
-          const scaleDisplay = scale.scaleType;
-          return (
-            <button
-              key={scale.id}
-              type="button"
-              onClick={() => {
-                if (scale.id === task.correctOptionId) onCorrect();
-                else {
-                  setWrong(scale.id);
-                  onWrong();
-                  window.setTimeout(() => setWrong(null), 650);
-                }
-              }}
-              className={`relative rounded-[24px] border-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 ${
-                wrong === scale.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.58)]"
-              }`}
-            >
-              {/* Every scale uses the object's dial: a 10 kg candidate on its own 0-10 dial would sit on top of 0. */}
-              <ScaleView item={candidate} size={170} precision={task.precision} display={scaleDisplay} dialMass={item.mass} />
-              <div className="text-center text-lg font-black text-[#2c1c07]">{label}</div>
-              <OptionReadAloudButton text={label} className="absolute right-2 top-2" />
-            </button>
-          );
-        })}
-      </div>
+      {faces ? (
+        <div className="grid items-center gap-3 lg:grid-cols-[150px_minmax(0,1fr)]">
+          <ObjectBadge item={item} showMass />
+          {scaleButtons}
+        </div>
+      ) : (
+        <>
+          <div className="rounded-[28px] border border-[rgba(214,184,108,0.45)] bg-white p-4 text-center shadow-sm">
+            <ObjectBadge item={item} showMass />
+          </div>
+          {scaleButtons}
+        </>
+      )}
     </Shell>
   );
 }

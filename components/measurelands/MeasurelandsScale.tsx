@@ -23,6 +23,10 @@ const CX = 130;
 const CY = 152;
 const R = 82;
 
+/** The whole scale, object on the pan included; "face" crops to the body below the pan (x 30-230, y 53-272). */
+const WHOLE_VIEW_BOX = "0 -34 260 334";
+const FACE_VIEW_BOX = "30 53 200 219";
+
 function pointFor(angleDeg: number, radius: number): [number, number] {
   const rad = (angleDeg * Math.PI) / 180; // 0° = 12 o'clock, clockwise
   return [CX + radius * Math.sin(rad), CY - radius * Math.cos(rad)];
@@ -39,6 +43,7 @@ export function MeasurelandsScale({
   size = 260,
   swing = false,
   clearMinorTicks = false,
+  frame = "whole",
 }: {
   value: number;
   unit: "g" | "kg";
@@ -55,6 +60,9 @@ export function MeasurelandsScale({
   swing?: boolean;
   /** Longer, darker minor marks, for a dial read to the nearest minor mark (1 kg on a 0-20 kg dial). */
   clearMinorTicks?: boolean;
+  /** "whole" draws the pan and the object on it; "face" frames just the body and dial, with bigger
+   *  numbers, so three scales side by side can each be read (the object is shown once beside them). */
+  frame?: "whole" | "face";
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const unitWord = unit === "g" ? "grams" : "kilograms";
@@ -70,12 +78,14 @@ export function MeasurelandsScale({
     const [x2, y2] = pointFor(a, R - (isMajor ? (clearMinorTicks ? 15 : 12) : clearMinorTicks ? 10 : 7));
     ticks.push(<line key={`t${m}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={MARK} strokeWidth={isMajor ? (clearMinorTicks ? 2.6 : 2) : clearMinorTicks ? 1.7 : 1} strokeLinecap="round" opacity={isMajor ? 0.95 : clearMinorTicks ? 0.9 : 0.6} />);
   }
+  const face = frame === "face";
+  const numberSize = face ? 17 : 14;
   const numbers = [];
   for (const [k, v] of dialLabels(max, majorStep).entries()) {
     const a = (v / max) * 360;
-    const [x, y] = pointFor(a, R - 26);
+    const [x, y] = pointFor(a, R - (face ? 27 : 26));
     numbers.push(
-      <text key={`n${k}`} x={x} y={y + 5} textAnchor="middle" fontSize={14} fontWeight={800} fill={MARK}>
+      <text key={`n${k}`} x={x} y={y + (face ? 6 : 5)} textAnchor="middle" fontSize={numberSize} fontWeight={800} fill={MARK}>
         {Number(v.toFixed(0))}
       </text>,
     );
@@ -88,7 +98,7 @@ export function MeasurelandsScale({
 
   return (
     <div className="mx-auto w-full" style={{ maxWidth: size }}>
-      <svg viewBox="0 -34 260 334" width="100%" role="img" aria-label={`A scale reading ${value} ${unit}`}>
+      <svg viewBox={face ? FACE_VIEW_BOX : WHOLE_VIEW_BOX} width="100%" role="img" aria-label={`A scale reading ${value} ${unit}`}>
         <defs>
           <linearGradient id={`body-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={BODY.top} />
@@ -109,7 +119,7 @@ export function MeasurelandsScale({
         <rect x={CX - 11} y={40} width={22} height={16} fill={NECK} />
         <ellipse cx={CX} cy={40} rx={94} ry={12} fill={`url(#pan-${uid})`} stroke="#7FB9D6" strokeWidth={1} />
         <ellipse cx={CX} cy={37} rx={80} ry={8} fill="#ffffff" opacity={0.4} />
-        {object?.imageSrc ? <image href={object.imageSrc} x={CX-36} y={-34} width={72} height={72} preserveAspectRatio="xMidYMax meet"/> : object ? (
+        {face ? null : object?.imageSrc ? <image href={object.imageSrc} x={CX-36} y={-34} width={72} height={72} preserveAspectRatio="xMidYMax meet"/> : object ? (
           <text x={CX} y={34} textAnchor="middle" fontSize={48} style={{ dominantBaseline: "alphabetic" }}>
             {object.emoji}
           </text>

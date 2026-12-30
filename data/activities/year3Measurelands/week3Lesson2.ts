@@ -69,9 +69,10 @@ function pickObject(memory: LessonMemory, pool = SCALE_OBJECTS): MassItem {
   return pool[randInt(pool.length)]!;
 }
 
-function distractorMasses(object: MassItem): MassItem[] {
-  // Never 20 kg: on the 0-20 kg dial its needle would sit on top of the 0.
-  const near = object.unit === "g" ? nearOptions(object.mass, { step: 250, min: 250, max: 1000 }) : nearOptions(object.mass, { max: 19 });
+/** `onDial`: the masses are drawn as needles, so 1000 g (the 0-1000 g dial's top) is left out too. */
+function distractorMasses(object: MassItem, { onDial = false } = {}): MassItem[] {
+  // Never 20 kg, or 1000 g on a dial: the needle would sit on top of the 0.
+  const near = object.unit === "g" ? nearOptions(object.mass, { step: 250, min: 250, max: onDial ? 750 : 1000 }) : nearOptions(object.mass, { max: 19 });
   return near.filter((mass) => mass !== object.mass).map((mass) => ({ ...object, mass }));
 }
 
@@ -109,7 +110,7 @@ function buildReadTask(memory: LessonMemory): MassScaleTask {
 
 function buildMatchTask(memory: LessonMemory): MassScaleTask {
   const object = pickObject(memory);
-  const scales = shuffle([object, ...distractorMasses(object)]).map((scale, index) => ({
+  const scales = shuffle([object, ...distractorMasses(object, { onDial: true })]).map((scale, index) => ({
     id: `${scale.mass}-${scale.unit}-${index}`,
     mass: scale.mass,
     unit: scale.unit,
