@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import { getL2Shape, l2ShapeSvg } from "@/data/activities/starpath/level2/l2-shapes";
 import { getL3Object, l3ObjectSvg, type L3ObjectId } from "@/data/activities/starpath/level3/l3-objects";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { cubeViews, isCompositeSolution, type CompositePlacement } from "@/data/activities/starpath/level4/composite";
+import { compareChoiceWords, compositeAnswerWords, cubeViews, isCompositeSolution, partShapeReason, partsWords, type CompositePlacement } from "@/data/activities/starpath/level4/composite";
+import { HIT_PAD } from "@/data/activities/starpath/level4/composite-figures";
 
 const SOLID_IDS = new Set(["cube", "cylinder", "cone", "sphere", "prism"]);
 
@@ -32,39 +33,98 @@ function shapeIcon(shape: string, size = 34) {
 }
 
 // ── Figure build: place familiar shapes into a composite silhouette ────────────
-function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (a?: string) => void }) {
+type Part = Figure["parts"][number];
+type OnWrong = (answer?: string, correctAnswer?: string, explanation?: string) => void;
+const area = (part: Part) => part.hit.w * part.hit.h;
+
+/** The shape the child chose, in its palette colour, filling the part's place (a square stays square). */
+function chosenShapeSvg(shape: string, part: Part): string {
+  const [x, y, w, h] = [part.hit.x + HIT_PAD, part.hit.y + HIT_PAD, part.hit.w - 2 * HIT_PAD, part.hit.h - 2 * HIT_PAD];
+  const paint = `fill="${getL2Shape(shape).colour}" stroke="#312e81" stroke-width="3" stroke-linejoin="round"`;
+  const side = Math.min(w, h);
+  if (shape === "circle") return `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="${side / 2}" ${paint}/>`;
+  if (shape === "triangle") return `<path d="M${x + w / 2} ${y} L${x + w} ${y + h} L${x} ${y + h} Z" ${paint}/>`;
+  // A rectangle in a square place is drawn long and short, so it never passes for a square.
+  const [bw, bh] = shape === "square" ? [side, side] : Math.abs(w - h) < side * 0.25 ? (w >= h ? [w, h * 0.6] : [w * 0.6, h]) : [w, h];
+  return `<rect x="${x + (w - bw) / 2}" y="${y + (h - bh) / 2}" width="${bw}" height="${bh}" rx="3" ${paint}/>`;
+}
+
+/**
+ * What the wrong-answer sheet says about a build: the child's shapes and the right ones for the same parts,
+ * and why each part given the wrong shape needs its own.
+ */
+function wrongBuild(parts: Array<{ part: Part; chosen: string }>): [string, string, string] {
+  return [
+    partsWords(parts.map(({ part, chosen }) => ({ label: part.label, shape: chosen }))),
+    partsWords(parts.map(({ part }) => part)),
+    parts.filter(({ part, chosen }) => chosen !== part.shape).map(({ part }) => partShapeReason(part.label, part.shape)).join(" "),
+  ];
+}
+
+function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: OnWrong }) {
   const fig = task.figure as Figure;
   const palette = task.buildPalette ?? ["triangle", "square", "rectangle", "circle"];
   const [selected, setSelected] = useState(palette[0]!);
-  const [placed, setPlaced] = useState<Record<string, boolean>>({});
+  // Each part's shape once placed. A lesson places only the right shape; a quiz build places whatever is chosen.
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const [wrongId, setWrongId] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
   const [vbX, vbY, vbW, vbH] = fig.viewBox.split(/\s+/).map(Number) as [number, number, number, number];
   const aspect = vbW / vbH;
   const boxStyle: React.CSSProperties = aspect > 0.85 ? { width: "84%", aspectRatio: `${vbW} / ${vbH}` } : { height: "82%", aspectRatio: `${vbW} / ${vbH}` };
-  const placedCount = fig.parts.filter((p) => placed[p.id]).length;
-  // A build from a brief shows only the parts already placed: no socket outlines the shape it needs.
+  const placedCount = fig.parts.filter((p) => chosen[p.id]).length;
   const brief = task.partBrief;
-  // Its shadow (every part in one flat colour, no part outlined) shows the object the brief describes.
-  const shadowId = `l4-shadow-${useId().replace(/:/g, "")}`;
-  const shadow = brief ? `<defs><filter id="${shadowId}"><feFlood flood-color="#8b93e6" flood-opacity="0.32"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs><g filter="url(#${shadowId})">${fig.parts.map((p) => p.solid).join("")}</g>` : "";
-  const modelSvg = `<svg viewBox="${fig.viewBox}" xmlns="http://www.w3.org/2000/svg">${shadow}${fig.parts.map((p) => (placed[p.id] ? p.solid : brief ? "" : p.ghost)).join("")}</svg>`;
+  // A quiz build from the brief alone: one outline round the object, no part outlined, checked once at the end.
+  const briefOnly = brief ? task.briefOnly : undefined;
+  const partSvg = (part: Part) => {
+    if (!chosen[part.id]) return briefOnly ? "" : part.ghost;
+    return briefOnly ? chosenShapeSvg(chosen[part.id]!, part) : part.solid;
+  };
+  const outline = briefOnly ? `<path d="${briefOnly.outline}" fill="#8b93e6" fill-opacity="0.14" stroke="#a5b4fc" stroke-width="2.5" stroke-linejoin="round"/>` : "";
+  const modelSvg = `<svg viewBox="${fig.viewBox}" overflow="visible" xmlns="http://www.w3.org/2000/svg">${outline}${fig.parts.map(partSvg).join("")}</svg>`;
 
-  function place(part: Figure["parts"][number]) {
-    if (settled || placed[part.id]) return;
+  function place(part: Part) {
+    if (settled || chosen[part.id]) return;
+    if (briefOnly) {
+      setChosen({ ...chosen, [part.id]: selected });
+      return;
+    }
     if (selected !== part.shape) {
       setWrongId(part.id);
       setTimeout(() => setWrongId((v) => (v === part.id ? null : v)), 400);
       setSettled(true);
-      onWrong(`${part.id}:${selected}`);
+      onWrong(...wrongBuild([{ part, chosen: selected }]));
       return;
     }
-    const next = { ...placed, [part.id]: true };
-    setPlaced(next);
+    const next = { ...chosen, [part.id]: selected };
+    setChosen(next);
     if (fig.parts.every((p) => next[p.id])) {
       setSettled(true);
       onCorrect(JSON.stringify(next));
     }
+  }
+  /**
+   * The socket a tap means. Sockets can overlap (a door on a wall, a nose on a head): of the empty sockets
+   * under the tap, the one the chosen shape fits, else the smallest. A key press means the focused socket.
+   */
+  function socketAt(event: React.MouseEvent<HTMLButtonElement>, tapped: Part): Part {
+    const frame = event.currentTarget.parentElement?.getBoundingClientRect();
+    if (!frame || event.detail === 0) return tapped;
+    const x = vbX + ((event.clientX - frame.left) / frame.width) * vbW;
+    const y = vbY + ((event.clientY - frame.top) / frame.height) * vbH;
+    const under = fig.parts.filter((part) => !chosen[part.id] && x >= part.hit.x && x <= part.hit.x + part.hit.w && y >= part.hit.y && y <= part.hit.y + part.hit.h);
+    return under.find((part) => part.shape === selected) ?? [...under].sort((a, b) => area(a) - area(b))[0] ?? tapped;
+  }
+  function takeOff(part: Part) {
+    if (settled) return;
+    setChosen(Object.fromEntries(Object.entries(chosen).filter(([id]) => id !== part.id)));
+  }
+  function check() {
+    if (settled || placedCount < fig.parts.length) return;
+    setSettled(true);
+    // The whole build is the answer, so the review can set it beside the whole right build.
+    if (fig.parts.every((part) => chosen[part.id] === part.shape)) onCorrect(JSON.stringify(chosen));
+    else onWrong(...wrongBuild(fig.parts.map((part) => ({ part, chosen: chosen[part.id]! }))));
   }
 
   const paletteRow = (
@@ -82,12 +142,28 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
       ))}
     </div>
   );
+  const at = (point: { x: number; y: number }) => ({ left: `${((point.x - vbX) / vbW) * 100}%`, top: `${((point.y - vbY) / vbH) * 100}%` });
+  const boxAt = (part: Part) => ({ ...at(part.hit), width: `${(part.hit.w / vbW) * 100}%`, height: `${(part.hit.h / vbH) * 100}%` });
   const stage = (
-    <div className={`l4-stage mx-auto flex aspect-square w-full ${brief ? "max-w-xs" : "max-w-sm"} items-center justify-center overflow-hidden rounded-3xl p-4`}>
+    <div className={`l4-stage mx-auto flex aspect-square w-full ${brief ? "max-w-[18rem]" : "max-w-sm"} items-center justify-center overflow-hidden rounded-3xl p-4`}>
       <div className="relative" style={boxStyle}>
         <Svg svg={modelSvg} className="pointer-events-none block h-full w-full [&>svg]:h-full [&>svg]:w-full" style={{ filter: "drop-shadow(0 8px 10px rgba(0,0,0,.42))" }} />
+        {/* In a quiz build a placed shape can be taken off again; smaller parts sit on top, so a door on a wall stays reachable. */}
+        {briefOnly
+          ? fig.parts.filter((part) => chosen[part.id]).sort((a, b) => area(b) - area(a)).map((part) => (
+              <button
+                type="button"
+                key={part.id}
+                onClick={() => takeOff(part)}
+                disabled={settled}
+                aria-label={`Take the ${chosen[part.id]} off part ${brief!.findIndex((line) => line.partId === part.id) + 1}, ${part.label}`}
+                style={boxAt(part)}
+                className="absolute rounded-lg transition hover:bg-white/15"
+              />
+            ))
+          : null}
         {brief
-          ? brief.filter((line) => !placed[line.partId]).map((line) => {
+          ? brief.filter((line) => !chosen[line.partId]).map((line) => {
               const part = fig.parts.find((candidate) => candidate.id === line.partId)!;
               const number = brief.indexOf(line) + 1;
               // The number itself is the button, so parts whose boxes overlap (a door on a wall) are never mixed up.
@@ -97,29 +173,23 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
                   key={part.id}
                   onClick={() => place(part)}
                   aria-label={`Part ${number}, ${part.label}`}
-                  style={{ left: `${((line.at.x - vbX) / vbW) * 100}%`, top: `${((line.at.y - vbY) / vbH) * 100}%` }}
-                  className={["absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-sm font-black text-indigo-950 shadow-md transition", wrongId === part.id ? "l4-shake bg-rose-300" : "bg-cyan-300 hover:scale-110"].join(" ")}
+                  style={at(line.at)}
+                  className={["absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-sm font-black text-indigo-950 shadow-md transition", wrongId === part.id ? "l4-shake bg-rose-300" : "bg-cyan-300 hover:scale-110"].join(" ")}
                 >
                   {number}
                 </button>
               );
             })
-          : fig.parts.filter((part) => !placed[part.id]).map((part) => {
-              const l = ((part.hit.x - vbX) / vbW) * 100;
-              const t = ((part.hit.y - vbY) / vbH) * 100;
-              const w = (part.hit.w / vbW) * 100;
-              const h = (part.hit.h / vbH) * 100;
-              return (
-                <button
-                  type="button"
-                  key={part.id}
-                  onClick={() => place(part)}
-                  aria-label={`${part.label} — needs a ${part.shape}`}
-                  style={{ left: `${l}%`, top: `${t}%`, width: `${w}%`, height: `${h}%` }}
-                  className={["absolute rounded-lg transition", wrongId === part.id ? "l4-shake bg-rose-400/30" : "hover:bg-cyan-300/20"].join(" ")}
-                />
-              );
-            })}
+          : fig.parts.filter((part) => !chosen[part.id]).map((part) => (
+              <button
+                type="button"
+                key={part.id}
+                onClick={(event) => place(socketAt(event, part))}
+                aria-label={`${part.label} — needs a ${part.shape}`}
+                style={boxAt(part)}
+                className={["absolute rounded-lg transition", wrongId === part.id ? "l4-shake bg-rose-400/30" : "hover:bg-cyan-300/20"].join(" ")}
+              />
+            ))}
       </div>
     </div>
   );
@@ -142,10 +212,22 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
                 ))}
               </ol>
             </div>
-            <p className="text-center text-sm font-bold text-slate-500">Pick a shape, then tap the numbered part it makes.</p>
+            <p className="text-center text-sm font-bold text-slate-500">
+              {briefOnly ? "Pick a shape, then tap a number to place it there. Tap a placed shape to take it off." : "Pick a shape, then tap the numbered part it makes."}
+            </p>
             {paletteRow}
           </div>
-          <div className="space-y-2">{stage}{counter}</div>
+          <div className="space-y-2">
+            {stage}
+            {briefOnly ? (
+              <div className="flex items-center justify-center gap-4">
+                {counter}
+                <button type="button" onClick={check} disabled={settled || placedCount < fig.parts.length} className="flex h-11 items-center gap-2 rounded-2xl bg-emerald-600 px-6 font-black text-white shadow-md transition hover:bg-emerald-700 active:scale-95 disabled:opacity-40">
+                  <Check className="h-5 w-5" /> Check
+                </button>
+              </div>
+            ) : counter}
+          </div>
         </div>
         {STYLE}
       </div>
@@ -203,7 +285,7 @@ function FigureScan({ task, onCorrect, onWrong }: { task: Task; onCorrect: (resp
 }
 
 // ── Figure compare: pick the complete build, then the reason ───────────────────
-function FigureCompare({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (a?: string) => void }) {
+function FigureCompare({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: OnWrong }) {
   const [choice, setChoice] = useState("");
   const [reason, setReason] = useState("");
   const [settled, setSettled] = useState(false);
@@ -211,7 +293,7 @@ function FigureCompare({ task, onCorrect, onWrong }: { task: Task; onCorrect: (r
     if (settled) return;
     setSettled(true);
     if (choice === task.correctOptionId && reason === task.correctReasonId) onCorrect(JSON.stringify({ choice, reason }));
-    else onWrong(`${choice}:${reason}`);
+    else onWrong(compareChoiceWords(task, choice, reason), compositeAnswerWords(task) ?? undefined);
   }
   return (
     <div className="space-y-4">
@@ -221,8 +303,9 @@ function FigureCompare({ task, onCorrect, onWrong }: { task: Task; onCorrect: (r
           {task.evidenceClues.map((clue) => <li key={clue}>• {clue}</li>)}
         </ul>
       ) : null}
-      {/* Two builds side by side, sized so the reasons, Check and the next step stay on an iPad screen. */}
-      <div className="mx-auto grid max-w-md gap-3 sm:grid-cols-2">
+      {/* Two builds side by side on every screen (the sheet calls them left and right), sized so the reasons,
+          Check and the next step stay on an iPad screen. */}
+      <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
         {(task.figureOptions ?? []).map((option) => (
           <button
             type="button"
@@ -348,7 +431,7 @@ function LegacyBoard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
   );
 }
 
-export default function StarpathCompositeCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function StarpathCompositeCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: OnWrong }) {
   if (task.figure) return <FigureBuild task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.figureOptions?.length) return <FigureCompare task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.figureSvg) return <FigureScan task={task} onCorrect={onCorrect} onWrong={onWrong} />;

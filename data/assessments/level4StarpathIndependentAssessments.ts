@@ -1,7 +1,7 @@
 import { rebuildStarpathTask, starpathResponseMode } from "./starpathRebuildTasks";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { CompositeTask } from "@/data/activities/starpath/level4/composite";
-import { figureSvg, getL4Figure, type CompositeFigure, type FigureShape } from "@/data/activities/starpath/level4/composite-figures";
+import { figureSvg, getL4TestFigure, type CompositeFigure, type FigureShape } from "@/data/activities/starpath/level4/composite-figures";
 import {
   labelGridTask,
   placeAtReferenceTask,
@@ -92,7 +92,7 @@ function rotate<T>(items: T[], by: number): T[] {
 const SHAPE_PALETTE: FigureShape[] = ["triangle", "square", "rectangle", "circle"];
 
 function assessmentScanTask(round: number, target: number): AssessmentTask {
-  const figure = getL4Figure(round);
+  const figure = getL4TestFigure(round);
   const shapes = [...new Set(figure.parts.map((part) => part.shape))];
   const correct = shapes.join(" + ");
   const unused = SHAPE_PALETTE.filter((shape) => !shapes.includes(shape));

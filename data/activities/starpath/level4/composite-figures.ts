@@ -19,7 +19,9 @@ export type CompositeFigure = { id: string; name: string; viewBox: string; parts
 
 const S = 'stroke-width="3" stroke-linejoin="round"';
 const G = 'fill="none" stroke="#67e8f9" stroke-width="3" stroke-dasharray="6 5" stroke-linejoin="round"';
-const pad = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x - 3, y: b.y - 3, w: b.w + 6, h: b.h + 6 });
+/** How far a part's hit-box reaches past its drawing on each side (viewBox units). */
+export const HIT_PAD = 3;
+const pad = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x - HIT_PAD, y: b.y - HIT_PAD, w: b.w + 2 * HIT_PAD, h: b.h + 2 * HIT_PAD });
 
 function box(id: string, label: string, shape: "square" | "rectangle", x: number, y: number, w: number, h: number, fill: string, stroke: string): FigurePart {
   const g = `x="${x}" y="${y}" width="${w}" height="${h}" rx="3"`;
@@ -54,7 +56,7 @@ const F = (id: string, name: string, viewBox: string, parts: FigurePart[]): Comp
 
 export const L4_FIGURES: CompositeFigure[] = [
   F("house", "House", "0 0 200 200", [
-    box("chimney", "Chimney", "square", 54, 44, 26, 32, ...C.amber),
+    box("chimney", "Chimney", "rectangle", 56, 42, 22, 36, ...C.amber),
     box("body", "Wall", "square", 55, 98, 90, 90, ...C.blue),
     tri("roof", "Roof", [[40, 98], [160, 98], [100, 40]], ...C.red),
     box("door", "Door", "rectangle", 88, 140, 24, 48, ...C.brown),
@@ -89,7 +91,7 @@ export const L4_FIGURES: CompositeFigure[] = [
     box("leg-left", "Left leg", "rectangle", 66, 156, 20, 52, ...C.purple),
     box("leg-right", "Right leg", "rectangle", 94, 156, 20, 52, ...C.purple),
     box("body", "Body", "rectangle", 55, 74, 70, 82, ...C.blue),
-    box("head", "Head", "square", 62, 18, 56, 50, ...C.grey),
+    box("head", "Head", "square", 62, 12, 56, 56, ...C.grey),
   ]),
   F("person", "Person", "0 0 140 220", [
     box("leg-left", "Left leg", "rectangle", 56, 172, 14, 40, ...C.brown),
@@ -145,6 +147,15 @@ export const L4_FIGURES: CompositeFigure[] = [
 
 export function getL4Figure(round: number): CompositeFigure {
   return L4_FIGURES[round % L4_FIGURES.length]!;
+}
+
+// The frozen Level 4 tests were set before the robot's head was drawn square (it was 56 × 50), so they
+// keep the robot exactly as they showed it. Lessons and quizzes use L4_FIGURES.
+const FROZEN_TEST_ROBOT_HEAD = box("head", "Head", "square", 62, 18, 56, 50, ...C.grey);
+export function getL4TestFigure(round: number): CompositeFigure {
+  const figure = getL4Figure(round);
+  if (figure.id !== "robot") return figure;
+  return { ...figure, parts: figure.parts.map((part) => (part.id === "head" ? FROZEN_TEST_ROBOT_HEAD : part)) };
 }
 
 // Compose the figure SVG: solid for placed parts, glowing socket for the rest.

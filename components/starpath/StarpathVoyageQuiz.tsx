@@ -4,6 +4,7 @@ import FeedbackValue from "@/components/FeedbackValue";
 import { MathFormattedText } from "@/components/FractionText";
 import { level7Answer } from "@/lib/level7-answer";
 import { getPracticeTaskWrongExplanation, readableOptionLabel, reviewAnswerText } from "@/lib/practice-task-answer";
+import { compositeAnswerWords } from "@/data/activities/starpath/level4/composite";
 import { useBankedXp } from "@/components/lesson/useBankedXp";
 import { QUIZ_PASS_XP } from "@/lib/xp-rules";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -142,6 +143,7 @@ function correctAnswerForReview(task: PracticeTask) {
 
 function taskCorrectAnswer(task: PracticeTask): string | null {
   if (isStarpathGridTask(task)) return starpathGridAnswer(task);
+  if (task.kind === "starpathComposite") return compositeAnswerWords(task);
   if ("answer" in task && typeof task.answer === "string") return task.answer;
   if ("correctOptionIds" in task && Array.isArray(task.correctOptionIds) && task.correctOptionIds.length > 0) {
     return task.correctOptionIds.map((optionId) => optionLabel(task, optionId)).join(" or ");

@@ -204,17 +204,18 @@ export default function StarpathSymmetryCard({ task, onCorrect, onWrong, assessm
             <button type="button" key={option.id} onClick={() => !settled && pick(option.id)} className={["rounded-2xl border-2 p-3 text-center text-sm font-bold transition", selectedOptions.includes(option.id) ? "border-violet-600 bg-violet-50 text-indigo-950" : "border-violet-200 bg-white text-indigo-900 hover:border-cyan-400"].join(" ")}>{option.label}</button>
           ))}
         </div>
-      ) : (
-        <div className="flex justify-center gap-2.5">
-          {COLOURS.map((value) => (
-            <button type="button" key={value} onClick={() => setColour(value)} aria-label={`Choose tile colour`} className={["h-11 w-11 rounded-xl border-4 transition", colour === value ? "border-white ring-2 ring-cyan-300" : "border-white/30"].join(" ")} style={{ backgroundColor: value }} />
-          ))}
-        </div>
-      )}
+      ) : null}
 
-      <div className="flex justify-center gap-2.5">
+      {/* A design's colours share a row with Reset and Test, so a 5 × 5 grid and the quiz's Next stay on an iPad screen. */}
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
         {!optionsMode ? (
-          <button type="button" onClick={() => setCells(task.seedCells)} disabled={settled} title="Reset design" aria-label="Reset design" className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white text-slate-600 disabled:opacity-40"><RotateCcw className="h-5 w-5" /></button>
+          <>
+            {COLOURS.map((value) => (
+              <button type="button" key={value} onClick={() => setColour(value)} aria-label={`Choose tile colour`} className={["h-11 w-11 rounded-xl border-4 transition", colour === value ? "border-white ring-2 ring-cyan-300" : "border-white/30"].join(" ")} style={{ backgroundColor: value }} />
+            ))}
+            <span className="w-3" aria-hidden="true" />
+            <button type="button" onClick={() => setCells(task.seedCells)} disabled={settled} title="Reset design" aria-label="Reset design" className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white text-slate-600 disabled:opacity-40"><RotateCcw className="h-5 w-5" /></button>
+          </>
         ) : null}
         <button type="button" onClick={submit} disabled={settled || (optionsMode ? !selectedOptions.length : !cells.length)} className="flex h-12 items-center gap-2 rounded-2xl bg-emerald-600 px-7 font-black text-white shadow-md transition hover:bg-emerald-700 active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Test</button>
       </div>

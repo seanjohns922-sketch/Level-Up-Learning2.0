@@ -3,6 +3,7 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { level1Answer } from "@/lib/level1-answer";
 import { isStarpathGridTask, starpathGridAnswer } from "@/lib/starpath-answer-words";
+import { compositeAnswerWords } from "@/data/activities/starpath/level4/composite";
 import { POUR_SAME_ID } from "@/data/activities/prepMeasurelands/pour";
 
 // Option cards report the chosen option's id ("n20", "b"); the child should see its label.
@@ -52,6 +53,7 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null 
   const level1 = level1Answer(task);
   if (level1) return level1;
   if (isStarpathGridTask(task)) return starpathGridAnswer(task);
+  if (task.kind === "starpathComposite") return compositeAnswerWords(task);
   if (task.kind === "mcq") return task.answer ?? null;
   if (task.kind === "count") return String(task.count);
   if (task.kind === "order3") return task.direction === "ASC"

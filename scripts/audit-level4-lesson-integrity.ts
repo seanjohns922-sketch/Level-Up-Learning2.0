@@ -10,7 +10,9 @@ import { generateQuestion } from "@/data/activities/year2/lessonEngine";
 import { YEAR4_PROGRAM } from "@/data/programs/year4";
 import { missingCorrect } from "./test-support/answer-key-checks";
 import { getPracticeTaskCorrectAnswer } from "@/lib/practice-task-answer";
-import { buildLevelFourWeek3VoyageQuiz } from "@/data/activities/starpath/level4/compositeQuizzes";
+import { buildLevelFourWeek1VoyageQuiz, buildLevelFourWeek3VoyageQuiz } from "@/data/activities/starpath/level4/compositeQuizzes";
+import { L4_FIGURES } from "@/data/activities/starpath/level4/composite-figures";
+import { LEVEL_FOUR_LESSON_CONTENT } from "@/data/activities/starpath/level4";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a Professor Gauge claim that equals the true reading
@@ -297,27 +299,116 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-// Starpath Week 3 quiz: every build comes from a written brief. No socket is outlined, each part has a
-// clue that never names its shape, and its numbered marker sits in its own box, clear of the others.
-// "Which one is complete?" is not always answered with the same sentence.
+// Starpath composite builds. Each brief claim ("4 straight sides, all the same length") is true of the part
+// as drawn: a "square" is drawn with equal sides and a "rectangle" with unequal ones (a 56 × 50 robot head
+// was briefed as all the same length). Every "from the brief" build shows its brief; in a weekly quiz it is
+// worked from the brief alone: no socket outlined, the object shown only as one outline round every part,
+// each numbered position inside its own part, clear of smaller parts and far enough from the others that
+// no number covers another. "Which one is complete?" is not always the same sentence, never reads "the
+// wheel 3", and its sheet names the build that is missing a part.
 {
-  const quiz = buildLevelFourWeek3VoyageQuiz();
-  const builds = quiz.filter((task) => task.kind === "starpathComposite" && task.figure);
-  assert(builds.length >= 5, `Starpath Level 4 Week 3 quiz has only ${builds.length} builds`);
-  for (const task of builds) {
-    if (task.kind !== "starpathComposite" || !task.figure) continue;
-    const brief = task.partBrief ?? [];
-    assert.deepEqual(brief.map((line) => line.partId), task.figure.parts.map((part) => part.id), `${task.prompt}: the brief does not cover every part`);
-    for (const line of brief) {
-      const part = task.figure.parts.find((candidate) => candidate.id === line.partId)!;
-      assert(!/triangle|square|rectangle|circle/i.test(line.clue), `${task.prompt}: the clue for ${part.label} names a shape: "${line.clue}"`);
-      const { x, y, w, h } = part.hit;
-      assert(line.at.x >= x && line.at.x <= x + w && line.at.y >= y && line.at.y <= y + h, `${task.prompt}: the marker for ${part.label} is outside it`);
+  type CompositeTask = Extract<PracticeTask, { kind: "starpathComposite" }>;
+  type Part = NonNullable<CompositeTask["figure"]>["parts"][number];
+  /** A number from a part's drawing: its rect's width, its circle's r. */
+  const attr = (part: Part, name: string) => Number(new RegExp(`\\b${name}="(-?[\\d.]+)"`).exec(part.solid)?.[1]);
+  const drawn = (part: Part) => {
+    const value = (name: string) => attr(part, name);
+    if (part.solid.startsWith("<rect")) return { kind: "rect", w: value("width"), h: value("height") } as const;
+    if (part.solid.startsWith("<circle")) return { kind: "circle", r: value("r") } as const;
+    return { kind: "path", corners: (/\bd="([^"]+)"/.exec(part.solid)?.[1].match(/-?[\d.]+ -?[\d.]+/g) ?? []).length } as const;
+  };
+  /** Whether a brief's words are true of the part as drawn. */
+  const claimHolds = (clue: string, part: Part) => {
+    const shape = drawn(part);
+    if (/all the same length/.test(clue)) return shape.kind === "rect" && shape.w === shape.h;
+    if (/2 long and 2 short/.test(clue)) return shape.kind === "rect" && shape.w !== shape.h;
+    if (/3 straight sides and 3 corners/.test(clue)) return shape.kind === "path" && shape.corners === 3;
+    if (/round, with no corners/.test(clue)) return shape.kind === "circle";
+    return false;
+  };
+  // A part's shape id is what the child is marked against, so it must name the shape as drawn.
+  for (const figure of L4_FIGURES) {
+    for (const part of figure.parts) {
+      const shape = drawn(part);
+      const truth = shape.kind === "circle" ? "circle" : shape.kind === "path" ? (shape.corners === 3 ? "triangle" : "?") : shape.w === shape.h ? "square" : "rectangle";
+      assert.equal(part.shape, truth, `Starpath ${figure.name} ${part.label} is called a ${part.shape} but is drawn as a ${truth}`);
     }
-    for (const [i, a] of brief.entries()) for (const b of brief.slice(i + 1)) assert(Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) >= 20, `${task.prompt}: markers ${a.partId} and ${b.partId} overlap`);
   }
-  const reasons = quiz.flatMap((task) => (task.kind === "starpathComposite" && task.figureOptions?.length ? [task.reasonOptions?.find((option) => option.id === task.correctReasonId)?.label.replace(/\b(an?|the) [a-z -]+\b/g, "") ?? ""] : []));
+  const inBox = (point: { x: number; y: number }, box: Part["hit"]) => point.x >= box.x && point.x <= box.x + box.w && point.y >= box.y && point.y <= box.y + box.h;
+  const area = (part: Part) => part.hit.w * part.hit.h;
+  type Point = [number, number];
+  const pairs = (text: string) => (text.match(/-?[\d.]+ -?[\d.]+/g) ?? []).map((pair) => pair.split(" ").map(Number) as Point);
+  /** Points on a part as drawn: a box's corners, a triangle's corners, or points round a circle's rim. */
+  const drawnPoints = (part: Part): Point[] => {
+    const value = (name: string) => attr(part, name);
+    if (part.solid.startsWith("<rect")) {
+      const [x, y, w, h] = [value("x"), value("y"), value("width"), value("height")];
+      return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    }
+    if (part.solid.startsWith("<circle")) return Array.from({ length: 8 }, (_, i) => [value("cx") + value("r") * Math.cos((i * Math.PI) / 4), value("cy") + value("r") * Math.sin((i * Math.PI) / 4)] as Point);
+    return pairs(/\bd="([^"]+)"/.exec(part.solid)?.[1] ?? "");
+  };
+  /** Whether every part as drawn lies inside the closed outline (a convex path, either way round). */
+  const outlineHolds = (outline: string, parts: Part[]) => {
+    const hull = pairs(outline);
+    const side = (p: Point, a: Point, b: Point) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    return hull.length >= 3 && parts.flatMap(drawnPoints).every((point) => {
+      const signs = hull.map((a, i) => Math.sign(side(point, a, hull[(i + 1) % hull.length]!)));
+      return signs.every((sign) => sign >= 0) || signs.every((sign) => sign <= 0);
+    });
+  };
+  const checkBrief = (task: CompositeTask, where: string) => {
+    const figure = task.figure!;
+    const brief = task.partBrief ?? [];
+    assert.deepEqual(brief.map((line) => line.partId), figure.parts.map((part) => part.id), `${where} ${task.prompt}: the brief does not cover every part`);
+    for (const line of brief) {
+      const part = figure.parts.find((candidate) => candidate.id === line.partId)!;
+      assert(!/triangle|square|rectangle|circle/i.test(line.clue), `${where} ${task.prompt}: the clue for ${part.label} names a shape: "${line.clue}"`);
+      assert(claimHolds(line.clue, part), `${where} ${task.prompt}: "${part.label}: ${line.clue}" is not true of the part as drawn (${JSON.stringify(drawn(part))})`);
+      assert(inBox(line.at, part.hit), `${where} ${task.prompt}: the number for ${part.label} is outside it`);
+      const smaller = figure.parts.find((other) => other !== part && area(other) < area(part) && inBox(line.at, other.hit));
+      assert(!smaller, `${where} ${task.prompt}: the number for ${part.label} sits on the ${smaller?.label}`);
+    }
+    // 36 viewBox units is at least 32 px on the iPad stage (no figure is wider than 235 units), so the 28 px numbers never touch.
+    for (const [i, first] of brief.entries()) for (const second of brief.slice(i + 1)) {
+      assert(Math.hypot(first.at.x - second.at.x, first.at.y - second.at.y) >= 36, `${where} ${task.prompt}: numbers ${first.partId} and ${second.partId} touch`);
+    }
+    assert(figure.viewBox.split(" ").map(Number).slice(2).every((size) => size <= 235), `${where} ${task.prompt}: the figure is too big for its numbers to stay apart`);
+  };
+  const quizzes = { 1: buildLevelFourWeek1VoyageQuiz(), 3: buildLevelFourWeek3VoyageQuiz() };
+  for (const [week, quiz] of Object.entries(quizzes)) {
+    const builds = quiz.filter((task): task is CompositeTask => task.kind === "starpathComposite" && !!task.partBrief);
+    assert(builds.length >= (week === "3" ? 5 : 2), `Starpath Level 4 Week ${week} quiz has only ${builds.length} builds from a brief`);
+    for (const task of quiz) {
+      if (task.kind !== "starpathComposite" || !task.figure) continue;
+      if (/from the brief/.test(task.prompt)) assert(task.partBrief, `Week ${week} quiz: "${task.prompt}" shows no brief`);
+      if (!task.partBrief) continue;
+      checkBrief(task, `Week ${week} quiz`);
+      assert(task.briefOnly && outlineHolds(task.briefOnly.outline, task.figure.parts), `Week ${week} quiz ${task.prompt}: not worked from the brief alone inside one outline of the object`);
+    }
+  }
+  // Lessons may keep the glowing sockets, but "from the brief" always shows the brief.
+  for (const [id, content] of Object.entries(LEVEL_FOUR_LESSON_CONTENT)) {
+    for (let round = 0; round < 14; round += 1) {
+      for (const generator of content.createTaskSet().activities) {
+        const task = generator({ round } as never);
+        if (task.kind !== "starpathComposite" || !task.figure) continue;
+        if (/from the brief/.test(task.prompt)) assert(task.partBrief && !task.briefOnly, `${id}: "${task.prompt}" shows no brief, or hides its sockets in a lesson`);
+        if (task.partBrief) checkBrief(task, id);
+      }
+    }
+  }
+  const compares = [...Object.values(quizzes).flat(), ...Object.values(LEVEL_FOUR_LESSON_CONTENT).flatMap((content) => Array.from({ length: 14 }, (_, round) => content.createTaskSet().activities.map((generator) => generator({ round } as never))).flat())]
+    .filter((task): task is CompositeTask => task.kind === "starpathComposite" && !!task.figureOptions?.length);
+  for (const task of compares) {
+    const right = task.reasonOptions?.find((option) => option.id === task.correctReasonId)?.label ?? "";
+    assert(!/ \d/.test(right) && !/person is missing its/.test(right), `"Which one is complete?": the reason reads "${right}"`);
+    const brokenSide = task.figureOptions!.findIndex((option) => option.id !== task.correctOptionId) === 0 ? "left" : "right";
+    assert(task.feedback.wrong.startsWith(`The ${brokenSide} `), `"Which one is complete?": the sheet blames the wrong build: "${task.feedback.wrong}"`);
+    assert(/^(Left|Right) build, because [a-z]/.test(getPracticeTaskCorrectAnswer(task) ?? ""), `"Which one is complete?": the right answer is not in words: ${getPracticeTaskCorrectAnswer(task)}`);
+  }
+  const reasons = quizzes[3].flatMap((task) => (task.kind === "starpathComposite" && task.figureOptions?.length ? [task.reasonOptions?.find((option) => option.id === task.correctReasonId)?.label.replace(/\b(an?|the) [a-z -]+\b/g, "") ?? ""] : []));
   assert(new Set(reasons).size > 1, `Starpath Level 4 Week 3 quiz: the right reason is always "${reasons[0]}"`);
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath Week 3 quiz builds come from a brief, with no shape named or outlined, and its right reasons vary; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath briefs are true of every part as drawn, "from the brief" always shows its brief, quiz builds are worked from the brief alone inside one outline with numbers that never touch, and "Which one is complete?" reasons vary and read naturally; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
