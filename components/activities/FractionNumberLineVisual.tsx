@@ -44,6 +44,7 @@ export default function FractionNumberLineVisual({
   lockedLabels = [],
   successLabel,
   wrongLabel,
+  labelsAbove = false,
 }: {
   visual: FractionNumberLineVisualData;
   interactive?: boolean;
@@ -51,6 +52,9 @@ export default function FractionNumberLineVisual({
   lockedLabels?: string[];
   successLabel?: string | null;
   wrongLabel?: string | null;
+  /** A narrow line (a worked example beside the guide): each point's label sits above its dot, joined by a
+   *  leader, so a label a quarter-step from a whole number is not read with that number ("3 P"). */
+  labelsAbove?: boolean;
 }) {
   const { min, max } = fractionLineRange(visual);
   const subdivisions = visual.subdivisions;
@@ -217,6 +221,7 @@ export default function FractionNumberLineVisual({
             const isSuccess = successLabel === marker.label;
             const isWrong = wrongLabel === marker.label;
             const showLabel = !interactive || isActive || isLocked;
+            const above = labelsAbove && !interactive;
 
             return (
               <div
@@ -228,7 +233,8 @@ export default function FractionNumberLineVisual({
                 style={{
                   left: `${marker.left}%`,
                   transform: "translateX(-50%)",
-                  top: `${18 + marker.lane * 16}px`,
+                  // Above: label, leader and a dot centred on the line (72-75px).
+                  top: above ? "0px" : `${18 + marker.lane * 16}px`,
                 }}
               >
                 <button
@@ -242,7 +248,7 @@ export default function FractionNumberLineVisual({
                     interactive && setHoveredLabel((current) => (current === marker.label ? null : current))
                   }
                   onClick={() => interactive && setHoveredLabel((current) => (current === marker.label ? null : marker.label))}
-                  className="group flex flex-col items-center outline-none"
+                  className={`group flex ${above ? "flex-col-reverse" : "flex-col"} items-center outline-none`}
                   aria-label={marker.label}
                 >
                   <div
@@ -261,10 +267,11 @@ export default function FractionNumberLineVisual({
                           : "border-emerald-700 bg-emerald-500",
                     ].join(" ")}
                   />
-                  <div className="mt-2 h-[34px] w-px bg-gradient-to-b from-slate-300/80 to-transparent" />
+                  <div className={above ? "my-[3px] h-[14px] w-[2px] rounded-full bg-slate-400" : "mt-2 h-[34px] w-px bg-gradient-to-b from-slate-300/80 to-transparent"} />
                   <div
                     className={[
-                      "mt-1 rounded-xl bg-white px-3 py-2 text-xl font-bold text-slate-950 shadow-sm ring-1 ring-slate-200 transition-all duration-150",
+                      above ? "" : "mt-1",
+                      "rounded-xl bg-white px-3 py-2 text-xl font-bold text-slate-950 shadow-sm ring-1 ring-slate-200 transition-all duration-150",
                       marker.side === "left" ? "-translate-x-[calc(50%+6px)]" : marker.side === "right" ? "translate-x-[calc(50%+6px)]" : "",
                       showLabel ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-1 opacity-0",
                       isActive ? "ring-sky-300 shadow-[0_8px_24px_rgba(56,189,248,0.16)]" : "",

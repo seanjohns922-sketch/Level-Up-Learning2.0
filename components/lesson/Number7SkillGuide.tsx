@@ -66,7 +66,8 @@ export default function Number7SkillGuide({week,lesson,onContinue,review=false}:
     {number7RatioVisual(example)&&<Number7RatioVisual model={number7RatioVisual(example)!}/>}
     {!number7RatioVisual(example)&&!example.visual&&!example.paintContext&&<Number7ContextArt prompt={example.prompt}/>}
     {example.paintContext&&<PaintTinsVisual {...example.paintContext}/>}
-    {example.visual?.type==='fraction_number_line'&&<FractionNumberLineVisual visual={example.visual}/>}
+    {/* The worked-example card is narrow (quarter-steps about 19px apart), so P's label sits above its mark. */}
+    {example.visual?.type==='fraction_number_line'&&<FractionNumberLineVisual visual={example.visual} labelsAbove/>}
     <p className="mt-2 font-bold"><MathFormattedText text={example.answer}/></p>
     <p className="mt-2 leading-relaxed"><MathFormattedText text={example.explanation}/></p>
    </div>)}
