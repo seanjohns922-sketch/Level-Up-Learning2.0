@@ -26,7 +26,7 @@ import PartitionExpand from "@/components/activities/PartitionExpand";
 import PlaceValueBuilder from "@/components/activities/PlaceValueBuilder";
 import SkipCount from "@/components/activities/SkipCount";
 import SubtractionStrategy from "@/components/activities/SubtractionStrategy";
-import TypedResponseActivity from "@/components/activities/TypedResponseActivity";
+import TypedResponseActivity, { type WrongStep } from "@/components/activities/TypedResponseActivity";
 import SpeedRound from "@/components/activities/SpeedRound";
 import type { SpeedRoundQuestion } from "@/data/activities/year2/lessonEngine";
 import type {
@@ -68,7 +68,7 @@ type LessonRendererProps = {
   prompt: string;
   questionData: Year2QuestionData;
   onCorrect?: (response?: string) => void;
-  onWrong?: (studentAnswer?: string) => void;
+  onWrong?: (studentAnswer?: string, step?: WrongStep) => void;
   renderMode?: "lesson" | "quiz";
   realmId?: string;
 };
@@ -248,7 +248,7 @@ function renderNestedActivity({
   questionData: Year2QuestionData;
   prompt: string;
   onCorrect?: (response?: string) => void;
-  onWrong?: (studentAnswer?: string) => void;
+  onWrong?: (studentAnswer?: string, step?: WrongStep) => void;
   renderMode?: "lesson" | "quiz";
 }) {
   return (

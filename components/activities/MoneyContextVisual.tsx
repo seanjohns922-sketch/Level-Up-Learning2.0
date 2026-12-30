@@ -143,12 +143,14 @@ export default function MoneyContextVisual({
 
   if (visual.type === "australian_money") {
     const showItem = Boolean(visual.itemLabel);
+    // A total-cost question hands over no money, so it shows only the item.
+    const showMoney = visual.pieces.length > 0;
     return (
       <div className="mt-4 rounded-2xl border border-teal-100 bg-teal-50 p-4">
         <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
           {visual.boardLabel ? `${visual.title} Shop Board` : visual.title}
         </div>
-        <div className={`mt-3 grid gap-4 ${showItem ? "md:grid-cols-[1.2fr_0.9fr]" : ""}`}>
+        <div className={`mt-3 grid gap-4 ${showItem && showMoney ? "md:grid-cols-[1.2fr_0.9fr]" : ""}`}>
           {showItem ? (
             <div className="rounded-2xl bg-white p-4 shadow-sm">
               <div className="text-sm font-bold text-slate-600">Shop item</div>
@@ -159,7 +161,7 @@ export default function MoneyContextVisual({
               </div>
             </div>
           ) : null}
-          <div className="rounded-2xl bg-white p-4 shadow-sm">
+          {showMoney ? <div className="rounded-2xl bg-white p-4 shadow-sm">
             <div className="text-sm font-bold text-slate-600">Money shown</div>
             <div className="mt-3 flex flex-wrap gap-3">
               {visual.pieces.map((piece, index) => (
@@ -176,7 +178,7 @@ export default function MoneyContextVisual({
                 Total shown: {formatDollars(sumMoneyPieces(visual.pieces))}
               </div>
             )}
-          </div>
+          </div> : null}
         </div>
       </div>
     );

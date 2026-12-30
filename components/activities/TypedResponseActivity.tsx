@@ -977,6 +977,18 @@ const COLUMN_MULTIPLICATION_STEP_FIELD = {
   done: null,
 } as const;
 
+/** A wrong column-multiplication step as the sheet can show it: the box's entry and its right number, both named. */
+export type WrongStep = { entered: string; correct: string };
+
+/** How the wrong-answer sheet names each column-multiplication box. */
+const COLUMN_MULTIPLICATION_STEP_NAME = {
+  ones_digit: "ones digit",
+  carry: "carry",
+  ones_row: "digits left of the ones",
+  tens_row: "tens row",
+  total: "total",
+} as const;
+
 function getColumnMultiplicationButtonLabel(
   step: "ones_digit" | "carry" | "ones_row" | "tens_row" | "total" | "done"
 ) {
@@ -1717,7 +1729,8 @@ export default function TypedResponseActivity({
 }: {
   questionData: TypedResponseQuestion;
   onCorrect?: (response?: string) => void;
-  onWrong?: (studentAnswer?: string) => void;
+  /** [step]: a wrong column-chart step, named by its box, for a lesson that shows the step and not the whole answer. */
+  onWrong?: (studentAnswer?: string, step?: WrongStep) => void;
   renderMode?: "lesson" | "quiz";
   realmId?: string;
   assessmentMode?: boolean;
@@ -2555,6 +2568,17 @@ export default function TypedResponseActivity({
         setMultiplicationFeedback("Type a number in the box first.");
         return;
       }
+      // A wrong step also names its box and the box's right number, with the whole product for context:
+      // "8 (ones digit)" against "9 (ones digit) · 47 × 7 = 329" (Level 4 shows it), not the 329 alone.
+      const product = `${questionData.visual.topValue} × ${questionData.visual.bottomValue} = ${expected.total}`;
+      const wrongStep = (right: number | null) => {
+        if (!stepField || multiplicationStep === "done") return;
+        const name = COLUMN_MULTIPLICATION_STEP_NAME[multiplicationStep];
+        const entered = columnChartInputs[stepField].trim();
+        onWrong?.(enteredAnswer(), multiplicationStep === "total"
+          ? { entered, correct: String(expected.total) }
+          : { entered: `${entered} (${name})`, correct: `${right ?? ""} (${name}) · ${product}` });
+      };
 
       if (multiplicationStep === "ones_digit") {
         if (normalizeNumberInput(columnChartInputs.onesDigit) === String(stepData.onesDigit)) {
@@ -2564,7 +2588,7 @@ export default function TypedResponseActivity({
           setMultiplicationFeedback(
             `Multiply ${stepData.topOnes} × ${stepData.bottomOnes} and enter only the ones digit.`
           );
-          onWrong?.(enteredAnswer());
+          wrongStep(stepData.onesDigit);
         }
         return;
       }
@@ -2575,7 +2599,7 @@ export default function TypedResponseActivity({
           setMultiplicationStep("ones_row");
         } else {
           setMultiplicationFeedback("Carry the extra above the next column.");
-          onWrong?.(enteredAnswer());
+          wrongStep(stepData.carry);
         }
         return;
       }
@@ -2588,7 +2612,7 @@ export default function TypedResponseActivity({
           setMultiplicationFeedback(
             `Now multiply ${stepData.topTens} × ${stepData.bottomOnes} and add the carry.`
           );
-          onWrong?.(enteredAnswer());
+          wrongStep(stepData.onesRowLeading);
         }
         return;
       }
@@ -2599,7 +2623,7 @@ export default function TypedResponseActivity({
           setMultiplicationStep("total");
         } else {
           setMultiplicationFeedback("Complete the tens row and remember the place-value shift.");
-          onWrong?.(enteredAnswer());
+          wrongStep(expected.tensRow);
         }
         return;
       }
@@ -2611,7 +2635,7 @@ export default function TypedResponseActivity({
           onCorrect?.(typed);
         } else {
           setMultiplicationFeedback("Add the rows carefully to find the final total.");
-          onWrong?.(enteredAnswer());
+          wrongStep(expected.total);
         }
         return;
       }

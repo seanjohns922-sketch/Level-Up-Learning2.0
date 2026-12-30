@@ -186,6 +186,11 @@ function AreaBoxLabel({ cx, cy, width, height, sum, asked, callout }: {
 /* ── The area model: split both sides into tens and ones, then type ── */
 // Drawn to scale in these units; on screen it is never taller than 380 px (its width follows).
 const AREA_W = 520, AREA_H = 300;
+/**
+ * Level 4 (one digit × two digits): the one-digit side is drawn at least this long, so 3 × 91 is a
+ * box with room for its labels rather than a strip. The two-digit side keeps its split to scale.
+ */
+const AREA_ONE_DIGIT_MIN = 110;
 export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
   const rows = tensAndOnes(plan.left), cols = tensAndOnes(plan.top);
   // Each cut starts part-way along its side (never already on the tens), with its own handle, so the
@@ -195,17 +200,22 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
   const [cutY, setCutY] = useState(rows.length > 1 ? startCut(plan.left, rows[0]!) : 0);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: number; side: "x" | "y" } | null>(null);
-  const scale = Math.min(AREA_W / plan.top, AREA_H / plan.left);
-  const [w, h] = [plan.top * scale, plan.left * scale];
-  const [ox, oy] = [56, 40];
   // Level 4 multiplies by one digit (9 × 71): only the 2-digit side is split.
   const oneDigitSide = plan.left < 10 || plan.top < 10;
+  const scale = Math.min(AREA_W / plan.top, AREA_H / plan.left);
+  const sx = plan.top < 10 ? Math.max(scale, AREA_ONE_DIGIT_MIN / plan.top) : scale;
+  const sy = plan.left < 10 ? Math.max(scale, AREA_ONE_DIGIT_MIN / plan.left) : scale;
+  const [w, h] = [plan.top * sx, plan.left * sy];
+  const [ox, oy] = [56, 40];
+  // Level 4: the cut handles sit just outside the model, so they never cover a narrow box (the 1 of 3 × 91).
+  const handleGap = oneDigitSide ? 17 : 6;
+  const marginEnd = oneDigitSide ? 32 : 20;
   const askedBox = (row: number, col: number) => Boolean(plan.ask && plan.ask.row === row && plan.ask.col === col);
   // A ones box too narrow for its label (8 × 41) gets room beside the model (or under it, when the rows
   // are split), reserved from the start so the model does not jump when the cut lands.
-  const calloutRight = oneDigitSide && cols.length > 1 && !areaLabelFitsInside(cols[1]! * scale, h, `${plan.left} × ${cols[1]}`, askedBox(0, 1));
-  const calloutBelow = oneDigitSide && rows.length > 1 && !areaLabelFitsInside(w, rows[1]! * scale, `${rows[1]} × ${plan.top}`, askedBox(1, 0));
-  const [vbW, vbH] = [w + ox + 20 + (calloutRight ? AREA_CALLOUT_ROOM.right : 0), h + oy + 20 + (calloutBelow ? AREA_CALLOUT_ROOM.below : 0)];
+  const calloutRight = oneDigitSide && cols.length > 1 && !areaLabelFitsInside(cols[1]! * sx, h, `${plan.left} × ${cols[1]}`, askedBox(0, 1));
+  const calloutBelow = oneDigitSide && rows.length > 1 && !areaLabelFitsInside(w, rows[1]! * sy, `${rows[1]} × ${plan.top}`, askedBox(1, 0));
+  const [vbW, vbH] = [w + ox + marginEnd + (calloutRight ? AREA_CALLOUT_ROOM.right : 0), h + oy + marginEnd + (calloutBelow ? AREA_CALLOUT_ROOM.below : 0)];
   const splitX = cols.length === 1 || cutX === cols[0];
   const splitY = rows.length === 1 || cutY === rows[0];
   const ready = splitX && splitY;
@@ -214,20 +224,20 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
   const unitsAt = (event: PointerEvent<SVGSVGElement>, side: "x" | "y") => {
     const box = svgRef.current?.getBoundingClientRect();
     if (!box?.width) return side === "x" ? cutX : cutY;
-    const sx = ((event.clientX - box.left) / box.width) * vbW;
-    const sy = ((event.clientY - box.top) / box.height) * vbH;
-    return side === "x" ? Math.max(1, Math.min(plan.top, Math.round((sx - ox) / scale))) : Math.max(1, Math.min(plan.left, Math.round((sy - oy) / scale)));
+    const px = ((event.clientX - box.left) / box.width) * vbW;
+    const py = ((event.clientY - box.top) / box.height) * vbH;
+    return side === "x" ? Math.max(1, Math.min(plan.top, Math.round((px - ox) / sx))) : Math.max(1, Math.min(plan.left, Math.round((py - oy) / sy)));
   };
   const setCut = (side: "x" | "y", n: number) => (side === "x" ? (cols.length > 1 && n !== cutX && setCutX(n)) : (rows.length > 1 && n !== cutY && setCutY(n)));
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
     if (drag.current) return;
     const box = svgRef.current?.getBoundingClientRect();
     if (!box?.width) return;
-    const sx = ((event.clientX - box.left) / box.width) * vbW;
-    const sy = ((event.clientY - box.top) / box.height) * vbH;
+    const px = ((event.clientX - box.left) / box.width) * vbW;
+    const py = ((event.clientY - box.top) / box.height) * vbH;
     // The nearer cut line (or edge handle) is the one picked up.
-    const dx = cols.length > 1 ? Math.abs(sx - (ox + cutX * scale)) : Infinity;
-    const dy = rows.length > 1 ? Math.abs(sy - (oy + cutY * scale)) : Infinity;
+    const dx = cols.length > 1 ? Math.abs(px - (ox + cutX * sx)) : Infinity;
+    const dy = rows.length > 1 ? Math.abs(py - (oy + cutY * sy)) : Infinity;
     if (Math.min(dx, dy) > 60) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { id: event.pointerId, side: dx <= dy ? "x" : "y" };
@@ -261,27 +271,28 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
             const isAsked = ready && asked && asked.row === ri && asked.col === ci;
             return (
               <g key={`${ci}-${ri}`}>
-                <rect x={ox + left * scale} y={oy + top * scale} width={xw * scale} height={yh * scale} fill={isAsked ? "#ffedd5" : ready ? ["#ccfbf1", "#e0f2fe", "#ecfccb", "#f5f3ff"][ri * 2 + ci] : "#ecfdf5"} stroke="#0f2f2a" strokeWidth={2} />
+                <rect x={ox + left * sx} y={oy + top * sy} width={xw * sx} height={yh * sy} fill={isAsked ? "#ffedd5" : ready ? ["#ccfbf1", "#e0f2fe", "#ecfccb", "#f5f3ff"][ri * 2 + ci] : "#ecfdf5"} stroke={isAsked && oneDigitSide ? "#ea580c" : "#0f2f2a"} strokeWidth={isAsked && oneDigitSide ? 3 : 2} />
                 {ready && oneDigitSide ? (
-                  <AreaBoxLabel cx={ox + (left + xw / 2) * scale} cy={oy + (top + yh / 2) * scale} width={xw * scale} height={yh * scale} sum={`${yh} × ${xw}`} asked={Boolean(isAsked)}
+                  <AreaBoxLabel cx={ox + (left + xw / 2) * sx} cy={oy + (top + yh / 2) * sy} width={xw * sx} height={yh * sy} sum={`${yh} × ${xw}`} asked={Boolean(isAsked)}
                     callout={calloutRight && ci === 1 ? { x: ox + w + 10, y: oy + h / 2, anchor: "start" } : calloutBelow && ri === 1 ? { x: ox + w / 2, y: oy + h + 30, anchor: "middle" } : undefined} />
-                ) : ready && xw * scale > 46 && yh * scale > 26 ? <text x={ox + (left + xw / 2) * scale} y={oy + (top + yh / 2) * scale + 6} textAnchor="middle" fontSize={Math.min(20, yh * scale * 0.5)} fontWeight={900} fill={isAsked ? "#c2410c" : "#0f2f2a"}>{yh} × {xw}{isAsked ? " = ?" : ""}</text> : null}
+                ) : ready && xw * sx > 46 && yh * sy > 26 ? <text x={ox + (left + xw / 2) * sx} y={oy + (top + yh / 2) * sy + 6} textAnchor="middle" fontSize={Math.min(20, yh * sy * 0.5)} fontWeight={900} fill={isAsked ? "#c2410c" : "#0f2f2a"}>{yh} × {xw}{isAsked ? " = ?" : ""}</text> : null}
               </g>
             );
           });
         })}
-        {(() => { let a = 0; return xParts.map((xw, i) => { const c = a + xw / 2; a += xw; return <text key={`tx${i}`} x={ox + c * scale} y={oy - 12} textAnchor="middle" fontSize={18} fontWeight={900} fill="#0f2f2a">{xw}</text>; }); })()}
-        {(() => { let a = 0; return yParts.map((yh, i) => { const c = a + yh / 2; a += yh; return <text key={`ty${i}`} x={ox - 10} y={oy + c * scale + 6} textAnchor="end" fontSize={18} fontWeight={900} fill="#0f2f2a">{yh}</text>; }); })()}
+        {/* A side label too wide for its narrow part (the 1 of 3 × 91) sits just past the model's corner, clear of the cut. */}
+        {(() => { let a = 0; return xParts.map((xw, i) => { const c = a + xw / 2; a += xw; const past = oneDigitSide && i === xParts.length - 1 && xw * sx < 24; return <text key={`tx${i}`} x={past ? ox + w + 6 : ox + c * sx} y={oy - 12} textAnchor={past ? "start" : "middle"} fontSize={18} fontWeight={900} fill="#0f2f2a">{xw}</text>; }); })()}
+        {(() => { let a = 0; return yParts.map((yh, i) => { const c = a + yh / 2; a += yh; const past = oneDigitSide && i === yParts.length - 1 && yh * sy < 24; return <text key={`ty${i}`} x={ox - 10} y={past ? oy + h + 20 : oy + c * sy + 6} textAnchor="end" fontSize={18} fontWeight={900} fill="#0f2f2a">{yh}</text>; }); })()}
         {cols.length > 1 ? (
           <g role="slider" tabIndex={0} aria-label={`Cut along the top of ${plan.top}. Arrow keys move it one, Shift for ten`} aria-valuenow={cutX} aria-valuemin={1} aria-valuemax={plan.top} onKeyDown={keys("x")} className="cursor-ew-resize outline-none" data-area-cut="x">
-            <line x1={ox + cutX * scale} x2={ox + cutX * scale} y1={oy - 6} y2={oy + h + 6} stroke="#f97316" strokeWidth={4} strokeDasharray={splitX ? undefined : "8 6"} />
-            <circle cx={ox + cutX * scale} cy={oy + h + 6} r={11} fill="#f97316" stroke="#fff" strokeWidth={3} />
+            <line x1={ox + cutX * sx} x2={ox + cutX * sx} y1={oy - 6} y2={oy + h + handleGap} stroke="#f97316" strokeWidth={splitX && oneDigitSide ? 2 : 4} strokeDasharray={splitX ? undefined : "8 6"} />
+            <circle cx={ox + cutX * sx} cy={oy + h + handleGap} r={11} fill="#f97316" stroke="#fff" strokeWidth={3} />
           </g>
         ) : null}
         {rows.length > 1 ? (
           <g role="slider" tabIndex={0} aria-label={`Cut down the side of ${plan.left}. Arrow keys move it one, Shift for ten`} aria-valuenow={cutY} aria-valuemin={1} aria-valuemax={plan.left} onKeyDown={keys("y")} className="cursor-ns-resize outline-none" data-area-cut="y">
-            <line x1={ox - 6} x2={ox + w + 6} y1={oy + cutY * scale} y2={oy + cutY * scale} stroke="#f97316" strokeWidth={4} strokeDasharray={splitY ? undefined : "8 6"} />
-            <circle cx={ox + w + 6} cy={oy + cutY * scale} r={11} fill="#f97316" stroke="#fff" strokeWidth={3} />
+            <line x1={ox - 6} x2={ox + w + handleGap} y1={oy + cutY * sy} y2={oy + cutY * sy} stroke="#f97316" strokeWidth={splitY && oneDigitSide ? 2 : 4} strokeDasharray={splitY ? undefined : "8 6"} />
+            <circle cx={ox + w + handleGap} cy={oy + cutY * sy} r={11} fill="#f97316" stroke="#fff" strokeWidth={3} />
           </g>
         ) : null}
       </svg>
@@ -305,7 +316,7 @@ const removeOne = (pieces: number[], value: number) => {
   return at < 0 ? pieces : [...pieces.slice(0, at), ...pieces.slice(at + 1)];
 };
 
-/** [contextBeside]: a tall context (the Level 4 Week 8 price board) sits beside the money, so Check stays on an iPad screen. */
+/** [contextBeside]: a Level 4 Week 8 shop context (a price board, or the item bought) sits beside the money, so Check stays on an iPad screen. */
 export function MoneyScene({ plan, context, contextBeside = false, ...mark }: { plan: Plan<"money">; context: ReactNode; contextBeside?: boolean } & Mark) {
   const [pieces, setPieces] = useState<number[]>([]);
   const [done, setDone] = useState(false);

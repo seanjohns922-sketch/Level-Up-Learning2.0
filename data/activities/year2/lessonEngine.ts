@@ -6297,7 +6297,8 @@ function buildYear4Week8ShopQuestion(config: GenericConfig): MixedWordProblemQue
   const item = board.items[randInt(0, board.items.length - 1)] ?? board.items[0];
   const quantity = randInt(2, 6);
   const total = item.price * quantity;
-  const moneyVisual = (payment: number) => ({
+  /** The item bought, with the notes and coins handed over (none on a total-cost question: nothing is paid yet). */
+  const moneyVisual = (payment: number | null) => ({
     type: "australian_money" as const,
     title: board.title,
     boardLabel: board.id,
@@ -6305,7 +6306,7 @@ function buildYear4Week8ShopQuestion(config: GenericConfig): MixedWordProblemQue
     itemDetail: item.detail,
     itemPrice: item.price,
     quantity,
-    pieces: buildAustralianMoneyPieces(payment),
+    pieces: payment === null ? [] : buildAustralianMoneyPieces(payment),
   });
   const variants = [
     (() => {
@@ -6331,8 +6332,8 @@ function buildYear4Week8ShopQuestion(config: GenericConfig): MixedWordProblemQue
       prompt: `Use the ${board.title}. A student buys ${formatWeek8ItemLabel(item, quantity)}. What is the total cost?`,
       answer: total,
       helper: "Multiply the price by the quantity to find the basket total.",
-      // The money shown must not equal the total, or the picture gives the answer away.
-      visual: moneyVisual(week8PaymentAbove(total)),
+      // No money is shown: money already paid reads like a change question, and paid exactly it gives the answer away.
+      visual: moneyVisual(null),
     },
   ] as const;
   const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];

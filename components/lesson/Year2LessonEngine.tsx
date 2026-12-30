@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ArrowRight, Sigma, Sparkle, Zap } from "lucide-react";
 import { LessonRenderer } from "@/components/lesson/LessonRenderer";
+import type { WrongStep } from "@/components/activities/TypedResponseActivity";
 import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
 import Level2HandsOnTask from "@/components/level2/hands-on/Level2HandsOnTask";
 import { level2ActivityLabel, level2Answer, level2HandsOn, level2Prompt } from "@/lib/level2-hands-on";
@@ -1195,7 +1196,8 @@ export function Year2LessonEngine({
     setComboCount(newChain);
   }
 
-  function handleWrong(studentAnswer?: string) {
+  /** [step]: a wrong column-chart step; Level 4 Number shows that box and its right number, not the whole answer. */
+  function handleWrong(studentAnswer?: string, step?: WrongStep) {
     if (finished || turnState !== "answering" || scoredThisTurnRef.current) return;
     scoredThisTurnRef.current = true;
     const mode =
@@ -1207,8 +1209,10 @@ export function Year2LessonEngine({
     const questionNumber = questionsAnsweredRef.current + 1;
     // Level 4 Number names a fraction-model choice by its fraction, not its internal id.
     const answerText = (answer: string) => (isLevelFourNumber ? fractionModelChoiceText(currentQuestion, answer) : answer);
-    const submittedAnswer = answerText(studentAnswer?.trim() || "Submitted response");
+    const shownStep = isLevelFourNumber ? step : undefined;
+    const submittedAnswer = shownStep?.entered ?? answerText(studentAnswer?.trim() || "Submitted response");
     const correctAnswer = answerText(getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction");
+    const shownCorrect = shownStep?.correct ?? correctAnswer;
     // Levels 2 and 3 Number and Pattern Peaks Level 3: "Show me why" plans the replay and the method line read with it.
     const why = currentQuestion ? whyFor(currentQuestion, { picked: submittedAnswer, correctAnswer }) : null;
     const explanation = showMeWhyLevel && currentQuestion && why
@@ -1217,7 +1221,7 @@ export function Year2LessonEngine({
         ? patternWrongLine(lesson.id, currentQuestion, correctAnswer, why)
         : getQuestionExplanation(currentQuestion, correctAnswer, !isLevelFourNumber || drawsModelLevel4(currentQuestion));
     feedbackLockRef.current = "incorrect";
-    setWrongFeedback({ studentAnswer: submittedAnswer, correctAnswer, explanation });
+    setWrongFeedback({ studentAnswer: submittedAnswer, correctAnswer: shownCorrect, explanation });
     setLessonMistakes((current) => [
       ...current,
       {
@@ -1225,7 +1229,7 @@ export function Year2LessonEngine({
         questionNumber,
         prompt: currentQuestion?.prompt ?? topicLabel,
         studentAnswer: submittedAnswer,
-        correctAnswer,
+        correctAnswer: shownCorrect,
         explanation,
         replay: why?.plan ?? null,
         taskId: `${resumeLessonKey}-q${currentQuestionSequence}`,
@@ -1303,7 +1307,10 @@ export function Year2LessonEngine({
   // Prefer the actual question kind so a slot seeded as multiple choice that
   // renders a typed "?" input is labelled correctly (and vice versa).
   const isConstructedAnswer=currentQuestion?.kind==='multiple_choice'&&!!level7Answer(currentQuestion);
-  const feedbackUnit=currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.unit:undefined;
+  // Level 4 shop questions (Week 8 price boards and money paid) and dollar choices read in dollars on the sheet.
+  const moneyQuestion=currentQuestion as {optionPrefix?:string;visual?:{boardLabel?:string}}|null;
+  const dollars=isLevelFourNumber&&(Boolean(moneyQuestion?.visual?.boardLabel)||moneyQuestion?.optionPrefix==='$');
+  const feedbackUnit=dollars?'$':currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.unit:undefined;
   const feedbackLabels=currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.labels:undefined;
   const activityLabel = (() => {
     // A hands-on task is named for what the child does, not the choice card it replaced.

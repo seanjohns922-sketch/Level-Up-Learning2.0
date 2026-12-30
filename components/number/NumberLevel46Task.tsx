@@ -214,7 +214,7 @@ export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }
       {plan.kind === "grid" ? <GridScene plan={plan} {...mark} /> : null}
       {plan.kind === "wall" ? <WallScene plan={plan} {...mark} /> : null}
       {plan.kind === "area" ? <AreaScene plan={plan} {...mark} /> : null}
-      {plan.kind === "money" ? <MoneyScene plan={plan} context={<MoneyContext question={question} />} contextBeside={hasPriceBoard(question)} {...mark} /> : null}
+      {plan.kind === "money" ? <MoneyScene plan={plan} context={<MoneyContext question={question} stacked={besideMoney(question)} />} contextBeside={besideMoney(question)} {...mark} /> : null}
       {plan.kind === "tiles" ? <TilesScene plan={plan} options={options} answer={answer} {...mark} /> : null}
       {plan.kind === "thermo" ? <ThermoScene plan={plan} options={options} {...mark} /> : null}
       {plan.kind === "plane" ? <PlaneScene plan={plan} {...mark} /> : null}
@@ -227,28 +227,37 @@ export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }
   );
 }
 
-/** A shop's named price board (Level 4 Week 8): tall enough to sit beside the money rather than above it. */
-function hasPriceBoard(question: Year2QuestionData) {
+/**
+ * A Level 4 Week 8 shop item (its price board, or what is bought with the money handed over): drawn
+ * beside the money rather than above it, so Check stays on an iPad screen.
+ */
+function besideMoney(question: Year2QuestionData) {
   const visual = (question as { visual?: { type: string; boardLabel?: string } }).visual;
-  return visual?.type === "shopping_list" && Boolean(visual.boardLabel);
+  return (visual?.type === "shopping_list" || visual?.type === "australian_money") && Boolean(visual.boardLabel);
 }
 
-/** What the money task is about: the price board, or the item with the real notes and coins paid. */
-function MoneyContext({ question }: { question: Year2QuestionData }) {
+/**
+ * What the money task is about: the price board, or the item with the real notes and coins paid (none on
+ * a total-cost question). [stacked]: the item over the money, for the narrower column beside the till.
+ */
+function MoneyContext({ question, stacked = false }: { question: Year2QuestionData; stacked?: boolean }) {
   const visual = (question as { visual?: { type: string } }).visual;
   if (visual?.type === "australian_money") {
     const v = visual as unknown as { itemLabel?: string; itemDetail?: string; itemPrice?: number; quantity?: number; pieces: Array<{ value: number }> };
+    const paid = v.pieces.length > 0;
     return (
-      <div className="grid gap-3 rounded-xl border border-[#cdebe4] bg-[#f8fdfc] p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div className={`grid gap-3 rounded-xl border border-[#cdebe4] bg-[#f8fdfc] p-3 ${paid && !stacked ? "sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : ""}`}>
         <div className="rounded-xl bg-white p-3 shadow-sm">
           <div className="text-[13px] font-black uppercase tracking-[0.12em] text-[#0f766e]">Buying</div>
           <div className="text-[20px] font-black text-[#0f2f2a]">{v.quantity ?? 1} × {v.itemLabel}</div>
           <div className="text-[16px] font-bold text-[#3f5f59]">{v.itemDetail ? `${v.itemDetail} · ` : ""}${v.itemPrice} each</div>
         </div>
-        <div className="rounded-xl bg-white p-3 shadow-sm">
-          <div className="text-[13px] font-black uppercase tracking-[0.12em] text-[#0f766e]">Money paid</div>
-          <div className="mt-1 flex flex-wrap items-end gap-3">{v.pieces.map((piece, i) => <MoneyArt key={i} value={piece.value} />)}</div>
-        </div>
+        {paid ? (
+          <div className="rounded-xl bg-white p-3 shadow-sm">
+            <div className="text-[13px] font-black uppercase tracking-[0.12em] text-[#0f766e]">Money paid</div>
+            <div className="mt-1 flex flex-wrap items-end gap-3">{v.pieces.map((piece, i) => <MoneyArt key={i} value={piece.value} />)}</div>
+          </div>
+        ) : null}
       </div>
     );
   }
