@@ -56,12 +56,19 @@ const LEVEL8_FORM_ALIASES: Record<Level8Realm, readonly (readonly [RegExp, strin
 };
 /**
  * The question form of a prompt. "A 9 L tank" and "An 80 L tank" are one form, so the article is evened out
- * before the numbers are blanked; each realm also lists wordings that only swap a name or shape.
+ * before the numbers are blanked; so are "moves +2" and "moves −2", so a sign in front of a number or variable is dropped,
+ * and so are "3x°, 4x°" and "x°, 2x°", so a coefficient is dropped and only the expression's shape counts.
+ * Each realm also lists wordings that only swap a name or shape.
  */
 export const level8PromptTemplate = (realm: Level8Realm, prompt: string) =>
   promptTemplate(
-    LEVEL8_FORM_ALIASES[realm].reduce((text, [pattern, form]) => text.replace(pattern, form), prompt.replace(/\b[Aa]n?\b(?= [$\d])/g, "a")),
+    LEVEL8_FORM_ALIASES[realm]
+      .reduce((text, [pattern, form]) => text.replace(pattern, form), prompt.replace(/\b[Aa]n?\b(?= [$\d])/g, "a"))
+      .replace(/[+−-]\s*(?=\d|[a-z](?![a-z]))/g, "")
+      .replace(/(?<![\w.])\d+(?:\.\d+)?(?=[a-z](?![a-z]))/g, ""),
   );
+/** A weekly quiz asks one question form at most twice, so no form is drilled across a whole quiz. */
+const LEVEL8_FORM_CAP = 2;
 export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
   if (!Number.isInteger(week) || week < 1 || week >= LEVEL8_WEEK_COUNTS[realm])
     throw new Error("The final week uses the post-test, not a quiz");
@@ -78,6 +85,7 @@ export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
       `Level 8 ${realm} ${week}/${lesson}`,
       taken,
       (prompt) => level8PromptTemplate(realm, prompt),
+      LEVEL8_FORM_CAP,
     ).map((q, i) => ({
       ...q,
       id: `y8-${realm}-w${week}-quiz-l${lesson}-${i + 1}`,

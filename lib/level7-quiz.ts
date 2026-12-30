@@ -30,8 +30,15 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
   taken = new Set<string>(),
   /** How two prompts are judged the same question form. */
   template: (prompt: string) => string = promptTemplate,
+  /**
+   * Optional: the most times one form may appear in the whole quiz (lessons sharing `taken`). A form at the cap is
+   * used again only if the lesson has nothing else left. Without it, a repeat form is whichever turns up first.
+   */
+  formCap?: number,
 ): Q[] {
   const picked: Q[] = [], seen = taken, forms = new Set<string>(), answers = new Set<string>();
+  // Uses of a form are kept in `taken` as "form×1:…", "form×2:…", so the count spans every lesson of the quiz.
+  const uses = (form: string) => { let n = 0; while (seen.has(`form×${n + 1}:${form}`)) n++; return n; };
   LEVEL7_QUIZ_ROLES.forEach((role, slot) => {
     const shown = new Set(LEVEL7_GUIDE_SEEDS.map((seed) => { const g = make(role, seed); return g.prompt + '|' + g.answer; }));
     let fallback: Q | undefined, lastResort: Q | undefined;
@@ -48,6 +55,7 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
       // a repeated answer is tolerated after 200 tries (some lessons have only a few answers).
       // Also avoid a question type another lesson in this quiz already used.
       if ((forms.has(template(q.prompt)) || seen.has('form:' + template(q.prompt))) && attempt < 120) continue;
+      if (formCap && uses(template(q.prompt)) >= formCap && attempt < 280) continue;
       if (answers.has(q.answer) && attempt < 200) continue;
       fallback = q;
       break;
@@ -59,6 +67,7 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
     seen.add('prompt:' + fallback.prompt);
     forms.add(template(fallback.prompt));
     seen.add('form:' + template(fallback.prompt));
+    if (formCap) seen.add(`form×${uses(template(fallback.prompt)) + 1}:${template(fallback.prompt)}`);
     answers.add(fallback.answer);
   });
   return picked;
