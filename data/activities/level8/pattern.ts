@@ -849,9 +849,14 @@ const conjecture: Form[] = [
 ];
 
 /* ---------- Week 9: connect equations, graphs and solutions ---------- */
+/**
+ * On y = x or y = −x the equation is "x = 2" or "−x = 2", which states its own solution, so those lines start
+ * at 1 instead of 0 (y = x + 1).
+ */
+const notSelfSolving = (m: number, c: number) => (Math.abs(m) === 1 && c === 0 ? 1 : c);
 const readSolution: Form[] = [
   (r) => {
-    const m = pick(r, [1, 2, -1, -2]), c = r(-2, 3), x = r(-2, 3), k = m * x + c;
+    const m = pick(r, [1, 2, -1, -2]), c = notSelfSolving(m, r(-2, 3)), x = r(-2, 3), k = m * x + c;
     return { prompt: `Use the graph of ${rule(m, c)} to solve ${poly([m, "x"], [c, ""])} = ${n(k)}.`, answer: x, steps: [`Find y = ${n(k)} on the line.`, `Read down to the x-axis: x = ${n(x)}.`], algebraVisual: graph("Read the graph", [{ m, c, label: rule(m, c) }]) };
   },
   (r) => {
@@ -863,7 +868,7 @@ const readSolution: Form[] = [
     return { prompt: `Use the graph to solve ${poly([m, "x"], [c, ""])} = 0.`, answer: x, steps: ["The solution is where the line meets the x-axis (y = 0).", `That is at x = ${n(x)}.`], algebraVisual: graph("Read the graph", [{ m, c, label: rule(m, c) }]) };
   },
   (r) => {
-    const m = pick(r, [1, 2, -1, -2]), c = r(-2, 3), x = nz(r, -2, 3);
+    const m = pick(r, [1, 2, -1, -2]), c = notSelfSolving(m, r(-2, 3)), x = nz(r, -2, 3);
     return { prompt: `Point P on the graph shows the solution x = ${n(x)} of ${poly([m, "x"], [c, ""])} = k. What is k?`, answer: m * x + c, steps: ["Follow the dashed line from P across to the y-axis.", `k = ${n(m * x + c)}. Check: ${m === 1 ? "" : `${n(m)} × `}${x < 0 ? `(${n(x)})` : x} ${c < 0 ? "−" : "+"} ${Math.abs(c)} = ${n(m * x + c)}.`], algebraVisual: graph("Read the graph", [{ m, c, label: rule(m, c) }], { points: [{ x, y: m * x + c, label: "P", guide: true }] }) };
   },
   (r) => {
@@ -913,7 +918,7 @@ const graphInequality: Form[] = [
     return ({...yesNo(`Is the point (${n(px)}, ${n(py)}) in the region ${vertical ? "x" : "y"} ${sym} ${n(k)}?`, ok, [`Only the ${vertical ? "x" : "y"}-coordinate matters: ${n(val)}.`, `${n(val)} ${sym} ${n(k)} is ${ok ? "true" : "false"}.`]), ...lessonPlot([vertical?{x:k,label:`x = ${k}`}:{m:0,c:k,label:`y = ${k}`}],[{x:px,y:py,label:"P"}],{shade:{line:0,side:vertical?(sym===">"||sym==="≥"?"right":"left"):(sym===">"||sym==="≥"?"above":"below"),strict:sym===">"||sym==="<"}})});
   },
   (r) => {
-    const m = pick(r, [1, 2, 3]), c = r(-2, 2), x = r(-1, 2), k = m * x + c, sym = pick(r, SYMS);
+    const m = pick(r, [1, 2, 3]), c = notSelfSolving(m, r(-2, 2)), x = r(-1, 2), k = m * x + c, sym = pick(r, SYMS);
     return { prompt: `Use the graph of ${rule(m, c)} to solve ${poly([m, "x"], [c, ""])} ${sym} ${n(k)}. Complete: x ${sym} ?`, answer: x, steps: [`The line reaches y = ${n(k)} at x = ${n(x)}.`, `The line rises, so y ${sym} ${n(k)} where x ${sym} ${n(x)}.`], algebraVisual: graph("Use the graph", [{ m, c, label: rule(m, c) }, { m: 0, c: k, label: `y = ${n(k)}` }]) };
   },
   (r) => {
@@ -1130,8 +1135,8 @@ export const patternFormAliases: readonly (readonly [RegExp, string])[] = [
   // Reading a solution from a graph is one form per task, whatever the line's rule.
   [/^Point \w+ on the graph shows the solution .*$/, "Read k at a marked solution"],
   [/^Use the graph of .* to solve .* [<>≤≥] .*$/, "Solve an inequality with the given graph"],
-  [/^Use the graph of .* to solve .* = .*$/, "Solve an equation with the given graph"],
-  [/^Use the graph to solve .* = 0\.$/, "Solve = 0 from the graph"],
+  // Solving "= k" with the line's rule and solving "= 0" are one form, so a quiz solves at most two equations.
+  [/^Use the graph(?: of .*)? to solve [^<>≤≥]* = [^<>≤≥]*$/, "Solve an equation with the given graph"],
   [/^Write the rule of the line parallel to .*$/, "Rule of a parallel line"],
   [/^Do the lines .* intersect\?$/, "Do two lines intersect?"],
   [/^y = .* and y = .* meet where x = \?$/, "Where two lines meet"],
