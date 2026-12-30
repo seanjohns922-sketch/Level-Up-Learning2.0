@@ -78,12 +78,13 @@ export default function DecimalModelVisual({
       ) : null}
 
       {visual.model === "place_value_chart" ? (
-        <div className="mt-3 grid gap-2.5 md:grid-cols-4">
+        // A chart without thousandths (Level 4 stops at hundredths) has no thousandths column.
+        <div className={`mt-3 grid gap-2.5 ${visual.thousandths === undefined ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
           {[
             { label: "Ones", value: visual.ones },
             { label: "Tenths", value: visual.tenths },
             { label: "Hundredths", value: visual.hundredths },
-            { label: "Thousandths", value: visual.thousandths ?? 0 },
+            ...(visual.thousandths === undefined ? [] : [{ label: "Thousandths", value: visual.thousandths }]),
           ].map((column) => (
             <div
               key={column.label}

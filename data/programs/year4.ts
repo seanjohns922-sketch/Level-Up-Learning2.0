@@ -96,8 +96,8 @@ const year4Rows: ProgramRow[] = [
   ]),
   row(5, 3, "Efficient Addition and Subtraction", "Choosing an Efficient Strategy", "Compare strategies and check additive calculations", "Choose, solve and justify an efficient method.", ["AC9M4N06"], [
     activity("multiple_choice", "strategy_selection"),
-    activity("addition_strategy", "split", { min: 100, max: 10000 }),
-    activity("subtraction_strategy", "fact_strategy", { min: 100, max: 10000 }),
+    activity("typed_response", "split", { min: 100, max: 10000, sourceActivityType: "addition_strategy" }),
+    activity("typed_response", "fact_strategy", { min: 100, max: 10000, sourceActivityType: "subtraction_strategy" }),
   ]),
 
   row(6, 1, "Efficient Multiplication and Division", "Written Multiplication", "Multiply natural numbers using efficient written strategies", "Use partial products and a written method.", ["AC9M4N06"], [

@@ -99,6 +99,8 @@ export type ColumnMultiplicationVisualData = {
   showWorkedExample?: boolean;
   /** The worked example is short multiplication by one digit (Level 5 Week 5 Lesson 1), not 23 × 45. */
   shortWorkedExample?: boolean;
+  /** The worked example's factors; 23 × 45 when absent. */
+  exampleValues?: readonly [number, number];
 };
 
 export type BoxMethodVisualData = {
@@ -106,6 +108,8 @@ export type BoxMethodVisualData = {
   leftValue: number;
   topValue: number;
   showWorkedExample?: boolean;
+  /** The worked example's factors; 23 × 45 when absent. */
+  exampleValues?: readonly [number, number];
 };
 
 export type MultiplicationStrategyVisualData = {
@@ -2797,6 +2801,149 @@ function year5CompareAgainstHalf(): MultipleChoiceQuestion {
     explanation: equal
       ? `${formA} and ${formB} are the same amount written two ways, so they are equal.`
       : `${place(formA, first)} and ${place(formB, second)}, so ${answer} is larger.`,
+  };
+}
+
+const roundTo = (value: number, place: number) => Math.round(value / place) * place;
+/** A whole number in [min, max] that is not a multiple of 10 and does not end in 5, so rounding is never a tie. */
+const year4RoundableNumber = (min: number, max: number) => randIntWhere(min, max, (value) => value % 10 !== 0 && value % 10 !== 5);
+
+/**
+ * Level 4 W7 L1 (round natural numbers to useful benchmarks). "quick_estimate" rounds each number to the
+ * stated place and calculates; the other choices are the slips children make (both rounded up, both down,
+ * rounded to the wrong place). "estimate_closer" asks which of two roundings lands nearer the exact answer.
+ */
+function year4EstimateQuestion(mode: "estimate_closer" | "quick_estimate"): MultipleChoiceQuestion {
+  for (;;) {
+    const kind = pickOne(["add", "subtract", "multiply"] as const);
+    const a = kind === "multiply" ? year4RoundableNumber(21, 98) : year4RoundableNumber(1_201, 8_989);
+    const b = kind === "multiply" ? randInt(3, 9) : year4RoundableNumber(kind === "add" ? 121 : 111, 989);
+    const op = kind === "add" ? "+" : kind === "subtract" ? "−" : "×";
+    const exact = kind === "add" ? a + b : kind === "subtract" ? a - b : a * b;
+    const combine = (x: number, y: number) => (kind === "add" ? x + y : kind === "subtract" ? x - y : x * y);
+    const calc = `${formatMathNumber(a)} ${op} ${formatMathNumber(b)}`;
+    const place = kind === "multiply" ? 10 : 100;
+    const placeName = place === 10 ? "ten" : "hundred";
+    const round = (value: number, to: number) => (kind === "multiply" && value === b ? value : roundTo(value, to));
+    const estimate = combine(round(a, place), round(b, place));
+    if (mode === "quick_estimate") {
+      const up = (value: number) => (kind === "multiply" && value === b ? value : Math.ceil(value / place) * place);
+      const down = (value: number) => (kind === "multiply" && value === b ? value : Math.floor(value / place) * place);
+      const slips = [combine(up(a), up(b)), combine(down(a), down(b)), combine(round(a, place * 10), round(b, place * 10)), estimate * 10];
+      const options = [...new Set([estimate, ...slips.filter((value) => value > 0 && value !== estimate)])].slice(0, 4);
+      if (options.length < 3) continue;
+      return {
+        kind: "multiple_choice",
+        prompt: kind === "multiply"
+          ? `Round ${formatMathNumber(a)} to the nearest ten, then multiply. Estimate ${calc}.`
+          : `Round each number to the nearest ${placeName}, then calculate. Estimate ${calc}.`,
+        options: shuffle(options.map(formatMathNumber)),
+        answer: formatMathNumber(estimate),
+        helper: "Round first, then calculate with the rounded numbers.",
+      };
+    }
+    const coarse = combine(round(a, place * 10), round(b, place * 10));
+    const near = Math.abs(estimate - exact);
+    const far = Math.abs(coarse - exact);
+    if (coarse === estimate || coarse <= 0 || near === far) continue;
+    const closer = near < far ? estimate : coarse;
+    return {
+      kind: "multiple_choice",
+      prompt: `Which estimate is closer to the exact answer of ${calc}?`,
+      options: shuffle([estimate, coarse].map(formatMathNumber)),
+      answer: formatMathNumber(closer),
+      helper: "Round both ways, then think about which rounding changed the numbers less.",
+    };
+  }
+}
+
+/** Level 4 W7 L2 / W12 L2: a reported result that is right or has a believable slip, judged by estimating. */
+function year4ProblemReasonablenessQuestion() {
+  const kind = pickOne(["add", "subtract", "multiply", "divide"] as const);
+  const sensible = randInt(0, 1) === 0;
+  let calc: string, exact: number, slip: number;
+  if (kind === "add") {
+    const a = year4RoundableNumber(214, 689), b = year4RoundableNumber(121, 298);
+    calc = `${a} + ${b}`; exact = a + b; slip = exact + pickOne([-100, 100]);
+  } else if (kind === "subtract") {
+    const a = year4RoundableNumber(512, 989), b = year4RoundableNumber(121, 389);
+    calc = `${a} − ${b}`; exact = a - b; slip = exact + pickOne([-100, 100]);
+  } else if (kind === "multiply") {
+    const a = year4RoundableNumber(21, 89), b = randInt(3, 9);
+    calc = `${a} × ${b}`; exact = a * b; slip = exact * 10;
+  } else {
+    const b = randInt(3, 9), quotient = year4RoundableNumber(12, 49);
+    calc = `${b * quotient} ÷ ${b}`; exact = quotient; slip = quotient * 10;
+  }
+  return {
+    prompt: `A student says ${calc} = ${formatMathNumber(sensible ? exact : slip)}. Does that make sense?`,
+    answer: sensible ? "Yes" : "No",
+  };
+}
+
+/** Level 4 W7 L3 / W12 L2: a money record that is right or off by a believable $100 slip. */
+function year4FinancialReasonablenessQuestion() {
+  const kind = pickOne(["total", "tickets", "change", "difference"] as const);
+  const sensible = randInt(0, 1) === 0;
+  const slip = (value: number) => (value > 150 ? value + pickOne([-100, 100]) : value + 100);
+  if (kind === "total") {
+    const a = year4RoundableNumber(21, 89), b = year4RoundableNumber(21, 89), c = year4RoundableNumber(31, 99);
+    const total = a + b + c;
+    return { prompt: `A shopper buys items for $${a}, $${b} and $${c}. The total was recorded as $${sensible ? total : slip(total)}. Is this reasonable?`, answer: sensible ? "Yes" : "No" };
+  }
+  if (kind === "tickets") {
+    const count = randInt(3, 8), price = year4RoundableNumber(12, 48);
+    const estimate = count * roundTo(price, 10);
+    return { prompt: `${count} tickets cost $${price} each. The total was estimated as about $${sensible ? estimate : slip(estimate)}. Is this reasonable?`, answer: sensible ? "Yes" : "No" };
+  }
+  if (kind === "change") {
+    const count = randInt(2, 4), price = year4RoundableNumber(21, 59);
+    const budget = roundTo(count * price, 100) + 100;
+    const change = budget - count * price;
+    return { prompt: `A $${budget} budget paid for ${count} items at $${price} each. The change was recorded as $${sensible ? change : slip(change)}. Is this reasonable?`, answer: sensible ? "Yes" : "No" };
+  }
+  const a = year4RoundableNumber(152, 389), b = year4RoundableNumber(21, 98);
+  const estimate = roundTo(a, 10) - roundTo(b, 10);
+  return { prompt: `$${a} − $${b} was estimated as about $${sensible ? estimate : slip(estimate)}. Is this reasonable?`, answer: sensible ? "Yes" : "No" };
+}
+
+/** Level 4 W7 L3 typed: the estimate itself, made by rounding each price to the nearest $10. */
+function year4FinancialEstimateQuestion() {
+  if (randInt(0, 1) === 0) {
+    const count = randInt(3, 8), price = year4RoundableNumber(12, 48);
+    return {
+      prompt: `${count} tickets cost $${price} each. Round the price to the nearest $10 to estimate the total. What is your estimate in dollars?`,
+      answer: String(count * roundTo(price, 10)),
+    };
+  }
+  const prices = [year4RoundableNumber(11, 49), year4RoundableNumber(21, 69), year4RoundableNumber(31, 89)];
+  return {
+    prompt: `Round each price to the nearest $10, then add to estimate the total: $${prices.join(" + $")}. What is your estimate in dollars?`,
+    answer: String(prices.reduce((sum, price) => sum + roundTo(price, 10), 0)),
+  };
+}
+
+/** Level 4 W5 L3 (choose an efficient additive strategy): the numbers decide which strategy fits. */
+function year4StrategySelectionQuestion() {
+  const strategy = pickOne(["Compensation", "Partition into place values", "Column method"] as const);
+  let calc: string;
+  if (strategy === "Compensation") {
+    const near = pickOne([99, 199, 298, 399, 498, 999]);
+    const other = year4RoundableNumber(1_204, 6_879);
+    calc = randInt(0, 1) === 0 ? `${formatMathNumber(other)} + ${near}` : `${formatMathNumber(other)} − ${near}`;
+  } else if (strategy === "Partition into place values") {
+    const a = randInt(2, 8) * 1_000 + randInt(1, 4) * 100 + randInt(1, 4) * 10 + randInt(1, 4);
+    const b = randInt(1, 4) * 100 + randInt(1, 4) * 10 + randInt(1, 4);
+    calc = `${formatMathNumber(a)} + ${b}`;
+  } else {
+    const a = randIntWhere(2_456, 8_987, (value) => value % 10 >= 6 && Math.floor(value / 10) % 10 >= 6);
+    const b = randIntWhere(1_367, 1_999, (value) => value % 10 >= 6 && Math.floor(value / 10) % 10 >= 5);
+    calc = `${formatMathNumber(a)} + ${formatMathNumber(b)}`;
+  }
+  return {
+    prompt: `Which strategy fits ${calc} best?`,
+    answer: strategy,
+    options: ["Compensation", "Partition into place values", "Column method"],
   };
 }
 
@@ -5714,18 +5861,21 @@ function formatWeek8ItemLabel(
   const label = item.label.toLowerCase();
   const detail = item.detail?.trim();
   // Correct English pluralisation: already-plural labels (pads, socks) get
-  // nothing; -ch/-sh/-x/-z/-s get "es" (sandwich -> sandwiches); else "s".
-  const plural =
+  // nothing; -ch/-sh/-x/-z/-s get "es" (sandwich -> sandwiches); consonant + y
+  // becomes "ies" (diary -> diaries); else "s".
+  const noun =
     quantity === 1
-      ? ""
+      ? label
       : /s$/i.test(label)
-      ? ""
+      ? label
       : /(ch|sh|x|z)$/i.test(label)
-      ? "es"
-      : "s";
+      ? `${label}es`
+      : /[^aeiou]y$/i.test(label)
+      ? `${label.slice(0, -1)}ies`
+      : `${label}s`;
 
   if (!detail || detail.toLowerCase() === "standard") {
-    return `${quantity} ${label}${plural}`;
+    return `${quantity} ${noun}`;
   }
 
   const detailLower = detail.toLowerCase();
@@ -5733,10 +5883,12 @@ function formatWeek8ItemLabel(
     ["small", "large", "junior", "child", "adult"].includes(detailLower);
 
   if (isSimplePrefix) {
-    return `${quantity} ${detailLower} ${label}${plural}`;
+    return `${quantity} ${detailLower} ${noun}`;
   }
 
-  return `${quantity} ${label}${plural} (${detailLower})`;
+  // Lower-case ordinary words ("Ham" -> "ham") but keep codes and units as written ("A2", "250 mL").
+  const detailText = detail.replace(/\b[A-Z][a-z]+\b/g, (word) => word.toLowerCase());
+  return `${quantity} ${noun} (${detailText})`;
 }
 
 function buildAustralianMoneyPieces(amount: number) {
@@ -6197,60 +6349,79 @@ function buildYear4Week8ShopQuestion(config: GenericConfig): MixedWordProblemQue
   };
 }
 
+/**
+ * Level 4 W2 L1 (compare decimals by place value). Most pairs share the ones digit, so the tenths or
+ * hundredths decide; about a third pair a tenths value with a smaller, longer hundredths value
+ * (0.6 and 0.51). No value is a whole number.
+ */
+function year4DecimalComparePair(): [number, number] {
+  const ones = randInt(0, 9);
+  const roll = randInt(0, 5);
+  const at = (tenths: number, hundredths = 0) => Number((ones + tenths / 10 + hundredths / 100).toFixed(2));
+  if (roll <= 1) {
+    const tenths = randInt(2, 9);
+    return [at(tenths), at(tenths - randInt(1, Math.min(2, tenths - 1)), randInt(1, 9))];
+  }
+  if (roll <= 3) {
+    const tenths = randInt(1, 9);
+    const [first, second] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    return [at(tenths, first), at(tenths, second)];
+  }
+  if (roll === 4) {
+    const [first, second] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    return [at(first, randInt(1, 9)), at(second, randInt(1, 9))];
+  }
+  const otherOnes = (ones + randInt(1, 9)) % 10;
+  return [at(randInt(1, 9), randInt(1, 9)), Number((otherOnes + randInt(1, 9) / 10 + randInt(1, 9) / 100).toFixed(2))];
+}
+
+/** Level 4 multiplies 2- and 3-digit numbers by a 1-digit number (AC9M4N06), e.g. 16 × 4 or 136 × 5. */
+const YEAR4_MULTIPLICATION_EXAMPLE = [16, 4] as const;
+
+function year4MultiplicationFactors(accept: (top: number, factor: number) => boolean = () => true): [number, number] {
+  for (;;) {
+    const top = randInt(0, 2) === 0 ? randInt(102, 489) : randInt(13, 98);
+    const factor = randInt(3, 9);
+    const sameAsExample = top === YEAR4_MULTIPLICATION_EXAMPLE[0] && factor === YEAR4_MULTIPLICATION_EXAMPLE[1];
+    if (top % 10 !== 0 && !sameAsExample && accept(top, factor)) return [top, factor];
+  }
+}
+
 function buildYear4Week8TwoStepQuestion(config: GenericConfig): MixedWordProblemQuestion {
   const board = getWeek8Board(config);
-  const variants = [
-    (() => {
-      const a = board.items[0];
-      const b = board.items[3];
-      return {
-        prompt: `Use the receipt from the ${board.title}. What is the total cost of ${formatWeek8ItemLabel(a, 4)} and ${formatWeek8ItemLabel(b, 2)}?`,
-        answer: a.price * 4 + b.price * 2,
-        helper: "Multiply each item cost first, then add the totals.",
-        lines: [
-          { label: a.label, detail: a.detail, price: a.price, quantity: 4 },
-          { label: b.label, detail: b.detail, price: b.price, quantity: 2 },
-        ],
-      };
-    })(),
-    (() => {
-      const a = board.items[1];
-      const b = board.items[4];
-      const spend = a.price * 3 + b.price * 4;
-      const payment = Math.ceil(spend / 10) * 10 + 10;
-      return {
-        prompt: `Use the receipt from the ${board.title}. A family pays with $${payment}. How much change do they get after buying ${formatWeek8ItemLabel(a, 3)} and ${formatWeek8ItemLabel(b, 4)}?`,
-        answer: payment - spend,
-        helper: "Multiply first, add the costs, then subtract from the payment.",
-        lines: [
-          { label: a.label, detail: a.detail, price: a.price, quantity: 3 },
-          { label: b.label, detail: b.detail, price: b.price, quantity: 4 },
-        ],
-        payment,
-      };
-    })(),
-    (() => {
-      const a = board.items[2];
-      const b = board.items[5];
-      return {
-        prompt: `Use the receipt from the ${board.title}. What is the total cost of ${formatWeek8ItemLabel(a, 5)} and ${formatWeek8ItemLabel(b, 2)}?`,
-        answer: a.price * 5 + b.price * 2,
-        helper: "Multiply each line, then combine the totals.",
-        lines: [
-          { label: a.label, detail: a.detail, price: a.price, quantity: 5 },
-          { label: b.label, detail: b.detail, price: b.price, quantity: 2 },
-        ],
-      };
-    })(),
-  ] as const;
-  const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
+  // Two different items from the board, each bought 2-6 times. The receipt lists the prices and
+  // quantities only: the line totals and the total cost are the child's working, so they stay blank.
+  const firstIndex = randInt(0, board.items.length - 1);
+  const secondIndex = (firstIndex + randInt(1, board.items.length - 1)) % board.items.length;
+  const a = board.items[firstIndex] ?? board.items[0];
+  const b = board.items[secondIndex] ?? board.items[1];
+  const qtyA = randInt(2, 6);
+  const qtyB = randInt(2, 6);
+  const spend = a.price * qtyA + b.price * qtyB;
+  const lines = [
+    { label: a.label, detail: a.detail, price: a.price, quantity: qtyA },
+    { label: b.label, detail: b.detail, price: b.price, quantity: qtyB },
+  ];
+  const askChange = randInt(0, 2) === 0;
+  const payment = Math.ceil(spend / 10) * 10 + 10;
+  const items = `${formatWeek8ItemLabel(a, qtyA)} and ${formatWeek8ItemLabel(b, qtyB)}`;
+  const answer = askChange ? payment - spend : spend;
+  // Choices are the slips children make: one line not multiplied, or the total given instead of the change.
+  const slips = askChange
+    ? [spend, payment - (a.price + b.price * qtyB), payment - (a.price * qtyA + b.price)]
+    : [a.price + b.price * qtyB, a.price * qtyA + b.price, (a.price + b.price) * Math.max(qtyA, qtyB)];
+  const options = [...new Set([answer, ...slips.filter((value) => value > 0 && value !== answer)])];
   return {
     kind: "mixed_word_problem",
-    prompt: picked.prompt,
-    answer: picked.answer,
-    options: uniqueNumberOptions(picked.answer, Math.max(8, picked.answer + 12)).map(Number),
+    prompt: askChange
+      ? `Use the receipt from the ${board.title}. A family pays with $${payment}. How much change do they get after buying ${items}?`
+      : `Use the receipt from the ${board.title}. What is the total cost of ${items}?`,
+    answer,
+    options: shuffle(options.length >= 3 ? options : uniqueNumberOptions(answer, Math.max(8, answer + 12)).map(Number)),
     operationLabel: "Multiply, then combine totals",
-    helper: picked.helper,
+    helper: askChange
+      ? "Multiply first, add the costs, then subtract from the payment."
+      : "Multiply each item cost first, then add the totals.",
     mode: "two_step_problem",
     optionPrefix: "$",
     showStrategyClue: false,
@@ -6258,8 +6429,9 @@ function buildYear4Week8TwoStepQuestion(config: GenericConfig): MixedWordProblem
       type: "receipt",
       title: board.title,
       boardLabel: board.id,
-      lines: picked.lines.map((line) => ({ ...line })),
-      payment: "payment" in picked ? picked.payment : undefined,
+      hideComputedTotals: true,
+      lines,
+      payment: askChange ? payment : undefined,
     },
   };
 }
@@ -7970,7 +8142,9 @@ function generateInteractiveQuestion(
       // Levels 3 and 4: a line that fits the rounding unit, where the multiples either side can be seen.
       const fitsUnit = lesson.id.startsWith("y3-") || lesson.id.startsWith("y4-");
       // The number is never already rounded, and never rounds to 0 (the line would start there).
-      while (fitsUnit && (value % targetUnit === 0 || roundToNearest(value, targetUnit) === 0)) value = randInt(min, max);
+      // Level 4 also never asks for a number exactly halfway between the multiples.
+      const halfway = (n: number) => lesson.id.startsWith("y4-") && n % targetUnit === targetUnit / 2;
+      while (fitsUnit && (value % targetUnit === 0 || roundToNearest(value, targetUnit) === 0 || halfway(value))) value = randInt(min, max);
       const rounded = roundToNearest(value, targetUnit);
       const { prompt, helper, money } = roundingWordProblem(value, targetUnit);
       return {
@@ -7997,6 +8171,10 @@ function generateInteractiveQuestion(
     if (lesson.id.startsWith("y2-")) {
       const printed = numberLineDisplay({ kind: "number_line", prompt: "", helper: "", expected: value, min, max, step, mode, displayStyle }).labelTicks;
       while (printed.includes(value)) value = randomStepValue(lowest, max, step);
+    }
+    // Level 4 never asks for a labelled end of the line ("Place 0 on the number line").
+    if (lesson.id.startsWith("y4-") && max - lowest > step) {
+      while (value === min || value === max) value = randomStepValue(lowest, max, step);
     }
     return {
       kind: "number_line",
@@ -9576,27 +9754,30 @@ function generateInteractiveQuestion(
         : "identify";
     const labels: string[] = [];
     let numbers: number[] = [];
+    // Level 4: every set has at least two odd and two even results, and 3 × 10 never sits beside 10 × 3.
+    const year4Sets = level === 4;
+    const balanced = (values: number[]) =>
+      !year4Sets || (values.filter((value) => value % 2 === 0).length >= 2 && values.filter((value) => value % 2 !== 0).length >= 2);
+    const buildExpressions = (sign: "+" | "×", factorMax: number) => {
+      for (;;) {
+        const expressions = new Map<string, { label: string; value: number }>();
+        while (expressions.size < count) {
+          const a = randInt(1, factorMax);
+          const b = randInt(1, factorMax);
+          const key = year4Sets ? `${Math.min(a, b)} ${sign} ${Math.max(a, b)}` : `${a} ${sign} ${b}`;
+          expressions.set(key, { label: `${a} ${sign} ${b}`, value: sign === "+" ? a + b : a * b });
+        }
+        const paired = shuffle(Array.from(expressions.values()));
+        if (balanced(paired.map((entry) => entry.value))) return paired;
+      }
+    };
 
-    if (mode === "odd_even_sums") {
-      const expressions = new Map<string, number>();
-      while (expressions.size < count) {
-        const a = randInt(1, Math.max(9, Math.floor(max / 2)));
-        const b = randInt(1, Math.max(9, Math.floor(max / 2)));
-        expressions.set(`${a} + ${b}`, a + b);
-      }
-      const paired = shuffle(Array.from(expressions.entries()));
-      labels.push(...paired.map(([expression]) => expression));
-      numbers = paired.map(([, value]) => value);
-    } else if (mode === "odd_even_products") {
-      const expressions = new Map<string, number>();
-      while (expressions.size < count) {
-        const a = randInt(1, Math.max(3, Math.min(12, max)));
-        const b = randInt(1, Math.max(3, Math.min(12, max)));
-        expressions.set(`${a} × ${b}`, a * b);
-      }
-      const paired = shuffle(Array.from(expressions.entries()));
-      labels.push(...paired.map(([expression]) => expression));
-      numbers = paired.map(([, value]) => value);
+    if (mode === "odd_even_sums" || mode === "odd_even_products") {
+      const paired = mode === "odd_even_sums"
+        ? buildExpressions("+", Math.max(9, Math.floor(max / 2)))
+        : buildExpressions("×", Math.max(3, Math.min(12, max)));
+      labels.push(...paired.map((entry) => entry.label));
+      numbers = paired.map((entry) => entry.value);
     } else {
       const values = new Set<number>();
       if (mode === "pattern") {
@@ -9605,9 +9786,12 @@ function generateInteractiveQuestion(
           values.add(start + offset);
         }
       } else {
-        while (values.size < count) {
-          values.add(randInt(min, max));
-        }
+        do {
+          values.clear();
+          while (values.size < count) {
+            values.add(randInt(min, max));
+          }
+        } while (!balanced(Array.from(values)));
       }
       numbers = shuffle(Array.from(values));
       labels.push(...numbers.map(String));
@@ -9652,9 +9836,13 @@ function generateInteractiveQuestion(
         mode === "pattern"
           ? "Sort the numbers into odd and even, then choose the pattern you notice."
           : mode === "odd_even_sums"
-          ? "Work out each sum, then sort the results into odd and even."
+          ? year4Sets
+            ? "Without working them out, sort each sum into odd or even."
+            : "Work out each sum, then sort the results into odd and even."
           : mode === "odd_even_products"
-          ? "Work out each product, then sort the results into odd and even."
+          ? year4Sets
+            ? "Without working them out, sort each product into odd or even."
+            : "Work out each product, then sort the results into odd and even."
           : "Sort the numbers into odd and even.",
       numbers,
       labels,
@@ -12876,7 +13064,7 @@ function generateGenericQuestion(
           kind: "typed_response",
           prompt: "Write the decimal shown by this place value chart.",
           answer: decimal,
-          helper: "Use the tenths and hundredths columns to build the decimal.",
+          helper: "Read the ones, tenths and hundredths columns.",
           placeholder: "Type the decimal",
           visual,
         };
@@ -12891,12 +13079,7 @@ function generateGenericQuestion(
       left = pair[0] ?? 0.321;
       right = pair[1] ?? 0.329;
     } else {
-      const precision = randInt(0, 1) === 0 ? 0.1 : 0.01;
-      left = randomStepValue(0.1, 9.99, precision);
-      right = randomStepValue(0.1, 9.99, precision);
-      while (right === left) {
-        right = randomStepValue(0.1, 9.99, precision);
-      }
+      [left, right] = shuffle(year4DecimalComparePair());
     }
 
     const leftText = level >= 5 ? formatReasoningDecimal(left) : formatMathNumber(left);
@@ -12980,8 +13163,9 @@ function generateGenericQuestion(
         ? (config.denominators as number[])
         : [2, 3, 4, 5, 6, 8];
     const denominator = denominators[randInt(0, denominators.length - 1)] ?? denominators[0] ?? 4;
-    const missingIndex = Math.max(2, Math.min(denominator - 1, randInt(2, denominator - 1)));
     const sequenceLength = Math.min(5, denominator);
+    // The gap always sits inside the terms shown (eighths show five terms, so the gap is 2/8-5/8).
+    const missingIndex = randInt(2, Math.max(2, Math.min(denominator - 1, sequenceLength)));
     const sequence = Array.from({ length: sequenceLength }, (_, index) => {
       const stepIndex = index + 1;
       if (stepIndex === missingIndex) return "__";
@@ -19336,13 +19520,20 @@ function generateGenericQuestion(
     const roundedA = Math.round(a / 10) * 10;
     const roundedB = b < 10 ? b : Math.round(b / 10) * 10;
     const estimate = roundedA * roundedB;
-    const prompt = `Round two-digit numbers to the nearest 10. Estimate ${a} × ${b}.`;
+    const prompt = b < 10
+      ? `Round the two-digit number to the nearest 10. Estimate ${a} × ${b}.`
+      : `Round both numbers to the nearest 10. Estimate ${a} × ${b}.`;
     const helper = "Keep single-digit numbers unchanged.";
+    // The other choices are equally round: both rounded up, both rounded down, or a ten-times slip.
+    const up = (value: number) => (value < 10 ? value : Math.ceil(value / 10) * 10);
+    const down = (value: number) => (value < 10 ? value : Math.max(10, Math.floor(value / 10) * 10));
+    const slips = [up(a) * up(b), down(a) * down(b), estimate * 10, (roundedA + 10) * roundedB, Math.max(10, roundedA - 10) * roundedB];
+    const options = [...new Set([estimate, ...slips.filter((value) => value !== estimate)])].slice(0, 4);
     return asMultipleChoice
       ? {
           kind: "multiple_choice",
           prompt,
-          options: uniqueNumberOptions(estimate, Math.max(20, Math.round(estimate / 2))),
+          options: shuffle(options.map(String)),
           answer: String(estimate),
           helper,
         }
@@ -25111,24 +25302,7 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "strategy_selection") {
-    const templates = [
-      {
-        prompt: "Which strategy is best for 199 + 38?",
-        answer: "Compensation",
-        options: ["Compensation", "Repeated subtraction", "Long division", "Guess and check"],
-      },
-      {
-        prompt: "Which method is most efficient for 48 × 25?",
-        answer: "Use a friendly factor strategy",
-        options: ["Use a friendly factor strategy", "Count by ones", "Repeated subtraction", "Draw a tally"],
-      },
-      {
-        prompt: "A tray holds 8 muffins. There are 6 trays. Which operation finds the total?",
-        answer: "×",
-        options: ["×", "+", "−", "÷"],
-      },
-    ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = year4StrategySelectionQuestion();
     return asMultipleChoice && chosen.options
       ? {
           kind: "multiple_choice",
@@ -25145,12 +25319,7 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "problem_reasonableness") {
-    const templates = [
-      { prompt: "A student says 398 + 204 = 9,602. Does that make sense?", answer: "No" },
-      { prompt: "A student estimates 51 × 19 is about 1,000. Is that reasonable?", answer: "Yes" },
-      { prompt: "A student says 84 ÷ 4 is about 200. Does that make sense?", answer: "No" },
-    ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = year4ProblemReasonablenessQuestion();
     return asMultipleChoice
       ? {
           kind: "multiple_choice",
@@ -25168,26 +25337,24 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "financial_reasonableness") {
-    const templates = [
-      { prompt: "$48 + $31 was recorded as $790. Is this reasonable?", answer: "No" },
-      { prompt: "Six $19 tickets were estimated to cost about $120. Is this reasonable?", answer: "Yes" },
-      { prompt: "A $250 budget paid for three $62 items. The change was recorded as $20. Is this reasonable?", answer: "No" },
-      { prompt: "$97 - $42 was estimated as about $60. Is this reasonable?", answer: "Yes" },
-    ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return asMultipleChoice
-      ? {
-          kind: "multiple_choice",
-          prompt: chosen.prompt,
-          options: ["Yes", "No"],
-          answer: chosen.answer,
-        }
-      : {
-          kind: "typed_response",
-          prompt: chosen.prompt,
-          answer: chosen.answer,
-          placeholder: "Type Yes or No",
-        };
+    if (!asMultipleChoice) {
+      // Typed: the child makes the estimate that the choice items then judge.
+      const estimate = year4FinancialEstimateQuestion();
+      return {
+        kind: "typed_response",
+        prompt: estimate.prompt,
+        answer: estimate.answer,
+        placeholder: "Type your estimate",
+      };
+    }
+    const chosen = year4FinancialReasonablenessQuestion();
+    return {
+      kind: "multiple_choice",
+      prompt: chosen.prompt,
+      options: ["Yes", "No"],
+      answer: chosen.answer,
+      helper: "Round each amount to the nearest $10 first, then compare.",
+    };
   }
 
   if (
@@ -25196,6 +25363,7 @@ function generateGenericQuestion(
     explicitMode === "quick_estimate"
   ) {
     if (lesson.id.startsWith("y5-")) return year5EstimateAndCheckQuestion(explicitMode);
+    if (lesson.id.startsWith("y4-") && explicitMode !== "reasonableness_yes_no") return year4EstimateQuestion(explicitMode);
     const templates = year5EstimateReasonablenessTemplates(explicitMode);
     const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
     return {
@@ -25378,8 +25546,14 @@ function generateGenericQuestion(
 
   if (explicitMode === "divide_by_powers_missing" || explicitMode === "divide_by_10_missing") {
     const factor = ([10, 100, 1000] as const)[randInt(0, 2)] ?? 10;
-    const answerValue = randInt(2, 999);
-    const quotient = randInt(0, 1) === 0 ? answerValue : answerValue * factor;
+    // Level 4 (divide_by_powers_missing) keeps every number within 99,999.
+    const quotient =
+      explicitMode === "divide_by_powers_missing"
+        ? randInt(2, Math.floor(99_999 / factor))
+        : (() => {
+            const answerValue = randInt(2, 999);
+            return randInt(0, 1) === 0 ? answerValue : answerValue * factor;
+          })();
     const dividend = quotient * factor;
     const missingOnLeft = randInt(0, 1) === 0;
     return {
@@ -25607,13 +25781,7 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "column_multiplication_solve") {
-    const variants = [
-      [23, 4],
-      [23, 14],
-      [34, 27],
-      [18, 16],
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
+    const picked = year4MultiplicationFactors();
     const answer = picked[0] * picked[1];
     return {
       kind: "typed_response",
@@ -25629,26 +25797,14 @@ function generateGenericQuestion(
         topValue: picked[0],
         bottomValue: picked[1],
         showWorkedExample: true,
+        exampleValues: YEAR4_MULTIPLICATION_EXAMPLE,
       },
     };
   }
 
   if (explicitMode === "column_multiplication_partial") {
-    const variants = [
-      {
-        topValue: 23,
-        bottomValue: 4,
-      },
-      {
-        topValue: 18,
-        bottomValue: 16,
-      },
-      {
-        topValue: 23,
-        bottomValue: 14,
-      },
-    ] as const;
-    const selected = variants[randInt(0, variants.length - 1)] ?? variants[0];
+    const [topValue, bottomValue] = year4MultiplicationFactors();
+    const selected = { topValue, bottomValue };
     return {
       kind: "typed_response",
       prompt: `Complete the column multiplication chart for ${formatMathNumber(
@@ -25669,6 +25825,7 @@ function generateGenericQuestion(
         topValue: selected.topValue,
         bottomValue: selected.bottomValue,
         showWorkedExample: true,
+        exampleValues: YEAR4_MULTIPLICATION_EXAMPLE,
       },
     };
   }
@@ -25702,29 +25859,17 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "column_multiplication_error") {
-    const variants = [
-      {
-        prompt: "A student says 23 × 14 = 322. Is that correct?",
-        answer: "Correct",
-        options: ["Correct", "Incorrect"],
-      },
-      {
-        prompt: "A student says 34 × 27 = 818. Is that correct?",
-        answer: "Incorrect",
-        options: ["Correct", "Incorrect"],
-      },
-      {
-        prompt: "A student says 23 × 4 = 82. Is that correct?",
-        answer: "Incorrect",
-        options: ["Correct", "Incorrect"],
-      },
-    ];
-    const selected = variants[randInt(0, variants.length - 1)] ?? variants[0];
+    // A 2- or 3-digit × 1-digit product that needs regrouping. Half the time the student forgot
+    // to add the regrouped ten (36 × 4 = 124 instead of 144).
+    const [top, factor] = year4MultiplicationFactors((a, b) => ((a % 10) * b) >= 10);
+    const exact = top * factor;
+    const forgotRegroup = exact - Math.floor(((top % 10) * factor) / 10) * 10;
+    const correct = randInt(0, 1) === 0;
     return {
       kind: "multiple_choice",
-      prompt: selected.prompt,
-      options: selected.options,
-      answer: selected.answer,
+      prompt: `A student says ${formatMathNumber(top)} × ${factor} = ${formatMathNumber(correct ? exact : forgotRegroup)}. Is that correct?`,
+      options: ["Correct", "Incorrect"],
+      answer: correct ? "Correct" : "Incorrect",
       helper: "Check each partial product and the final total.",
     };
   }
@@ -25783,12 +25928,8 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "box_method_total") {
-    const variants = [
-      [3, 24],
-      [12, 13],
-      [23, 45],
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
+    const [top, factor] = year4MultiplicationFactors((a) => a < 100);
+    const picked = [factor, top] as const;
     const answer = picked[0] * picked[1];
     return {
       kind: "typed_response",
@@ -25801,32 +25942,21 @@ function generateGenericQuestion(
         leftValue: picked[0],
         topValue: picked[1],
         showWorkedExample: true,
+        exampleValues: YEAR4_MULTIPLICATION_EXAMPLE,
       },
     };
   }
 
   if (explicitMode === "box_method_partial_typed") {
-    const variants = [
-      {
-        leftValue: 23,
-        topValue: 45,
-        prompt: "In the box method for 23 × 45, what is 20 × 40?",
-        answer: "800",
-      },
-      {
-        leftValue: 12,
-        topValue: 13,
-        prompt: "In the box method for 12 × 13, what is 10 × 3?",
-        answer: "30",
-      },
-      {
-        leftValue: 3,
-        topValue: 24,
-        prompt: "In the box method for 3 × 24, what is 3 × 20?",
-        answer: "60",
-      },
-    ] as const;
-    const selected = variants[randInt(0, variants.length - 1)] ?? variants[0];
+    const [top, factor] = year4MultiplicationFactors((a) => a < 100);
+    const askTens = randInt(0, 1) === 0;
+    const part = askTens ? top - (top % 10) : top % 10;
+    const selected = {
+      leftValue: factor,
+      topValue: top,
+      prompt: `In the box method for ${factor} × ${top}, what is ${factor} × ${part}?`,
+      answer: formatMathNumber(factor * part),
+    };
     return {
       kind: "typed_response",
       prompt: selected.prompt,
@@ -25838,6 +25968,7 @@ function generateGenericQuestion(
         leftValue: selected.leftValue,
         topValue: selected.topValue,
         showWorkedExample: true,
+        exampleValues: YEAR4_MULTIPLICATION_EXAMPLE,
       },
     };
   }

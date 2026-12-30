@@ -1092,59 +1092,51 @@ function ShortMultiplicationWorkedExample({ avoid }: { avoid: number }) {
   );
 }
 
-function ColumnMultiplicationWorkedExample() {
+function ColumnMultiplicationWorkedExample({ values = [23, 45] }: { values?: readonly [number, number] }) {
+  const [top, bottom] = values;
+  // A 1-digit multiplier makes one row; a 2-digit multiplier makes a ones row and a tens row, then a total.
+  const rows =
+    bottom < 10
+      ? []
+      : [
+          { value: top * (bottom % 10), label: `(${top} × ${bottom % 10})` },
+          { value: top * (bottom - (bottom % 10)), label: `(${top} × ${bottom - (bottom % 10)})` },
+        ];
+  const digitRow = (value: number, key: string) =>
+    digitCells(value, 4).map((digit, index) => (
+      <div key={`${key}-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
+        {digit.trim()}
+      </div>
+    ));
   return (
     <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
       <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
         Worked Example
       </div>
       <p className="mt-2 text-sm font-semibold text-slate-700">
-        Multiply the ones first, then the tens. Add the rows.
+        {bottom < 10 ? "Multiply the ones first, then the tens. Regroup when you need to." : "Multiply the ones first, then the tens. Add the rows."}
       </p>
       <div className="mt-4 w-fit rounded-xl bg-emerald-50/70 p-4">
         <div className="grid w-fit grid-flow-col gap-2">
           <div className="w-8" />
-          {digitCells(23, 4).map((digit, index) => (
-            <div key={`example-top-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
-              {digit.trim()}
-            </div>
-          ))}
+          {digitRow(top, "example-top")}
         </div>
         <div className="mt-1 grid w-fit grid-flow-col gap-2">
           <div className="flex h-10 w-8 items-center justify-center text-3xl font-black text-slate-700">×</div>
-          {digitCells(45, 4).map((digit, index) => (
-            <div key={`example-bottom-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
-              {digit.trim()}
-            </div>
-          ))}
+          {digitRow(bottom, "example-bottom")}
         </div>
         <div className="mt-2 h-1 w-full rounded bg-slate-300" />
+        {rows.map((row, index) => (
+          <div key={row.label} className={`${index === 0 ? "mt-2" : "mt-1"} grid w-fit grid-flow-col gap-2`}>
+            <div className="w-8" />
+            {digitRow(row.value, `example-row${index + 1}`)}
+            <div className="pl-3 text-sm font-semibold text-slate-600">{row.label}</div>
+          </div>
+        ))}
+        {rows.length ? <div className="mt-2 h-1 w-full rounded bg-slate-300" /> : null}
         <div className="mt-2 grid w-fit grid-flow-col gap-2">
           <div className="w-8" />
-          {digitCells(115, 4).map((digit, index) => (
-            <div key={`example-row1-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
-              {digit.trim()}
-            </div>
-          ))}
-          <div className="pl-3 text-sm font-semibold text-slate-600">(23 × 5)</div>
-        </div>
-        <div className="mt-1 grid w-fit grid-flow-col gap-2">
-          <div className="w-8" />
-          {digitCells(920, 4).map((digit, index) => (
-            <div key={`example-row2-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
-              {digit.trim()}
-            </div>
-          ))}
-          <div className="pl-3 text-sm font-semibold text-slate-600">(23 × 40)</div>
-        </div>
-        <div className="mt-2 h-1 w-full rounded bg-slate-300" />
-        <div className="mt-2 grid w-fit grid-flow-col gap-2">
-          <div className="w-8" />
-          {digitCells(1035, 4).map((digit, index) => (
-            <div key={`example-total-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
-              {digit.trim()}
-            </div>
-          ))}
+          {digitRow(top * bottom, "example-total")}
         </div>
       </div>
     </div>
@@ -1381,13 +1373,12 @@ function ColumnMultiplicationWorkspace({
   );
 }
 
-function BoxMethodWorkedExample() {
-  const rowLabels = ["20", "3"];
-  const columnLabels = ["40", "5"];
-  const cells = [
-    ["800", "100"],
-    ["120", "15"],
-  ];
+function BoxMethodWorkedExample({ values = [23, 45] }: { values?: readonly [number, number] }) {
+  const [left, top] = values;
+  const { splitLeft, splitTop, cells: flatCells, total } = getBoxMethodCells(left, top);
+  const rowLabels = splitLeft.map(String);
+  const columnLabels = splitTop.map(String);
+  const cells = splitLeft.map((_, row) => flatCells.slice(row * splitTop.length, (row + 1) * splitTop.length).map(String));
 
   return (
     <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
@@ -1398,8 +1389,8 @@ function BoxMethodWorkedExample() {
         Split into tens and ones. Find each box. Add the totals.
       </p>
       <div className="mt-4 w-fit rounded-xl bg-emerald-50/70 p-4">
-        <div className="mb-2 text-sm font-bold text-slate-700">23 × 45</div>
-        <div className="grid grid-cols-[56px_repeat(2,88px)] gap-2">
+        <div className="mb-2 text-sm font-bold text-slate-700">{left} × {top}</div>
+        <div className={`grid gap-2 ${columnLabels.length === 1 ? "grid-cols-[56px_88px]" : "grid-cols-[56px_repeat(2,88px)]"}`}>
           <div />
           {columnLabels.map((label) => (
             <div key={`box-col-${label}`} className="flex h-12 items-center justify-center rounded-lg bg-slate-100 text-xl font-black text-slate-900">
@@ -1419,7 +1410,7 @@ function BoxMethodWorkedExample() {
             </div>
           ))}
         </div>
-        <div className="mt-3 text-sm font-semibold text-slate-700">800 + 100 + 120 + 15 = 1035</div>
+        <div className="mt-3 text-sm font-semibold text-slate-700">{flatCells.join(" + ")} = {total}</div>
       </div>
     </div>
   );
@@ -3430,7 +3421,7 @@ export default function TypedResponseActivity({
             questionData.visual.shortWorkedExample ? (
               <ShortMultiplicationWorkedExample avoid={questionData.visual.topValue} />
             ) : (
-              <ColumnMultiplicationWorkedExample />
+              <ColumnMultiplicationWorkedExample values={questionData.visual.exampleValues} />
             )
           ) : null}
           <div className="rounded-2xl border border-teal-100 bg-teal-50 p-5">
@@ -3468,7 +3459,7 @@ export default function TypedResponseActivity({
       ) : null}
       {questionData.visual?.type === "box_method" ? (
         <div className="mt-4 space-y-4">
-          {questionData.visual.showWorkedExample ? <BoxMethodWorkedExample /> : null}
+          {questionData.visual.showWorkedExample ? <BoxMethodWorkedExample values={questionData.visual.exampleValues} /> : null}
           <div className="rounded-2xl border border-teal-100 bg-teal-50 p-5">
             <BoxMethodWorkspace
               leftValue={questionData.visual.leftValue}
