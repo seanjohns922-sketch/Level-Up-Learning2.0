@@ -29,6 +29,7 @@ export function LessonWrongSheet({
   realmId,
   answerLabel,
   studentAnswer,
+  strikeStudentAnswer = true,
   correctAnswer,
   explanation,
   speech,
@@ -41,6 +42,8 @@ export function LessonWrongSheet({
   realmId?: string;
   answerLabel: string;
   studentAnswer?: ReactNode;
+  /** Strike through the learner's answer. A single struck character ("1") reads as a stray symbol, so it can be left plain. */
+  strikeStudentAnswer?: boolean;
   correctAnswer?: ReactNode;
   explanation?: ReactNode;
   speech: { text: string; speechKey: string };
@@ -56,7 +59,7 @@ export function LessonWrongSheet({
       {studentAnswer != null ? (
         <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-orange-400/50 bg-orange-500/10 px-4 py-3">
           <span className="text-base font-bold text-orange-200">{answerLabel}</span>
-          <span className="text-right font-[family-name:var(--font-display)] text-2xl font-black text-orange-300 line-through decoration-[3px]">{studentAnswer}</span>
+          <span className={`text-right font-[family-name:var(--font-display)] text-2xl font-black text-orange-300${strikeStudentAnswer ? " line-through decoration-[3px]" : ""}`}>{studentAnswer}</span>
         </div>
       ) : null}
       {correctAnswer != null ? (

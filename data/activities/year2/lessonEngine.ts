@@ -6566,27 +6566,28 @@ export function missingMabPrompt(target: number, place: PlaceValueName) {
 
 /**
  * Level 6 "What happened?" wrong-answer explanation: the change counted along the line, through 0 when it
- * crosses ("From -$4 up to $0 is $4, then on to $9 is $9 more: $13 up altogether. Increased by $13.").
+ * crosses ("From -$4 up to $0 is $4, then on to $9 is $9 more: $4 + $9 = $13. Increased by $13.").
  */
 function integerChangeExplanation({ start, end, answer, unitPrefix = "", unitSuffix = "" }: { start: number; end: number; answer: string; unitPrefix?: string; unitSuffix?: string }) {
   const show = (n: number) => `${n < 0 ? "-" : ""}${unitPrefix}${Math.abs(n)}${unitSuffix}`;
   const direction = end > start ? "up" : "down";
   const distance = show(Math.abs(end - start));
   return start * end < 0
-    ? `From ${show(start)} ${direction} to ${show(0)} is ${show(Math.abs(start))}, then on to ${show(end)} is ${show(Math.abs(end))} more: ${distance} ${direction} altogether. ${answer}.`
+    ? `From ${show(start)} ${direction} to ${show(0)} is ${show(Math.abs(start))}, then on to ${show(end)} is ${show(Math.abs(end))} more: ${show(Math.abs(start))} + ${show(Math.abs(end))} = ${distance}. ${answer}.`
     : `From ${show(start)} ${direction} to ${show(end)} is ${distance}. ${answer}.`;
 }
 
 /**
  * Level 4 rounding line wrong-answer explanation: the two multiples either side and the digit that decides
  * ("66,644 is between 66,640 and 66,650. The ones digit is 4, less than 5, so it rounds down to 66,640.").
+ * A money question keeps its dollar signs ("$25,707 is between $25,000 and $26,000 ...").
  */
-function roundingExplanation(value: number, unit: number) {
+function roundingExplanation(value: number, unit: number, money = false) {
   const below = Math.floor(value / unit) * unit;
   const digit = Math.floor((value % unit) / (unit / 10));
   const place = ({ 10: "ones", 100: "tens", 1000: "hundreds", 10000: "thousands", 100000: "ten thousands" } as Record<number, string>)[unit];
   const rounded = roundToNearest(value, unit);
-  const fmt = (n: number) => n.toLocaleString("en-AU");
+  const fmt = (n: number) => `${money ? "$" : ""}${n.toLocaleString("en-AU")}`;
   const decide = place
     ? `The ${place} digit is ${digit}, ${digit >= 5 ? "5 or more, so it rounds up" : "less than 5, so it rounds down"}`
     : `It is closer to ${fmt(rounded)}, so it rounds ${rounded > value ? "up" : "down"}`;
@@ -6601,7 +6602,7 @@ function roundToNearest(value: number, unit: number) {
 function roundingWordProblem(
   value: number,
   targetUnit: number
-): { prompt: string; helper: string } {
+): { prompt: string; helper: string; money?: true } {
   const fmt = (n: number) => n.toLocaleString();
   const unitLabel =
     targetUnit >= 1000
@@ -6632,6 +6633,7 @@ function roundingWordProblem(
     {
       prompt: `A fundraiser raised $${fmt(value)}. What is $${fmt(value)} rounded to the nearest ${unitLabel}?`,
       helper: `Round $${fmt(value)} to the nearest ${unitLabel}.`,
+      money: true as const,
     },
     {
       prompt: `Sports day has ${fmt(value)} students. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
@@ -7970,13 +7972,13 @@ function generateInteractiveQuestion(
       // The number is never already rounded, and never rounds to 0 (the line would start there).
       while (fitsUnit && (value % targetUnit === 0 || roundToNearest(value, targetUnit) === 0)) value = randInt(min, max);
       const rounded = roundToNearest(value, targetUnit);
-      const { prompt, helper } = roundingWordProblem(value, targetUnit);
+      const { prompt, helper, money } = roundingWordProblem(value, targetUnit);
       return {
         kind: "number_line",
         prompt,
         helper,
         // Level 4's wrong-answer sheet says why; Level 3's "Show me why" already walks the rounding hill.
-        ...(lesson.id.startsWith("y4-") ? { explanation: roundingExplanation(value, targetUnit) } : {}),
+        ...(lesson.id.startsWith("y4-") ? { explanation: roundingExplanation(value, targetUnit, money) } : {}),
         expected: rounded,
         ...(fitsUnit ? { ...roundingLineWindow(value, targetUnit), step: targetUnit, roundingWindow: true as const } : { min, max, step }),
         mode,

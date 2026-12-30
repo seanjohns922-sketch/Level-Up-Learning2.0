@@ -1810,6 +1810,7 @@ export function Year2LessonEngine({
                     realmId={realmId}
                     answerLabel={isConstructedAnswer || currentQuestion?.kind === "typed_response" || handsOnTyped || (level3Plan && level3Typed(level3Plan)) || (number46Plan && numberPlanTyped(number46Plan)) || (pattern46Plan && pattern46Typed(pattern46Plan)) ? "You entered" : "You chose"}
                     studentAnswer={<FeedbackValue value={withCommas(wrongFeedback.studentAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} asEntered />}
+                    strikeStudentAnswer={String(wrongFeedback.studentAnswer ?? "").trim().length > 1}
                     correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
                     explanation={wrongFeedback.explanation}
                     speech={{
