@@ -3379,11 +3379,11 @@
   },
   "chance/tableProbability/2": {
     "visualRequired": true,
-    "reviewedPrompt": "One student is chosen at random. What is the probability they do not wear glasses?"
+    "reviewedPrompt": "The probability of picking, at random, one of the students who own a dog is 9/20. How many of the 40 students own a dog?"
   },
   "chance/tableProbability/3": {
     "visualRequired": true,
-    "reviewedPrompt": "One student is chosen at random. What is P(they do not have a sibling)?"
+    "reviewedPrompt": "What is P(no music) for a student chosen at random? Give it as a decimal, correct to two decimal places."
   },
   "chance/tableProbability/4": {
     "visualRequired": true,
@@ -3505,11 +3505,11 @@
   },
   "chance/vennProbability/3": {
     "visualRequired": true,
-    "reviewedPrompt": "One student is chosen at random. What is the probability they do neither activity?"
+    "reviewedPrompt": "The probability that a student chosen at random does neither activity is 3/19. There are 38 students. How many do neither?"
   },
   "chance/vennProbability/4": {
     "visualRequired": true,
-    "reviewedPrompt": "One student is chosen at random. What is P(not Band)?"
+    "reviewedPrompt": "What is P(not Drama) for a student chosen at random? Give it as a decimal, correct to two decimal places."
   },
   "chance/vennProbability/5": {
     "visualRequired": true,
@@ -3566,12 +3566,12 @@
   },
   "chance/atLeastOne/3": {
     "visualRequired": true,
-    "reviewedPrompt": "Two fair spinners have 6 and 6 equal sections. Each has one red section. What is P(at least one red)?"
+    "reviewedPrompt": "Two fair spinners have 4 and 6 equal sections. Each has one red section. What is P(not both red)?"
   },
   "chance/atLeastOne/4": {
     "visualRequired": false,
     "reason": "Probability rule, stated-count calculation or evaluation of a simulation; no unshown outcome display is referenced.",
-    "reviewedPrompt": "Two trials are done. What is the complement of “at least one red”?"
+    "reviewedPrompt": "Two trials are done. What is the complement of “two heads”?"
   },
   "chance/atLeastOne/5": {
     "visualRequired": true,
@@ -3654,7 +3654,7 @@
   },
   "chance/predict/2": {
     "visualRequired": true,
-    "reviewedPrompt": "Two dice are rolled 324 times. How many times would you expect a total of 10?"
+    "reviewedPrompt": "A fair coin is tossed and a fair die is rolled. What is the theoretical probability of a head and a number greater than 2?"
   },
   "chance/predict/3": {
     "visualRequired": true,
@@ -3711,8 +3711,9 @@
     "reviewedPrompt": "Which change would make a simulation's estimate more reliable?"
   },
   "chance/explainVariation/5": {
-    "visualRequired": true,
-    "reviewedPrompt": "A fair two-coin simulation is run 388 times. About how many trials should give exactly one head?"
+    "visualRequired": false,
+    "reason": "Probability rule, stated-count calculation or evaluation of a simulation; no unshown outcome display is referenced.",
+    "reviewedPrompt": "A spinner lands on red with probability 0.6. A simulation picks a random whole number from 1 to 20, and 1 to 13 means red. What probability of red does this model give, as a decimal?"
   },
   "chance/chooseRepresentation/1": {
     "visualRequired": false,
@@ -3734,5 +3735,9 @@
   "chance/experimentalProbability/6": {
     "visualRequired": true,
     "reviewedPrompt": "What percentage of trials gave at least one head? Round to one decimal place."
+  },
+  "chance/atLeastOne/7": {
+    "visualRequired": true,
+    "reviewedPrompt": "Spinner A (1 to 4) and spinner B (1 to 3) are spun. How many of the 12 outcomes have at most one even number?"
   }
 }

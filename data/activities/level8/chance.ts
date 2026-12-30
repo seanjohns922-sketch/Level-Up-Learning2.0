@@ -379,12 +379,17 @@ const tableProbability: Form[] = [
     return { prompt: `One student is chosen at random. What is the probability they ${g.t.rowSay[0]} and ${g.t.colSay[0]}?`, answer: fraction(g.a, g.total), steps: [`Favourable: ${g.a}. Total: ${g.total}.`, `P = ${pf(g.a, g.total)}.`], visual: g.show() };
   },
   (r) => {
-    const g = twoWayData(r), k = r(0, 1), val = k ? g.c + g.d : g.a + g.b;
-    return { prompt: `One student is chosen at random. What is the probability they ${g.t.rowSay[k]}?`, answer: fraction(val, g.total), steps: [`Use the row total: ${val}.`, `P = ${pf(val, g.total)}.`], visual: g.show() };
+    // From a probability back to a count. The row totals are hidden, and the probability is given in simplest
+    // form so its numerator is not the count asked for.
+    const k = r(0, 1), count = (g: ReturnType<typeof twoWayData>) => (k ? g.c + g.d : g.a + g.b);
+    let g = twoWayData(r);
+    for (let tries = 0; tries < 30 && fraction(count(g), g.total) === `${count(g)}/${g.total}`; tries++) g = twoWayData(r);
+    const val = count(g), p = fraction(val, g.total);
+    return { prompt: `The probability of picking, at random, one of the students who ${g.t.rowSay[k]} is ${p}. How many of the ${g.total} students ${g.t.rowSay[k]}?`, answer: val, steps: ["Count = probability × total.", `${p} × ${g.total} = ${val}.`], visual: g.show(["a", "b", "c", "d", "r0", "r1"]) };
   },
   (r) => {
-    const g = twoWayData(r);
-    return { prompt: `One student is chosen at random. What is P(they ${g.t.colSay[1]})?`, answer: fraction(g.b + g.d, g.total), steps: [`${g.t.col[1]} column: ${g.b} + ${g.d} = ${g.b + g.d}.`, `P = ${pf(g.b + g.d, g.total)}.`], visual: g.show() };
+    const g = twoWayData(r), p = (g.b + g.d) / g.total;
+    return { prompt: `What is P(${g.t.col[1].toLowerCase()}) for a student chosen at random? Give it as a decimal, correct to two decimal places.`, answer: p, steps: [`${g.t.col[1]} column total: ${g.b} + ${g.d} = ${g.b + g.d}, out of ${g.total}.`, `${g.b + g.d} ÷ ${g.total} = ${rounded(p, 2).toFixed(2)}.`], visual: g.show() };
   },
   (r) => {
     const g = twoWayData(r), n = g.a + g.b + g.c;
@@ -518,8 +523,17 @@ const vennCounts: Form[] = [
 const vennProbability: Form[] = [
   (r) => { const v = vennData(r); return { prompt: `One student is chosen at random. What is P(both ${v.labels[0]} and ${v.labels[1]})?`, answer: fraction(v.both, v.total), steps: [`Overlap ${v.both}, total ${v.total}.`, `P = ${pf(v.both, v.total)}.`], ...venn("Activities", v.labels, [v.a, v.both, v.b, v.neither]) }; },
   (r) => { const v = vennData(r), n = v.a + v.both + v.b; return { prompt: `One student is chosen at random. What is P(${v.labels[0]} or ${v.labels[1]})?`, answer: fraction(n, v.total), steps: [`Inside the circles: ${v.a} + ${v.both} + ${v.b} = ${n}. Total: ${v.total}.`, `P = ${pf(n, v.total)}.`], ...venn("Activities", v.labels, [v.a, v.both, v.b, v.neither]) }; },
-  (r) => { const v = vennData(r); return { prompt: "One student is chosen at random. What is the probability they do neither activity?", answer: fraction(v.neither, v.total), steps: [`Neither: ${v.neither}. Total: ${v.total}.`, `P = ${fraction(v.neither, v.total)}.`], ...venn("Activities", v.labels, [v.a, v.both, v.b, v.neither]) }; },
-  (r) => { const v = vennData(r), n = v.a + v.neither; return { prompt: `One student is chosen at random. What is P(not ${v.labels[1]})?`, answer: fraction(n, v.total), steps: [`Outside the ${v.labels[1]} circle: ${v.a} + ${v.neither} = ${n}.`, `P = ${pf(n, v.total)}.`], ...venn("Activities", v.labels, [v.a, v.both, v.b, v.neither]) }; },
+  (r) => {
+    // From a probability back to a region count, with the probability in simplest form (see Week 4).
+    let v = vennData(r);
+    for (let tries = 0; tries < 30 && fraction(v.neither, v.total) === `${v.neither}/${v.total}`; tries++) v = vennData(r);
+    const p = fraction(v.neither, v.total);
+    return { prompt: `The probability that a student chosen at random does neither activity is ${p}. There are ${v.total} students. How many do neither?`, answer: v.neither, steps: ["Count = probability × total.", `${p} × ${v.total} = ${v.neither}. Check: ${v.total} − ${v.a} − ${v.both} − ${v.b} = ${v.neither}.`], ...venn("Activities", v.labels, [v.a, v.both, v.b, "?"]) };
+  },
+  (r) => {
+    const v = vennData(r), n = v.a + v.neither, p = n / v.total;
+    return { prompt: `What is P(not ${v.labels[1]}) for a student chosen at random? Give it as a decimal, correct to two decimal places.`, answer: p, steps: [`Outside the ${v.labels[1]} circle: ${v.a} + ${v.neither} = ${n}, out of ${v.total}.`, `${n} ÷ ${v.total} = ${rounded(p, 2).toFixed(2)}.`], ...venn("Activities", v.labels, [v.a, v.both, v.b, v.neither]) };
+  },
   (r) => { const v = vennData(r); return { prompt: `What percentage of students do ${v.labels[0]} only? Round to one decimal place.`, answer: rounded((100 * v.a) / v.total, 1), unit: "%", steps: [`${v.labels[0]} only: ${v.a} of ${v.total}.`, `${v.a} ÷ ${v.total} × 100 ${(100 * v.a) / v.total === rounded((100 * v.a) / v.total, 1) ? "=" : "≈"} ${rounded((100 * v.a) / v.total, 1)}%.`], ...venn("Activities", v.labels, [v.a, v.both, v.b, v.neither]) }; },
 ];
 
@@ -563,11 +577,13 @@ const mutuallyExclusive: Form[] = [
 /**
  * "At least one" by counting outcomes or by the complement. Each two-event form asks either for the
  * probability or for the number of outcomes, so a quiz does not ask "What is P(at least one …)?" over and over.
+ * The setup is the question's experiment: a quiz never asks about one experiment twice.
  */
-const atLeastAsk = (r: R, setup: string, event: string, hits: number, total: number, noneSteps: string): Pick<QuestionDraft, "prompt" | "answer" | "steps"> =>
+const atLeastAsk = (r: R, setup: string, event: string, hits: number, total: number, noneSteps: string): Pick<QuestionDraft, "prompt" | "answer" | "steps" | "experiment"> =>
   r(0, 1) === 0
-    ? { prompt: `${setup} What is P(at least one ${event})?`, answer: fraction(hits, total), steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits}, so P = ${pf(hits, total)}.`] }
-    : { prompt: `${setup} How many of the ${total} outcomes have at least one ${event}?`, answer: hits, steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits} outcomes.`] };
+    ? { prompt: `${setup} What is P(at least one ${event})?`, answer: fraction(hits, total), steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits}, so P = ${pf(hits, total)}.`], experiment: setup }
+    : { prompt: `${setup} How many of the ${total} outcomes have at least one ${event}?`, answer: hits, steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits} outcomes.`], experiment: setup };
+const numberedSpinners = (a: number, b: number) => ({ ...grid("Two spinners", "Spinner A", "Spinner B", range(1, a), range(1, b), "pair"), setup: `Spinner A (1 to ${a}) and spinner B (1 to ${b}) are spun.` });
 const atLeastOne: Form[] = [
   (r) => {
     const n = r(2, 3);
@@ -583,17 +599,19 @@ const atLeastOne: Form[] = [
     return { ...dice, ...atLeastAsk(r, "Two dice are rolled.", `die showing more than ${k}`, 36 - none, 36, `The complement is “both dice show ${k} or less”: ${k} × ${k} = ${none} outcomes.`) };
   },
   (r) => {
-    const a = r(3, 6), b = r(3, 6), none = (a - 1) * (b - 1);
-    return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), ...atLeastAsk(r, `${a === b ? `Two fair spinners each have ${a} equal sections.` : `Two fair spinners have ${a} and ${b} equal sections.`} Each has one red section.`, "red", a * b - none, a * b, `No red: ${a - 1} × ${b - 1} = ${none} of the ${a * b} outcomes.`) };
+    // "Not both" is the complement of a single outcome, (Red, Red).
+    const a = r(3, 6), b = r(3, 6), total = a * b, setup = `${a === b ? `Two fair spinners each have ${a} equal sections.` : `Two fair spinners have ${a} and ${b} equal sections.`} Each has one red section.`;
+    return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), prompt: `${setup} What is P(not both red)?`, answer: fraction(total - 1, total), steps: [`Both red is one outcome, (Red, Red), of the ${total}.`, `Not both red is its complement: ${total} − 1 = ${total - 1} outcomes, so P = ${pf(total - 1, total)}.`], experiment: setup };
   },
   (r) => {
-    const [one, many] = pick(r, [["head", "heads"], ["six", "sixes"], ["red", "reds"]] as const), atLeast = `At least one ${one}`, none = `No ${many}`;
-    const fromAtLeast = r(0, 1) === 1, [ev, answer] = fromAtLeast ? [atLeast, none] : [none, atLeast];
-    return { prompt: `Two trials are done. What is the complement of “${ev.toLowerCase()}”?`, answer, choices: [answer, `Exactly one ${one}`, `At most one ${one}`, `Two ${many}`], steps: ["The complement contains every outcome not in the event.", fromAtLeast ? `If there is not at least one, there are none: “${answer}”.` : `If it is not true that there are none, there is at least one: “${answer}”.`] };
+    // The complement of "no X" is "at least one X"; the complement of "two X" is "at most one X".
+    const [one, many] = pick(r, [["head", "heads"], ["six", "sixes"], ["red", "reds"]] as const), fromNone = r(0, 1) === 1;
+    const [ev, answer] = fromNone ? [`No ${many}`, `At least one ${one}`] : [`Two ${many}`, `At most one ${one}`];
+    return { prompt: `Two trials are done. What is the complement of “${ev.toLowerCase()}”?`, answer, choices: [`At least one ${one}`, `At most one ${one}`, `Exactly one ${one}`, fromNone ? `Two ${many}` : `No ${many}`], steps: ["The complement contains every outcome not in the event.", fromNone ? `If there are not zero ${many}, there is at least one: “${answer}”.` : `If there are not two ${many}, there are zero or one: “${answer}”.`] };
   },
   (r) => {
-    const a = r(3, 5), b = r(3, 5), noEven = Math.ceil(a / 2) * Math.ceil(b / 2);
-    return { ...grid("Two spinners", "Spinner A", "Spinner B", range(1, a), range(1, b), "pair"), ...atLeastAsk(r, `Spinner A (1 to ${a}) and spinner B (1 to ${b}) are spun.`, "even number", a * b - noEven, a * b, `No even means both odd: ${Math.ceil(a / 2)} × ${Math.ceil(b / 2)} = ${noEven} of the ${a * b} outcomes.`) };
+    const a = r(3, 5), b = r(3, 5), noEven = Math.ceil(a / 2) * Math.ceil(b / 2), { setup, ...pic } = numberedSpinners(a, b);
+    return { ...pic, ...atLeastAsk(r, setup, "even number", a * b - noEven, a * b, `No even means both odd: ${Math.ceil(a / 2)} × ${Math.ceil(b / 2)} = ${noEven} of the ${a * b} outcomes.`) };
   },
   (r) => {
     // The complement is given, so "at least one" is one subtraction from 1.
@@ -603,6 +621,11 @@ const atLeastOne: Form[] = [
       [`Two lights are tested. The probability that neither works is ${none}.`, "at least one light working"],
     ] as const);
     return { prompt: `${setup} What is the probability of ${event}?`, answer: dec(1 - none), steps: [`“${cap(event)}” is the complement of the given event.`, `1 − ${none} = ${dec(1 - none)}.`] };
+  },
+  (r) => {
+    // "At most one" is the complement of "both".
+    const a = r(3, 5), b = r(3, 5), bothEven = Math.floor(a / 2) * Math.floor(b / 2), { setup, ...pic } = numberedSpinners(a, b);
+    return { ...pic, prompt: `${setup} How many of the ${a * b} outcomes have at most one even number?`, answer: a * b - bothEven, steps: [`The complement of “at most one even” is “both even”: ${Math.floor(a / 2)} × ${Math.floor(b / 2)} = ${bothEven} outcome${bothEven === 1 ? "" : "s"}.`, `${a * b} − ${bothEven} = ${a * b - bothEven} outcomes.`], experiment: setup };
   },
 ];
 
@@ -692,10 +715,11 @@ const experimentalProbability: Form[] = [
 
 /* ---------- Week 9: compare simulation and prediction ---------- */
 const predict: Form[] = [
-  (r) => { const n = 4 * r(10, 60); return { ...coinTree(2), prompt: `Two fair coins are tossed ${n} times. How many times would you expect two heads?`, answer: n / 4, steps: ["P(HH) = 1/4.", `Expected = ${n} × 1/4 = ${n / 4}. This is a prediction, not a guarantee.`] }; },
+  (r) => { const n = 4 * r(10, 60); return { ...coinTree(2), prompt: `Two fair coins are tossed ${n} times. How many times would you expect two heads?`, answer: n / 4, steps: ["P(HH) = 1/4.", `Expected = ${n} × 1/4 = ${n / 4}. This is a prediction, not a guarantee.`], experiment: twoCoinRun(n) }; },
   (r) => {
-    const s = r(4, 10), ways = diceCount((a, b) => a + b === s), n = 36 * r(2, 10);
-    return { prompt: `Two dice are rolled ${n} times. How many times would you expect a total of ${s}?`, answer: (n * ways) / 36, steps: [`${ways} of the 36 outcomes give ${s}, so P = ${fraction(ways, 36)}.`, `${n} × ${ways}/36 = ${(n * ways) / 36}.`], ...grid("Totals of two dice", "First die", "Second die", DICE, DICE, "sum") };
+    // A theoretical prediction that is a probability, not a count (the lesson's other count is the doubles form).
+    const k = r(2, 4);
+    return { ...grid("Coin and die", "Coin", "Die", ["H", "T"], DICE, "pair"), prompt: `A fair coin is tossed and a fair die is rolled. What is the theoretical probability of a head and a number greater than ${k}?`, answer: fraction(6 - k, 12), steps: [`There are 2 × 6 = 12 equally likely outcomes. A head with ${range(k + 1, 6).join(", ")}: ${6 - k} of them.`, `P = ${pf(6 - k, 12)}.`] };
   },
   (r) => {
     const a = r(3, 5), b = r(3, 5), s = r(4, a + b - 1), ways = range(1, a).flatMap((x) => range(1, b).filter((y) => x + y === s)).length;
@@ -709,7 +733,7 @@ const smallLarge: Form[] = [
     const small = r(2, 8), large = r(42, 58), ds = Math.abs(small / 10 - 0.5), dl = Math.abs(large / 100 - 0.5);
     return { prompt: "The theoretical probability is 0.5. Which batch has an experimental probability closer to 0.5? Enter A, B or Equal.", answer: ds < dl ? "A" : ds > dl ? "B" : "Equal", steps: [`Batch A: ${small}/10 = ${small / 10}. Batch B: ${large}/100 = ${large / 100}.`, "Compare each distance from 0.5."], visual: table("Observed batches", ["Batch", "Successes", "Trials"], [["A", small, 10], ["B", large, 100]]) };
   },
-  (r) => { const n = 4 * r(10, 30), k = n / 4 + r(-8, 8); return { ...coinTree(2), prompt: `Two coins were tossed ${n} times and two heads came up ${k} times. By how many does this differ from the expected count?`, answer: Math.abs(k - n / 4), steps: [`Expected: ${n} × 1/4 = ${n / 4}.`, `Difference: |${k} − ${n / 4}| = ${Math.abs(k - n / 4)}.`] }; },
+  (r) => { const n = 4 * r(10, 30), k = n / 4 + r(-8, 8); return { ...coinTree(2), prompt: `Two coins were tossed ${n} times and two heads came up ${k} times. By how many does this differ from the expected count?`, answer: Math.abs(k - n / 4), steps: [`Expected: ${n} × 1/4 = ${n / 4}.`, `Difference: |${k} − ${n / 4}| = ${Math.abs(k - n / 4)}.`], experiment: twoCoinRun(n) }; },
   (r) => {
     const CASES: [string, boolean, string][] = [
       ["With more trials, the experimental probability usually gets closer to the theoretical probability.", true, "Random variation evens out over many trials."],
@@ -772,8 +796,10 @@ const explainVariation: Form[] = [
     return { prompt: `Which change would make a simulation's estimate ${ask}?`, answer, choices: [answer, ...others], steps: ["Reliable estimates come from many trials of one unchanged model.", why] };
   },
   (r) => {
-    const n = 4 * r(25, 100);
-    return { ...coinTree(2), prompt: `A fair two-coin simulation is run ${n} times. About how many trials should give exactly one head?`, answer: n / 2, steps: ["Exactly one head is HT or TH: 2 of 4 outcomes, so P = 1/2.", `${n} × 1/2 = ${n / 2}. The actual count will vary a little.`] };
+    // Reviewing a simulation model: the model gives red the share of numbers it uses, which is not the spinner's
+    // probability here (a correct model would make the answer the probability in the prompt).
+    const n = pick(r, [10, 20, 50]), c = r(3, n - 3), k = Math.min(n - 2, Math.max(2, c + pick(r, [-3, -2, -1, 1, 2, 3]))), p = dec(c / n);
+    return { prompt: `A spinner lands on red with probability ${p}. A simulation picks a random whole number from 1 to ${n}, and 1 to ${k} means red. What probability of red does this model give, as a decimal?`, answer: dec(k / n), steps: [`${k} of the ${n} equally likely numbers mean red: ${k} ÷ ${n} = ${dec(k / n)}.`, `The spinner's probability is ${p}, so the model is wrong: red should be 1 to ${c}.`] };
   },
 ];
 
@@ -816,8 +842,11 @@ export const chanceLessons: LessonFactory[] = [
   review(W.slice(21, 27)),
 ];
 
+/** Two coins tossed n times is one experiment: its expected count is asked once per quiz. */
+const twoCoinRun = (n: number) => `Two coins tossed ${n} times`;
 const coinTree=(n:number):Partial<QuestionDraft>=>({chanceVisual:{kind:'branchTree',title:'Coin-toss outcomes',stages:Array.from({length:n},(_,i)=>({label:`Toss ${i+1}`,outcomes:['H','T']}))}});
-const eventLists=(e:ReturnType<typeof twoEvents>):Partial<QuestionDraft>=>({visual:table('Event outcomes',['Event','Outcomes'],[[e.A.text,e.a.join(', ')],[e.B.text,e.b.join(', ')]])});
+/** The two events' outcome lists. One roll or card with the same two events is one experiment, asked once per quiz. */
+const eventLists=(e:ReturnType<typeof twoEvents>):Partial<QuestionDraft>=>({visual:table('Event outcomes',['Event','Outcomes'],[[e.A.text,e.a.join(', ')],[e.B.text,e.b.join(', ')]]),experiment:`${e.where}: ${[e.A.text,e.B.text].sort().join(' / ')}`});
 
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const chanceFormAliases: readonly (readonly [RegExp, string])[] = [
@@ -828,6 +857,8 @@ export const chanceFormAliases: readonly (readonly [RegExp, string])[] = [
   [/\b(?:Netball|Soccer|Chess|Drama|Art|Music|Swimming|Athletics|Choir|Band)\b/g, "X"],
   [/\b(?:play sport|learn music|own a dog|own a cat|wear glasses|have a sibling|are in Year \d|catch the bus)\b/g, "Y"],
   [/What is P\(they (.*)\)\?$/, "What is the probability they $1?"],
+  [/^The probability of picking, at random, one of the students who .*$/, "Count from a probability in a table"],
+  [/^What is P\(.*\) for a student chosen at random\? Give it as a decimal, correct to two decimal places\.$/, "Probability as a decimal"],
   // And/or questions on one roll or card are one form per question type, whatever the two events.
   [/^(?:A die is rolled|A card is drawn from cards numbered \d+ to \d+)\./, "One draw."],
   [/\b(?:an? (?:even|odd|prime) number|a multiple of \d+|a number (?:less|greater) than \d+)\b/g, "E"],
@@ -835,10 +866,13 @@ export const chanceFormAliases: readonly (readonly [RegExp, string])[] = [
   [/exactly one [A-Z]\b/, "exactly one colour"],
   [/^Mia lists the outcomes of .*$/, "Find the missing outcome in a list"],
   [/^Two dice are rolled\. How many outcomes .*\?$/, "Count two-dice outcomes that meet a condition"],
-  [/^Two trials are done\. What is the complement of .*\?$/, "Complement of at least one"],
-  // "At least one" items are one form per ask, whatever the coins, dice or spinners.
+  [/^Two trials are done\. What is the complement of .*\?$/, "Complement of a two-trial event"],
+  // "At least one" items are one form per ask (a probability or a count), whatever the coins, dice, spinners or
+  // given complement, so a quiz asks at most two of them.
   [/^.* What is P\(at least one [^)]*\)\?$/, "Probability of at least one"],
+  [/^.* What is the probability of (?:rain on at least one day|scoring at least one goal|at least one light working)\?$/, "Probability of at least one"],
   [/^.* How many of the \d+ outcomes have at least one .*\?$/, "Count outcomes with at least one"],
-  [/^.* What is the probability of (?:rain on at least one day|scoring at least one goal|at least one light working)\?$/, "At least one from the complement"],
+  [/^.* How many of the \d+ outcomes have at most one .*\?$/, "Count outcomes with at most one"],
+  [/^.* What is P\(not both [^)]*\)\?$/, "Probability of not both"],
   [/^Which regions of the Venn diagram show the students who .*\?$/, "Shade the Venn regions for an event"],
 ];

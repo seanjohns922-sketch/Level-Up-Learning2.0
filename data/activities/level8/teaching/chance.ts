@@ -1,3 +1,4 @@
+import type {Chance8Visual} from '../chance-visual';
 import {g} from './shared';
 export const chanceTeaching = [
 [
@@ -43,7 +44,7 @@ g("Experimental probability is observed successes divided by completed trials. C
 [
 g("A theoretical expected count is number of trials × event probability. For two fair independent dice, the 36 ordered outcomes are equally likely.", "Doubles are (1,1), (2,2), (3,3), (4,4), (5,5), (6,6): 6 outcomes.|P(double) = 6/36 = 1/6.|Expected doubles in 216 rolls = 216 × 1/6 = 36.", "36 is an average prediction, not a promise that exactly 36 doubles will occur."),
 g("More independent trials usually reduce random fluctuation in the observed proportion, provided the simulation itself is fair.", "Group A ran 40 trials; Group B ran 700.|Group B's larger trial count gives random highs and lows more opportunity to balance in the proportion.|Therefore B's experimental probability is likely to be more reliable.", "A larger run is not guaranteed to be closer on every occasion, and cannot fix an incorrectly designed simulation."),
-g("Explain both the theoretical model and why observations can vary. Expected counts do not require a run to match exactly.", "For two independent fair coins, the equally likely outcomes are HH, HT, TH and TT.|Exactly one head occurs in HT and TH: 2/4 = 1/2.|Expected count in 352 trials = 352 × 1/2 = 176.|An actual run may be above or below 176 because of random variation.", "A difference alone does not prove the coins are unfair; review both the model and evidence from repeated runs.")
+g("Explain both the theoretical model and why observations can vary. Expected counts do not require a run to match exactly.", "For two independent fair coins, the equally likely outcomes are HH, HT, TH and TT.|Exactly one head occurs in HT and TH: 2/4 = 1/2.|Expected count in 352 trials = 352 × 1/2 = 176.|An actual run may be above or below 176 because of random variation.", "A difference alone does not prove the coins are unfair; review both the model and evidence from repeated runs.", "A fair two-coin simulation is run 352 times. About how many trials should give exactly one head?", "176")
 ],
 [
 g("Choose a representation that makes the event clear. A probability bar is especially useful for an event and its complement because the whole bar totals 1.", "Split the whole probability bar into 14 equal parts.|Not A covers 8 parts, leaving 14 − 8 = 6 for A.|P(A) = 6/14 = 3/7 after dividing both parts by 2.", "The two parts have no overlap and cover the whole: 6/14 + 8/14 = 1."),
@@ -52,6 +53,9 @@ g("A probability investigation defines a model and event, records complete trial
 ]
 ];
 
-const investigation=chanceTeaching[9][2];
-if(!investigation.example)throw Error('Missing fixed probability investigation');
-investigation.example.chance8Visual={kind:'tree',title:'One trial: two coin tosses',firstLabel:'First coin',secondLabel:'Second coin',first:['H','T'],second:['H','T']};
+// Fixed examples get diagrams of their own experiment.
+const diagrams:[number,number,Chance8Visual][]=[
+ [9,3,{kind:'branchTree',title:'Coin-toss outcomes',stages:[{label:'Toss 1',outcomes:['H','T']},{label:'Toss 2',outcomes:['H','T']}]}],
+ [10,3,{kind:'tree',title:'One trial: two coin tosses',firstLabel:'First coin',secondLabel:'Second coin',first:['H','T'],second:['H','T']}],
+];
+for(const [w,l,visual] of diagrams){const example=chanceTeaching[w-1][l-1].example;if(!example)throw Error(`Missing fixed Probability example ${w}/${l}`);example.chance8Visual=visual;}

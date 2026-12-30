@@ -66,13 +66,15 @@ export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
   if (!Number.isInteger(week) || week < 1 || week >= LEVEL8_WEEK_COUNTS[realm])
     throw new Error("The final week uses the post-test, not a quiz");
   // A fixed worked example in the week's skill guides is never asked (the picker already skips generated ones).
-  const taken = new Set<string>(LEVEL8_TEACHING[realm][week - 1].flatMap((guide) => (guide.example ? [guide.example.prompt] : [])));
+  // Its wording is also marked as used, so a question keyed by its experiment cannot repeat it either.
+  const taken = new Set<string>(LEVEL8_TEACHING[realm][week - 1].flatMap((guide) => (guide.example ? [guide.example.prompt, "prompt:" + guide.example.prompt] : [])));
   return [1, 2, 3].flatMap((lesson) =>
     pickLevel7LessonQuiz(
       (_role, seed) => level8Question(realm, week, lesson, seed),
       810007 + week * 10007 + lesson * 101 + attempt * 1000003,
-      // Identical wording reads as the same question whatever the diagram, so a prompt appears once per quiz.
-      (q) => q.prompt,
+      // Identical wording reads as the same question whatever the diagram, so a prompt appears once per quiz,
+      // and so does an experiment: two questions on one setup give each other's answers away.
+      (q) => q.experiment ?? q.prompt,
       `Level 8 ${realm} ${week}/${lesson}`,
       taken,
       (prompt) => level8PromptTemplate(realm, prompt),

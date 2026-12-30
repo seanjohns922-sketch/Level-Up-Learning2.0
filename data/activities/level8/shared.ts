@@ -25,12 +25,18 @@ export type QuestionDraft = {
   choices?: string[];
   input?: Level7Answer["kind"];
   labels?: string[];
+  /**
+   * The setup a question asks about ("A fair coin is tossed twice."). A weekly quiz asks about each experiment
+   * once, because a second question on it (its probability, then its count) gives the first answer away.
+   */
+  experiment?: string;
 };
 export type Level8Question = MultipleChoiceQuestion & {
   lessonId: string;
   version: 1;
   steps: string[];
   answerSpec?: Level7Answer;
+  experiment?: string;
 };
 export type LessonFactory = (seed: number) => QuestionDraft;
 /**
@@ -249,6 +255,7 @@ export function question(
     number8Visual: draft.numberVisual,
     algebra8Visual: draft.algebraVisual,
     chance8Visual: draft.chanceVisual,
+    ...(draft.experiment ? { experiment: draft.experiment } : {}),
     ...(choices
       ? {}
       : {
