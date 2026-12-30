@@ -28,6 +28,8 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
   label: string,
   /** Fingerprints already used elsewhere in the same quiz, so lessons sharing a skill never repeat a question. */
   taken = new Set<string>(),
+  /** How two prompts are judged the same question form. */
+  template: (prompt: string) => string = promptTemplate,
 ): Q[] {
   const picked: Q[] = [], seen = taken, forms = new Set<string>(), answers = new Set<string>();
   LEVEL7_QUIZ_ROLES.forEach((role, slot) => {
@@ -45,7 +47,7 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
       // After 120 tries the lesson has no unused form for this role, so accept a repeat form;
       // a repeated answer is tolerated after 200 tries (some lessons have only a few answers).
       // Also avoid a question type another lesson in this quiz already used.
-      if ((forms.has(promptTemplate(q.prompt)) || seen.has('form:' + promptTemplate(q.prompt))) && attempt < 120) continue;
+      if ((forms.has(template(q.prompt)) || seen.has('form:' + template(q.prompt))) && attempt < 120) continue;
       if (answers.has(q.answer) && attempt < 200) continue;
       fallback = q;
       break;
@@ -55,8 +57,8 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
     picked.push(fallback);
     seen.add(fingerprint(fallback));
     seen.add('prompt:' + fallback.prompt);
-    forms.add(promptTemplate(fallback.prompt));
-    seen.add('form:' + promptTemplate(fallback.prompt));
+    forms.add(template(fallback.prompt));
+    seen.add('form:' + template(fallback.prompt));
     answers.add(fallback.answer);
   });
   return picked;

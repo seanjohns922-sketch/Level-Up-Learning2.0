@@ -4,7 +4,7 @@ import {
   isLevel8Realm,
   type Level8Realm,
 } from "@/lib/level8-config";
-import { pickLevel7LessonQuiz } from "@/lib/level7-quiz";
+import { pickLevel7LessonQuiz, promptTemplate } from "@/lib/level7-quiz";
 import { numberLessons } from "./number";
 import { measurementLessons } from "./measurement";
 import { spaceLessons } from "./space";
@@ -50,6 +50,8 @@ export function generateLevel8Question(_level: unknown, lesson: Lesson) {
     Math.floor(Math.random() * 0x7fffffff),
   );
 }
+/** "A 9 L tank" and "An 80 L tank" are one question form, so the article is evened out before the numbers are blanked. */
+const level8PromptTemplate = (prompt: string) => promptTemplate(prompt.replace(/\b[Aa]n?\b(?= [$\d])/g, "a"));
 export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
   if (!Number.isInteger(week) || week < 1 || week >= LEVEL8_WEEK_COUNTS[realm])
     throw new Error("The final week uses the post-test, not a quiz");
@@ -62,6 +64,7 @@ export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
       (q) => q.prompt,
       `Level 8 ${realm} ${week}/${lesson}`,
       taken,
+      level8PromptTemplate,
     ).map((q, i) => ({
       ...q,
       id: `y8-${realm}-w${week}-quiz-l${lesson}-${i + 1}`,
