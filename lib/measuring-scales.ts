@@ -41,6 +41,9 @@ export function massScaleConfig(unit: "g" | "kg", mass: number, precision?: bool
   return { max: mass > 10 ? 20 : 10, majorStep: mass > 10 ? 5 : 1 };
 }
 
+/** The Level 3 0-20 kg dial is read to its 1 kg marks (17, 18 or 19 kg), so its minor marks are drawn longer and darker. */
+export const readsToMinorMarks = (unit: "g" | "kg", max: number, precision?: boolean) => !precision && unit === "kg" && max === 20;
+
 /** Level 4 reads the analog dial by default (the interpreting skill); a kg scale with no display set is digital and prints its reading. */
 export const massScaleDisplay = (unit: "g" | "kg", precision?: boolean, display?: "dial" | "digital") =>
   display ?? (precision ? "dial" : unit === "g" ? "dial" : "digital");

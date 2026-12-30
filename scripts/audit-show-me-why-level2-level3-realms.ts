@@ -59,13 +59,23 @@ let problems = 0;
 const failures = new Map<string, number>();
 const fail = (key: string) => { problems += 1; failures.set(key, (failures.get(key) ?? 0) + 1); };
 
+/** Mass dials: whole-number labels; each needle on a mark, at least 10° from 0 and short of the top (which sits on
+ *  0); and in one picture, the same dial for the same unit, so the heavier needle always turns further. */
+function dialProblem(dials: Extract<ReplayPlan, { kind: "dial" }>["dials"]): string | null {
+  if (!dials.every((d) => Number.isInteger(d.majorStep) && d.majorStep > 0)) return "dial numbered with decimals";
+  if (!dials.every((d) => d.value * 36 >= d.max && d.value < d.max)) return "dial needle at or near 0";
+  if (!dials.every((d) => { const marks = d.value / (d.minorStep ?? d.majorStep / 5); return Math.abs(marks - Math.round(marks)) < 1e-6; })) return "dial needle between marks";
+  if (dials.some((d) => dials.some((e) => e.unit === d.unit && (e.max !== d.max || e.majorStep !== d.majorStep || e.minorStep !== d.minorStep)))) return "dials in one picture differ";
+  return null;
+}
+
 function planProblem(plan: ReplayPlan): string | null {
   if (/null|NaN|undefined|Infinity/.test(JSON.stringify(plan).replace(/"(image|icon|symbol|tone|title|label)":null/g, ""))) return "broken value";
   switch (plan.kind) {
     case "clock": return plan.clocks.every((c) => c.hour >= 1 && c.hour <= 12 && c.minute >= 0 && c.minute < 60) ? null : "clock out of range";
     case "ruler": return plan.things.every((t) => t.lengthCm > 0 && t.lengthCm <= plan.rulerCm) ? null : "ruler too short";
     case "jug": return plan.jugs.every((j) => j.value >= 0 && j.value <= j.max && j.step > 0) ? null : "jug out of range";
-    case "dial": return plan.dials.every((d) => d.value >= 0 && d.value <= d.max && d.step > 0) ? null : "dial out of range";
+    case "dial": return dialProblem(plan.dials);
     case "map": return plan.landmarks.every((l) => l.r < plan.rows && l.c < plan.cols) ? null : "landmark off the map";
     case "calendar": return plan.days >= 28 && plan.days <= 31 && plan.events.every((e) => e.date >= 1 && e.date <= plan.days) ? null : "calendar out of range";
     case "pick": return plan.choices.some((c) => c.tone === "right") ? null : "no right choice";

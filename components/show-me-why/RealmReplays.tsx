@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { ReplayDirection, ReplayPlan } from "@/lib/show-me-why";
+import { MeasurelandsScale } from "@/components/measurelands/MeasurelandsScale";
 import styles from "./ShowMeWhy.module.css";
 import { at, Caption, MUTED, TEAL, TONE, toneOf, YELLOW } from "./replay-kit";
 
@@ -121,26 +122,30 @@ export function JugReplay({ plan }: P<"jug">) {
 
 export function DialReplay({ plan }: P<"dial">) {
   return (
-    <div className="flex flex-wrap items-end justify-center gap-6">
-      {plan.dials.map((dial, i) => {
-        // The needle sweeps three-quarters of the dial from 0 to the top mark.
-        const angle = (value: number) => -135 + (value / dial.max) * 270;
-        const marks = Array.from({ length: Math.floor(dial.max / dial.step) + 1 }, (_, k) => k * dial.step);
-        return (
-          <div key={i} className="flex flex-col items-center gap-1">
-            {dial.icon ? <span className={`${styles.dropIn} text-3xl`} style={at(i * 400)}>{dial.icon}</span> : null}
-            <svg viewBox="0 0 120 120" className="h-32 w-32" aria-hidden="true">
-              <circle cx={60} cy={60} r={56} fill="#fff" stroke={dial.tone ? toneOf(dial.tone) : "rgba(255,255,255,0.6)"} strokeWidth={5} />
-              {marks.map((m) => { const a = (angle(m) * Math.PI) / 180; return <g key={m}><line x1={60 + 40 * Math.sin(a)} y1={60 - 40 * Math.cos(a)} x2={60 + 50 * Math.sin(a)} y2={60 - 50 * Math.cos(a)} stroke={INK} strokeWidth={2} /><text x={60 + 30 * Math.sin(a)} y={60 - 30 * Math.cos(a) + 4} textAnchor="middle" fontSize={marks.length > 6 ? 8 : 10} fontWeight={800} fill={INK}>{fmt(m)}</text></g>; })}
-              <g className={styles.spin} style={{ ...spin(angle(dial.value), -135, 300 + i * 400), animationDuration: "1200ms" }}><line x1={60} y1={60} x2={60} y2={14} stroke="#dc2626" strokeWidth={4} strokeLinecap="round" /></g>
-              <circle cx={60} cy={60} r={5} fill={INK} />
-              <text x={60} y={96} textAnchor="middle" fontSize={11} fontWeight={900} fill={INK}>{dial.unit}</text>
-            </svg>
-            <span className={`${styles.pop} text-lg font-black`} style={{ ...at(1300 + i * 400), color: toneOf(dial.tone) }}>{fmt(dial.value)} {dial.unit}</span>
-            {dial.label ? <span className="text-xs font-bold" style={{ color: MUTED }}>{dial.label}</span> : null}
+    <div className="flex flex-wrap items-end justify-center gap-5">
+      {plan.dials.map((dial, i) => (
+        <div key={i} className="flex flex-col items-center gap-1">
+          {dial.icon ? <span className={`${styles.dropIn} text-3xl`} style={at(i * 400)}>{dial.icon}</span> : null}
+          {/* The task's own scale face, 228px inside its ring: its numbers stay 14px or more when a lesson screen is zoomed to fit (down to 0.75). Clipped, as the stage lets SVGs overflow. */}
+          <div className="w-[236px] overflow-hidden rounded-[22px] border-4" style={{ borderColor: dial.tone ? toneOf(dial.tone) : "transparent" }}>
+            <MeasurelandsScale
+              value={dial.value}
+              unit={dial.unit}
+              max={dial.max}
+              majorStep={dial.majorStep}
+              minorStep={dial.minorStep}
+              clearMinorTicks={dial.clearMinorTicks}
+              frame="face"
+              swing
+              clearNeedle
+              needleClassName={styles.spin}
+              needleStyle={{ ["--spin-from" as string]: "0deg", animationDelay: `${300 + i * 400}ms`, animationDuration: "1200ms" }}
+            />
           </div>
-        );
-      })}
+          <span className={`${styles.pop} text-lg font-black`} style={{ ...at(1300 + i * 400), color: toneOf(dial.tone) }}>{fmt(dial.value)} {dial.unit}</span>
+          {dial.label ? <span className="text-xs font-bold" style={{ color: MUTED }}>{dial.label}</span> : null}
+        </div>
+      ))}
     </div>
   );
 }

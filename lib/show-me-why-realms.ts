@@ -5,6 +5,7 @@ import { durationAmount, type DurUnit } from "@/data/activities/year3Measureland
 import { benchResult, benchSentence, rampTestTask } from "@/lib/starpath-level3-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { getQuestionExplanation } from "@/lib/lesson-answer";
+import { massScaleConfig, readsToMinorMarks } from "@/lib/measuring-scales";
 import {
   joinLines,
   listAnd,
@@ -166,16 +167,44 @@ const massUnit: Builder = (t, ctx) => {
   return sensible(t, ctx, t.scene === "mistakeCheck" ? `${t.statement} Light things are measured in grams, heavy things in kilograms: ${lower(t.correctOption)}` : `Light things you hold in one hand are measured in grams; heavy things in kilograms. A ${t.object?.label} is ${UNIT_WORD[t.object?.unit] ?? t.object?.unit}.`);
 };
 
-const DIAL_MAX = (mass: number) => (mass <= 10 ? 10 : mass <= 100 ? 100 : mass <= 1000 ? 1000 : Math.ceil(mass / 1000) * 1000);
-const dialOf = (item: { label?: string; emoji?: string; mass: number; unit: string }, toneValue?: Tone) => ({ value: item.mass, max: DIAL_MAX(item.mass), step: DIAL_MAX(item.mass) / 4, unit: item.unit, label: item.label, icon: item.emoji, tone: toneValue });
+type MassItem = { label?: string; emoji?: string; mass: number; unit: "g" | "kg" };
+/** A Level 3 mass dial: whole numbers every `majorStep`, and a mark every `minorStep` (five spaces between numbers unless set). */
+type MassDial = { max: number; majorStep: number; minorStep?: number };
+const onStep = (value: number, step: number) => Math.abs(value / step - Math.round(value / step)) < 1e-6;
+/** The masses on one dial, the needles all drawn alike: minor marks stand out when a reading sits on one. */
+const dialsOf = <I extends MassItem>(items: I[], dial: MassDial, toneFor: (item: I) => Tone | undefined) => {
+  const clearMinorTicks = readsToMinorMarks(items[0]!.unit, dial.max) || items.some((i) => !onStep(i.mass, dial.majorStep));
+  return items.map((i) => ({ value: i.mass, unit: i.unit, max: dial.max, majorStep: dial.majorStep, minorStep: dial.minorStep, clearMinorTicks, label: i.label, icon: i.emoji, tone: toneFor(i) }));
+};
+/** "Which is heavier?" weighs both on one dial, so the heavier needle turns further: the task's dials, and smaller gram dials for light things (five numbers or fewer, so three-digit numbers have room). */
+const COMPARE_DIALS: Record<MassItem["unit"], MassDial[]> = {
+  g: [{ max: 10, majorStep: 1 }, { max: 50, majorStep: 10 }, { max: 200, majorStep: 50 }, { max: 500, majorStep: 100, minorStep: 10 }, massScaleConfig("g", 0)],
+  kg: [massScaleConfig("kg", 0), massScaleConfig("kg", 20)],
+};
+/** Every needle stops on a mark, at least 10° round from 0 and short of the top (which sits on 0). */
+const readableOn = (dial: MassDial, masses: number[]) => masses.every((m) => onStep(m, dial.minorStep ?? dial.majorStep / 5) && m * 36 >= dial.max && m < dial.max);
 const massScale: Builder = (t, ctx) => {
-  const o = t.object;
-  if (t.scene === "read" && o) return show({ kind: "dial", dials: [dialOf(o, "right")] }, `Follow the needle from 0 and read the mark it stops at: ${withUnit(o.mass, o.unit)}.`);
-  if (t.scene === "match" && t.scales) return show({ kind: "dial", dials: t.scales.map((s: { id: string; mass: number; unit: string }) => dialOf({ mass: s.mass, unit: s.unit }, tone(s.id === t.correctOptionId, isPick(ctx, s.id)))) }, `Read each needle. Only one stops at ${withUnit(o.mass, o.unit)}.`);
+  const o: MassItem | undefined = t.object;
+  if (t.scene === "read" && o) return show({ kind: "dial", dials: dialsOf([o], massScaleConfig(o.unit, o.mass), () => "right") }, `Follow the needle from 0 and read the mark it stops at: ${withUnit(o.mass, o.unit)}.`);
+  // Every scale on the object's dial, named by letter, as the task draws them.
+  if (t.scene === "match" && o && t.scales) {
+    const scales: (MassItem & { id: string })[] = t.scales.map((s: { id: string; mass: number; unit: MassItem["unit"] }, i: number) => ({ ...s, label: `Scale ${String.fromCharCode(65 + i)}` }));
+    return show({ kind: "dial", dials: dialsOf(scales, massScaleConfig(o.unit, o.mass), (s) => tone(s.id === t.correctOptionId, isPick(ctx, s.id))) }, `Read each needle. Only one stops at ${withUnit(o.mass, o.unit)}.`);
+  }
   if (t.scene === "realistic" && o) return sensible(t, ctx, `Think how heavy a ${o.label} feels in your hands: about ${withUnit(o.mass, o.unit)}.`);
-  const items: { label: string; emoji?: string; mass: number; unit: string }[] = t.items ?? [];
+  const items: (MassItem & { label: string })[] = t.items ?? [];
   if (!items.length) return null;
-  if (t.scene === "compare") { const heavy = [...items].sort((a, b) => base(b.mass, b.unit) - base(a.mass, a.unit))[0]; return show({ kind: "dial", dials: items.map((i) => dialOf(i, tone(i.label === t.correctOption, isPick(ctx, i.label)))) }, `Compare the readings: ${listAnd(items.map((i) => `the ${i.label} is ${withUnit(i.mass, i.unit)}`))}. The ${heavy.label} is heavier.`); }
+  if (t.scene === "compare") {
+    const heavy = [...items].sort((a, b) => base(b.mass, b.unit) - base(a.mass, a.unit))[0]!;
+    const unit = items[0]!.unit;
+    const sameUnit = items.every((i) => i.unit === unit);
+    const readings = listAnd(items.map((i) => `the ${i.label} is ${withUnit(i.mass, i.unit)}`));
+    const dial = sameUnit ? COMPARE_DIALS[unit].find((d) => readableOn(d, items.map((i) => i.mass))) : undefined;
+    if (dial) return show({ kind: "dial", dials: dialsOf(items, dial, (i) => tone(i.label === t.correctOption, isPick(ctx, i.label))) }, `Both scales are the same, so the needle that turns further is heavier: ${readings}. The ${heavy.label} is heavier.`);
+    // One is too light to show beside the other on one dial (a paper clip and a book), so compare the numbers.
+    const choice = (i: MassItem) => `${i.emoji ?? ""} ${i.label}: ${withUnit(i.mass, i.unit)}`.trim();
+    return pick({ label: "Which is heavier?" }, items.map(choice), choice(heavy), ctx, `${sameUnit ? `Both are in ${UNIT_WORD[unit]}, so compare the numbers` : "Use the same unit: 1 kg is 1,000 g"}: ${readings}. The ${heavy.label} is heavier.`);
+  }
   if (t.scene === "order") { const ordered: string[] = t.orderedLabels ?? []; return show({ kind: "train", cars: ordered.map((label) => { const i = items.find((x) => x.label === label)!; return { label: `${i.emoji ?? ""} ${label}: ${withUnit(i.mass, i.unit)}`.trim(), value: base(i.mass, i.unit) }; }) }, `Compare the masses, in the same unit: ${then(ordered)}.`); }
   if (t.scene === "difference" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.mass, stops: [a.mass], answer: "gap", unit: a.unit }, `Count up from ${withUnit(b.mass, b.unit)} to ${withUnit(a.mass, a.unit)}: ${a.mass} − ${b.mass} = ${withUnit(a.mass - b.mass, a.unit)}.`); }
   return null;

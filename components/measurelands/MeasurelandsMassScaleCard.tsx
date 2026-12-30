@@ -12,7 +12,7 @@ import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import DragPiece from "@/components/drag/DragPiece";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, readingOf, weighTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import { typedQuantityMatches } from "@/lib/typed-answers";
-import { massScaleConfig, massScaleDisplay } from "@/lib/measuring-scales";
+import { massScaleConfig, massScaleDisplay, readsToMinorMarks } from "@/lib/measuring-scales";
 
 type MassScaleTask = Extract<PracticeTask, { kind: "massScale" }>;
 type MassItem = NonNullable<MassScaleTask["object"]>;
@@ -96,7 +96,7 @@ function ScaleView({
 }) {
   const config = massScaleConfig(item.unit, dialMass ?? item.mass, precision);
   // The 0-20 kg dial is read to its 1 kg marks (17, 18 or 19 kg): bigger, with clear minor marks.
-  const readToTheKilogram = !precision && item.unit === "kg" && config.max === 20;
+  const readToTheKilogram = readsToMinorMarks(item.unit, config.max, precision);
   // Level 4 reads the analog dial by default (the interpreting skill); a digital
   // readout is used only as an explicit cross-check.
   const resolvedDisplay = massScaleDisplay(item.unit, precision, display);

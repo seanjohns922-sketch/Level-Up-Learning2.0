@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { dialLabels } from "@/lib/measuring-scales";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -44,6 +44,9 @@ export function MeasurelandsScale({
   swing = false,
   clearMinorTicks = false,
   frame = "whole",
+  clearNeedle = false,
+  needleClassName,
+  needleStyle,
 }: {
   value: number;
   unit: "g" | "kg";
@@ -63,6 +66,12 @@ export function MeasurelandsScale({
   /** "whole" draws the pan and the object on it; "face" frames just the body and dial, with bigger
    *  numbers, so three scales side by side can each be read (the object is shown once beside them). */
   frame?: "whole" | "face";
+  /** A shorter needle that stops before the numbers, and the unit word above the hub while the needle points
+   *  down, so the needle never covers a number or the unit word (the "Show me why" replay). */
+  clearNeedle?: boolean;
+  /** With `swing`: a class and style for the turning needle, so a replay can animate it in. */
+  needleClassName?: string;
+  needleStyle?: CSSProperties;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const unitWord = unit === "g" ? "grams" : "kilograms";
@@ -93,7 +102,12 @@ export function MeasurelandsScale({
 
   const t = Math.max(0, Math.min(1, value / max));
   const a = t * 360;
-  const [nx, ny] = pointFor(a, R - 30);
+  // A clear needle ends inside the numbers' ring (they sit 27 in from the rim, about 15 wide at most).
+  const needleLength = clearNeedle ? R - 46 : R - 30;
+  const [nx, ny] = pointFor(a, needleLength);
+  // The unit word sits below the hub; a clear needle pointing down (within 65° of 6 o'clock) would cross it,
+  // so the word goes above the hub, where only the short tail points.
+  const unitWordAbove = clearNeedle && Math.abs(a - 180) < 65;
   const [tx, ty] = pointFor(a + 180, 15);
 
   return (
@@ -135,14 +149,14 @@ export function MeasurelandsScale({
             <circle cx={CX} cy={CY} r={R} fill={FACE} stroke="#CBB88A" strokeWidth={1} />
             {ticks}
             {numbers}
-            <text x={CX} y={CY + 30} textAnchor="middle" fontSize={13} fontWeight={800} fill="#555" fontStyle="italic">
+            <text x={CX} y={unitWordAbove ? CY - 24 : CY + 30} textAnchor="middle" fontSize={13} fontWeight={800} fill="#555" fontStyle="italic">
               {unitWord}
             </text>
             {swing ? (
               // Drawn at 12 o'clock and turned to the reading, so a weighing swings the needle there.
               <g transform={`translate(${CX} ${CY})`}>
-                <g style={{ transform: `rotate(${a}deg)`, transition: "transform 900ms cubic-bezier(0.34, 1.3, 0.64, 1)" }} data-scale-needle={value}>
-                  <line x1={0} y1={15} x2={0} y2={-(R - 30)} stroke={NEEDLE} strokeWidth={4} strokeLinecap="round" />
+                <g className={needleClassName} style={{ transform: `rotate(${a}deg)`, transition: "transform 900ms cubic-bezier(0.34, 1.3, 0.64, 1)", ...needleStyle }} data-scale-needle={value}>
+                  <line x1={0} y1={15} x2={0} y2={-needleLength} stroke={NEEDLE} strokeWidth={4} strokeLinecap="round" />
                 </g>
               </g>
             ) : <line x1={tx} y1={ty} x2={nx} y2={ny} stroke={NEEDLE} strokeWidth={4} strokeLinecap="round" />}
