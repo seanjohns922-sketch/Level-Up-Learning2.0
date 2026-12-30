@@ -996,18 +996,6 @@
     "example": "Why are the expected and observed counts not identical? — \"Chance variation can make observed frequency differ from expected frequency\" among \"Observed results must equal expected results\", \"The simulation is automatically invalid\", \"Expect"
   },
   {
-    "key": "L6|chance|quiz|w4|l3|only long option",
-    "level": 6,
-    "realm": "chance",
-    "src": "quiz",
-    "week": 4,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "certain",
-    "example": "What conclusion is supported by both runs? — \"Larger samples usually reduce relative variation but do not guarantee an exact result\" among \"Ten trials always give the best estimate\", \"More trials guarantee exactly 0.5\", \"Ignore relative fre"
-  },
-  {
     "key": "L6|number|lesson|w1|l3|only long option",
     "level": 6,
     "realm": "number",
