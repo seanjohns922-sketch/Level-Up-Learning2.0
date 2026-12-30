@@ -51,6 +51,7 @@ export function aOrAn(text: string, capital = false) {
   const article = vowelSound ? "an" : "a";
   return `${capital ? article[0].toUpperCase() + article.slice(1) : article} ${text}`;
 }
+const CHOICE_ORDER_SALT = 0x9e3779b9;
 export function random(seed: number) {
   let state = seed >>> 0;
   return (min: number, max: number) => {
@@ -204,7 +205,9 @@ export function question(
     (!options.includes(answer) || new Set(options).size !== options.length)
   )
     throw new Error("Invalid choice set");
-  const int = random(seed);
+  // The generators pick their form with random(seed), so the option order uses
+  // its own derived seed; otherwise each form's answer always sits in one slot.
+  const int = random((seed ^ CHOICE_ORDER_SALT) >>> 0);
   for (let i = options.length - 1; i > 0; i--) {
     const j = int(0, i);
     [options[i], options[j]] = [options[j], options[i]];
