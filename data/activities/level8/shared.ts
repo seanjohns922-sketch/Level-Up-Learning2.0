@@ -33,6 +33,11 @@ export type Level8Question = MultipleChoiceQuestion & {
   answerSpec?: Level7Answer;
 };
 export type LessonFactory = (seed: number) => QuestionDraft;
+/**
+ * Where a 3D point lands in the coordinate diagram's view, in grid units: x − y runs across and x + y into the
+ * page (each floor step lifts a point about a third of a unit), z straight up. Generators use it to keep points apart.
+ */
+export const coordinateView3D = (x: number, y: number, z: number) => ({ x: (x - y) * 0.95, y: (x + y) * 0.34 - z });
 /** Rounds half away from zero on the decimal value, so 6.7215 → 6.722 (toFixed gives 6.721). */
 export const rounded = (n: number, places = 2) => {
   const text = String(Math.abs(n));
@@ -157,6 +162,12 @@ export function joinWorking(steps: string[]) {
     return result ? `${open}. ${result} ${step}` : `${open} ${step}`;
   }, "");
 }
+const PLACES: Record<string, number> = { one: 1, two: 2, three: 3, "1": 1, "2": 2, "3": 3 };
+/** The number of decimal places a prompt asks for ("correct to two decimal places", "Round to 1 decimal place"), if any. */
+export function decimalPlacesAsked(prompt: string) {
+  const words = prompt.match(/\b(one|two|three|[1-3]) decimal places?\b/i)?.[1].toLowerCase();
+  return words ? PLACES[words] : undefined;
+}
 export function question(
   realm: Level8Realm,
   week: number,
@@ -171,7 +182,9 @@ export function question(
     steps: raw.steps.map((step) => markRoundedResults(trueMinus(step))),
     choices: raw.choices?.map(tidyNumbers),
   };
-  const answer = String(draft.answer);
+  // "Correct to two decimal places" shows two places, so 2.4 is written 2.40 (marking still accepts 2.4).
+  const places = decimalPlacesAsked(draft.prompt);
+  const answer = typeof draft.answer === "number" && places ? rounded(draft.answer, places).toFixed(places) : String(draft.answer);
   if (
     !draft.prompt ||
     !draft.steps.length ||

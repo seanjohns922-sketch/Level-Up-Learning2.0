@@ -1,17 +1,8 @@
 import type {Level8Realm} from '@/lib/level8-config';
 import {level8Question} from '../questions';
-import {numberTeaching} from './number';
-import {measurementTeaching} from './measurement';
-import {spaceTeaching} from './space';
-import {patternTeaching} from './pattern';
-import {statisticsTeaching} from './statistics';
-import {chanceTeaching} from './chance';
+import {LEVEL8_TEACHING} from './guides';
 import type {Level8Question} from '../shared';
-import type {TeachingGuide} from './shared';
-export const LEVEL8_TEACHING = {
-  number: numberTeaching, measurement: measurementTeaching, space: spaceTeaching,
-  pattern: patternTeaching, statistics: statisticsTeaching, chance: chanceTeaching,
-} satisfies Record<Level8Realm, TeachingGuide[][]>;
+export {LEVEL8_TEACHING};
 
 export function level8TeachingGuide(realm: Level8Realm, week: number, lesson: number) {
   const teaching = LEVEL8_TEACHING[realm][week - 1]?.[lesson - 1];

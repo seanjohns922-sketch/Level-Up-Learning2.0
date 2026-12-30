@@ -9,7 +9,8 @@ import { spaceLessons, spaceFormAliases } from "./space";
 import { patternLessons, patternFormAliases } from "./pattern";
 import { statisticsLessons, statisticsFormAliases } from "./statistics";
 import { chanceLessons, chanceFormAliases } from "./chance";
-import { question, type LessonFactory } from "./shared";
+import { decimalPlacesAsked, question, type LessonFactory } from "./shared";
+import { LEVEL8_TEACHING } from "./teaching/guides";
 export const LEVEL8_FACTORIES: Record<Level8Realm, LessonFactory[]> = {
   number: numberLessons,
   measurement: measurementLessons,
@@ -36,7 +37,14 @@ export function level8Question(
   const factory = LEVEL8_FACTORIES[realm][(week - 1) * 3 + lesson - 1];
   if (!factory)
     throw new Error(`Missing Level 8 lesson ${realm}/${week}/${lesson}`);
-  return question(realm, week, lesson, seed, factory(seed >>> 0));
+  // An answer asked for "to N decimal places" is never a whole number, or the instruction would be
+  // pointless (an exact 62%, or 59.0 that reads as 59), so such a draw is redrawn from a derived seed.
+  let q = question(realm, week, lesson, seed, factory(seed >>> 0));
+  for (let redraw = 1; redraw <= 20 && q.answerSpec?.kind === "number" && decimalPlacesAsked(q.prompt) && Number.isInteger(Number(q.answer)); redraw++) {
+    const next = (seed + redraw * 0x9e3779b1) >>> 0;
+    q = question(realm, week, lesson, next, factory(next));
+  }
+  return q;
 }
 const LEVEL8_FORM_ALIASES: Record<Level8Realm, readonly (readonly [RegExp, string])[]> = {
   number: numberFormAliases,
@@ -57,7 +65,8 @@ export const level8PromptTemplate = (realm: Level8Realm, prompt: string) =>
 export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
   if (!Number.isInteger(week) || week < 1 || week >= LEVEL8_WEEK_COUNTS[realm])
     throw new Error("The final week uses the post-test, not a quiz");
-  const taken = new Set<string>();
+  // A fixed worked example in the week's skill guides is never asked (the picker already skips generated ones).
+  const taken = new Set<string>(LEVEL8_TEACHING[realm][week - 1].flatMap((guide) => (guide.example ? [guide.example.prompt] : [])));
   return [1, 2, 3].flatMap((lesson) =>
     pickLevel7LessonQuiz(
       (_role, seed) => level8Question(realm, week, lesson, seed),

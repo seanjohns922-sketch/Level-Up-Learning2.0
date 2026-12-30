@@ -189,7 +189,7 @@
   },
   "8/measurement/4/3": {
     "title": "Model filling a tank",
-    "signature": "1491e766a1df642d40fa8d5c15fbe3ab8284b59024cde3c48e054db7d49dedd0"
+    "signature": "1fe4d6b631696aa4bb26f620cd2d9f0437b45433c3489fb9daac5cb87a26760e"
   },
   "8/measurement/5/1": {
     "title": "Connect radius and diameter",
@@ -225,7 +225,7 @@
   },
   "8/measurement/7/3": {
     "title": "Calculate the hypotenuse",
-    "signature": "dab1842cd287e195ad9d4ec334f15cffa555d7f48942c0a0d17a18acee211e4b"
+    "signature": "2dd8a620afeaf97835207236cb24ba9d1c51bdf81a781470d0d1115cded1fbf6"
   },
   "8/measurement/8/1": {
     "title": "Find a shorter side",
@@ -301,11 +301,11 @@
   },
   "8/space/2/1": {
     "title": "Use three sides to test congruence",
-    "signature": "2edb5d97ab49c966bace363a7abfa0a477f1c74fa665971cc65057fd8bff568f"
+    "signature": "2089af1da73af5d0f18d4bacad3c4a3fdb2201c9abb7dae4947437719ae7bd38"
   },
   "8/space/2/2": {
     "title": "Use sides and an included angle",
-    "signature": "67edc4db007e1403749812ee22cb4733418797842b055acaec3ddcff120bee42"
+    "signature": "309ecd1af2144bad521fa428fa00cf9564095410ab9b0a8a3736f941374afe73"
   },
   "8/space/2/3": {
     "title": "Use angles or a right triangle to test congruence",
@@ -345,11 +345,11 @@
   },
   "8/space/5/3": {
     "title": "Classify quadrilaterals using their properties",
-    "signature": "511c815fedacfe30a98e66825ad074b07cf3fd5aaa7ac2c8c6aea80aa2b5cd06"
+    "signature": "4ae45e05803585977fdcdc51fd0c0f4a6305669e05d8d814fd59f3fb36c17868"
   },
   "8/space/6/1": {
     "title": "Use congruent triangles to explain properties",
-    "signature": "8c76e96f12666aca6a8717a0fe21c4e3c336a91854840d4f0c49e537fd9cd9e1"
+    "signature": "d11c8f52a8cf55e3f85a73170d98c4c67de8abe6d83cc5f5490ad27f5fdf1b76"
   },
   "8/space/6/2": {
     "title": "Find unknown angles and lengths",
@@ -365,7 +365,7 @@
   },
   "8/space/7/2": {
     "title": "Place a point in a 3D grid",
-    "signature": "e46df4c7e793641225d6b445b78f41497471ab24c247a860a7a610e74aa284af"
+    "signature": "62150df9cdb5b40215da55a6a525c44aea3320761b614b368d02ccbe81c4c345"
   },
   "8/space/7/3": {
     "title": "Rotate a view without changing position",
@@ -593,7 +593,7 @@
   },
   "8/statistics/4/2": {
     "title": "Describe shape, centre and spread",
-    "signature": "96f25e7bc7e3c6c3be9d2c79721a9fc87bee6e699a75db361f975ace5a72dc0f"
+    "signature": "01d42a940758cb4bfebb70fcf7f7472c89c78af267eecf91211ff99431975e40"
   },
   "8/statistics/4/3": {
     "title": "Write a conclusion supported by the data",
@@ -665,7 +665,7 @@
   },
   "8/statistics/10/2": {
     "title": "Compare distributions and sampling variation",
-    "signature": "edcf5d388ed82f452f27cc5e00eda4e80b91c9a3476f256bc6f5413cbc0a9e6b"
+    "signature": "01d42a940758cb4bfebb70fcf7f7472c89c78af267eecf91211ff99431975e40"
   },
   "8/statistics/10/3": {
     "title": "Improve an investigation report",
@@ -749,11 +749,11 @@
   },
   "8/chance/7/2": {
     "title": "Compare exclusive or and mutually exclusive events",
-    "signature": "3588d5d46a696314898af1e476e4200d0ace4d1257a66374bc30bc6bad8da688"
+    "signature": "3f6b995d2b6268bcdc6f20271b0035e4e861474548268463f09057e9a1280225"
   },
   "8/chance/7/3": {
     "title": "Find at least one using outcomes or complements",
-    "signature": "3b4c554cc1235b25b3ef37c5ada7a4189d18df95609ab871dfe920e43e6f65a3"
+    "signature": "4fe97ec9030f2f842228be5a46405cce8a0c68c3afc0307d12efd3acdd3ecbca"
   },
   "8/chance/8/1": {
     "title": "Design a fair two-event simulation",
@@ -761,7 +761,7 @@
   },
   "8/chance/8/2": {
     "title": "Run trials and record actual results",
-    "signature": "0831adb5e4a8a11263aab15f9849a3b4b3023174f5cfd9f77b526ef36a2282c8"
+    "signature": "9a9a42f6c3a9d6c7cdcbbecc489a36e2ca9fc9dea7a14e7de6c80bcc0c851911"
   },
   "8/chance/8/3": {
     "title": "Calculate experimental probabilities",
