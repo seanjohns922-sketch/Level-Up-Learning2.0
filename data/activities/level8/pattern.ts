@@ -1127,4 +1127,12 @@ const geometry=(shape:'rectangle'|'triangle'|'crossedLines',labels:string[],capt
 export const patternFormAliases: readonly (readonly [RegExp, string])[] = [
   // Every rule in this conjecture is one form, whatever its numbers ("y = x + 1", "y = −2x").
   [/^Sam's conjecture:.*$/, "Sam's conjecture"],
+  // Reading a solution from a graph is one form per task, whatever the line's rule.
+  [/^Point \w+ on the graph shows the solution .*$/, "Read k at a marked solution"],
+  [/^Use the graph of .* to solve .* [<>≤≥] .*$/, "Solve an inequality with the given graph"],
+  [/^Use the graph of .* to solve .* = .*$/, "Solve an equation with the given graph"],
+  [/^Use the graph to solve .* = 0\.$/, "Solve = 0 from the graph"],
+  [/^Write the rule of the line parallel to .*$/, "Rule of a parallel line"],
+  [/^Do the lines .* intersect\?$/, "Do two lines intersect?"],
+  [/^y = .* and y = .* meet where x = \?$/, "Where two lines meet"],
 ];

@@ -90,9 +90,10 @@ function GraphLab() {
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <label className="min-w-[16rem] flex-1 text-lg">
           Rate m: <strong>{signed(rate)}</strong>
-          {/* Tall, wide sliders so a finger can drag them on an iPad. */}
+          {/* Tall, wide sliders so a finger can drag them on an iPad. 60 px, because the lesson screen may be
+              zoomed down to 75% to fit the window (FitToScreen), and the slider must still be at least 44 px. */}
           <input
-            className="mt-1 block h-11 w-full cursor-pointer accent-violet-700"
+            className="mt-1 block h-[60px] w-full cursor-pointer accent-violet-700"
             type="range"
             min="-4"
             max="4"
@@ -103,7 +104,7 @@ function GraphLab() {
         <label className="min-w-[16rem] flex-1 text-lg">
           Starting value c: <strong>{signed(start)}</strong>
           <input
-            className="mt-1 block h-11 w-full cursor-pointer accent-violet-700"
+            className="mt-1 block h-[60px] w-full cursor-pointer accent-violet-700"
             type="range"
             min="-5"
             max="5"
