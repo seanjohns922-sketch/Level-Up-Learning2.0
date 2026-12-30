@@ -189,7 +189,7 @@
   },
   "8/measurement/4/3": {
     "title": "Model filling a tank",
-    "signature": "1fe4d6b631696aa4bb26f620cd2d9f0437b45433c3489fb9daac5cb87a26760e"
+    "signature": "6fef070b838f914564fa828a286bb7e76803b9c4931418716784f52eb043d590"
   },
   "8/measurement/5/1": {
     "title": "Connect radius and diameter",
@@ -201,7 +201,7 @@
   },
   "8/measurement/5/3": {
     "title": "Calculate the area of a circle",
-    "signature": "6a2d6d1af08f1b36c06c0ee051432972a6972aafae75f8f1246b4f7fe19d7f4e"
+    "signature": "033d40755a12e818afb572bedcb869fa59507f81bfc95acc4af718f63da3c87e"
   },
   "8/measurement/6/1": {
     "title": "Find a radius from area or circumference",
@@ -365,7 +365,7 @@
   },
   "8/space/7/2": {
     "title": "Place a point in a 3D grid",
-    "signature": "62150df9cdb5b40215da55a6a525c44aea3320761b614b368d02ccbe81c4c345"
+    "signature": "cb071e74e90a6d2a08898b8008ab5ffd374d8b123594e1054a674b260ed7275e"
   },
   "8/space/7/3": {
     "title": "Rotate a view without changing position",
@@ -665,7 +665,7 @@
   },
   "8/statistics/10/2": {
     "title": "Compare distributions and sampling variation",
-    "signature": "01d42a940758cb4bfebb70fcf7f7472c89c78af267eecf91211ff99431975e40"
+    "signature": "a9171218eaa3162d102f652e1ea8801b4ee84b3a8f043cee2cf06640b7745077"
   },
   "8/statistics/10/3": {
     "title": "Improve an investigation report",
@@ -745,7 +745,7 @@
   },
   "8/chance/7/1": {
     "title": "Distinguish and from inclusive or",
-    "signature": "d9184fea4031573b90239bb88b1b9c557e7f0538b0bde58be1dd9069d84bf212"
+    "signature": "9eaccd622d0a11183dbc49fcd19641f8f272abcb35b2794f6b6b8fb08f70d366"
   },
   "8/chance/7/2": {
     "title": "Compare exclusive or and mutually exclusive events",
@@ -777,7 +777,7 @@
   },
   "8/chance/9/3": {
     "title": "Explain variation and review a simulation model",
-    "signature": "782b05a8a1d619ee03270f7c61d377e58ceeccc56ad1e31a3079a1e762cb3dff"
+    "signature": "534aa8fbb2fed79d752f48d020e8f240bd8d15729aed3aab80f91149a5c796ac"
   },
   "8/chance/10/1": {
     "title": "Choose a useful event representation",
@@ -785,7 +785,7 @@
   },
   "8/chance/10/2": {
     "title": "Solve a compound-event probability problem",
-    "signature": "d36c2e8aa870983a7deef98a6e288848f96ff3b4405dc87c73f368d9ab33df8c"
+    "signature": "340e80d7166054c0efe6ddd57d1b4010dc83d344d62af9c0f0d238734ade5dbb"
   },
   "8/chance/10/3": {
     "title": "Run and explain a probability investigation",
