@@ -448,4 +448,6 @@ export const numberFormAliases: readonly (readonly [RegExp, string])[] = [
   [/(?:Only the digit \d+ repeats|The (?:digit|block) \d+ repeats forever)\./, "It repeats."],
   // Index-law questions that only change the powers are one form.
   [/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "ᵏ"],
+  // Percentage error is one form whether a mass, a volume or a length was measured.
+  [/^Albert measures a (?:mass|volume|length) as .* What is the percentage error\?$/, "Percentage error of a measurement"],
 ];
