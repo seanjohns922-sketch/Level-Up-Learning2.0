@@ -26140,11 +26140,14 @@ function generateGenericQuestion(
 
   if (sourceActivityType === "number_line") {
     const mode = config.mode;
-    const value = randomStepValue(min, Math.max(min + step, max), step);
+    let value = randomStepValue(min, Math.max(min + step, max), step);
     if (mode === "rounding") {
       const targets =
         config.targets?.filter((target): target is number => typeof target === "number") ?? [10];
       const targetUnit = targets[randInt(0, targets.length - 1)];
+      // Levels 3 and 4: never a number that is already rounded ("What is 1,190 rounded to the nearest 10?").
+      const fitsUnit = lesson.id.startsWith("y3-") || lesson.id.startsWith("y4-");
+      while (fitsUnit && value % targetUnit === 0) value = randomStepValue(min, Math.max(min + step, max), step);
       const rounded = roundToNearest(value, targetUnit);
       const answer = String(rounded);
       const { prompt } = roundingWordProblem(value, targetUnit);
