@@ -27,6 +27,8 @@ const R = 82;
 const WHOLE_VIEW_BOX = "0 -34 260 334";
 const FACE_VIEW_BOX = "30 53 200 219";
 
+const onStep = (value: number, step: number) => Math.abs(value / step - Math.round(value / step)) < 1e-6;
+
 function pointFor(angleDeg: number, radius: number): [number, number] {
   const rad = (angleDeg * Math.PI) / 180; // 0° = 12 o'clock, clockwise
   return [CX + radius * Math.sin(rad), CY - radius * Math.cos(rad)];
@@ -38,6 +40,7 @@ export function MeasurelandsScale({
   max,
   majorStep,
   minorStep,
+  midStep,
   display = "dial",
   object,
   size = 260,
@@ -56,6 +59,9 @@ export function MeasurelandsScale({
    *  passes a coarser value so readings land cleanly on a partial graduation
    *  (e.g. 0.5 kg with one minor between each labelled kilogram). */
   minorStep?: number;
+  /** A long unnumbered mark every `midStep` between the numbers (50 g on a 0-500 g dial with 10 g marks), so a
+   *  long run of small marks can be counted in groups. */
+  midStep?: number;
   display?: "dial" | "digital";
   object?: { label: string; emoji: string; imageSrc?: string };
   size?: number;
@@ -66,8 +72,9 @@ export function MeasurelandsScale({
   /** "whole" draws the pan and the object on it; "face" frames just the body and dial, with bigger
    *  numbers, so three scales side by side can each be read (the object is shown once beside them). */
   frame?: "whole" | "face";
-  /** A shorter needle that stops before the numbers, and the unit word above the hub while the needle points
-   *  down, so the needle never covers a number or the unit word (the "Show me why" replay). */
+  /** A needle that reaches the marks and passes under the numbers (each keeps a ring of face colour round it),
+   *  and the unit word on the body below the dial, where no needle reaches, so the needle never covers a number
+   *  or the unit word and the word sits in the same place on every dial (the "Show me why" replay). */
   clearNeedle?: boolean;
   /** With `swing`: a class and style for the turning needle, so a replay can animate it in. */
   needleClassName?: string;
@@ -82,10 +89,12 @@ export function MeasurelandsScale({
   for (let m = 0; m < minorTicks; m += 1) {
     const v = m * step;
     const a = (v / max) * 360;
-    const isMajor = Math.abs(v / majorStep - Math.round(v / majorStep)) < 1e-6;
+    const isMajor = onStep(v, majorStep);
+    // A mid mark is as long as a number's mark, a little thinner.
+    const isLong = isMajor || (midStep != null && onStep(v, midStep));
     const [x1, y1] = pointFor(a, R - 3);
-    const [x2, y2] = pointFor(a, R - (isMajor ? (clearMinorTicks ? 15 : 12) : clearMinorTicks ? 10 : 7));
-    ticks.push(<line key={`t${m}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={MARK} strokeWidth={isMajor ? (clearMinorTicks ? 2.6 : 2) : clearMinorTicks ? 1.7 : 1} strokeLinecap="round" opacity={isMajor ? 0.95 : clearMinorTicks ? 0.9 : 0.6} />);
+    const [x2, y2] = pointFor(a, R - (isLong ? (clearMinorTicks ? 15 : 12) : clearMinorTicks ? 10 : 7));
+    ticks.push(<line key={`t${m}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={MARK} strokeWidth={isMajor ? (clearMinorTicks ? 2.6 : 2) : isLong ? (clearMinorTicks ? 2.1 : 1.6) : clearMinorTicks ? 1.7 : 1} strokeLinecap="round" opacity={isLong ? 0.95 : clearMinorTicks ? 0.9 : 0.6} />);
   }
   const face = frame === "face";
   const numberSize = face ? 17 : 14;
@@ -94,7 +103,7 @@ export function MeasurelandsScale({
     const a = (v / max) * 360;
     const [x, y] = pointFor(a, R - (face ? 27 : 26));
     numbers.push(
-      <text key={`n${k}`} x={x} y={y + (face ? 6 : 5)} textAnchor="middle" fontSize={numberSize} fontWeight={800} fill={MARK}>
+      <text key={`n${k}`} x={x} y={y + (face ? 6 : 5)} textAnchor="middle" fontSize={numberSize} fontWeight={800} fill={MARK} {...(clearNeedle ? { stroke: FACE, strokeWidth: 6, strokeLinejoin: "round" as const, paintOrder: "stroke" } : {})}>
         {Number(v.toFixed(0))}
       </text>,
     );
@@ -102,12 +111,9 @@ export function MeasurelandsScale({
 
   const t = Math.max(0, Math.min(1, value / max));
   const a = t * 360;
-  // A clear needle ends inside the numbers' ring (they sit 27 in from the rim, about 15 wide at most).
-  const needleLength = clearNeedle ? R - 46 : R - 30;
+  // A clear needle reaches the marks (they run 3 to 15 in from the rim) and passes under the numbers.
+  const needleLength = clearNeedle ? R - 5 : R - 30;
   const [nx, ny] = pointFor(a, needleLength);
-  // The unit word sits below the hub; a clear needle pointing down (within 65° of 6 o'clock) would cross it,
-  // so the word goes above the hub, where only the short tail points.
-  const unitWordAbove = clearNeedle && Math.abs(a - 180) < 65;
   const [tx, ty] = pointFor(a + 180, 15);
 
   return (
@@ -148,8 +154,9 @@ export function MeasurelandsScale({
             <circle cx={CX} cy={CY} r={R + 2} fill="#8A7038" opacity={0.35} />
             <circle cx={CX} cy={CY} r={R} fill={FACE} stroke="#CBB88A" strokeWidth={1} />
             {ticks}
-            {numbers}
-            <text x={CX} y={unitWordAbove ? CY - 24 : CY + 30} textAnchor="middle" fontSize={13} fontWeight={800} fill="#555" fontStyle="italic">
+            {clearNeedle ? null : numbers}
+            {/* A clear needle reaches the marks, so its unit word sits on the body just below the dial. */}
+            <text x={CX} y={clearNeedle ? CY + R + 20 : CY + 30} textAnchor="middle" fontSize={clearNeedle ? 15 : 13} fontWeight={800} fill={clearNeedle ? MARK : "#555"} fontStyle="italic">
               {unitWord}
             </text>
             {swing ? (
@@ -160,6 +167,7 @@ export function MeasurelandsScale({
                 </g>
               </g>
             ) : <line x1={tx} y1={ty} x2={nx} y2={ny} stroke={NEEDLE} strokeWidth={4} strokeLinecap="round" />}
+            {clearNeedle ? numbers : null}
             <circle cx={CX} cy={CY} r={8} fill={NEEDLE} />
             <circle cx={CX} cy={CY} r={3} fill="#7a1712" />
           </g>

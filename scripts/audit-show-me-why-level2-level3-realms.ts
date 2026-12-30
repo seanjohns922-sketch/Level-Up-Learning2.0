@@ -79,6 +79,7 @@ function planProblem(plan: ReplayPlan): string | null {
     case "map": return plan.landmarks.every((l) => l.r < plan.rows && l.c < plan.cols) ? null : "landmark off the map";
     case "calendar": return plan.days >= 28 && plan.days <= 31 && plan.events.every((e) => e.date >= 1 && e.date <= plan.days) ? null : "calendar out of range";
     case "pick": return plan.choices.some((c) => c.tone === "right") ? null : "no right choice";
+    case "cards": return plan.cards.some((c) => c.tone === "right") ? null : "no right card";
     case "chanceLine": return plan.cards.some((c) => c.tone === "right") ? null : "no card placed";
     case "rows": return plan.rows <= 12 && plan.perRow <= 12 ? null : "rows out of range";
     case "tape": return plan.cells.length >= 2 && plan.cells.length <= 8 ? null : "tape out of range";

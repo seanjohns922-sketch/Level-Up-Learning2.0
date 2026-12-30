@@ -8,9 +8,9 @@ import { at, Caption, MUTED, TEAL, TONE, toneOf, YELLOW } from "./replay-kit";
 
 /**
  * The Level 2 and 3 Measurelands, Starpath, Statistica and Chance Hollow replays: clocks, turns, the
- * ruler, jugs, scale dials, angles with a right-angle corner, a "fits" pick, the calendar, the star
- * map and the chance line. Everything is drawn where it ends and only animates in (transform and
- * opacity), so reduced motion shows the finished picture.
+ * ruler, jugs, scale dials, angles with a right-angle corner, a "fits" pick, measure cards, the
+ * calendar, the star map and the chance line. Everything is drawn where it ends and only animates in
+ * (transform and opacity), so reduced motion shows the finished picture.
  */
 
 type P<K extends ReplayPlan["kind"]> = { plan: Extract<ReplayPlan, { kind: K }> };
@@ -134,6 +134,7 @@ export function DialReplay({ plan }: P<"dial">) {
               max={dial.max}
               majorStep={dial.majorStep}
               minorStep={dial.minorStep}
+              midStep={dial.midStep}
               clearMinorTicks={dial.clearMinorTicks}
               frame="face"
               swing
@@ -192,6 +193,21 @@ export function PickReplay({ plan }: P<"pick">) {
         <div key={i} className={`${styles.slideIn} flex flex-col items-center gap-1 rounded-2xl border-[3px] px-3 py-2`} style={{ ...at(600 + i * 300), borderColor: choice.tone ? toneOf(choice.tone) : "rgba(255,255,255,0.25)", background: choice.tone === "right" ? "rgba(110,231,183,0.15)" : "rgba(255,255,255,0.05)", opacity: choice.tone ? 1 : 0.7 }}>
           {choice.icon || choice.image ? <Art {...choice} /> : null}
           <span className="max-w-[14rem] text-center text-base font-black" style={{ color: toneOf(choice.tone) }}>{choice.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Cards: things side by side, each with its measure ─────────────────────
+export function CardsReplay({ plan }: P<"cards">) {
+  return (
+    <div className="grid w-full max-w-[60rem] auto-cols-fr grid-flow-col gap-6">
+      {plan.cards.map((card, i) => (
+        <div key={i} className={`${styles.dropIn} flex flex-col items-center gap-1 rounded-3xl border-4 px-6 py-4`} style={{ ...at(i * 400), borderColor: card.tone ? toneOf(card.tone) : "rgba(255,255,255,0.25)", background: card.tone === "right" ? "rgba(110,231,183,0.15)" : "rgba(255,255,255,0.06)" }}>
+          {card.icon ? <span className="text-7xl leading-none">{card.icon}</span> : null}
+          <span className="text-center text-3xl font-black text-white">{card.label}</span>
+          <span className={`${styles.pop} font-[family-name:var(--font-display)] text-5xl font-black`} style={{ ...at(600 + i * 400), color: toneOf(card.tone) }}>{card.value}</span>
         </div>
       ))}
     </div>
@@ -279,6 +295,6 @@ export function ChanceLineReplay({ plan }: P<"chanceLine">) {
 }
 
 /** Realm renderers, keyed by replay kind (ReplayStage merges them into its table). */
-export const REALM_REPLAYS: { [K in "clock" | "turn" | "ruler" | "jug" | "dial" | "angle" | "pick" | "calendar" | "map" | "chanceLine"]: (props: P<K>) => ReactNode } = {
-  clock: ClockReplay, turn: TurnReplay, ruler: RulerReplay, jug: JugReplay, dial: DialReplay, angle: AngleReplay, pick: PickReplay, calendar: CalendarReplay, map: MapReplay, chanceLine: ChanceLineReplay,
+export const REALM_REPLAYS: { [K in "clock" | "turn" | "ruler" | "jug" | "dial" | "angle" | "pick" | "cards" | "calendar" | "map" | "chanceLine"]: (props: P<K>) => ReactNode } = {
+  clock: ClockReplay, turn: TurnReplay, ruler: RulerReplay, jug: JugReplay, dial: DialReplay, angle: AngleReplay, pick: PickReplay, cards: CardsReplay, calendar: CalendarReplay, map: MapReplay, chanceLine: ChanceLineReplay,
 };
