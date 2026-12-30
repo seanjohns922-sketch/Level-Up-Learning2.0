@@ -1,7 +1,7 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import { choiceSlot } from "@/lib/choice-order";
-import { quizAttemptRound } from "@/lib/weekly-quiz-contract";
+import { quizAttemptRound, quizQuestionKey } from "@/lib/weekly-quiz-contract";
 
 // ── Statistica Level 1 (Year 1) — playable activities on the blueprint ───────
 // Covers AC9M1ST01 (acquire & record data) and AC9M1ST02 (represent categorical
@@ -659,8 +659,8 @@ export const STATISTICA_LEVEL1_LESSON_IDS = Object.keys(LESSON_GENS);
 // Rounds start well past the lesson's opening rounds, so the quiz shows fresh data.
 const QUIZ_FIRST_ROUND = 40;
 
-/** The question without its target number: two questions with the same signature are the same question. */
-const questionKey = (task: PracticeTask) => JSON.stringify({ ...task, target: 0 });
+/** The question as the child sees it (no feedback, read-aloud or target; choices in any order). */
+const questionKey = (task: PracticeTask) => quizQuestionKey(task);
 /** What a question's data is (its survey or sort set), so two questions never share it in a row. */
 const dataKey = (task: PracticeTask) => ("categories" in task ? JSON.stringify(task.categories.map((category) => category.label)) : questionKey(task));
 const isTie = (task: PracticeTask) => "correctOptionIds" in task && (task.correctOptionIds ?? []).includes("eq");

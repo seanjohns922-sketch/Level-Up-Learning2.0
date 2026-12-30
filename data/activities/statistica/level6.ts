@@ -761,16 +761,20 @@ function repairDistortionTask(item: DistortionCase, round: number, target: numbe
   };
 }
 
+// The weak critiques are as full as the strong one (they quote the claim or the values), so the
+// strong critique is found by its reasoning, not by being the longest choice.
 function defendDistortionTask(item: DistortionCase, round: number, target: number): PracticeTask {
+  const shown = item.values.map((value) => (item.unit === "%" ? `${value}%` : String(value)));
+  const values = `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
   return {
     ...distortionBase(item, target), mode: "defend",
     prompt: "Which critique uses the numbers and identifies the distortion?",
     speakText: "A strong critique states the real change, names the visual flaw and explains how the claim should be limited.",
     options: order([
       { id: "correct", label: item.defence },
-      { id: "feeling", label: "It is misleading because it looks dramatic." },
-      { id: "reject", label: "Both recorded values must therefore be false." },
-      { id: "style", label: "Different column colours would make it accurate." },
+      { id: "feeling", label: `It is misleading because "${item.claim}" sounds too dramatic to believe.` },
+      { id: "reject", label: `The recorded values ${values} must be false, because the change looks so large.` },
+      { id: "style", label: "Different column colours and larger labels would make the same graph accurate." },
     ], round),
     correctOptionIds: ["correct"],
     feedback: { correct: "Correct — the critique connects the calculation, the representation and the conclusion.", wrong: "Choose the critique that cites the values and explains exactly how the graph changes their impression." },

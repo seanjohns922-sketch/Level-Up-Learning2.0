@@ -84,18 +84,6 @@
     "example": "What rule puts these shapes in one family? — \"They all have 4 straight sides\" among \"They are all big\", \"They are all round\""
   },
   {
-    "key": "L1|statistics|quiz|w2|l3|repeated question",
-    "level": 1,
-    "realm": "statistics",
-    "src": "quiz",
-    "week": 2,
-    "lesson": 3,
-    "family": "repeat",
-    "rule": "repeated question",
-    "certainty": "certain",
-    "example": "How many does this tally show? — q3 and q14 are the same question in one quiz"
-  },
-  {
     "key": "L2|measurement|lesson|w2|l3|only long option",
     "level": 2,
     "realm": "measurement",
@@ -1332,18 +1320,6 @@
     "example": "What is the strongest problem with this investigation? — \"The voluntary online sample is likely to over-represent adventure-sports supporters.\" among \"Every survey must ask the entire population.\", \"The display does not use enough different"
   },
   {
-    "key": "L6|statistics|lesson|w5|l1|only long option",
-    "level": 6,
-    "realm": "statistics",
-    "src": "lesson",
-    "week": 5,
-    "lesson": 1,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "Which critique uses the numbers and identifies the distortion? — \"Sales rose by 40, about 8%, but the 450 baseline greatly exaggerates the visual change.\" among \"Different column colours would make it accurate.\", \"It is misleading because i"
-  },
-  {
     "key": "L6|statistics|lesson|w5|l2|only long option",
     "level": 6,
     "realm": "statistics",
@@ -1356,30 +1332,6 @@
     "example": "Which change would repair both the display and its message? — \"Use equal-sized symbols, with one symbol representing 100 downloads, or use columns with a zero baseline.\" among \"Keep the scale and add brighter colours and larger labels.\", \"S"
   },
   {
-    "key": "L6|statistics|lesson|w5|l3|only long option",
-    "level": 6,
-    "realm": "statistics",
-    "src": "lesson",
-    "week": 5,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "Which critique uses the numbers and identifies the distortion? — \"Sales rose by 40, about 8%, but the 450 baseline greatly exaggerates the visual change.\" among \"Different column colours would make it accurate.\", \"Both recorded values must "
-  },
-  {
-    "key": "L6|statistics|quiz|w5|l1|only long option",
-    "level": 6,
-    "realm": "statistics",
-    "src": "quiz",
-    "week": 5,
-    "lesson": 1,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "Which critique uses the numbers and identifies the distortion? — \"Downloads rose by 10, about 1%, while the cut-off axis makes the visible height triple.\" among \"Both recorded values must therefore be false.\", \"Different column colours woul"
-  },
-  {
     "key": "L6|statistics|quiz|w5|l2|only long option",
     "level": 6,
     "realm": "statistics",
@@ -1390,18 +1342,6 @@
     "rule": "only long option",
     "certainty": "check",
     "example": "Which change would repair both the display and its message? — \"Check the categories and data, then redraw only after the mutually exclusive parts total 100%.\" among \"Remove the values so readers focus only on the column heights.\", \"Keep the"
-  },
-  {
-    "key": "L6|statistics|quiz|w5|l3|only long option",
-    "level": 6,
-    "realm": "statistics",
-    "src": "quiz",
-    "week": 5,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "certain",
-    "example": "Which critique uses the numbers and identifies the distortion? — \"Approval rose 6 percentage points, but the cut-off axis makes the visible columns look four times different.\" among \"It is misleading because it looks dramatic.\", \"Both recor"
   },
   {
     "key": "L7|measurement|lesson|w1|l1|only decimal among whole numbers",
