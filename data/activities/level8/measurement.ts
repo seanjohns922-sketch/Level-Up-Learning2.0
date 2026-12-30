@@ -369,6 +369,9 @@ export const measurementLessons: LessonFactory[] = [w1l1, w1l2, w1l3, w2l1, w2l2
 
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const measurementFormAliases: readonly (readonly [RegExp, string])[] = [
+  // "(9, 12, ?)" and "(?, 42, 58)" are one form, and so are Monty's flights on different days.
+  [/^\(.*\) is a Pythagorean triple\. What is the missing number\?$/, "Missing number in a Pythagorean triple"],
+  [/\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g, "Day"],
   // The heater cost and the heater model review share a context, so a quiz asks only one of them.
   [/^(?:A heater uses|A model estimates a heater’s monthly cost).*$/, "Heater"],
   // A concrete batch is one form whichever ingredient is given.

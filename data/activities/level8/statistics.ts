@@ -898,6 +898,9 @@ export const statisticsLessons: LessonFactory[] = [
 
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const statisticsFormAliases: readonly (readonly [RegExp, string])[] = [
+  // Reading one category from the same survey table is one form, whichever category is named.
+  [/^What percentage of responses chose .*, to one decimal place\?$/, "Percentage choosing a category"],
+  [/^These are survey responses about travel to school\. How many students chose .*\?$/, "Count one travel mode"],
   [/^.* Is a census or a sample more appropriate\?$/, "Census or sample?"],
   [/^.* Is this primary or secondary data for your investigation\?$/, "Primary or secondary data?"],
   [/^This secondary data table shows household sizes in a suburb\..*$/, "Household size percentage"],

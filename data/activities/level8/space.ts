@@ -459,6 +459,7 @@ function similarityTestExamples(test:string): Partial<QuestionDraft> {
 
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const spaceFormAliases: readonly (readonly [RegExp, string])[] = [
+  [/^A warehouse stores boxes .*/, "warehouse"],
   // Whole-prompt forms come first, before the names inside them are blanked.
   [/^(?:In a car park|A car park uses)\b.*/, "car park"],
   [/^True or false\? .*/, "True or false? claim"],
