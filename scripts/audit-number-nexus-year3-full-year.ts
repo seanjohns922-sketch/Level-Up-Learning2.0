@@ -103,7 +103,7 @@ for (const week of YEAR3_PROGRAM) {
           assert(question.target > 10_000, `${lesson.id} generated ${question.target}, which is not beyond 10 000.`);
         }
         if (lesson.id === "y3-w1-l1" && question.kind === "number_line") {
-          assert(question.expected >= 10_000 && question.min >= 10_000, `${lesson.id} places ${question.expected}, which is not beyond 10 000 (N3-15).`);
+          assert(question.expected > 10_000 && question.min === 0 && question.max === 100_000, `${lesson.id} places ${question.expected} on ${question.min}-${question.max}: the number must be beyond 10 000 on the whole 0-100,000 line (N3-15).`);
         }
         const handsOn = level3HandsOn(lesson.id, question);
         if (handsOn) handsOnCounts.set(handsOn.kind, (handsOnCounts.get(handsOn.kind) ?? 0) + 1);

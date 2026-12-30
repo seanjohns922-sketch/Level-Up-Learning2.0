@@ -3820,6 +3820,8 @@ type GenericConfig = Record<string, unknown> & {
   min?: number;
   max?: number;
   step?: number;
+  /** Number line placement: the smallest number asked for, when the line itself starts lower. */
+  targetMin?: number;
   count?: number;
   mode?: string;
   ascending?: boolean;
@@ -7935,7 +7937,11 @@ function generateInteractiveQuestion(
 
     if (lesson.id.startsWith("y5-") && mode === "placement") return year5DecimalPlacement(config, min, max, step, displayStyle);
 
-    const value = randomStepValue(min, max, step);
+    const lowest = typeof config.targetMin === "number" ? config.targetMin : min;
+    // A decimal line is drawn from the whole number below the target, so a whole-number target would
+    // sit on the line's labelled end: always ask for a number between the whole numbers.
+    let value = randomStepValue(lowest, max, step);
+    while (step < 1 && Number.isInteger(value)) value = randomStepValue(lowest, max, step);
     return {
       kind: "number_line",
       prompt:

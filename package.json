@@ -342,6 +342,7 @@
     "qa:lesson-start-guides": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/lower-lesson-guides-test.mjs",
     "qa:activity-marking": "node scripts/activity-marking-test.mjs",
     "qa:typed-quiz-marking": "node --no-warnings --experimental-strip-types scripts/typed-quiz-marking-test.mjs",
+    "qa:number-line-scale": "node --no-warnings --experimental-strip-types scripts/number-line-scale-test.mjs",
     "qa:g6-question-integrity": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/g6-question-integrity-test.mjs",
     "qa:g6-reliability": "node scripts/g6-reliability-audit.mjs",
     "typecheck": "next typegen && tsc --noEmit",

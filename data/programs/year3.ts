@@ -33,7 +33,7 @@ const YEAR3_PROGRAM_RAW: WeekPlan[] = [
         title: "Place Value beyond 10,000",
         focus: "Represent numbers beyond 10,000 with place value charts and number lines",
         activityIdeas: lessonIdeas(
-          "Represent numbers beyond 10,000 using MAB/place-value chart and place them on a 10,000–100,000 number line",
+          "Represent numbers beyond 10,000 using MAB/place-value chart and place them on a 0–100,000 number line",
           "Model numbers used in real contexts such as population or distances"
         ),
         activities: [
@@ -46,10 +46,12 @@ const YEAR3_PROGRAM_RAW: WeekPlan[] = [
             rotationRole: "fast_thinking",
           }),
           makeActivity("number_line", 1, {
-            // The line starts at 10,000 so every number placed is beyond 10,000, as the lesson title says.
-            min: 10000,
+            // A whole 0-100,000 line (marked every 10,000), but every number placed is beyond 10,000,
+            // as the lesson title says. Starting the line at 10,000 drew a labelled mark every 1,000.
+            min: 0,
             max: 100000,
             step: 5000,
+            targetMin: 10001,
             mode: "placement",
             rotationRole: "reasoning",
           }),

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import DragPiece from "@/components/drag/DragPiece";
 import type { NumberLineQuestion } from "@/data/activities/year2/lessonEngine";
+import { niceStep } from "@/lib/number-line-scale";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 
 const fmt = (n: number, maxFractionDigits = 3) =>
@@ -23,20 +24,6 @@ function decimalPlaces(n: number) {
 
 function roundTo(value: number, digits: number) {
   return Number(value.toFixed(Math.max(0, digits)));
-}
-
-function niceStep(span: number): number {
-  if (span <= 1) return 0.1;
-  if (span <= 2) return 0.2;
-  if (span <= 5) return 0.5;
-  if (span <= 10) return 1;
-  if (span <= 20) return 2;
-  if (span <= 50) return 5;
-  if (span <= 100) return 10;
-  if (span <= 200) return 20;
-  if (span <= 500) return 50;
-  if (span <= 1000) return 100;
-  return Math.pow(10, Math.floor(Math.log10(span)) - 1);
 }
 
 function buildTickRange(min: number, max: number, step: number) {
@@ -256,7 +243,8 @@ function getDisplayConfig(questionData: NumberLineQuestion): DisplayConfig {
       snapStep: 0.1,
       majorTicks,
       minorTicks: [],
-      labelTicks: majorTicks,
+      // Only the whole numbers are labelled: a label on every tenth would print the answer.
+      labelTicks: [0, 1],
       helper: "Each interval shows 0.1.",
       fractionDigits: 1,
     };
@@ -271,7 +259,8 @@ function getDisplayConfig(questionData: NumberLineQuestion): DisplayConfig {
     snapStep: 0.1,
     majorTicks,
     minorTicks: [],
-    labelTicks: majorTicks,
+    // Only the whole numbers are labelled: a label on every tenth would print the answer.
+    labelTicks: [min, max],
     helper: "Each interval shows 0.1.",
     fractionDigits: 1,
   };
