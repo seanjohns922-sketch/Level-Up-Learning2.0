@@ -41,6 +41,7 @@ function OddEvenSortInner({
       questionData.numbers.map((value, index) => [`${value}-${index}`, null])
     ) as Record<string, Bucket | null>
   );
+  const placementsRef = useRef(placements);
   const [pickedPattern, setPickedPattern] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const submittedRef = useRef(false);
@@ -70,7 +71,15 @@ function OddEvenSortInner({
     submittedRef.current = true;
     setSubmitted(true);
     if (placedCorrectly && patternCorrect) onCorrect?.();
-    else {
+    else if (questionData.hideTotals) {
+      // Written like the correct answer, with the sums the child saw (never the totals they did not work out).
+      const hoop = (bucket: Bucket) =>
+        questionData.numbers
+          .flatMap((value, index) => (nextPlacements[`${value}-${index}`] === bucket ? [questionData.labels?.[index] ?? String(value)] : []))
+          .join(", ") || "none";
+      const sorted = `Odd: ${hoop("odd")}. Even: ${hoop("even")}.`;
+      onWrong?.(nextPattern ? `${sorted} Rule: ${nextPattern}` : sorted);
+    } else {
       const submitted = Object.entries(nextPlacements)
         .map(([key, bucket]) => `${key.replace(/-\d+$/, "")} → ${bucket ?? "unplaced"}`)
         .join(", ");
@@ -80,14 +89,12 @@ function OddEvenSortInner({
 
   function assign(value: number, index: number, bucket: Bucket) {
     if (submittedRef.current) return;
-    setPlacements((current) => {
-      const nextPlacements = {
-        ...current,
-        [`${value}-${index}`]: bucket,
-      };
-      finalizeIfReady(nextPlacements, pickedPattern);
-      return nextPlacements;
-    });
+    // Marked outside the state updater (reporting the answer while React renders raised a warning);
+    // the ref keeps taps that land before the next render.
+    const nextPlacements = { ...placementsRef.current, [`${value}-${index}`]: bucket };
+    placementsRef.current = nextPlacements;
+    setPlacements(nextPlacements);
+    finalizeIfReady(nextPlacements, pickedPattern);
   }
 
   function bucketValues(bucket: Bucket) {
@@ -222,7 +229,7 @@ function OddEvenSortInner({
                 disabled={submitted}
                 onClick={() => {
                   setPickedPattern(option);
-                  finalizeIfReady(placements, option);
+                  finalizeIfReady(placementsRef.current, option);
                 }}
                 className={[
                   "rounded-xl border px-4 py-3 text-left text-sm font-bold transition",

@@ -71,7 +71,7 @@ import type { Lesson } from "@/data/programs/year1";
 import type { LessonActivity } from "@/data/programs/types";
 import { isLessonQuestionSafe } from "@/lib/task-safety";
 import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
-import { getQuestionCorrectAnswer, getQuestionExplanation } from "@/lib/lesson-answer";
+import { drawsModelLevel4, fractionModelChoiceText, getQuestionCorrectAnswer, getQuestionExplanation } from "@/lib/lesson-answer";
 
 function getWorkingLevelForLesson(lesson: Lesson) {
   const yearMatch = lesson.id.match(/^y(\d+)-/);
@@ -1205,15 +1205,17 @@ export function Year2LessonEngine({
       "practice";
     const topicLabel = formatLessonTopicLabel(mode);
     const questionNumber = questionsAnsweredRef.current + 1;
-    const submittedAnswer = studentAnswer?.trim() || "Submitted response";
-    const correctAnswer = getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction";
+    // Level 4 Number names a fraction-model choice by its fraction, not its internal id.
+    const answerText = (answer: string) => (isLevelFourNumber ? fractionModelChoiceText(currentQuestion, answer) : answer);
+    const submittedAnswer = answerText(studentAnswer?.trim() || "Submitted response");
+    const correctAnswer = answerText(getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction");
     // Levels 2 and 3 Number and Pattern Peaks Level 3: "Show me why" plans the replay and the method line read with it.
     const why = currentQuestion ? whyFor(currentQuestion, { picked: submittedAnswer, correctAnswer }) : null;
     const explanation = showMeWhyLevel && currentQuestion && why
       ? lessonWrongLine(showMeWhyLevel, lesson.id, currentQuestion, correctAnswer, why)
       : patternShowMeWhy && currentQuestion && why
         ? patternWrongLine(lesson.id, currentQuestion, correctAnswer, why)
-        : getQuestionExplanation(currentQuestion, correctAnswer);
+        : getQuestionExplanation(currentQuestion, correctAnswer, !isLevelFourNumber || drawsModelLevel4(currentQuestion));
     feedbackLockRef.current = "incorrect";
     setWrongFeedback({ studentAnswer: submittedAnswer, correctAnswer, explanation });
     setLessonMistakes((current) => [

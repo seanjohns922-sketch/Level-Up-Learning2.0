@@ -22,7 +22,9 @@ export function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
   if (question.kind === "odd_even_sort") {
     // The answer is the two hoops; written out, never "[object Object]".
     const hoop = (odd: boolean) => question.numbers.flatMap((n, i) => (question.answer[odd ? "odd" : "even"].includes(n) ? [question.labels?.[i] ?? String(n)] : [])).join(", ");
-    return `Odd: ${hoop(true)}. Even: ${hoop(false)}.`;
+    const hoops = `Odd: ${hoop(true)}. Even: ${hoop(false)}.`;
+    // Level 4 sorts sums or products with a rule to choose: the answer names the rule too.
+    return question.hideTotals && question.patternAnswer ? `${hoops} Rule: ${question.patternAnswer}` : hoops;
   }
   if ("answer" in question && question.answer !== undefined && question.answer !== null) {
     return String(question.answer);
@@ -134,9 +136,39 @@ export function getQuestionExplanation(question: Year2QuestionData | null, corre
   if ("helper" in question && typeof question.helper === "string" && question.helper.trim()) {
     return question.helper;
   }
+  // An answer that is itself a sentence ("Odd: …. Even: ….") keeps a single full stop.
+  const stated = correctAnswer.replace(/\.$/, "");
   return modelShown
-    ? `The correct answer is ${correctAnswer}. Check the model and the value of each part.`
-    : `The correct answer is ${correctAnswer}.`;
+    ? `The correct answer is ${stated}. Check the model and the value of each part.`
+    : `The correct answer is ${stated}.`;
+}
+
+/** Level 4 Number task kinds that draw a model (a line, chart, blocks, shapes or sets) the child can check against. */
+const LEVEL4_MODEL_KINDS = new Set<string>([
+  "number_line",
+  "number_line_place",
+  "place_value_builder",
+  "area_model_select",
+  "set_model_select",
+  "equivalent_fraction_build",
+  "build_the_whole",
+  "arrays",
+  "equal_groups",
+  "division_groups",
+  "coin",
+]);
+
+/** Level 4 Number: whether "Check the model" can point at something on screen. */
+export function drawsModelLevel4(question: Year2QuestionData | null) {
+  if (!question) return false;
+  return Boolean((question as { visual?: unknown }).visual) || LEVEL4_MODEL_KINDS.has(question.kind);
+}
+
+/** A fraction-model choice as the fraction it shows ("4/10"), not its internal id ("a"); other answers pass through. */
+export function fractionModelChoiceText(question: Year2QuestionData | null, answer: string) {
+  if (question?.kind !== "area_model_select") return answer;
+  const model = question.models?.find((entry) => entry.id === answer);
+  return model ? `${model.numerator}/${model.denominator}` : answer;
 }
 
 const DECIMAL_PART_WORDS: Record<number, [string, string]> = { 0.1: ["tenth", "tenths"], 0.01: ["hundredth", "hundredths"], 0.001: ["thousandth", "thousandths"] };

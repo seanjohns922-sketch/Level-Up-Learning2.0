@@ -91,6 +91,9 @@ export default function MoneyContextVisual({
   if (visual.type === "shopping_list") {
     // Only show the type column when it tells items apart.
     const showType = visual.items.some((item) => item.detail && item.detail !== "Standard");
+    // A long shop price board (Level 4 Week 8) splits into two columns, so the question and answer stay on screen.
+    const half = Math.ceil(visual.items.length / 2);
+    const columns = visual.boardLabel && visual.items.length > 6 ? [visual.items.slice(0, half), visual.items.slice(half)] : [visual.items];
     return (
       <div className="mt-4 rounded-2xl border border-teal-100 bg-teal-50 p-4">
         <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
@@ -102,22 +105,26 @@ export default function MoneyContextVisual({
               Budget: {formatDollars(visual.budget)}
             </div>
           ) : null}
-          <div className="overflow-hidden rounded-xl border border-slate-100">
-            <div className={`grid ${showType ? "grid-cols-[1.4fr_1fr_88px]" : "grid-cols-[1fr_88px]"} bg-slate-50 px-3 py-2 text-xs font-black uppercase tracking-wide text-slate-500`}>
-              <div>Item</div>
-              {showType ? <div>Type</div> : null}
-              <div className="text-right">Price</div>
-            </div>
-            {visual.items.map((item) => (
-              <div
-                key={`${item.label}-${item.price}-${item.quantity ?? 1}`}
-                className={`grid ${showType ? "grid-cols-[1.4fr_1fr_88px]" : "grid-cols-[1fr_88px]"} items-center border-t border-slate-100 px-3 py-3`}
-              >
-                <div className="text-base font-black text-slate-900">{item.label}</div>
-                {showType ? <div className="text-sm text-slate-500">{item.detail ?? "Standard"}</div> : null}
-                <div className="text-right text-sm font-black text-slate-700">
-                  {formatDollars(item.price)}
+          <div className={`grid gap-3 ${columns.length > 1 ? "md:grid-cols-2" : ""}`}>
+            {columns.map((items, column) => (
+              <div key={column} className="overflow-hidden rounded-xl border border-slate-100">
+                <div className={`grid ${showType ? "grid-cols-[1.4fr_1fr_88px]" : "grid-cols-[1fr_88px]"} bg-slate-50 px-3 py-2 text-xs font-black uppercase tracking-wide text-slate-500`}>
+                  <div>Item</div>
+                  {showType ? <div>Type</div> : null}
+                  <div className="text-right">Price</div>
                 </div>
+                {items.map((item) => (
+                  <div
+                    key={`${item.label}-${item.price}-${item.quantity ?? 1}`}
+                    className={`grid ${showType ? "grid-cols-[1.4fr_1fr_88px]" : "grid-cols-[1fr_88px]"} items-center border-t border-slate-100 px-3 ${columns.length > 1 ? "py-2" : "py-3"}`}
+                  >
+                    <div className="text-base font-black text-slate-900">{item.label}</div>
+                    {showType ? <div className="text-sm text-slate-500">{item.detail ?? "Standard"}</div> : null}
+                    <div className="text-right text-sm font-black text-slate-700">
+                      {formatDollars(item.price)}
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>

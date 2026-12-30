@@ -141,6 +141,27 @@ function WallStrip({ label, parts, shaded, onShade, locked = false, tone, note, 
   );
 }
 
+/**
+ * A Level 4 area-model box label (one row, so a box can be narrow): every box is labelled, sized to
+ * stay inside its box, on two lines ("9 × 8" over "= ?") when one line would cross the cut.
+ */
+function AreaBoxLabel({ cx, cy, width, height, sum, asked }: { cx: number; cy: number; width: number; height: number; sum: string; asked: boolean }) {
+  const fill = asked ? "#c2410c" : "#0f2f2a";
+  const fit = (text: string, cap: number) => Math.min(cap, (width - 10) / (text.length * 0.62));
+  const oneLine = asked ? `${sum} = ?` : sum;
+  const single = fit(oneLine, Math.min(20, height * 0.5));
+  if (!asked || single >= 14) {
+    return <text x={cx} y={cy + single * 0.35} textAnchor="middle" fontSize={single} fontWeight={900} fill={fill}>{oneLine}</text>;
+  }
+  const size = fit(sum, Math.min(20, height * 0.32));
+  return (
+    <text textAnchor="middle" fontSize={size} fontWeight={900} fill={fill}>
+      <tspan x={cx} y={cy - size * 0.2}>{sum}</tspan>
+      <tspan x={cx} y={cy + size * 0.95}>= ?</tspan>
+    </text>
+  );
+}
+
 /* ── The area model: split both sides into tens and ones, then type ── */
 // Drawn to scale in these units; on screen it is never taller than 380 px (its width follows).
 const AREA_W = 520, AREA_H = 300;
@@ -214,7 +235,9 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
             return (
               <g key={`${ci}-${ri}`}>
                 <rect x={ox + left * scale} y={oy + top * scale} width={xw * scale} height={yh * scale} fill={isAsked ? "#ffedd5" : ready ? ["#ccfbf1", "#e0f2fe", "#ecfccb", "#f5f3ff"][ri * 2 + ci] : "#ecfdf5"} stroke="#0f2f2a" strokeWidth={2} />
-                {ready && xw * scale > 46 && yh * scale > 26 ? <text x={ox + (left + xw / 2) * scale} y={oy + (top + yh / 2) * scale + 6} textAnchor="middle" fontSize={Math.min(20, yh * scale * 0.5)} fontWeight={900} fill={isAsked ? "#c2410c" : "#0f2f2a"}>{yh} × {xw}{isAsked ? " = ?" : ""}</text> : null}
+                {ready && oneDigitSide ? (
+                  <AreaBoxLabel cx={ox + (left + xw / 2) * scale} cy={oy + (top + yh / 2) * scale} width={xw * scale} height={yh * scale} sum={`${yh} × ${xw}`} asked={Boolean(isAsked)} />
+                ) : ready && xw * scale > 46 && yh * scale > 26 ? <text x={ox + (left + xw / 2) * scale} y={oy + (top + yh / 2) * scale + 6} textAnchor="middle" fontSize={Math.min(20, yh * scale * 0.5)} fontWeight={900} fill={isAsked ? "#c2410c" : "#0f2f2a"}>{yh} × {xw}{isAsked ? " = ?" : ""}</text> : null}
               </g>
             );
           });

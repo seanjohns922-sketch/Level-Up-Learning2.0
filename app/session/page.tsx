@@ -10341,10 +10341,13 @@ function SessionPage({
                               <button
                                 type="button"
                                 onClick={() => chooseQuiz(quizIndex, oi)}
-                                className="flex min-w-0 flex-1 items-center px-5 py-3 text-left text-xl font-extrabold text-slate-950"
+                                className={`flex min-w-0 flex-1 items-center px-5 py-3 text-left font-extrabold text-slate-950 ${isLevelFourNumberQuiz ? "text-2xl" : "text-xl"}`}
                               >
                                 {currentQuiz.visual?.type === "repeating_pattern" ? (
                                   <RepeatingPatternStrip sequence={patternTokensFromQuizOption(opt)} compact />
+                                ) : isLevelFourNumberQuiz ? (
+                                  // Level 4 fraction choices (1 3/5 beside 1 3/4) are drawn full size so they can be told apart on an iPad.
+                                  <MathFormattedText text={opt} fractionSize="lg" />
                                 ) : (
                                   <MathFormattedText text={opt} compactFractions />
                                 )}

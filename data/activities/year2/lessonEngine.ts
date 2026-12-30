@@ -3386,6 +3386,8 @@ export type OddEvenSortQuestion = {
   mode: "identify" | "pattern" | "odd_even_sums" | "odd_even_products";
   patternOptions?: string[];
   patternAnswer?: string;
+  /** The child sorts sums or products without working them out, so feedback names the sums, never their totals. */
+  hideTotals?: boolean;
 };
 
 export type SkipCountQuestion = {
@@ -3870,6 +3872,8 @@ export type TypedResponseQuestion = {
   placeholder?: string;
   inputType?: "integer" | "fraction" | "mixed" | "flexible_fraction";
   fixedDenominator?: number;
+  /** Heading and hint for a fraction answer box when the generic "Equivalent fraction answer" wording does not fit the task. */
+  fractionBoxLabel?: { title: string; hint: string };
   writtenMethod?: WrittenMethodLayout;
   visual?:
     | {
@@ -4437,6 +4441,32 @@ function decimalHundredthsOptions(answer: string) {
 
 function formatReasoningDecimal(value: number) {
   return value.toFixed(3).replace(/\.?0+$/, "");
+}
+
+/** Level 4 ÷ 10, 100 or 1000: the largest quotient that keeps the number divided within 99,999 (and at most 999). */
+function level4QuotientMax(factor: 10 | 100 | 1000) {
+  return Math.min(999, Math.floor(99_999 / factor));
+}
+
+/**
+ * Level 4 decimals to order: one shared whole number, so the order rests on the tenths and
+ * hundredths. At least one value has tenths only (3.4 beside 3.07 and 3.45), so "more digits
+ * means bigger" gives the wrong order.
+ */
+function buildYear4DecimalOrderSet(count = 4): number[] {
+  const whole = randInt(0, 9);
+  const values = new Set<number>([Number((whole + randInt(1, 9) / 10).toFixed(2))]);
+  while (values.size < count) values.add(Number((whole + randInt(1, 99) / 100).toFixed(2)));
+  return [...values];
+}
+
+/** Cards in a shuffled order that is never already the answer. */
+function shuffleOutOfOrder(values: number[], ascending: boolean): number[] {
+  const target = [...values].sort((a, b) => (ascending ? a - b : b - a));
+  for (;;) {
+    const cards = shuffle(values);
+    if (cards.some((value, index) => value !== target[index])) return cards;
+  }
 }
 
 function buildDecimalReasoningSet(count = 4): number[] {
@@ -6197,45 +6227,43 @@ function buildYear2MoneyQuestion(lesson: Lesson): MixedWordProblemQuestion {
   };
 }
 
+/** Two different items from a Week 8 board, each bought 2-6 times, so no two questions in a lesson read the same. */
+function pickWeek8Pair(board: Week8Board) {
+  const firstIndex = randInt(0, board.items.length - 1);
+  const secondIndex = (firstIndex + randInt(1, board.items.length - 1)) % board.items.length;
+  return {
+    a: board.items[firstIndex] ?? board.items[0],
+    b: board.items[secondIndex] ?? board.items[1],
+    quantityA: randInt(2, 6),
+    quantityB: randInt(2, 6),
+  };
+}
+
+/** The next $10 above a total, so the money handed over always leaves change. */
+const week8PaymentAbove = (total: number) => Math.floor(total / 10) * 10 + 10;
+
 function buildYear4Week8BudgetingQuestion(config: GenericConfig): MixedWordProblemQuestion {
   const board = getWeek8Board(config);
-  const items = board.items;
+  const { a, b, quantityA, quantityB } = pickWeek8Pair(board);
+  const items = `${formatWeek8ItemLabel(a, quantityA)} and ${formatWeek8ItemLabel(b, quantityB)}`;
+  const spend = a.price * quantityA + b.price * quantityB;
   const variants = [
+    {
+      prompt: `Use the ${board.title}. What is the total cost of ${items}?`,
+      answer: spend,
+      helper: "Multiply each price by the quantity, then add the totals.",
+      budget: undefined,
+    },
+    {
+      prompt: `Use the ${board.title}. A student buys ${items}. How much is spent?`,
+      answer: spend,
+      helper: "Work out each item total first, then combine them.",
+      budget: undefined,
+    },
     (() => {
-      const a = items[0];
-      const b = items[1];
-      const quantityA = 4;
-      const quantityB = 3;
-      const answer = a.price * quantityA + b.price * quantityB;
+      const budget = week8PaymentAbove(spend);
       return {
-        prompt: `Use the ${board.title}. What is the total cost of ${formatWeek8ItemLabel(a, quantityA)} and ${formatWeek8ItemLabel(b, quantityB)}?`,
-        answer,
-        helper: "Multiply each price by the quantity, then add the totals.",
-        budget: undefined,
-      };
-    })(),
-    (() => {
-      const a = items[2];
-      const b = items[3];
-      const quantityA = 5;
-      const quantityB = 2;
-      const answer = a.price * quantityA + b.price * quantityB;
-      return {
-        prompt: `Use the ${board.title}. A student buys ${formatWeek8ItemLabel(a, quantityA)} and ${formatWeek8ItemLabel(b, quantityB)}. How much is spent?`,
-        answer,
-        helper: "Work out each item total first, then combine them.",
-        budget: undefined,
-      };
-    })(),
-    (() => {
-      const a = items[4];
-      const b = items[5];
-      const quantityA = 3;
-      const quantityB = 4;
-      const spend = a.price * quantityA + b.price * quantityB;
-      const budget = Math.ceil(spend / 10) * 10 + 10;
-      return {
-        prompt: `Use the ${board.title}. A student has $${budget}. They buy ${formatWeek8ItemLabel(a, quantityA)} and ${formatWeek8ItemLabel(b, quantityB)}. How much money is left?`,
+        prompt: `Use the ${board.title}. A student has $${budget}. They buy ${items}. How much money is left?`,
         answer: budget - spend,
         helper: "Multiply the costs, add the total spent, then compare it with the budget.",
         budget,
@@ -6265,71 +6293,47 @@ function buildYear4Week8BudgetingQuestion(config: GenericConfig): MixedWordProbl
 
 function buildYear4Week8ShopQuestion(config: GenericConfig): MixedWordProblemQuestion {
   const board = getWeek8Board(config);
+  // A random item bought 2-6 times, so no two questions in a lesson read the same.
+  const item = board.items[randInt(0, board.items.length - 1)] ?? board.items[0];
+  const quantity = randInt(2, 6);
+  const total = item.price * quantity;
+  const moneyVisual = (payment: number) => ({
+    type: "australian_money" as const,
+    title: board.title,
+    boardLabel: board.id,
+    itemLabel: item.label,
+    itemDetail: item.detail,
+    itemPrice: item.price,
+    quantity,
+    pieces: buildAustralianMoneyPieces(payment),
+  });
   const variants = [
     (() => {
-      const item = board.items[0];
-      const quantity = 3;
-      const total = item.price * quantity;
-      const payment = Math.ceil(total / 10) * 10;
+      const payment = week8PaymentAbove(total);
       return {
         prompt: `Use the ${board.title}. A student buys ${formatWeek8ItemLabel(item, quantity)}. How much change do they get from $${payment}?`,
         answer: payment - total,
         helper: "Multiply the item price by the quantity, then subtract from the money shown.",
-        visual: {
-          type: "australian_money" as const,
-          title: board.title,
-          boardLabel: board.id,
-          itemLabel: item.label,
-          itemDetail: item.detail,
-          itemPrice: item.price,
-          quantity,
-          pieces: buildAustralianMoneyPieces(payment),
-        },
+        visual: moneyVisual(payment),
       };
     })(),
     (() => {
-      const item = board.items[1];
-      const quantity = 4;
-      const total = item.price * quantity;
-      const payment = total + 5;
+      // Notes adding to the next $10 or $20 above the total, so the change is not always the same.
+      const payment = week8PaymentAbove(total) + 10 * randInt(0, 1);
       return {
         prompt: `Use the ${board.title}. A student buys ${formatWeek8ItemLabel(item, quantity)}. How much change do they get from the money shown?`,
         answer: payment - total,
         helper: "Find the total cost first, then compare it with the money shown.",
-        visual: {
-          type: "australian_money" as const,
-          title: board.title,
-          boardLabel: board.id,
-          itemLabel: item.label,
-          itemDetail: item.detail,
-          itemPrice: item.price,
-          quantity,
-          pieces: buildAustralianMoneyPieces(payment),
-        },
+        visual: moneyVisual(payment),
       };
     })(),
-    (() => {
-      const item = board.items[2];
-      const quantity = 5;
-      const total = item.price * quantity;
+    {
+      prompt: `Use the ${board.title}. A student buys ${formatWeek8ItemLabel(item, quantity)}. What is the total cost?`,
+      answer: total,
+      helper: "Multiply the price by the quantity to find the basket total.",
       // The money shown must not equal the total, or the picture gives the answer away.
-      const payment = Math.floor(total / 10) * 10 + 10;
-      return {
-        prompt: `Use the ${board.title}. A student buys ${formatWeek8ItemLabel(item, quantity)}. What is the total cost?`,
-        answer: total,
-        helper: "Multiply the price by the quantity to find the basket total.",
-        visual: {
-          type: "australian_money" as const,
-          title: board.title,
-          boardLabel: board.id,
-          itemLabel: item.label,
-          itemDetail: item.detail,
-          itemPrice: item.price,
-          quantity,
-          pieces: buildAustralianMoneyPieces(payment),
-        },
-      };
-    })(),
+      visual: moneyVisual(week8PaymentAbove(total)),
+    },
   ] as const;
   const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
   return {
@@ -6391,12 +6395,7 @@ function buildYear4Week8TwoStepQuestion(config: GenericConfig): MixedWordProblem
   const board = getWeek8Board(config);
   // Two different items from the board, each bought 2-6 times. The receipt lists the prices and
   // quantities only: the line totals and the total cost are the child's working, so they stay blank.
-  const firstIndex = randInt(0, board.items.length - 1);
-  const secondIndex = (firstIndex + randInt(1, board.items.length - 1)) % board.items.length;
-  const a = board.items[firstIndex] ?? board.items[0];
-  const b = board.items[secondIndex] ?? board.items[1];
-  const qtyA = randInt(2, 6);
-  const qtyB = randInt(2, 6);
+  const { a, b, quantityA: qtyA, quantityB: qtyB } = pickWeek8Pair(board);
   const spend = a.price * qtyA + b.price * qtyB;
   const lines = [
     { label: a.label, detail: a.detail, price: a.price, quantity: qtyA },
@@ -8082,6 +8081,14 @@ function generateInteractiveQuestion(
         : level >= 5
           ? 0.001
           : 0.1;
+    if (level === 4 && mode === "decimal_order") {
+      return {
+        kind: "number_order",
+        prompt: ascending ? "Order the decimals from smallest to largest." : "Order the decimals from largest to smallest.",
+        numbers: shuffleOutOfOrder(buildYear4DecimalOrderSet(count), ascending),
+        ascending,
+      };
+    }
     while (values.size < count) {
       values.add(
         mode === "decimal_order"
@@ -9860,6 +9867,7 @@ function generateInteractiveQuestion(
           : mode === "odd_even_products"
           ? "Even × any number = even, and odd × odd = odd."
           : undefined,
+      ...(year4Sets && (mode === "odd_even_sums" || mode === "odd_even_products") ? { hideTotals: true } : {}),
     };
   }
 
@@ -13204,6 +13212,15 @@ function generateGenericQuestion(
           helper: `Fractions with the same denominator count in equal steps.`,
           placeholder: "Type the fraction",
           fixedDenominator: denominator,
+          // Level 4 counts by fractions here, so the answer box says so (not "Equivalent fraction answer").
+          ...(level === 4
+            ? {
+                fractionBoxLabel: {
+                  title: askMissing ? "Missing fraction" : "Next fraction",
+                  hint: "Type the numerator. The denominator stays the same.",
+                },
+              }
+            : {}),
         };
   }
 
@@ -25498,7 +25515,7 @@ function generateGenericQuestion(
 
   if (explicitMode === "divide_by_powers_recall" || explicitMode === "divide_by_10_recall") {
     const factor = ([10, 100, 1000] as const)[randInt(0, 2)] ?? 10;
-    const answerValue = randInt(2, 999);
+    const answerValue = randInt(2, explicitMode === "divide_by_powers_recall" ? level4QuotientMax(factor) : 999);
     const dividend = answerValue * factor;
     const answer = String(answerValue);
     return asMultipleChoice
@@ -25520,7 +25537,7 @@ function generateGenericQuestion(
 
   if (explicitMode === "divide_by_powers_shift" || explicitMode === "divide_by_10_shift") {
     const factor = ([10, 100, 1000] as const)[randInt(0, 2)] ?? 10;
-    const answerValue = randInt(2, 999);
+    const answerValue = randInt(2, explicitMode === "divide_by_powers_shift" ? level4QuotientMax(factor) : 999);
     const dividend = answerValue * factor;
     return asMultipleChoice
       ? {
@@ -25572,7 +25589,7 @@ function generateGenericQuestion(
     const multiply = randInt(0, 1) === 0;
     const base = multiply
       ? randInt(2, factor === 10 ? 999 : factor === 100 ? 99 : 9)
-      : randInt(2, 999);
+      : randInt(2, level4QuotientMax(factor));
     const promptValue = multiply ? base : base * factor;
     const answerValue = multiply ? base * factor : base;
     return asMultipleChoice
@@ -26173,7 +26190,9 @@ function generateGenericQuestion(
       const values = new Set<number>(
         level >= 5
           ? buildDecimalReasoningSet(count)
-          : Array.from({ length: count }, () => randomStepValue(0.1, 9.99, randInt(0, 1) === 0 ? 0.1 : 0.01))
+          : level === 4
+            ? buildYear4DecimalOrderSet(count)
+            : Array.from({ length: count }, () => randomStepValue(0.1, 9.99, randInt(0, 1) === 0 ? 0.1 : 0.01))
       );
       while (values.size < count) {
         values.add(level >= 5 ? (buildDecimalReasoningSet(1)[0] ?? 0.555) : randomStepValue(0.1, 9.99, 0.01));

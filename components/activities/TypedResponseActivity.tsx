@@ -1108,6 +1108,9 @@ function ColumnMultiplicationWorkedExample({ values = [23, 45] }: { values?: rea
         {digit.trim()}
       </div>
     ));
+  // A 1-digit multiplier (Level 4, 16 × 4): the regrouped tens sit above the tens column, as in the child's chart.
+  const onesProduct = (top % 10) * bottom;
+  const regrouped = bottom < 10 ? Math.floor(onesProduct / 10) : 0;
   return (
     <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
       <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
@@ -1117,6 +1120,16 @@ function ColumnMultiplicationWorkedExample({ values = [23, 45] }: { values?: rea
         {bottom < 10 ? "Multiply the ones first, then the tens. Regroup when you need to." : "Multiply the ones first, then the tens. Add the rows."}
       </p>
       <div className="mt-4 w-fit rounded-xl bg-emerald-50/70 p-4">
+        {regrouped ? (
+          <div className="grid w-fit grid-flow-col gap-2">
+            <div className="w-8" />
+            {digitCells(regrouped * 10, 4).map((digit, index) => (
+              <div key={`example-carry-${index}`} className="flex h-6 w-10 items-center justify-center text-base font-black text-amber-600">
+                {digit === "0" ? "" : digit.trim()}
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="grid w-fit grid-flow-col gap-2">
           <div className="w-8" />
           {digitRow(top, "example-top")}
@@ -1138,6 +1151,12 @@ function ColumnMultiplicationWorkedExample({ values = [23, 45] }: { values?: rea
           <div className="w-8" />
           {digitRow(top * bottom, "example-total")}
         </div>
+        {regrouped ? (
+          <p className="mt-3 max-w-[16rem] text-sm font-semibold text-slate-600">
+            {top % 10} × {bottom} = {onesProduct}: write {onesProduct % 10}, regroup {regrouped} ten{regrouped === 1 ? "" : "s"}. Then{" "}
+            {Math.floor(top / 10) % 10} × {bottom} + {regrouped} = {(Math.floor(top / 10) % 10) * bottom + regrouped}.
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -3416,7 +3435,14 @@ export default function TypedResponseActivity({
         </div>
       ) : null}
       {questionData.visual?.type === "column_multiplication" ? (
-        <div className="mt-4 space-y-4">
+        // A 1-digit multiplier's worked example (Level 4) sits beside the chart, so the chart and Check stay on an iPad screen.
+        <div
+          className={
+            questionData.visual.showWorkedExample && !questionData.visual.shortWorkedExample && (questionData.visual.exampleValues?.[1] ?? 10) < 10
+              ? "mt-4 grid items-start gap-4 lg:grid-cols-[auto_minmax(0,1fr)]"
+              : "mt-4 space-y-4"
+          }
+        >
           {questionData.visual.showWorkedExample ? (
             questionData.visual.shortWorkedExample ? (
               <ShortMultiplicationWorkedExample avoid={questionData.visual.topValue} />
@@ -3821,7 +3847,9 @@ export default function TypedResponseActivity({
             <div className="w-full max-w-[420px]">
               <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm transition focus-within:border-teal-400 focus-within:shadow-[0_0_0_4px_rgba(45,212,191,0.12)]">
                 <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                  {isFlexibleFractionInput
+                  {questionData.fractionBoxLabel
+                    ? questionData.fractionBoxLabel.title
+                    : isFlexibleFractionInput
                     ? "Fraction or mixed number"
                     : isMixedNumberResponse
                     ? usesFixedDenominator
@@ -3921,7 +3949,9 @@ export default function TypedResponseActivity({
                   </div>
                 </div>
                 <div className="mt-3 text-xs font-medium text-slate-500">
-                  {isFlexibleFractionInput
+                  {questionData.fractionBoxLabel
+                    ? questionData.fractionBoxLabel.hint
+                    : isFlexibleFractionInput
                     ? "Type a fraction or mixed number. Leave the fraction part blank if the answer is a whole number."
                     : isMixedNumberResponse
                     ? usesFixedDenominator
