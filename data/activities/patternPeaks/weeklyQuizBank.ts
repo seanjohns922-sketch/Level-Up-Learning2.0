@@ -1,6 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { MultipleChoiceQuestion, TypedResponseQuestion } from "@/data/activities/year2/lessonEngine";
-import { PATTERN_PEAKS_PROGRAMS, type PatternPeaksYearLabel } from "@/data/programs/patternPeaks";
 
 export type PatternQuizLevel = 3 | 4 | 5 | 6;
 type PatternQuestion = TypedResponseQuestion | MultipleChoiceQuestion;
@@ -18,6 +17,10 @@ function choice(prompt: string, answer: string, distractors: string[], visual: M
 // One equation on the lessons' expression card, with nothing beside it: no inverse, no step.
 function equationCard(title: string, equation: string): TypedResponseQuestion["visual"] {
   return { type: "expression_flow", title, cards: [{ tokens: equation.split(" ") }] };
+}
+
+function trueFalse(prompt: string, holds: boolean, visual: MultipleChoiceQuestion["visual"]): MultipleChoiceQuestion {
+  return { kind: "multiple_choice", prompt, answer: holds ? "True" : "False", options: ["True", "False"], visual };
 }
 
 function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number, variant: number): PatternQuestion {
@@ -119,46 +122,151 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
   if (level === 4) {
     // Each slot (0-14) steps through its range by a stride coprime with the range size, so the
     // fifteen questions are all different and their answers do not climb by one each time.
+    // Each lesson's five questions test that lesson's own form, and no card names the method.
     const slot = (lesson - 1) * 5 + variant;
     const spread = (size: number, stride: number, offset: number) => (slot * stride + offset + week) % size;
+    // The "?" is the answer box, and it names the side the child is solving as the mystery side.
+    const sides = (title: string, left: string, right: string) => ({ type: "unknown_tile_equation" as const, title, left, right, unknownSymbol: "?" });
+    // The quiz card hides the inverse calculation; it is kept so the marked answer can be checked.
+    const inverse = (title: string, equation: string, inverseOperation: string) => ({ type: "inverse_step_card" as const, title, equation, inverseOperation });
     if (week <= 3) {
       const a = 45 + spread(90, 37, 11);
       const unknown = 18 + spread(55, 23, 5);
+      const total = a + unknown;
       if (week === 1) {
+        if (lesson === 1) {
+          // The unknown moves around one equation: ? + K = T, T = K + ?, K + ? = T.
+          const [left, right] = ([[`? + ${a}`, String(total)], [String(total), `${a} + ?`], [`${a} + ?`, String(total)]] as const)[variant % 3]!;
+          return typed("What number makes both sides equal?", unknown, sides("Balance the equation", left, right));
+        }
+        if (lesson === 2) {
+          // The complete side never shares a number with the unknown side, so nothing can be copied across.
+          let c = 20 + spread(30, 13, 7);
+          while (c === unknown || c === a || total - c === unknown || total - c === a) c += 1;
+          return typed("What number makes both sides equal?", total - c, sides("Both sides must have the same value", `${a} + ${unknown}`, `${c} + ?`));
+        }
+        // True, False or Repair: judge two equations (one true, one false), then repair three false ones.
+        const subtraction = variant === 0 || variant === 3;
+        if (variant <= 1) {
+          const equation = subtraction
+            ? { left: `${total} − ${unknown}`, right: `${total - 10} − ${unknown - 10}`, holds: true }
+            : { left: `${a} + ${unknown}`, right: `${a + 5} + ${unknown + 5}`, holds: false };
+          return trueFalse("Is this equation true or false?", equation.holds, { type: "balance_equation_card", title: "True or false?", left: equation.left, right: equation.right });
+        }
+        // Repair: the student's last number is ten too big.
         const c = 20 + spread(30, 13, 7);
-        return typed("Restore equality. What number belongs in the box?", a + unknown - c, { type: "balance_equation_card", title: "Both sides must have the same value", left: `${a} + ${unknown}`, right: `${c} + ?` });
+        const [left, whole, answer] = subtraction ? [`${total} − ${a}`, c + unknown, c] : [`${a} + ${unknown}`, c, total - c];
+        const sign = subtraction ? "−" : "+";
+        return typed(`A student wrote ${left} = ${whole} ${sign} ${answer + 10}. That is false. What should the last number be?`, answer, sides("Repair the equation", left, `${whole} ${sign} ?`));
       }
-      if (week === 2) return typed("Find the missing addend.", unknown, { type: "unknown_tile_equation", title: "Addition unknown", left: lesson === 2 ? `? + ${a}` : `${a} + ?`, right: String(a + unknown) });
-      return typed("Find the missing part.", unknown, { type: "inverse_step_card", title: "Subtraction unknown", equation: `${a + unknown} − ? = ${a}`, inverseOperation: `${a + unknown} − ${a}` });
+      if (week === 2) {
+        if (lesson === 1) {
+          const b = 12 + spread(30, 7, 2);
+          return typed("Find the missing addend.", unknown, sides("Three addends", `${a} + ${b} + ?`, String(total + b)));
+        }
+        if (lesson === 2) {
+          // The unknown changes position each time, as it does in the lesson.
+          const c = 20 + spread(30, 13, 7);
+          const forms: Array<[string, string, number]> = [
+            [String(total), `? + ${a}`, unknown],
+            [`${a} + ?`, String(total), unknown],
+            ["?", `${a} + ${unknown}`, total],
+            [`${c} + ${total - c}`, `${a} + ?`, unknown],
+            [`? + ${a}`, String(total), unknown],
+          ];
+          const [left, right, answer] = forms[variant]!;
+          return typed("Find the unknown.", answer, sides("Find the unknown", left, right));
+        }
+        const known = 100 + spread(90, 31, 4);
+        return typed("Find the unknown. Check that it makes both sides equal.", unknown, inverse("Prove the missing value", `${known} + ? = ${known + unknown}`, `${known + unknown} − ${known}`));
+      }
+      if (lesson === 1) {
+        // Missing Parts: an unknown whole or an unknown part.
+        return variant % 2 === 0
+          ? typed("Find the missing whole.", total, sides("Subtraction unknown", `? − ${a}`, String(unknown)))
+          : typed("Find the missing part.", unknown, sides("Subtraction unknown", `${total} − ?`, String(a)));
+      }
+      if (lesson === 2) return typed("Find the missing part.", unknown, inverse("Subtraction unknown", `${total} − ? = ${a}`, `${total} − ${a}`));
+      // Diagnose the Difference: the student added instead of subtracting, or slipped by ten.
+      const studentValue = variant % 2 === 0 ? total + a : unknown + 10;
+      return typed(`A student says the ? in ${total} − ? = ${a} is ${studentValue}. What is the correct value?`, unknown, sides("Check the student's answer", `${total} − ?`, String(a)));
     }
     if (week === 4) {
-      const values = [12 + spread(19, 7, 0), 21 + spread(19, 11, 3), 13 + spread(19, 5, 9)];
-      const answer = values.reduce((sum, value) => sum + value, 0);
-      return typed("Reorder or regroup the addends, then find the total.", answer, { type: "expression_flow", title: "Equivalent additive equations", cards: [{ tokens: values.map(String).flatMap((value, index) => index ? ["+", value] : [value]) }, { tokens: [String(values[0]), "+", `(${values[1]} + ${values[2]})`], result: "?" }] });
+      const values = [12 + spread(19, 7, 0), 21 + spread(19, 11, 3), 13 + spread(19, 5, 9)] as const;
+      const [x, y, z] = values;
+      if (lesson === 1) {
+        // Reordering is the skill, so the moved addend is meant to be read from the other side.
+        const forms: Array<[string, string, number]> = [
+          [`${x} + ${y}`, `${y} + ?`, x],
+          [`${x} + ${y}`, `? + ${x}`, y],
+          [`? + ${z}`, `${z} + ${x}`, x],
+          [`${x} + ${y} + ${z}`, `${z} + ? + ${y}`, x],
+          [`${y} + ${z} + ${x}`, `${x} + ${y} + ?`, z],
+        ];
+        const [left, right, answer] = forms[variant]!;
+        return typed("What number makes both sides equal?", answer, sides("Equivalent additions", left, right));
+      }
+      if (lesson === 2) {
+        // The bracket moves either way, as in the lesson.
+        return variant % 2 === 0
+          ? typed("What number makes both sides equal?", y + z, sides("Equivalent additions", `(${x} + ${y}) + ${z}`, `${x} + ?`))
+          : typed("What number makes both sides equal?", x + y, sides("Equivalent additions", `${x} + (${y} + ${z})`, `? + ${z}`));
+      }
+      const missing = 8 + spread(27, 10, 4);
+      return typed("What number makes both sides equal?", missing, sides("Equivalent expressions", `${x} + ${y}`, `${x + y + missing} − ?`));
     }
-    const groups = 3 + spread(8, 3, 0);
+    const groups = 3 + spread(7, 3, 0);
+    const factCard = (title: string, known: Array<[number, number]>, target: [number, number]) => ({
+      type: "expression_flow" as const,
+      title,
+      cards: [...known.map(([p, q]) => ({ tokens: [String(p), "×", String(q)], result: String(p * q) })), { tokens: [String(target[0]), "×", String(target[1])], result: "?" }],
+    });
     if (week === 5) {
+      if (lesson === 1) {
+        // Read the Fact Grid: the turned fact of an array, or one more column than a known fact.
+        // The facts are listed so that no Week 5 item repeats another's fact or answer.
+        const [rows, columns] = ([[4, 7], [6, 4], [8, 6], [7, 8], [9, 5]] as const)[variant]!;
+        if (variant % 2 === 0) return typed(`The array shows ${rows} rows of ${columns}. What is the product of ${columns} × ${rows}?`, rows * columns, { type: "array", rows, columns });
+        return typed(`${rows} × ${columns} = ${rows * columns}. The array has one more column. What is the product of ${rows} × ${columns + 1}?`, rows * (columns + 1), { type: "array", rows, columns: columns + 1, splitAfterColumns: columns });
+      }
+      if (lesson === 2) {
+        // Connect Related Facts: no route is named. None of these facts (either way round) is a
+        // Week 5 Lesson 1 or Week 7 Lesson 1 fact.
+        const [rows, columns] = ([[6, 9], [7, 6], [9, 7], [9, 4], [7, 3]] as const)[variant]!;
+        return typed(`Use a fact you know to work out the product of ${rows} × ${columns}.`, rows * columns, { type: "array", rows, columns });
+      }
+      // Reveal the Division Facts: the known product is the skill, so it stays on the card.
       const knownFactor = [4, 6, 7, 9][Math.floor(slot / 4) % 4]!;
       const product = knownFactor * groups;
       return typed(`Use the related fact to work out ${product} ÷ ${knownFactor}.`, groups, { type: "inverse_step_card", title: "Related facts", equation: `${knownFactor} × ${groups} = ${product}`, inverseOperation: `${product} ÷ ${knownFactor}` });
     }
-    // Week 6 lessons derive sixes by doubling threes, sevens by splitting into fives and twos, and
-    // nines from tens; Week 7 chooses among those, scales a fact by ten, and splits a two-digit factor.
-    const strategy = week === 6 ? lesson : [1, 2, 3][slot % 3]!;
-    const derived = (title: string, known: Array<[number, number]>, target: [number, number], note: string): PatternQuestion =>
-      typed("Use a known fact strategy to calculate the product.", target[0] * target[1], { type: "expression_flow", title, cards: [...known.map(([x, y]) => ({ tokens: [String(x), "×", String(y)], result: String(x * y) })), { tokens: [String(target[0]), "×", String(target[1])], result: "?", note }] });
-    if (week === 7 && lesson === 2) {
-      const factor = [3, 4, 6, 7, 8][variant]!;
-      return derived("Scale a known fact", [[factor, groups]], [factor, groups * 10], `Ten times as many groups of ${factor}`);
+    // Week 6 derives sixes from threes, sevens from fives and twos, and nines from tens: the known
+    // fact is the skill, so its card stays, but no title or note names the step to take.
+    if (week === 6) {
+      const known: Array<[number, number]> = lesson === 1 ? [[3, groups]] : lesson === 2 ? [[5, groups], [2, groups]] : [[10, groups]];
+      const target = [6, 7, 9][lesson - 1]!;
+      return typed("Use the known fact to work out the product.", target * groups, factCard(known.length > 1 ? "Known facts" : "Known fact", known, [target, groups]));
     }
-    if (week === 7 && lesson === 3) {
-      const factor = [3, 4, 6, 7, 8][variant]!;
-      const ones = 1 + spread(9, 2, 0);
-      return derived("Split the larger factor", [[factor, 20], [factor, ones]], [factor, 20 + ones], "Add the two parts");
+    if (lesson === 1) {
+      // Choose the Best Known Fact: facts Week 6 never asks. Typed items leave the route to the child;
+      // the two choice items offer three routes that all work and ask which is most efficient.
+      const routes: Array<{ fact: [number, number]; best?: string; others?: [string, string] }> = [
+        { fact: [8, 6] },
+        { fact: [8, 7], best: "Double 4 × 7", others: ["5 × 7 + 3 × 7", "Add 7 eight times"] },
+        { fact: [7, 7] },
+        { fact: [9, 8], best: "10 × 8 − 8", others: ["5 × 8 + 4 × 8", "Add 8 nine times"] },
+        { fact: [6, 6] },
+      ];
+      const route = routes[variant]!;
+      const card = { type: "expression_flow" as const, title: "Multiplication fact", cards: [{ tokens: [String(route.fact[0]), "×", String(route.fact[1])] }] };
+      if (route.best && route.others) return choice(`All three ways work. Which is the most efficient way to work out ${route.fact[0]} × ${route.fact[1]}?`, route.best, route.others, card, variant);
+      return typed("Work out the product.", route.fact[0] * route.fact[1], factCard("Multiplication fact", [], route.fact));
     }
-    if (strategy === 1) return derived("Double to build sixes", [[3, groups]], [6, groups], "Double the threes fact");
-    if (strategy === 2) return derived("Split to build sevens", [[5, groups], [2, groups]], [7, groups], "Add the fives and twos facts");
-    return derived("Ten times minus one", [[10, groups]], [9, groups], `Subtract one group of ${groups}`);
+    const factor = [3, 4, 6, 7, 8][variant]!;
+    if (lesson === 2) return typed("Use the known fact to work out the product.", factor * groups * 10, factCard("Known fact", [[factor, groups]], [factor, groups * 10]));
+    // Split the larger factor: the split is what the child has to find, so no parts are shown.
+    const twoDigit = 21 + spread(9, 2, 0);
+    return typed("Work it out in your head.", factor * twoDigit, factCard("Mental multiplication", [], [factor, twoDigit]));
   }
 
   if (level === 5) {
@@ -339,6 +447,17 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
   return typed("Follow the gate algorithm and record the final output.", (input + gate) * 2 - 1, { type: "expression_flow", title: "Number gatekeeper", cards: [{ label: "Start", tokens: [String(input)] }, { label: "Gate 1", tokens: [String(input), "+", String(gate)], result: String(input + gate) }, { label: "Gate 2", tokens: [String(input + gate), "×", "2", "−", "1"], result: "?" }] });
 }
 
+// Level 4 weeks are about equations and facts, not rules, so each week gets its own next step (PP4-24).
+const LEVEL4_WRONG_FEEDBACK = [
+  "Work out the complete side first, then find what the other side still needs.",
+  "Add the numbers you know, then find how much more reaches the total.",
+  "Use addition to undo the subtraction, then check that both sides match.",
+  "Changing the order or grouping of the addends keeps the total the same.",
+  "Use a multiplication fact you know, then check it with the related fact.",
+  "Start from the known fact, then double it, add the parts or take away one group.",
+  "Start from a fact you know well, then adjust it one step at a time.",
+] as const;
+
 function buildTask(level: PatternQuizLevel, week: number, lesson: number, variant: number): PracticeTask {
   const question = sequenceQuestion(level, week, lesson, variant);
   const options = question.kind === "multiple_choice" ? question.options.map((label, index) => ({ id: String(index), label })) : undefined;
@@ -358,10 +477,8 @@ function buildTask(level: PatternQuizLevel, week: number, lesson: number, varian
     correctOptionIds: correctIndex >= 0 ? [String(correctIndex)] : undefined,
     feedback: {
       // Lesson titles are verbs ("Use factor clues"), so a sentence built from one read "You used use ..." (PP5-17).
-      // Level 4 keeps its line until its own audit: two of its Week 6 and Week 7 questions are the same
-      // question and differ only in this line (reported for the Level 4 audit).
-      correct: level === 4 ? `Correct. You used ${PATTERN_PEAKS_PROGRAMS[`Year ${level}` as PatternPeaksYearLabel][week - 1]!.lessons[lesson - 1]!.title.toLowerCase()} accurately.` : "Correct!",
-      wrong: "Check the complete relationship, then test the rule one step at a time.",
+      correct: "Correct!",
+      wrong: (level === 4 ? LEVEL4_WRONG_FEEDBACK[week - 1] : undefined) ?? "Check the complete relationship, then test the rule one step at a time.",
     },
     difficulty,
   };

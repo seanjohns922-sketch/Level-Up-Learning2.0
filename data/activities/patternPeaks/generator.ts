@@ -737,6 +737,202 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
   return year3Question(mixedWeek, lessonNumber, role);
 }
 
+/** A whole number from min to max that is not `avoid`. */
+function drawOtherThan(min: number, max: number, avoid: number) {
+  let value = rand(min, max);
+  while (value === avoid) value = rand(min, max);
+  return value;
+}
+
+/**
+ * The first addend of the complete side of a Level 4 balance (A + B = known + □). Neither part may
+ * be the known addend or the missing value, or the answer could be copied across the equals sign.
+ */
+function year4CompletePart(total: number, known: number, missing: number) {
+  const clashes = (part: number) => [known, missing].includes(part) || [known, missing].includes(total - part);
+  let part = rand(20, total - 20);
+  while (clashes(part)) part = rand(20, total - 20);
+  return part;
+}
+
+/** Level 4 Week 1 Lesson 3 "True, False or Repair" (AC9M4A01: is 27 − 14 = 17 − 4 true?). */
+function year4TrueFalseOrRepair(role: RotationRole): Year2QuestionData {
+  const subtraction = rand(0, 1) === 0;
+  const a = rand(35, 90);
+  const b = rand(25, 45);
+  const shift = pick([10, 20]);
+  // About half the equations are true. A true one compensates (one side up, the other down by the
+  // same amount for addition, both down for subtraction); a false one moves both numbers the same
+  // way for addition, or opposite ways for subtraction.
+  const holds = rand(0, 1) === 0;
+  const leftValue = subtraction ? a : a + b;
+  const left = subtraction ? `${a + b} − ${b}` : `${a} + ${b}`;
+  const right = subtraction
+    ? holds ? `${a + b - shift} − ${b - shift}` : `${a + b + shift} − ${b - shift}`
+    : holds ? `${a + shift} + ${b - shift}` : `${a + shift} + ${b + shift}`;
+  const rightValue = subtraction
+    ? holds ? a : a + 2 * shift
+    : holds ? a + b : a + b + 2 * shift;
+  // A false equation is shown either way round, so either side can be the larger one.
+  const flip = !holds && rand(0, 1) === 0;
+  const visual = flip ? balanceVisual("True or false?", right, left) : balanceVisual("True or false?", left, right);
+  if (role === "fast_thinking") {
+    return mcq("Is this equation true or false?", holds ? "True" : "False", [holds ? "False" : "True"], "Work out each side, then compare.", visual);
+  }
+  if (role === "reasoning") {
+    const answer = holds ? `Both sides equal ${leftValue}` : (rightValue > leftValue) !== flip ? "The right side is larger" : "The left side is larger";
+    return mcq(
+      "What makes this equation true or false?",
+      answer,
+      [`Both sides equal ${leftValue}`, "The right side is larger", "The left side is larger"].filter((option) => option !== answer),
+      "Work out the value of each side before you decide.",
+      visual,
+    );
+  }
+  // Repair: a false equation with its last number ten too big; the child finds the number that makes it true.
+  const known = subtraction ? a + b + shift : a + shift;
+  const repaired = subtraction ? known - leftValue : leftValue - known;
+  const sign = subtraction ? "−" : "+";
+  return typed(
+    `${left} = ${known} ${sign} ${repaired + 10} is false. What should the last number be to make it true?`,
+    repaired,
+    `Work out ${left} first. The right side must have the same value.`,
+    unknownVisual("Repair the equation", left, `${known} ${sign} □`),
+  );
+}
+
+/** Level 4 Week 3 "Subtraction Unknowns": each lesson asks its own kind of question. */
+function year4SubtractionUnknown(lessonNumber: number, role: RotationRole): Year2QuestionData {
+  const known = rand(35, 140);
+  const missing = rand(12, 70);
+  const total = known + missing;
+  const equation = `${total} − □ = ${known}`;
+
+  if (lessonNumber === 1) {
+    // Missing Parts: an unknown part, or an unknown whole.
+    if (role === "reasoning") {
+      return mcq(
+        `Which equation proves the missing value in ${equation}?`,
+        `${known} + ${missing} = ${total}`,
+        [`${known} + ${missing} = ${total + 10}`, `${total} − ${missing} = ${known + 10}`],
+        "Use the inverse relationship, then check both sides.",
+        unknownVisual("Missing part", `${total} − □`, String(known)),
+      );
+    }
+    if (role === "apply_create" || rand(0, 1) === 0) {
+      return typed(
+        `□ − ${missing} = ${known}. Type the missing whole.`,
+        total,
+        "The whole is both parts added together.",
+        unknownVisual("Missing whole", `□ − ${missing}`, String(known)),
+      );
+    }
+    return typed(`${equation}. Type the missing part.`, missing, "Find the part that is missing from the whole.", unknownVisual("Missing part", `${total} − □`, String(known)));
+  }
+
+  if (lessonNumber === 2) {
+    // Undo with Addition: rewrite the subtraction as an addition, then solve it.
+    if (role === "reasoning") {
+      return mcq(
+        `Which addition matches ${equation}?`,
+        `${known} + □ = ${total}`,
+        [`${total} + □ = ${known}`, `${known} − □ = ${total}`],
+        "The part you know plus the missing part makes the whole.",
+        unknownVisual("Undo with addition", `${total} − □`, String(known)),
+      );
+    }
+    if (role === "apply_create") {
+      return typed(`${equation}. Type the unknown.`, missing, "Use addition to undo the subtraction.", unknownVisual("Undo with addition", `${total} − □`, String(known)));
+    }
+    return typed(
+      `${equation} can be written as ${known} + □ = ${total}. Type the unknown.`,
+      missing,
+      `What do you add to ${known} to make ${total}?`,
+      inverseVisual("Undo with addition", equation, `${known} + □ = ${total}`),
+    );
+  }
+
+  // Diagnose the Difference: the student added instead of subtracting, or slipped by ten.
+  const addedInstead = rand(0, 1) === 0;
+  const studentValue = addedInstead ? total + known : missing + 10;
+  const visual = unknownVisual("Check the student's answer", `${total} − □`, String(known));
+  if (role === "reasoning") {
+    const added = `They added ${total} + ${known}`;
+    const slipped = "They were 10 out when they subtracted";
+    return mcq(
+      `A student says □ = ${studentValue} in ${equation}. What went wrong?`,
+      addedInstead ? added : slipped,
+      [addedInstead ? slipped : added, "Nothing: their answer is right"],
+      "Put their answer into the equation and check both sides.",
+      visual,
+    );
+  }
+  return typed(
+    `A student says □ = ${studentValue} in ${equation}. What is the correct value?`,
+    missing,
+    `Check: ${known} + □ must make ${total}.`,
+    visual,
+  );
+}
+
+/**
+ * Level 4 Week 4 "Equivalent Additive Equations": reorder, regroup, then build an equivalent
+ * expression. Every item stays a typed number (the property is taught first, not quizzed by name);
+ * the unknown changes position so the lesson is not one form copied nine times.
+ */
+function year4EquivalentAddition(lessonNumber: number, role: RotationRole): Year2QuestionData {
+  if (lessonNumber === 1) {
+    const a = rand(20, 160);
+    const b = drawOtherThan(20, 160, a);
+    const c = rand(12, 60);
+    const forms: Array<[string, string, number]> = [
+      [`${a} + ${b}`, `${b} + □`, a],
+      [`${a} + ${b}`, `□ + ${a}`, b],
+      [`□ + ${b}`, `${b} + ${a}`, a],
+      [`${a} + ${b} + ${c}`, `${c} + □ + ${b}`, a],
+    ];
+    const [left, right, answer] = pick(forms);
+    return typed(
+      `${left} = ${right}. Type the unknown.`,
+      answer,
+      "Commutative means order can change: the same addends appear on both sides.",
+      unknownVisual("Order can change — commutative", left, right),
+    );
+  }
+
+  if (lessonNumber === 2) {
+    const a = rand(20, 80);
+    const b = rand(15, 70);
+    const c = rand(10, 60);
+    // The bracket moves either way: (a + b) + c = a + □, or a + (b + c) = □ + c.
+    const groupLast = role === "apply_create" || rand(0, 1) === 0;
+    const [left, right] = groupLast ? [`(${a} + ${b}) + ${c}`, `${a} + □`] : [`${a} + (${b} + ${c})`, `□ + ${c}`];
+    return typed(
+      `${left} = ${right}. Type the value of the regrouped part.`,
+      groupLast ? b + c : a + b,
+      groupLast
+        ? "Associative means grouping can change without changing the total. Add the final two parts to find the value of the new group."
+        : "Associative means grouping can change without changing the total. Add the first two parts to find the value of the new group.",
+      unknownVisual("Grouping can change — associative", left, right),
+    );
+  }
+
+  const a = rand(25, 110);
+  const b = rand(15, 80);
+  const total = a + b;
+  const missing = rand(8, 35);
+  const largerNumber = total + missing;
+  const unknownFirst = role === "apply_create" || (role === "reasoning" && rand(0, 1) === 0);
+  return typed(
+    unknownFirst ? `${largerNumber} − □ = ${a} + ${b}. Type the unknown.` : `${a} + ${b} = ${largerNumber} − □. Type the unknown.`,
+    missing,
+    `Equivalent means the same value. Make the subtraction equal ${total}.`,
+    unknownFirst
+      ? unknownVisual("Different expression, same value — equivalent", `${largerNumber} − □`, `${a} + ${b}`)
+      : unknownVisual("Different expression, same value — equivalent", `${a} + ${b}`, `${largerNumber} − □`),
+  );
+}
+
 function year4Question(
   week: number,
   lessonNumber: number,
@@ -767,7 +963,7 @@ function year4Question(
       );
     }
 
-    const completePartA = rand(20, total - 20);
+    const completePartA = year4CompletePart(total, known, missing);
     const completePartB = total - completePartA;
     const mysterySide = rand(0, 1) === 0 ? `${known} + □` : `□ + ${known}`;
     const completeSide = `${completePartA} + ${completePartB}`;
@@ -784,6 +980,9 @@ function year4Question(
       unknownVisual("Balance both number sentences", left, right),
     );
   }
+
+  if (week === 1) return year4TrueFalseOrRepair(role);
+  if (week === 3) return year4SubtractionUnknown(lessonNumber, role);
 
   if (week === 2 && useDedicatedLessons) {
     if (lessonNumber === 1) {
@@ -824,7 +1023,7 @@ function year4Question(
         right = "□";
         answer = total;
       } else {
-        const completePartA = rand(20, total - 20);
+        const completePartA = year4CompletePart(total, known, missing);
         const completePartB = total - completePartA;
         left = `${completePartA} + ${completePartB}`;
         right = `${known} + □`;
@@ -853,84 +1052,29 @@ function year4Question(
     );
   }
 
-  if (week === 4 && useDedicatedLessons) {
-    if (lessonNumber === 1) {
-      const a = rand(20, 160);
-      const b = rand(20, 160);
-      return typed(
-        `${a} + ${b} = ${b} + □. Type the unknown.`,
-        a,
-        role === "reasoning"
-          ? "Commutative means the addends can change order and the total stays the same."
-          : "Commutative means order can change: the same two addends appear on both sides.",
-        unknownVisual("Order can change — commutative", `${a} + ${b}`, `${b} + □`),
-      );
-    }
+  if (week === 4 && useDedicatedLessons) return year4EquivalentAddition(lessonNumber, role);
 
-    if (lessonNumber === 2) {
-      const a = rand(20, 80);
-      const b = rand(15, 70);
-      const c = rand(10, 60);
-      return typed(
-        `(${a} + ${b}) + ${c} = ${a} + □. Type the value of the regrouped part.`,
-        b + c,
-        role === "reasoning"
-          ? `Associative means the grouping can change: ${b} + ${c} makes the regrouped value.`
-          : "Associative means grouping can change without changing the total. Add the final two parts to find the value of the new group.",
-        unknownVisual("Grouping can change — associative", `(${a} + ${b}) + ${c}`, `${a} + □`),
-      );
-    }
-
-    const a = rand(25, 110);
-    const b = rand(15, 80);
-    const total = a + b;
-    const missing = rand(8, 35);
-    const largerNumber = total + missing;
-    return typed(
-      `${a} + ${b} = ${largerNumber} − □. Type the unknown.`,
-      missing,
-        role === "reasoning"
-          ? `Equivalent means both expressions have the same value: ${a} + ${b} = ${total}.`
-          : `Equivalent means the same value. Make the right side equal ${total}.`,
-      unknownVisual("Different expression, same value — equivalent", `${a} + ${b}`, `${largerNumber} − □`),
-    );
-  }
-
-  if (week <= 4) {
-    const subtraction = week === 3;
-    const regrouping = week === 4;
-    const known = rand(35, 180);
-    const missing = rand(12, 70);
-    const total = known + missing;
-    if (regrouping) {
-      const c = rand(8, 30);
-      const a = rand(20, 60);
-      const b = rand(20, 60);
-      const answer = a + b + c;
-      const visual = balanceVisual("Reorder and regroup", `${a} + ${b} + ${c}`, `${a} + (${b} + ${c})`);
-      if (role === "apply_create") return typed(`Calculate ${a} + (${b} + ${c}).`, answer, "Regroup friendly parts without changing the total.", visual);
-      return mcq(lessonNumber === 1 ? "Which property lets the addends change order?" : "Why can the addends be regrouped?", lessonNumber === 1 ? "Commutative property" : "The total is preserved", ["Division property", "The equals sign changes the answer"], "Reordering or regrouping addition does not change its value.", visual);
-    }
-    const left = subtraction ? `${total} − □` : `${known} + □`;
-    const right = subtraction ? String(known) : String(total);
-    const visual = unknownVisual(subtraction ? "Subtraction unknown" : "Addition unknown", left, right);
-    if (role === "apply_create") return typed(`${left} = ${right}. Type the unknown.`, missing, subtraction ? "Use addition to undo the subtraction." : "Subtract the known addend from the total.", visual);
-    if (role === "reasoning") {
-      const proof = subtraction ? `${known} + ${missing} = ${total}` : `${total} − ${known} = ${missing}`;
-      return mcq("Which equation proves the missing value?", proof, [`${known} − ${missing} = ${total}`, `${total} + ${known} = ${missing}`], "Use the inverse relationship, then check both sides.", visual);
-    }
-    return mcq(week === 1 ? "What must the equals sign tell us?" : "What is the unknown?", week === 1 ? "Both sides have the same value" : missing, week === 1 ? ["Write the answer next", "The left side is always larger"] : [missing - 5, missing + 5, known], "Compare both sides as complete values.", visual);
+  if (week === 4) {
+    const c = rand(8, 30);
+    const a = rand(20, 60);
+    const b = rand(20, 60);
+    const answer = a + b + c;
+    const visual = balanceVisual("Reorder and regroup", `${a} + ${b} + ${c}`, `${a} + (${b} + ${c})`);
+    if (role === "apply_create") return typed(`Calculate ${a} + (${b} + ${c}).`, answer, "Regroup friendly parts without changing the total.", visual);
+    return mcq(lessonNumber === 1 ? "Which property lets the addends change order?" : "Why can the addends be regrouped?", lessonNumber === 1 ? "Commutative property" : "The total is preserved", ["Division property", "The equals sign changes the answer"], "Reordering or regrouping addition does not change its value.", visual);
   }
 
   // Week 5 — "Multiplication Fact Patterns". Each lesson targets its own idea:
   // L1 reads the fact grid (symmetry + related products), L2 derives a fact from
   // known nearby facts, L3 reveals the related division facts.
   if (week === 5) {
-    const n = rand(4, 10);
+    // Derived facts use n up to 9: with n = 10 the tens fact itself is the quickest route (PP4-16).
+    const n = lessonNumber === 2 ? rand(3, 9) : rand(4, 10);
 
     if (lessonNumber === 1) {
-      // Read the Fact Grid — symmetry (a×b = b×a) and related products.
-      const factor = rand(3, 9);
+      // Read the Fact Grid — symmetry (a×b = b×a) and related products. A square array
+      // would make the turned fact the same fact, so the factors always differ.
+      const factor = drawOtherThan(3, 9, n);
       const product = factor * n;
       const visual = { type: "array" as const, rows: factor, columns: n };
       if (role === "apply_create") {
@@ -989,8 +1133,9 @@ function year4Question(
       );
     }
 
-    // Reveal the Division Facts — turn a known product into its division facts.
-    const factor = rand(3, 10);
+    // Reveal the Division Facts — turn a known product into its division facts. The factors
+    // differ so every wrong choice below is a false fact.
+    const factor = drawOtherThan(3, 10, n);
     const product = factor * n;
     const visual = { type: "array" as const, rows: factor, columns: n };
     if (role === "apply_create") {
@@ -1004,8 +1149,8 @@ function year4Question(
     if (role === "reasoning") {
       return mcq(
         `${factor} × ${n} = ${product}. Which division fact does the same array show?`,
-        `${product} ÷ ${factor} = ${n}`,
-        [`${product} ÷ ${n} = ${product}`, `${factor} ÷ ${n} = ${product}`],
+        `${product} ÷ ${n} = ${factor}`,
+        [`${product} ÷ ${n} = ${n}`, `${product} ÷ ${factor} = ${factor}`],
         "The same array splits back into equal groups.",
         visual,
       );
@@ -1013,7 +1158,7 @@ function year4Question(
     return mcq(
       "Which related division fact is true?",
       `${product} ÷ ${factor} = ${n}`,
-      [`${product} ÷ ${n} = ${product}`, `${factor} ÷ ${n} = ${product}`],
+      [`${product} ÷ ${factor} = ${n + 1}`, `${product} ÷ ${n} = ${n}`],
       "Use the rows and columns as factors, then reverse it.",
       visual,
     );
@@ -1022,7 +1167,7 @@ function year4Question(
   // Week 6 — "Derive Harder Facts". Each lesson teaches its own strategy:
   // L1 sixes by doubling threes, L2 sevens by the 5+2 split, L3 nines by 10×−1.
   if (week === 6) {
-    const n = rand(4, 10);
+    const n = rand(3, 9);
     const factor = [6, 7, 9][lessonNumber - 1]!;
     const product = factor * n;
     const visual = { type: "array" as const, rows: factor, columns: n };
@@ -1109,30 +1254,40 @@ function year4Question(
   // strategies to larger calculations. L1 choose the fastest known fact,
   // L2 scale a fact up by 10, L3 mental strategy for a two-digit product.
   if (week === 7) {
-    const n = rand(4, 10);
+    const n = lessonNumber === 1 ? rand(3, 9) : rand(4, 10);
 
     if (lessonNumber === 1) {
+      // Every route offered works; the child compares a quick known-fact route with slower ones.
       const factor = [6, 7, 8, 9][rand(0, 3)]!;
       const product = factor * n;
       const visual = { type: "array" as const, rows: factor, columns: n };
-      const best =
-        factor === 6 ? `Double 3 × ${n}`
-        : factor === 8 ? `Double 4 × ${n}`
-        : factor === 9 ? `10 × ${n} − ${n}`
-        : `5 × ${n} + 2 × ${n}`;
+      const routes = {
+        6: { best: `Double 3 × ${n}`, slower: `4 × ${n} + 2 × ${n}`, startFactor: 3, step: "double it" },
+        7: { best: `5 × ${n} + 2 × ${n}`, slower: `2 × ${n} + 2 × ${n} + 3 × ${n}`, startFactor: 5, step: `add 2 × ${n}` },
+        8: { best: `Double 4 × ${n}`, slower: `5 × ${n} + 3 × ${n}`, startFactor: 4, step: "double it" },
+        9: { best: `10 × ${n} − ${n}`, slower: `5 × ${n} + 4 × ${n}`, startFactor: 10, step: `take away one ${n}` },
+      }[factor as 6 | 7 | 8 | 9];
+      if (role === "reasoning") {
+        return mcq(
+          `All three ways work. Which is the most efficient way to work out ${factor} × ${n}?`,
+          routes.best,
+          [routes.slower, `Count by ${factor} a total of ${n} times`],
+          "Pick the known fact that reaches the answer in the fewest steps.",
+          visual,
+        );
+      }
       if (role === "apply_create") {
         return typed(
-          `Choose an efficient known fact to work out ${factor} × ${n}.`,
+          `Use a known fact to work out ${factor} × ${n}.`,
           product,
           "Start from a fact you know well, then adjust.",
           visual,
         );
       }
-      return mcq(
-        `What is the most efficient way to work out ${factor} × ${n}?`,
-        best,
-        [`Add ${factor} + ${n}`, `Count by ${factor} a total of ${n} times`],
-        "Pick the known fact that reaches the answer in the fewest steps.",
+      return typed(
+        `${routes.startFactor} × ${n} = ${routes.startFactor * n}. Use it to work out ${factor} × ${n}.`,
+        product,
+        `Start from ${routes.startFactor} × ${n}, then ${routes.step}.`,
         visual,
       );
     }
@@ -1161,7 +1316,7 @@ function year4Question(
     // L3 Mental Strategy Challenge — two-digit × one-digit by partitioning.
     // No worked visual: the split IS what the student has to find/apply.
     const factor = rand(3, 8);
-    const twoDigit = rand(12, 24);
+    const twoDigit = drawOtherThan(12, 24, 20);
     const tensPart = Math.floor(twoDigit / 10) * 10;
     const onesPart = twoDigit - tensPart;
     const product = factor * twoDigit;
@@ -1219,31 +1374,60 @@ function year4Question(
     }
 
     if (lessonNumber === 2) {
-      const even = pick([6, 8, 10, 12, 14]);
-      const answer = 5 * even;
+      // Two people, two ways, one clearly quicker. Who has the quicker way, and which fact it is, both change.
+      const even = pick([6, 8, 12, 14, 16, 18]);
+      const n = rand(3, 9);
+      const pair = pick([
+        { a: 5, b: even, quick: `half of ${even}, then × 10`, slow: `add ${even} five times` },
+        { a: 9, b: n, quick: `10 × ${n}, then take away ${n}`, slow: `add ${n} nine times` },
+        { a: 6, b: n, quick: `double 3 × ${n}`, slow: `count by 6, ${n} times` },
+      ]);
+      const answer = pair.a * pair.b;
+      if (role === "apply_create") {
+        return typed(
+          `Use a known fact to work out ${pair.a} × ${pair.b}.`,
+          answer,
+          `Try ${pair.quick}.`,
+          promptVisual("Work it out", [{ tokens: [`${pair.a}`, "×", `${pair.b}`, "=", "?"] }]),
+        );
+      }
+      const [quickName, slowName] = shuffle(["Ari", "Bo", "Cass", "Dev"]).slice(0, 2) as [string, string];
       return mcq(
         "Whose way is more efficient?",
-        `Ari: half of ${even}, then × 10`,
-        [`Bo: add ${even} five times`, "Cass: count up in fives"],
-        `Both reach 5 × ${even} = ${answer} — pick the way with fewer steps.`,
+        `${quickName}: ${pair.quick}`,
+        [`${slowName}: ${pair.slow}`],
+        `Both reach ${pair.a} × ${pair.b} = ${answer} — pick the way with fewer steps.`,
         promptVisual("Same answer, two ways", [
-          { tokens: ["5", "×", `${even}`, "=", `${answer}`] },
+          { tokens: [`${pair.a}`, "×", `${pair.b}`, "=", `${answer}`] },
         ]),
       );
     }
 
-    // L3 Spot the mistake.
-    const missing = rand(5, 30);
+    // L3 Spot the mistake: the student either added the two factors instead of multiplying,
+    // or slipped by ten when finding the missing part.
+    const missing = rand(12, 30);
     const total = product + missing;
-    const studentAnswer = missing + rand(2, 5);
-    return mcq(
+    const addedFactors = rand(0, 1) === 0;
+    const studentAnswer = addedFactors ? total - (f1 + f2) : missing + 10;
+    const card = promptVisual("A student's answer", [
+      { tokens: [`${f1}`, "×", `${f2}`, "+", "?", "=", `${total}`], note: `The student answered ${studentAnswer}.` },
+    ]);
+    if (role === "reasoning") {
+      const added = `They added ${f1} + ${f2} instead of multiplying`;
+      const slipped = "They were 10 out when they found the missing part";
+      return mcq(
+        "What did the student do wrong?",
+        addedFactors ? added : slipped,
+        [addedFactors ? slipped : added, `They worked out ${f1} × ${f2} first`],
+        `Work out ${f1} × ${f2}, then check the student's answer.`,
+        card,
+      );
+    }
+    return typed(
       "Spot the mistake. What is the correct answer?",
       missing,
-      [studentAnswer, total, product],
       `Work out ${f1} × ${f2}, then check the student's answer.`,
-      promptVisual("A student's answer", [
-        { tokens: [`${f1}`, "×", `${f2}`, "+", "?", "=", `${total}`], note: `The student answered ${studentAnswer}.` },
-      ]),
+      card,
     );
   }
 

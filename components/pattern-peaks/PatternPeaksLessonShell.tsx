@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RealmActiveLessonShell } from "@/components/lesson/RealmActiveLessonShell";
 import { RealmLessonHome, LessonConceptIntro } from "@/components/lesson/RealmLessonHome";
+import LowerLessonGuide from "@/components/lesson/LowerLessonGuide";
+import { getLowerLessonGuide } from "@/data/lesson-guides/lower-level";
 import { Year2LessonEngine } from "@/components/lesson/Year2LessonEngine";
 import { generatePatternPeaksQuestion, isPatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
 import { getPatternPeaksLessonConceptIntro, type PatternPeaksYearLabel } from "@/data/programs/patternPeaks";
@@ -17,7 +19,7 @@ import { getActiveStudentIdentity } from "@/lib/studentIdentity";
 import { restoreStudentStateFromServer, saveRealmLessonAttempt } from "@/lib/student-progress-sync";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
 
-type Phase = "home" | "concept" | "active";
+type Phase = "home" | "concept" | "guide" | "active";
 
 export default function PatternPeaksLessonShell({
   level,
@@ -111,6 +113,9 @@ export default function PatternPeaksLessonShell({
     "check my answer and explain why the rule or equation works",
   ];
   const conceptIntro = getPatternPeaksLessonConceptIntro(level as PatternPeaksYearLabel, week, lesson.lesson);
+  // A lesson with a "Meet the idea" page skips the home page's skill guide. At Level 4 (Week 4) the
+  // worked example now follows the idea page instead of never being shown (PP4-22).
+  const conceptGuide = conceptIntro && levelNumber === 4 ? getLowerLessonGuide("pattern", levelNumber, week, lesson.lesson) : null;
 
   if (phase === "active") {
     return (
@@ -182,12 +187,23 @@ export default function PatternPeaksLessonShell({
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => setPhase("active")}
+              onClick={() => setPhase(conceptGuide ? "guide" : "active")}
               className="rounded-xl bg-gradient-to-r from-emerald-600 to-violet-600 px-8 py-3 text-base font-black text-white shadow-[0_16px_40px_rgba(16,185,129,0.24)] transition hover:from-emerald-500 hover:to-violet-500"
             >
               Start the Challenge →
             </button>
           </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (phase === "guide" && conceptGuide) {
+    return (
+      <main className="min-h-screen bg-[#0c1219] p-3 sm:p-5">
+        <div className="mx-auto max-w-6xl py-4">
+          <button type="button" onClick={() => setPhase("concept")} className="mb-3 rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-900">← Back</button>
+          <LowerLessonGuide guide={conceptGuide} title={lesson.title} realm="pattern" onContinue={() => setPhase("active")} />
         </div>
       </main>
     );

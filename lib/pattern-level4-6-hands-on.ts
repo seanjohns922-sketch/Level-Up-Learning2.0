@@ -36,6 +36,8 @@ function arrayPlan(lesson: { level: number; week: number; lesson: number }, q: Q
   const [rows, cols, answer, options] = [v.rows, v.columns, answerOf(q), strings(q)];
   const typed = q.kind === "typed_response";
   if (!typed && (q.kind !== "multiple_choice" || !options.includes(answer))) return null;
+  // "The grid shows 7 × 10 = 70. What is 7 × 11?" adds a column; turning the array does not help with it.
+  if (lesson.level === 4 && lesson.week === 5 && lesson.lesson === 1 && /^The grid shows .+ What is \d+ × \d+\?$/.test(q.prompt)) return null;
   if ((lesson.level === 4 && lesson.week === 5 && lesson.lesson === 1) || (lesson.level === 5 && lesson.week === 5 && lesson.lesson === 1)) return { kind: "turn", rows, cols, answer, typed, options };
   if (lesson.level === 4 && lesson.week === 6 && lesson.lesson <= 2) {
     const double = /^Double (\d+) × (\d+) to find (\d+) × (\d+)\.$/.exec(q.prompt);
