@@ -284,6 +284,8 @@ export type PracticeTask = (
       // before running them; `predictMost` asks them to predict the most likely
       // outcome first. Both reveal and grade the prediction after running.
       mode: "most" | "least" | "compareTrials" | "compareFrequencies" | "predictMatch" | "predictMost";
+      /** What the child is told after answering, when the card's own default does not fit. */
+      feedback?: { correct: string; wrong: string };
     }
   | {
       // Chance Hollow L4 (Year 4, AC9M4P02): draw a counter from a bag, then put

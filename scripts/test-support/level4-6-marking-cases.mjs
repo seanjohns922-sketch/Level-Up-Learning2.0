@@ -1069,27 +1069,37 @@ function mathButton(c, label) {
 export function chanceRound2Cases() {
   let checks = 0;
   const R = '#e5484d', B = '#3b82f6';
-  // 9. Level 4: both spinners go on the 0 to 1 chance line before the answers wake.
+  // 9. Level 4: both spinners go on the chance line, which is checked once for their order and side of
+  // Even chance (AC9M4P01), never an exact place; the answers wake only after a right line.
   {
     const task = { kind: 'chanceCompare', prompt: 'Which spinner gives a better chance of landing on red?',
       tools: [{ label: 'Spinner A', visual: { type: 'spinner', wedges: [R, R, B, B] } }, { label: 'Spinner B', visual: { type: 'spinner', wedges: [R, B, B, B] } }],
       options: ['Spinner A', 'They are the same', 'Spinner B', 'Red is impossible'], answer: 'Spinner A' };
     const line = (c) => c.find((props) => typeof props.onPlace === 'function' && typeof props.settle === 'function').props;
+    const checkLine = (c) => c.find((props) => 'data-chance-line-check' in props).props.onClick();
     const early = card(COMPARE, 'default', task, 4);
     early.ui.click('Spinner A');
     assert.deepEqual(early.result(), NONE, 'an answer before the spinners are on the line marks nothing');
+    const unchecked = card(COMPARE, 'default', task, 4);
+    line(unchecked).onPlace('0', 0.5); line(unchecked).onPlace('1', line(unchecked).settle(0.26));
+    unchecked.ui.click('Spinner A');
+    assert.deepEqual(unchecked.result(), NONE, 'a line not yet checked keeps the answers asleep');
     const off = card(COMPARE, 'default', task, 4);
     line(off).onPlace('0', 0.5); line(off).onPlace('1', 0.5);
+    checkLine(off);
+    assert.deepEqual(off.result(), { correct: 0, wrong: 1 }, 'a checked line with a spinner on the wrong side of Even chance marks the item wrong');
     off.ui.click('Spinner A');
-    assert.deepEqual(off.result(), NONE, 'a spinner on the wrong place keeps the answers asleep');
+    assert.deepEqual(off.result(), { correct: 0, wrong: 1 }, 'after a wrong line the answers stay shut');
     for (const option of task.options) {
       const c = card(COMPARE, 'default', task, 4);
-      line(c).onPlace('0', line(c).settle(0.49)); line(c).onPlace('1', line(c).settle(0.26));
+      // Spinner B (1 of 4 red) is put nearer Impossible than its exact quarter: the order and side are what count.
+      line(c).onPlace('0', 0.5); line(c).onPlace('1', line(c).settle(0.1));
+      checkLine(c);
       c.ui.click(option);
       assert.deepEqual(c.result(), tapResult(COMPARE, 'default', task, option), `chance line: ${option} marks as before`);
       checks++;
     }
-    checks += 2;
+    checks += 4;
   }
   // 9. Level 6 quiz: the fraction is dragged onto the probability scale; Check marks the choice it sits on.
   {

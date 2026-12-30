@@ -7,7 +7,7 @@ import { diceTapPlan } from "@/lib/chance-level5-hands-on";
 
 /** The colour Level 4 spinners use for red (data/activities/chanceHollow/level4.ts). */
 export const SPINNER_RED = "#e5484d";
-/** Places on the chance line: twelfths, so quarters, thirds and sixths all have a mark. */
+/** Where a card settles on the chance line: twelfths, so quarters, thirds and sixths each have a place. */
 export const CHANCE_LINE_STEPS = 12;
 
 type Visual = { type: string; wedges?: string[] };
@@ -28,8 +28,29 @@ export function chanceLineCompareTask(level: number | null, task: CompareLike): 
 /** A card dropped at a share of the line settles on the nearest twelfth. */
 export const settleOnLine = (share: number) => Math.max(0, Math.min(CHANCE_LINE_STEPS, Math.round(share * CHANCE_LINE_STEPS))) / CHANCE_LINE_STEPS;
 
-/** A placed card is right when it sits on its spinner's share of red. */
-export const placedRight = (placed: number | null | undefined, share: number) => placed != null && Math.abs(placed - share) < 1 / (CHANCE_LINE_STEPS * 2);
+/** A place on the chance line in Year 4 words (AC9M4P01). */
+export const chanceWord = (share: number) =>
+  share <= 0 ? "impossible" : share >= 1 ? "certain" : share < 0.5 ? "unlikely" : share > 0.5 ? "likely" : "even chance";
+
+/**
+ * Level 4 marks the chance line by comparison, not by an exact place: each spinner sits on the right
+ * side of Even chance (or on it, or on an end, only when that is its chance), and the spinners are in
+ * the right order (level when their chances are the same).
+ */
+export function lineOrderRight(placed: ReadonlyArray<number | undefined>, shares: readonly number[]): boolean {
+  if (placed.length !== shares.length || placed.some((at) => at === undefined)) return false;
+  const at = placed as number[];
+  if (shares.some((share, i) => chanceWord(at[i]!) !== chanceWord(share))) return false;
+  return shares.every((share, i) => shares.every((other, j) => Math.sign(at[i]! - at[j]!) === Math.sign(share - other)));
+}
+
+/** How spinners sit on the line, for the wrong-answer sheet: "Spinner A unlikely, Spinner B likely — Spinner B more likely". */
+export function describeLine(labels: readonly string[], values: readonly number[]): string {
+  const words = labels.map((label, i) => `${label} ${chanceWord(values[i]!)}`).join(", ");
+  if (labels.length !== 2) return words;
+  const [a, b] = values as [number, number];
+  return `${words} — ${a === b ? "the same chance" : `${a > b ? labels[0] : labels[1]} more likely`}`;
+}
 
 type QuizLike = { kind: string; prompt: string; options?: string[]; answer?: string };
 const WHERE = /^Where does (\d+)\/(\d+) sit on a 0 to 1 probability scale\?$/;

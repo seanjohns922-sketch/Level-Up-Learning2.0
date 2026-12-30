@@ -436,6 +436,11 @@ function makePredictMostTask(): PracticeTask {
     spins: 14,
     labels: palette.map((p) => ({ key: p.key, name: p.name, colour: p.key })),
     mode: "predictMost",
+    // The prediction is marked against the spinner's parts, never the luck of one run (CH4-08).
+    feedback: {
+      correct: `Yes — ${maj.name} fills 3 of the 5 parts, so it is the most likely colour.`,
+      wrong: `${maj.name} fills 3 of the 5 parts, so ${maj.name} is the most likely colour. One run of 14 spins can still come out differently — that is luck.`,
+    },
   };
 }
 

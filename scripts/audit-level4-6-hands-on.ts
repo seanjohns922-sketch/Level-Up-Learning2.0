@@ -29,7 +29,7 @@ import { balanceTilt } from "@/lib/pattern-level3-hands-on";
 import { moveRoverTask, optionForTyped as starpathOptionForTyped, typedPointTask, typedReferenceTask } from "@/lib/starpath-level4-6-hands-on";
 import { bracketed, bracketValue, patternLevel46HandsOn, stageGrowth } from "@/lib/pattern-level4-6-hands-on";
 import { diceCount, diceTapPlan } from "@/lib/chance-level5-hands-on";
-import { CHANCE_LINE_STEPS, chanceLineCompareTask, chanceTypedKind, chanceTypedResponse, optionAtShare, placedRight, probabilityPlaceTask, redShare, settleOnLine } from "@/lib/chance-level4-6-hands-on";
+import { chanceLineCompareTask, chanceTypedKind, chanceTypedResponse, lineOrderRight, optionAtShare, probabilityPlaceTask, redShare, settleOnLine } from "@/lib/chance-level4-6-hands-on";
 import { copyIsRight, flipCopy, markIndex, moveCopyTask, onGrid, patchTask, slideCopy, turnCopy } from "@/lib/starpath-level5-6-hands-on";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
@@ -445,10 +445,16 @@ for (const { level, source, id, task } of realmRows("chance")) {
   if (task.kind === "chanceCompare" && level === 4 && /\bred\b/i.test(task.prompt)) {
     assert(chanceLineCompareTask(level, task), `${id}: "${task.prompt}" puts the spinners on the chance line`);
     const shares = task.tools.map((tool) => redShare(tool.visual));
-    for (const share of shares) {
-      assert(placedRight(settleOnLine(share), share), `${id}: a spinner's share of red (${share}) is a place on the line`);
-      assert(!placedRight(settleOnLine(share + 1 / CHANCE_LINE_STEPS), share));
-    }
+    // The line is marked by order and side of Even chance, never an exact twelfth (AC9M4P01).
+    assert(lineOrderRight(shares.map(settleOnLine), shares), `${id}: each spinner on its share of red is a right line`);
+    const nearerEnd = shares.map((share) => settleOnLine(share < 0.5 ? share / 2 : share > 0.5 ? (share + 1) / 2 : share));
+    assert(lineOrderRight(nearerEnd, shares), `${id}: another place with the same order and sides is also right`);
+    if (shares[0] !== shares[1]) assert(!lineOrderRight([shares[1]!, shares[0]!].map(settleOnLine), shares), `${id}: the spinners swapped is not right`);
+    shares.forEach((share, i) => {
+      if (share === 0.5) return;
+      const mirrored = shares.map((other, j) => settleOnLine(j === i ? 1 - share : other));
+      assert(!lineOrderRight(mirrored, shares), `${id}: a spinner on the wrong side of Even chance is not right`);
+    });
     // The line agrees with the answer: the further-right spinner has the better chance.
     const [a, b] = shares;
     const expected = a === 0 && b === 0 ? "Red is impossible" : a === b ? "They are the same" : a > b ? task.tools[0]!.label : task.tools[1]!.label;

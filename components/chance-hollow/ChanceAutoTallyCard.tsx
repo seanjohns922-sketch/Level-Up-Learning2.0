@@ -168,7 +168,9 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
       wasRight = (prediction === "yes") === trialsIdentical();
       correctAnswer = trialsIdentical() ? "Yes — they matched" : "No — they differed";
     }
-    if (wasRight) onCorrect(JSON.stringify({ prediction, tallies })); else onWrong(JSON.stringify({ prediction, tallies }), correctAnswer);
+    // Level 4 reports the colour the child picked, in words, as their answer.
+    const response = markDesign ? nameOf(prediction ?? "") : JSON.stringify({ prediction, tallies });
+    if (wasRight) onCorrect(response); else onWrong(response, correctAnswer);
   }
 
   // Grading
