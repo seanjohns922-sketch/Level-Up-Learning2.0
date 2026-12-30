@@ -98,10 +98,15 @@ function TallyTable({ labels, tally, title }: { labels: Task["labels"]; tally: T
   );
 }
 
+/** The keys of whatever came up most in one run (more than one when they tied). */
+function runTopKeys(labels: Task["labels"], tally: Tally): string[] {
+  const max = Math.max(...labels.map((l) => tally[l.key] ?? 0));
+  return labels.filter((l) => (tally[l.key] ?? 0) === max).map((l) => l.key);
+}
+
 /** What came up most in one run, said without marking it: "In this run, Red came up most." */
 function runTopLine(labels: Task["labels"], tally: Tally): string {
-  const max = Math.max(...labels.map((l) => tally[l.key] ?? 0));
-  const top = labels.filter((l) => (tally[l.key] ?? 0) === max).map((l) => l.name);
+  const top = runTopKeys(labels, tally).map((key) => labels.find((l) => l.key === key)!.name);
   return top.length === 1 ? `In this run, ${top[0]} came up most.` : `In this run, ${top.join(" and ")} tied for most.`;
 }
 
@@ -119,6 +124,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
   const [rotation, setRotation] = useState(0);
   const [settled, setSettled] = useState(false);
   const [prediction, setPrediction] = useState<string | null>(null);
+  const [predictionRight, setPredictionRight] = useState(false);
   const timers = useRef<number[]>([]);
   useEffect(() => () => { timers.current.forEach((id) => { window.clearTimeout(id); window.clearInterval(id); }); }, []);
 
@@ -170,6 +176,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
     }
     // Level 4 reports the colour the child picked, in words, as their answer.
     const response = markDesign ? nameOf(prediction ?? "") : JSON.stringify({ prediction, tallies });
+    setPredictionRight(wasRight);
     if (wasRight) onCorrect(response); else onWrong(response, correctAnswer);
   }
 
@@ -312,6 +319,12 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
                   : <>You predicted the trials would be <span className="text-[#6d3f9c]">{prediction === "yes" ? "the same" : "different"}</span>.</>}
               </p>
               {markDesign ? <p className="text-base font-bold text-[#5a416f]">{runTopLine(labels, tallies[0]!)}</p> : null}
+              {/* Why the prediction was right, even when this run came out differently. */}
+              {markDesign && settled && predictionRight && task.feedback?.correct ? (
+                <p className="rounded-lg bg-[#e9f7ee] px-3 py-2 text-base font-black text-[#1d6b3a]">
+                  {task.feedback.correct}{runTopKeys(labels, tallies[0]!).join() === prediction ? "" : " This run came out differently, and that is luck."}
+                </p>
+              ) : null}
               <button type="button" disabled={settled} onClick={checkPrediction} className="flex h-11 items-center gap-2 rounded-lg bg-[#6d3f9c] px-5 font-black text-white shadow-md transition hover:bg-[#5a3183] active:scale-95 disabled:opacity-40">
                 See if I was right
               </button>
