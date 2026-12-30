@@ -880,8 +880,10 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
  * readable, so all three and the quiz's Next fit an iPad screen however long the rulers are.
  */
 const WHICH_RULER_FIT = { scale: 0.85, maxPictureH: OBJ_H };
+/** A ruler the child tapped, named as the sheet names the right one: "The ruler that reads 7.5 cm". */
+const rulerWords = (claim: number) => `The ruler that reads ${claim} cm`;
 
-function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
+function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const options = task.rulerOptions ?? [];
   const [wrongId, setWrongId] = useState<string | null>(null);
   const object = task.object;
@@ -897,7 +899,7 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
               key={opt.id}
               role="button"
               tabIndex={0}
-              onClick={() => (opt.correct ? onCorrect() : (setWrongId(opt.id), onWrong()))}
+              onClick={() => (opt.correct ? onCorrect() : (setWrongId(opt.id), onWrong(rulerWords(opt.claim))))}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -905,7 +907,7 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
                     onCorrect();
                   } else {
                     setWrongId(opt.id);
-                    onWrong();
+                    onWrong(rulerWords(opt.claim));
                   }
                 }
               }}
@@ -1043,7 +1045,7 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
   );
 }
 
-export function MeasurelandsRulerCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: RulerTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean }) {
+export function MeasurelandsRulerCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "startZero") return <StartZeroScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
