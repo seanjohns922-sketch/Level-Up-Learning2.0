@@ -193,6 +193,8 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
     const n = (side === "x" ? cutX : cutY) + delta * (event.shiftKey ? 10 : 1);
     setCut(side, Math.max(1, Math.min(side === "x" ? plan.top : plan.left, n)));
   };
+  // Level 4 multiplies by one digit (9 × 71): only the 2-digit side is split.
+  const oneDigitSide = plan.left < 10 || plan.top < 10;
   const asked = plan.ask;
   const label = asked ? `${rows[asked.row]} × ${cols[asked.col]} =` : `${plan.left} × ${plan.top} =`;
   const hint = !splitX ? `Drag the orange cut along the top to split ${plan.top} into ${cols[0]} and ${cols[1]}.`
@@ -200,7 +202,7 @@ export function AreaScene({ plan, ...mark }: { plan: Plan<"area"> } & Mark) {
     : asked ? `Work out the orange box: ${rows[asked.row]} × ${cols[asked.col]}.` : "Work out each box, then add them for the total.";
   let x0 = 0;
   return (
-    <Beside aside={<SlimTypedAnswer tone="number" label={label} units={[""]} ready={ready} waitingNote="Split both sides into tens and ones first." onSubmit={(typed) => (ready ? markTyped(plan.answer, mark)(typed) : undefined)} />}>
+    <Beside aside={<SlimTypedAnswer tone="number" label={label} units={[""]} ready={ready} waitingNote={oneDigitSide ? `Split ${Math.max(plan.left, plan.top)} into tens and ones first.` : "Split both sides into tens and ones first."} onSubmit={(typed) => (ready ? markTyped(plan.answer, mark)(typed) : undefined)} />}>
       <svg ref={svgRef} viewBox={`0 0 ${w + ox + 20} ${h + oy + 20}`} style={{ width: `min(100%, ${Math.round(((w + ox + 20) / (h + oy + 20)) * 380)}px)` }} className="mx-auto block touch-none select-none" data-area-model={`${cutX}x${cutY}`}
         role="img" aria-label={`Area model for ${plan.left} × ${plan.top}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
         {xParts.map((xw, ci) => {

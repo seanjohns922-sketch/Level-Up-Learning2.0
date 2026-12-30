@@ -165,16 +165,21 @@ function wallPlan(q: Loose, revealAfterPick: boolean): NumberHandsOn | null {
 }
 
 /** The tens and ones of a 2-digit number: 39 -> [30, 9]; a whole number of tens stays whole (50 -> [50]). */
-export const tensAndOnes = (n: number) => (n % 10 ? [n - (n % 10), n % 10] : [n]);
+export const tensAndOnes = (n: number) => (n >= 10 && n % 10 ? [n - (n % 10), n % 10] : [n]);
 const AREA_TOTAL = /^(?:Use the box method idea to work out (\d+) × (\d+)\.|(\d+) × (\d+))$/;
 const AREA_BOX = /^In the box method for (\d+) × (\d+), what is (\d+) × (\d+)\?$/;
-/** A 2-digit × 2-digit box method or multiplication strategy question, worked on a split area model. */
-function areaPlan(q: Loose): NumberHandsOn | null {
+/**
+ * A box method or multiplication strategy question, worked on a split area model: 2-digit × 2-digit,
+ * or at Level 4 (AC9M4N06) a 1-digit × 2-digit product, which splits into one row.
+ */
+function areaPlan(q: Loose, level: number): NumberHandsOn | null {
   if (q.kind !== "typed_response") return null;
   const visual = q.visual;
   const left = Number(visual?.leftValue ?? visual?.topValue);
   const top = Number(visual?.type === "box_method" ? visual.topValue : visual?.bottomValue);
-  if ((visual?.type !== "box_method" && visual?.type !== "multiplication_strategy") || !(left >= 10 && left <= 99 && top >= 10 && top <= 99)) return null;
+  const side = (n: number, min: number) => n >= min && n <= 99;
+  const sized = (side(left, 10) && side(top, 10)) || (level === 4 && ((side(left, 2) && side(top, 10)) || (side(left, 10) && side(top, 2))));
+  if ((visual?.type !== "box_method" && visual?.type !== "multiplication_strategy") || !sized) return null;
   const total = AREA_TOTAL.exec(q.prompt);
   if (total) {
     const [a, b] = [Number(total[1] ?? total[3]), Number(total[2] ?? total[4])];
@@ -292,7 +297,7 @@ export function numberLevel46HandsOn(lessonId: string, question: Year2QuestionDa
   const at = (level: number, week: number, lessons: number[]) => lesson.level === level && lesson.week === week && lessons.includes(lesson.lesson);
   if (at(4, 9, [2]) || at(4, 12, [1]) || at(5, 9, [1]) || at(5, 10, [1, 3])) { const plan = gridPlan(q); if (plan) return plan; }
   if (at(4, 9, [1, 3]) || at(5, 7, [1])) { const plan = wallPlan(q, lesson.level === 5); if (plan) return plan; }
-  if (at(4, 6, [2]) || at(5, 5, [2])) { const plan = areaPlan(q); if (plan) return plan; }
+  if (at(4, 6, [2]) || at(5, 5, [2])) { const plan = areaPlan(q, lesson.level); if (plan) return plan; }
   { const plan = moneyPlan(lesson, q); if (plan) return plan; }
   if (at(6, 2, [1])) { const plan = tilesPlan(q); if (plan) return plan; }
   if (at(6, 4, [2, 3])) { const plan = thermoPlan(q); if (plan) return plan; }

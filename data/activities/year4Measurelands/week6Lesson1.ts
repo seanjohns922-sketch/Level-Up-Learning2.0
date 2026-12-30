@@ -64,7 +64,7 @@ function buildConvertTask(q = choose(CONVERT_MCQ)): TimeTask {
 /** A time-builder conversion this lesson has not asked yet (until every one has been asked). */
 function freshBuild(memory: LessonMemory): ConvertBuildItem {
   const unused = CONVERT_BUILD.filter((q) => !memory.built.includes(q.prompt));
-  const q = choose(unused.length ? unused : CONVERT_BUILD);
+  const q = choose(unused.length ? unused : [...CONVERT_BUILD]);
   memory.built = unused.length ? [...memory.built, q.prompt] : [q.prompt];
   return q;
 }

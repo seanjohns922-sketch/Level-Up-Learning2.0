@@ -119,17 +119,15 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     }
 
     if (week === 4) {
-      // Each lesson has its own numbers; item 4 uses a multiple of ten (× 20, × 300) and item 5 is a problem.
+      // Each lesson has its own numbers; item 4 uses a multiple of ten (× 20, ÷ 300), as the lessons do.
       const base = [[7, 46, 18, 12, 35], [9, 58, 24, 14, 26], [6, 83, 41, 15, 52]][lesson - 1]![index]!;
       const power = [10, 100, 1000, 10, 100][index]!;
       if (lesson === 1) {
         if (index === 3) return typed(id, lesson, `${base} × 20 =`, base * 20);
-        if (index === 4) return typed(id, lesson, `A box holds ${base} pencils. How many pencils are in 100 boxes?`, base * power);
         return typed(id, lesson, `${base} × ${num(power)} =`, base * power);
       }
       if (lesson === 2) {
         if (index === 3) return typed(id, lesson, `${num(base * 300)} ÷ 300 =`, base);
-        if (index === 4) return typed(id, lesson, `${num(base * power)} stickers are shared into packs of ${power}. How many packs?`, base);
         return typed(id, lesson, `${num(base * power)} ÷ ${num(power)} =`, base);
       }
       const product = base * power;

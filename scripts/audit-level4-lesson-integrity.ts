@@ -11,8 +11,8 @@ import { YEAR4_PROGRAM } from "@/data/programs/year4";
 import { missingCorrect } from "./test-support/answer-key-checks";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
-// December 2026 Level 4 audit: a "which reading is correct?" claim that equals the true
-// reading (feedback then read "it's 250 mL, not 250 mL"), weekly quizzes that repeat
+// December 2026 Level 4 audit: a Professor Gauge claim that equals the true reading
+// (feedback then read "it's 250 mL, not 250 mL") or whose choices gave the numbers away, weekly quizzes that repeat
 // a question, Pattern Peaks quiz answers that climbed by exactly one each question, and a
 // worked card that showed the asked fact with its answer; Statistica quizzes whose every
 // variation question was answered "Group B has more variation"; Number quiz lessons whose
@@ -42,24 +42,25 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-// Measurelands "Which reading is correct?": every option is a half-centimetre reading on the
-// ruler, so the answer is never "the only one that isn't whole", and it is not always the middle one.
+// Measurelands "Is Professor Gauge correct?": the choices carry no numbers, his claim is a real slip
+// when he is wrong, and he is right about as often as he is wrong.
 {
-  const rank = [0, 0, 0];
+  const verdicts = { right: 0, wrong: 0 };
   for (let run = 0; run < RUNS; run += 1) {
     resetY4MeasurelandsLessonSessionState();
     const tasks = [...Array.from({ length: 12 }, () => resolveY4MeasurelandsLessonTask("y4-measurement-w1-l1", "medium")), ...getY4MeasurelandsLessonQuizContribution("y4-measurement-w1-l1")];
     for (const task of tasks) {
-      if (task?.kind !== "rulerMeasure" || task.badgeLabel !== "Which Reading Is Correct?") continue;
-      const options = (task.options ?? []).map(Number);
-      assert.equal(options.length, 3, `Which reading: three options (${options})`);
-      assert(options.every((value) => value % 1 === 0.5 && value >= 1 && value <= task.rulerCm), `Which reading: options ${options} are not all half-centimetre readings on a ${task.rulerCm} cm ruler`);
-      assert(options.includes(Number(task.correctAnswer)), `Which reading: ${task.correctAnswer} is not an option`);
-      rank[[...options].sort((a, b) => a - b).indexOf(Number(task.correctAnswer))]! += 1;
+      if (task?.kind !== "rulerMeasure" || task.badgeLabel !== "Spot the Accurate Measurement") continue;
+      const options = task.detectiveOptions ?? [];
+      assert.deepEqual([...options].sort(), ["No, he is wrong", "Yes, he is correct"], `Gauge: choices ${options}`);
+      const length = task.object?.lengthCm;
+      const isRight = task.displayedMeasurement === length;
+      assert.equal(task.correctDetectiveAnswer, isRight ? "Yes, he is correct" : "No, he is wrong", `Gauge: claim ${task.displayedMeasurement} for ${length} cm is marked ${task.correctDetectiveAnswer}`);
+      verdicts[isRight ? "right" : "wrong"] += 1;
     }
   }
-  const total = rank.reduce((sum, n) => sum + n, 0);
-  assert(total > 100 && rank.every((n) => n / total > 0.15), `Which reading: the answer is lowest/middle/highest ${rank.join("/")} times`);
+  const total = verdicts.right + verdicts.wrong;
+  assert(total > 100 && verdicts.right / total > 0.3 && verdicts.wrong / total > 0.3, `Gauge: right/wrong ${verdicts.right}/${verdicts.wrong}`);
 }
 
 // Measurelands weekly quizzes: no question appears twice in one quiz.

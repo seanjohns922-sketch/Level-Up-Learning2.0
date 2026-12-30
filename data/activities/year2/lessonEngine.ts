@@ -6414,7 +6414,7 @@ function buildYear4Week8TwoStepQuestion(config: GenericConfig): MixedWordProblem
   return {
     kind: "mixed_word_problem",
     prompt: askChange
-      ? `Use the receipt from the ${board.title}. A family pays with $${payment}. How much change do they get after buying ${items}?`
+      ? `Use the receipt. A family buys ${items} and pays with $${payment}. How much change do they get?`
       : `Use the receipt from the ${board.title}. What is the total cost of ${items}?`,
     answer,
     options: shuffle(options.length >= 3 ? options : uniqueNumberOptions(answer, Math.max(8, answer + 12)).map(Number)),
