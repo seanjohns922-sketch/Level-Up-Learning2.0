@@ -2,8 +2,7 @@
 
 Agreed with Sean on 6 December 2026. The app sits alongside the website and
 doesn't replace it. The shell lives in `native/` (see `native/README.md`). It
-opens the live app at app.level-uplearning.com.au until the domain move to
-app.reliq.au, which must come before the store release.
+opens the live app at https://app.reliq.au. Verify sign-in on the new domain before the store release.
 
 ## Order
 
