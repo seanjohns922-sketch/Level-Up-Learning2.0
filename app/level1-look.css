@@ -164,7 +164,8 @@
 /* Level 3 and 4 Statistics: pictograph build rows and paired-graph labels on the light panels */
 :is([data-statistica-level="3"], [data-statistica-level="4"], [data-statistica-level="5"], [data-statistica-level="6"]) .bg-black\/15 { background: #f1f6ee; }
 :is([data-statistica-level="3"], [data-statistica-level="4"], [data-statistica-level="5"], [data-statistica-level="6"]) .text-amber-300 { color: #b45309; }
-:is([data-statistica-level="3"], [data-statistica-level="4"], [data-statistica-level="5"], [data-statistica-level="6"]) .text-emerald-300 { color: #15803d; }
+/* (Not on the dark "Not quite" sheet, where the light green correct answer must stay light to be read.) */
+:is([data-statistica-level="3"], [data-statistica-level="4"], [data-statistica-level="5"], [data-statistica-level="6"]) .text-emerald-300:not([data-lesson-wrong-feedback] *) { color: #15803d; }
 :is([data-statistica-level="3"], [data-statistica-level="4"], [data-statistica-level="5"], [data-statistica-level="6"]) button.h-8.w-8 { height: 2.5rem; width: 2.2rem; border: 2px solid #c7e2b4; background: #fff; color: #17331f; box-shadow: 0 3px 0 #c7e2b4; }
 :is([data-statistica-level="3"], [data-statistica-level="4"], [data-statistica-level="5"], [data-statistica-level="6"]) button.h-8.w-10 { height: 2.5rem; width: 2.5rem; border: 2px solid #d99e1f; background: #f2bc45; color: #17331f; box-shadow: 0 3px 0 #b5851a; }
 :is([data-statistica-level="3"], [data-statistica-level="4"], [data-statistica-level="5"], [data-statistica-level="6"]) figcaption.text-\[\#f2bc45\]\/75, :is([data-statistica-level="3"], [data-statistica-level="4"], [data-statistica-level="5"], [data-statistica-level="6"]) .text-\[\#f2bc45\]\/70 { color: #17331f; font-size: 0.85rem; }

@@ -273,9 +273,15 @@
     ],
     [
      {
-      "type": "text",
-      "text": "🍪 🍪 ◐",
-      "big": true,
+      "type": "pictograph",
+      "icon": "🍪",
+      "rows": [
+       {
+        "label": "Cookies",
+        "n": 2,
+        "half": true
+       }
+      ],
       "focus": [
        1,
        2

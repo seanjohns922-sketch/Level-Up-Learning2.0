@@ -135,7 +135,7 @@ function Tally({ n }: { n: number }) {
 }
 
 function Pictograph({ p }: { p: Extract<ScenePart, { type: "pictograph" }> }) {
-  return <div className="grid w-full gap-1.5 overflow-x-auto rounded-xl bg-white p-3">{p.rows.map((r) => <div key={r.label} className="flex items-center gap-3"><span className="w-20 shrink-0 text-right text-base font-bold" style={{ color: INK }}>{r.label}</span><span className="flex shrink-0 gap-1 text-2xl leading-none">{Array.from({ length: r.n }, (_, i) => <span key={i}><GuideIcon icon={r.icon ?? p.icon} size={28} /></span>)}</span></div>)}</div>;
+  return <div className="grid w-full gap-1.5 overflow-x-auto rounded-xl bg-white p-3">{p.rows.map((r) => <div key={r.label} className="flex items-center gap-3"><span className="w-20 shrink-0 text-right text-base font-bold" style={{ color: INK }}>{r.label}</span><span className="flex shrink-0 gap-1 text-2xl leading-none">{Array.from({ length: r.n }, (_, i) => <span key={i}><GuideIcon icon={r.icon ?? p.icon} size={28} /></span>)}{r.half ? <span className="inline-block w-[0.5em] overflow-hidden" data-guide-half-symbol><GuideIcon icon={r.icon ?? p.icon} size={28} /></span> : null}</span></div>)}</div>;
 }
 
 function Balance({ p }: { p: Extract<ScenePart, { type: "balance" }> }) {

@@ -54,18 +54,20 @@ export function LessonWrongSheet({
   showMeWhy?: ShowMeWhySheet;
 }) {
   const [plays, setPlays] = useState(0);
+  // A long written answer (a built graph row by row) drops to a smaller size so it wraps whole, not one word per line.
+  const answerSize = (value: ReactNode) => (typeof value === "string" && value.length > 28 ? "text-lg leading-snug" : "text-2xl");
   const answers = studentAnswer != null || correctAnswer != null ? (
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       {studentAnswer != null ? (
         <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-orange-400/50 bg-orange-500/10 px-4 py-3">
           <span className="text-base font-bold text-orange-200">{answerLabel}</span>
-          <span className={`text-right font-[family-name:var(--font-display)] text-2xl font-black text-orange-300${strikeStudentAnswer ? " line-through decoration-[3px]" : ""}`}>{studentAnswer}</span>
+          <span className={`min-w-0 text-right font-[family-name:var(--font-display)] font-black text-orange-300${strikeStudentAnswer ? " line-through decoration-[3px]" : ""} ${answerSize(studentAnswer)}`}>{studentAnswer}</span>
         </div>
       ) : null}
       {correctAnswer != null ? (
         <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-emerald-400 bg-emerald-500/15 px-4 py-3">
           <span className="text-base font-bold text-emerald-100">Correct answer</span>
-          <span className="text-right font-[family-name:var(--font-display)] text-2xl font-black text-emerald-300">{correctAnswer}</span>
+          <span className={`min-w-0 text-right font-[family-name:var(--font-display)] font-black text-emerald-300 ${answerSize(correctAnswer)}`}>{correctAnswer}</span>
         </div>
       ) : null}
     </div>
