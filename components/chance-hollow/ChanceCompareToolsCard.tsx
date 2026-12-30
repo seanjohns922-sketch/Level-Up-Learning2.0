@@ -60,6 +60,7 @@ export default function ChanceCompareToolsCard({ task, onCorrect, onWrong }: { t
               ticks={Array.from({ length: CHANCE_LINE_STEPS + 1 }, (_, k) => k / CHANCE_LINE_STEPS)}
               marks={[{ at: 0, label: "0", word: "Impossible" }, { at: 0.25, label: "1/4" }, { at: 0.5, label: "1/2", word: "Even" }, { at: 0.75, label: "3/4" }, { at: 1, label: "1", word: "Certain" }]}
               placed={placed} right={(id) => onTarget(Number(id))}
+              where={(share) => `${Math.round(share * CHANCE_LINE_STEPS)} of ${CHANCE_LINE_STEPS} steps along`}
               onPlace={(id, share) => setPlaced((current) => (current[id] === share ? current : { ...current, [id]: share }))}
               cards={task.tools.map((tool, i) => ({ id: String(i), label: tool.label, face: (
                 <span className="flex flex-col items-center leading-tight">

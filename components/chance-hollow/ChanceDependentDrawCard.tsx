@@ -8,7 +8,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "chanceDependentDraw" }>;
 
-// Year 4 (AC9M4P02): draw a counter, then replace it (chances stay the same —
+// Year 4 (AC9M4P01): draw a counter, then replace it (chances stay the same —
 // independent) or keep it (the bag changes — dependent), and read how the next
 // draw is affected. Hands-on: the child taps Draw and watches the bag update.
 export default function ChanceDependentDrawCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {

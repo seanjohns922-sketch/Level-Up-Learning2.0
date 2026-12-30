@@ -18,8 +18,9 @@ const TARGET = "chance-share-line";
  * - `ticks`: unlabelled places drawn as small ticks (twelfths, tenths).
  * - `step`: how far one arrow press moves a card; `settle` snaps any share to a place.
  * - `right`: cards that sit on their place light green and lock.
+ * - `where`: how a placed card's place is read aloud (default: hundredths along the line).
  */
-export default function ChanceShareLine({ cards, placed, onPlace, settle, step, marks, ticks, right, locked }: {
+export default function ChanceShareLine({ cards, placed, onPlace, settle, step, marks, ticks, right, locked, where = (share) => `${Math.round(share * 100)} hundredths` }: {
   cards: ShareCard[];
   placed: Record<string, number>;
   onPlace: (id: string, share: number) => void;
@@ -29,6 +30,7 @@ export default function ChanceShareLine({ cards, placed, onPlace, settle, step, 
   ticks: number[];
   right?: (id: string) => boolean;
   locked: boolean;
+  where?: (share: number) => string;
 }) {
   const lineRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; pointer: number; frame: number; x: number } | null>(null);
@@ -92,7 +94,7 @@ export default function ChanceShareLine({ cards, placed, onPlace, settle, step, 
           {cards.filter((card) => placed[card.id] !== undefined).map((card) => {
             const ok = !!right?.(card.id);
             return (
-              <button key={card.id} type="button" disabled={locked} aria-label={`${card.label}, at ${Math.round(placed[card.id] * 100)} hundredths. Arrow keys move it.`}
+              <button key={card.id} type="button" disabled={locked} aria-label={`${card.label}, at ${where(placed[card.id])}. Arrow keys move it.`}
                 data-chance-chip={card.id} data-chance-chip-right={ok ? "" : undefined}
                 onPointerDown={onChipDown(card.id)} onPointerMove={onChipMove} onPointerUp={onChipEnd} onPointerCancel={onChipEnd} onKeyDown={onChipKey(card.id)}
                 className={`absolute flex -translate-x-1/2 touch-none select-none flex-col items-center ${ok ? "cursor-default" : "cursor-grab"} ${active === card.id ? "z-20" : "z-10"}`}

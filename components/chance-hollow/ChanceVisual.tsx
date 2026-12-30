@@ -386,13 +386,17 @@ function Scale({ highlight, value }: { highlight?: string; value?: number }) {
 export default function ChanceVisual({
   visual,
   variant = "question",
+  hideCounts = false,
 }: {
   visual: ChanceVisualData;
   variant?: "question" | "concept";
+  /** Leave out the colour-count key under a spinner or bag, when counting the parts is the question. */
+  hideCounts?: boolean;
 }) {
   const concept = variant === "concept";
-  const legend =
-    visual.type === "spinner"
+  const legend = hideCounts
+    ? null
+    : visual.type === "spinner"
       ? countByColour(visual.wedges)
       : visual.type === "bag"
         ? countByColour(visual.counters)

@@ -63,9 +63,9 @@ export function chanceHollowSuccessCriteria(levelNumber: number, week: number, l
         "tell the total number of outcomes",
       ],
       "2-3": [
-        "match a tool to a chance",
-        "choose a tool with the right number of outcomes",
-        "explain the match",
+        "count the outcomes of two chance tools",
+        "tell which tool has more outcomes, or the same number",
+        "count different results, not parts",
       ],
       "3-1": [
         "draw a counter and put it back or keep it",

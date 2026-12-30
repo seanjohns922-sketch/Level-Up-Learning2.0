@@ -6,6 +6,7 @@ import { Check, Minus, Play, Plus, Swords } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type Task = Extract<PracticeTask, { kind: "chanceBuildFair" }>;
 
@@ -47,7 +48,9 @@ function SpinnerWheel({ wedges, rotation = 0, spinning = false }: { wedges: stri
 
 export default function ChanceBuildFairCard({ task, onCorrect, onWrong, assessmentMode = false }: { assessmentMode?: boolean; task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const [a, b] = task.colours;
-  const [counts, setCounts] = useState<[number, number]>([3, 1]);
+  const [counts, setCounts] = useState<[number, number]>(() => [task.start?.[0] ?? 3, task.start?.[1] ?? 1]);
+  // Level 4 lessons say whether the parts are fair only after Check, so the student judges them.
+  const liveVerdict = useLessonLevel() !== 4;
   const [phase, setPhase] = useState<"fix" | "battle" | "finished">("fix");
   const [nudge, setNudge] = useState(false);
   const [score, setScore] = useState<[number, number]>([0, 0]);
@@ -137,9 +140,11 @@ export default function ChanceBuildFairCard({ task, onCorrect, onWrong, assessme
         <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
           <div className="flex flex-col items-center gap-2 rounded-xl border border-[#e4d8f5] bg-[#faf7ff] p-4">
             <SpinnerWheel wedges={wedges} />
-            <span className="text-sm font-bold" style={{ color: counts[0] === counts[1] ? "#2f7d4f" : "#6b6280" }}>
-              {counts[0] === counts[1] ? "Equal parts — ready to play!" : `${counts[0]} vs ${counts[1]} — unfair`}
-            </span>
+            {liveVerdict ? (
+              <span className="text-sm font-bold" style={{ color: counts[0] === counts[1] ? "#2f7d4f" : "#6b6280" }}>
+                {counts[0] === counts[1] ? "Equal parts — ready to play!" : `${counts[0]} vs ${counts[1]} — unfair`}
+              </span>
+            ) : null}
           </div>
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-rose-100 px-3 py-1 text-xs font-black uppercase tracking-[0.12em] text-rose-700"><Swords className="h-4 w-4" /> Fix the game first</div>

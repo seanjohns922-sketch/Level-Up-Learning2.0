@@ -49,7 +49,12 @@ export function optionAtShare(share: number, options: string[]): string | null {
 
 type McqLike = { kind: string; prompt: string; options?: string[]; answer?: string };
 
-const TYPED_COUNT_LESSONS = new Set(["y4-chance-w2-l2", "y5-chance-w3-l1", "y5-chance-w4-l2"]);
+const TYPED_COUNT_LESSONS = new Set(["y4-chance-w2-l2", "y4-chance-w6-l3", "y5-chance-w3-l1", "y5-chance-w4-l2"]);
+
+/** Level 4 weekly quiz "How many…?" counts with number choices: typed in the quiz card. */
+export function chanceQuizCountTyped(level: number | null, task: { prompt: string; options: readonly string[] }): boolean {
+  return level === 4 && /\bhow many\b/i.test(task.prompt) && task.options.length > 0 && task.options.every((option) => /^\d+$/.test(option));
+}
 
 /** Counts picked from number choices ("How many outcomes…?", "How many target results…"): typed (Levels 4-5 lessons; in Level 5 Week 3 Lesson 1 the dice-grid taps come first). */
 export function chanceCountTypedTask(lessonId: string | undefined, task: McqLike): boolean {

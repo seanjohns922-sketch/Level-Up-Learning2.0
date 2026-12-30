@@ -6,9 +6,10 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import ChanceVisual from "@/components/chance-hollow/ChanceVisual";
 import ChanceShareLine from "@/components/chance-hollow/ChanceShareLine";
+import ChanceTypedAnswer from "@/components/chance-hollow/ChanceTypedAnswer";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
-import { optionAtShare, probabilityPlaceTask } from "@/lib/chance-level4-6-hands-on";
+import { chanceQuizCountTyped, optionAtShare, probabilityPlaceTask } from "@/lib/chance-level4-6-hands-on";
 
 type ChanceQuizTask = Extract<PracticeTask, { kind: "chanceQuizQuestion" }>;
 
@@ -18,7 +19,12 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
   onWrong: (answer?: string) => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const onLine = probabilityPlaceTask(useLessonLevel(), task);
+  const level = useLessonLevel();
+  const onLine = probabilityPlaceTask(level, task);
+  // Level 4 quizzes: counting the parts is the skill, so pictures show no colour counts, and
+  // "How many…?" counts are typed rather than picked.
+  const levelFour = level === 4;
+  const typedCount = chanceQuizCountTyped(level, task);
 
   function choose(option: string) {
     setPicked(option);
@@ -35,9 +41,11 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
         <ReadAloudBtn text={task.speakText} label="Read" className="shrink-0 border-[#b4588d]/35 bg-white text-[#6e315d]" />
       </div>
       {task.visual ? (
-        <ChanceVisual visual={task.visual} />
+        <ChanceVisual visual={task.visual} hideCounts={levelFour} />
       ) : null}
-      {onLine ? <PlaceOnScale task={task} onChoose={choose} /> : (
+      {onLine ? <PlaceOnScale task={task} onChoose={choose} /> : typedCount ? (
+        <ChanceTypedAnswer kind="count" options={task.options} locked={false} onAnswer={choose} />
+      ) : (
       <div className="grid gap-3">
         {task.options.map((option) => (
           <button

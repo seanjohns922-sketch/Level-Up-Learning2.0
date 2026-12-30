@@ -41,11 +41,6 @@ function shuffle<T>(items: readonly T[]): T[] {
   return out;
 }
 
-function rotate<T>(items: readonly T[], amount: number) {
-  const offset = ((amount % items.length) + items.length) % items.length;
-  return [...items.slice(offset), ...items.slice(0, offset)];
-}
-
 // Pick up to `count` distinct distractors (not equal to answer or each other).
 function distinctOptions(answer: string, candidates: readonly string[], count = 3): string[] {
   const picked: string[] = [];
@@ -55,11 +50,13 @@ function distinctOptions(answer: string, candidates: readonly string[], count = 
   return shuffle([answer, ...picked]);
 }
 
-function task(c: ChanceCase, seed: number): PracticeTask {
+// Many cases list the answer first, so the choices are shuffled every time (rotating them by a
+// counter walked the answer through the slots in a fixed cycle).
+function task(c: ChanceCase): PracticeTask {
   return {
     kind: "mcq",
     prompt: c.prompt,
-    options: rotate([...c.options], seed),
+    options: shuffle(c.options),
     answer: c.answer,
     feedback: { correct: c.correct, wrong: c.wrong },
     ...(c.visual ? { visual: c.visual } : {}),
@@ -69,13 +66,11 @@ function task(c: ChanceCase, seed: number): PracticeTask {
 // Parametric: builds a freshly randomised case each call.
 function generated(makers: readonly (() => ChanceCase)[]): Gen {
   let lastPrompt = "";
-  let seed = 0;
   return () => {
     let c = choice(makers)();
     for (let guard = 0; c.prompt === lastPrompt && guard < 8; guard += 1) c = choice(makers)();
     lastPrompt = c.prompt;
-    seed += 1;
-    return task(c, seed);
+    return task(c);
   };
 }
 
@@ -121,16 +116,17 @@ function equalChanceMaker(): ChanceCase {
     };
   }
   const each = randInt(2, 3);
+  const isSpinner = Math.random() < 0.5;
   const cols = shuffle(PAL).slice(0, choice([2, 3] as const)) as Paint[];
   const items = shuffle(cols.flatMap((c) => Array(each).fill(c.k)) as string[]);
   const answer = cols.length === 2 ? `${cap(cols[0]!.n)} and ${cols[1]!.n} are equally likely` : "All the colours are equally likely";
   return {
-    prompt: `This tool has ${each} of each colour. Which statement is true?`,
+    prompt: `Look at this ${isSpinner ? "spinner" : "bag"}. Which statement is true?`,
     answer,
     options: distinctOptions(answer, [`${cap(cols[0]!.n)} is most likely`, `${cap(cols[1]!.n)} is impossible`, `${cap(cols[0]!.n)} is certain`, `${cap(cols[cols.length - 1]!.n)} is least likely`]),
     correct: "Correct. Equal counts give every colour the same chance.",
     wrong: "Every colour has the same count, so they are equally likely.",
-    visual: Math.random() < 0.5 ? { type: "spinner", wedges: items } : { type: "bag", counters: items },
+    visual: isSpinner ? { type: "spinner", wedges: items } : { type: "bag", counters: items },
   };
 }
 
@@ -163,10 +159,31 @@ function readToolMaker(): ChanceCase {
   if (tool === "die") {
     return { prompt: "What can this die land on?", answer: "Any number from 1 to 6", options: ["Any number from 1 to 6", "Heads or tails", "Any number from 1 to 10", "Red or blue"], correct: "Yes. A die shows the numbers 1 to 6.", wrong: "A normal die has faces numbered 1 to 6.", visual: { type: "die", face: randInt(1, 6) } };
   }
-  if (tool === "spinner") {
-    return { prompt: "What can this spinner land on?", answer: "Red, blue or yellow", options: ["Red, blue or yellow", "Heads or tails", "Any number 1 to 6", "Only red"], correct: "Yes. Those are the three colours on the spinner.", wrong: "Read the colours on the spinner: red, blue and yellow.", visual: { type: "spinner", wedges: [RED, BLUE, YELLOW] } };
-  }
-  return { prompt: "What can you draw from this bag?", answer: "Red, blue or purple", options: ["Red, blue or purple", "Heads or tails", "Any number 1 to 6", "Only red"], correct: "Yes. The bag holds red, blue and purple counters.", wrong: "List the colours in the bag: red, blue and purple.", visual: { type: "bag", counters: [RED, BLUE, PURPLE, RED, BLUE] } };
+  // Spinners and bags get their own colours each time; one choice leaves a colour out.
+  const cols = shuffle(PAL).slice(0, randInt(3, 4));
+  const items = colourItems(cols);
+  const answer = colourList(cols);
+  const missing = colourList(cols.slice(0, -1));
+  const where = tool === "spinner" ? "on the spinner" : "in the bag";
+  return {
+    prompt: tool === "spinner" ? "What can this spinner land on?" : "What can you draw from this bag?",
+    answer,
+    options: [answer, missing, "Heads or tails", `Only ${cols[0]!.n}`],
+    correct: `Yes. Those are the colours ${where}.`,
+    wrong: `Find every colour ${where}: ${answer.toLowerCase()}.`,
+    visual: tool === "spinner" ? { type: "spinner", wedges: items } : { type: "bag", counters: items },
+  };
+}
+
+/** "Red, blue or green" for a list of colours. */
+function colourList(cols: readonly Paint[]): string {
+  const names = cols.map((c) => c.n);
+  return cap(names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
+}
+
+/** One or two parts (or counters) of each colour, mixed up. */
+function colourItems(cols: readonly Paint[]): string[] {
+  return shuffle(cols.flatMap((c) => Array(randInt(1, 2)).fill(c.k)) as string[]);
 }
 
 // L2 "Count the Outcomes" — how many possible outcomes.
@@ -178,15 +195,24 @@ function countOutcomesMaker(): ChanceCase {
   if (tool === "die") {
     return { prompt: "How many possible outcomes are there for one roll of a normal die?", answer: "6", options: ["6", "2", "4", "8"], correct: "Yes. The outcomes are 1, 2, 3, 4, 5 and 6.", wrong: "A normal die has six numbered faces.", visual: { type: "die", face: randInt(1, 6) } };
   }
-  if (tool === "spinner") {
-    return { prompt: "This spinner has red, blue, green and yellow. How many colour outcomes are possible?", answer: "4", options: ["4", "2", "3", "6"], correct: "Correct. Four colours can happen.", wrong: "List the colours: red, blue, green and yellow.", visual: { type: "spinner", wedges: [RED, BLUE, GREEN, YELLOW] } };
-  }
-  return { prompt: "This bag has red, blue and purple counters. How many colour outcomes are possible?", answer: "3", options: ["3", "2", "5", "6"], correct: "Yes. Red, blue and purple are the possible colour outcomes.", wrong: "Count the different colours, not every counter.", visual: { type: "bag", counters: [RED, BLUE, PURPLE, RED, BLUE] } };
+  // The picture carries the colours: count the different colours, not every part or counter.
+  const cols = shuffle(PAL).slice(0, randInt(2, 5));
+  const items = colourItems(cols);
+  const count = String(cols.length);
+  const options = [count, ...shuffle(["2", "3", "4", "5", "6"].filter((n) => n !== count)).slice(0, 3)].sort((a, b) => Number(a) - Number(b));
+  return {
+    prompt: `How many colour outcomes are possible ${tool === "spinner" ? "on this spinner" : "from this bag"}?`,
+    answer: count,
+    options,
+    correct: `Yes. ${colourList(cols)}: ${cols.length} different colours.`,
+    wrong: "Count the different colours, not every part or counter.",
+    visual: tool === "spinner" ? { type: "spinner", wedges: items } : { type: "bag", counters: items },
+  };
 }
 
-// (W2 L3 "Match Tool to Chance" is now the visual compareOutcomesTask below.)
+// (W2 L3 "Which Tool Has More Outcomes?" is the visual compareOutcomesTask below.)
 
-// ────────────── Week 3: Events That Affect Each Other (AC9M4P02) ──────────────
+// ────────────── Week 3: Events That Affect Each Other (AC9M4P01) ──────────────
 // Independent vs dependent events, modelled hands-on with a bag: replacing a
 // drawn counter leaves the chances unchanged (independent); keeping it changes
 // what is left in the bag (dependent).
@@ -233,22 +259,23 @@ function makeDependentChangeTask(): PracticeTask {
 }
 
 // L2 "Spot the Link" — classify everyday events as independent or dependent.
-const SCENARIOS: ReadonlyArray<{ text: string; dependent: boolean }> = [
+// Scenarios that remove one of several identical things name the outcome they ask about.
+const SCENARIOS: ReadonlyArray<{ text: string; dependent: boolean; next?: string }> = [
   { text: "You flip a coin, then flip the same coin again", dependent: false },
   { text: "You spin a spinner, then spin it again", dependent: false },
-  { text: "You roll a dice, then roll it again", dependent: false },
+  { text: "You roll a die, then roll it again", dependent: false },
   { text: "You draw a counter, look at it, and put it back before drawing again", dependent: false },
-  { text: "You take a lolly from a jar and eat it, then take another", dependent: true },
+  { text: "A jar has 4 red and 6 green lollies. You take a red one and eat it, then take another", dependent: true, next: "taking a red one next" },
   { text: "You draw a card and keep it, then draw another", dependent: true },
   { text: "You pick a marble and do NOT put it back, then pick again", dependent: true },
-  { text: "You eat one grape from a bowl, then pick another grape", dependent: true },
-  { text: "You pull a sock from a drawer and keep it, then pull another", dependent: true },
+  { text: "A bowl has 5 green and 3 red grapes. You eat a green one, then pick another", dependent: true, next: "picking a green one next" },
+  { text: "A drawer has 3 black and 3 white socks. You pull out a black sock and keep it, then pull another", dependent: true, next: "pulling out a black sock next" },
 ];
 function dependentScenarioMaker(): ChanceCase {
   const s = choice(SCENARIOS);
   const answer = s.dependent ? "Yes — the chance changes (dependent)" : "No — the chance stays the same (independent)";
   return {
-    prompt: `${s.text}. Does the first result change the chance for the next one?`,
+    prompt: `${s.text}. Does the first result change the chance ${s.next ? `of ${s.next}` : "for the next one"}?`,
     answer,
     options: ["Yes — the chance changes (dependent)", "No — the chance stays the same (independent)"],
     correct: s.dependent
@@ -265,6 +292,7 @@ function makeDependentPredictTask(): PracticeTask {
   const bag = drawBag();
   const drawn = choice(bag);
   const ask = choice(bag);
+  const bagTotal = bag.reduce((sum, group) => sum + group.count, 0);
   const answer = ask.key === drawn.key ? "Less likely" : "More likely";
   return {
     kind: "chanceDependentDraw",
@@ -280,7 +308,8 @@ function makeDependentPredictTask(): PracticeTask {
       correct: ask.key === drawn.key
         ? `Right — there are fewer ${ask.name.toLowerCase()} counters now, so ${ask.name.toLowerCase()} is less likely.`
         : `Right — a ${drawn.name.toLowerCase()} counter was removed, so ${ask.name.toLowerCase()} takes a bigger share and is more likely.`,
-      wrong: `A ${drawn.name.toLowerCase()} counter was kept out, so the bag changed. Compare ${ask.name.toLowerCase()}'s share before and after.`,
+      // The card shows only the bag after the draw, so the feedback names the bag before it.
+      wrong: `A ${drawn.name.toLowerCase()} counter was kept out. Before: ${ask.count} ${ask.name.toLowerCase()} out of ${bagTotal} counters. Now: ${ask.count - (ask.key === drawn.key ? 1 : 0)} ${ask.name.toLowerCase()} out of ${bagTotal - 1}.`,
     },
   };
 }
@@ -288,13 +317,10 @@ function makeDependentPredictTask(): PracticeTask {
 // ───────────────────────────── Week 4: Fair Games ───────────────────────────
 // L1 "Is the Game Fair?" — one maker per object (coin, die, spinner, bag), each
 // varying its setup and fairness, so the lesson rotates through many games.
+// The coin game is always the fair one: the die, spinner and bag makers supply the unfair games.
 function fairCoinGameMaker(): ChanceCase {
-  if (Math.random() < 0.5) {
-    const answer = "Yes, each player wins on one side";
-    return { prompt: "Coin game: Player A wins on heads, Player B wins on tails. Is it fair?", answer, options: distinctOptions(answer, ["No, one player has more winning sides", "No, heads is impossible", "No, coins are never fair", "No, tails wins more often"]), correct: "Yes. Heads and tails are equally likely, and each player has one.", wrong: "Each player wins on one of the two equal sides, so it is fair.", visual: { type: "coin", face: "heads" } };
-  }
-  const answer = "No, one player has more winning sides";
-  return { prompt: "Coin game: Player A wins on heads or tails, Player B wins on tails only. Is it fair?", answer, options: distinctOptions(answer, ["Yes, both use the same coin", "Yes, each player wins on one side", "No, tails is impossible", "No, coins are never fair"]), correct: "Correct. Player A wins on both sides, Player B on just one.", wrong: "Count each player's winning sides — A has two, B has one.", visual: { type: "coin", face: "tails" } };
+  const answer = "Yes, each player wins on one side";
+  return { prompt: "Coin game: Player A wins on heads, Player B wins on tails. Is it fair?", answer, options: distinctOptions(answer, ["No, one player has more winning sides", "No, heads is impossible", "No, coins are never fair", "No, tails wins more often"]), correct: "Yes. Heads and tails are equally likely, and each player has one.", wrong: "Each player wins on one of the two equal sides, so it is fair.", visual: { type: "coin", face: "heads" } };
 }
 
 function fairDieGameMaker(): ChanceCase {
@@ -310,8 +336,11 @@ function fairDieGameMaker(): ChanceCase {
   if (v === "split") {
     const k = randInt(2, 4);
     const fair = k === 3;
-    const answer = fair ? "Yes, each player wins on three numbers" : `No, one player wins on ${Math.max(k, 6 - k)} numbers`;
-    return { prompt: `Die game: you win on 1 to ${k}, I win on the rest. Is it fair?`, answer, options: distinctOptions(answer, ["Yes, all dice games are fair", `No, one player wins on ${Math.min(k, 6 - k)} numbers`, "No, some numbers are impossible", "No, the bigger numbers win more"]), correct: fair ? "Yes. 1-3 and 4-6 is three numbers each." : `One player wins on ${Math.max(k, 6 - k)} numbers and the other on ${Math.min(k, 6 - k)}.`, wrong: "Count how many numbers each player wins on.", visual: { type: "die", face: k } };
+    const answer = fair ? "Yes, each player wins on three numbers" : `No, you win on ${k} numbers and I win on ${6 - k}`;
+    const distractors = fair
+      ? ["Yes, all dice games are fair", "No, some numbers are impossible", "No, the bigger numbers win more", "No, one player wins on 4 numbers"]
+      : ["Yes, all dice games are fair", "No, some numbers are impossible", "Yes, each player wins on three numbers"];
+    return { prompt: `Die game: you win on 1 to ${k}, I win on the rest. Is it fair?`, answer, options: distinctOptions(answer, distractors), correct: fair ? "Yes. 1-3 and 4-6 is three numbers each." : `One player wins on ${Math.max(k, 6 - k)} numbers and the other on ${Math.min(k, 6 - k)}.`, wrong: "Count how many numbers each player wins on.", visual: { type: "die", face: k } };
   }
   const target = randInt(1, 6);
   const answer = "No, one player wins on five numbers";
@@ -362,22 +391,21 @@ function fixGameMaker(): ChanceCase {
 // L1 "More Chance or Less Chance?" and L2 "Same Chance" are now the visual
 // side-by-side compare tasks (compareChanceTask / compareSameTask) below.
 
-// L3 "Best Prediction" — the colour with the most parts.
+// L3 "Best Prediction" — the colour with the most parts, on a three-colour spinner or bag with
+// close counts. Yellow is never used, so it stays a colour that cannot happen.
 function bestPredictionMaker(): ChanceCase {
-  const colours = [
-    { name: "red", colour: RED },
-    { name: "blue", colour: BLUE },
-    { name: "green", colour: GREEN },
-  ];
-  const winner = choice(colours);
-  const wedges = shuffle([winner.colour, winner.colour, winner.colour, choice(colours.filter((c) => c !== winner)).colour]);
+  const [winner, second, third] = shuffle(PAL.filter((p) => p.n !== "yellow")).slice(0, 3) as [Paint, Paint, Paint];
+  const [top, middle, low] = choice([[3, 2, 1], [4, 3, 1], [3, 2, 2], [4, 2, 1], [5, 4, 2]] as const);
+  const items = shuffle([...Array(top).fill(winner.k), ...Array(middle).fill(second.k), ...Array(low).fill(third.k)] as string[]);
+  const isSpinner = Math.random() < 0.5;
+  const answer = cap(winner.n);
   return {
-    prompt: "Which colour is the best prediction for this spinner?",
-    answer: winner.name,
-    options: distinctOptions(winner.name, ["red", "blue", "green", "yellow"]),
-    correct: `Yes. ${winner.name} appears on the most parts.`,
-    wrong: "The best prediction is the colour with the most spinner parts.",
-    visual: { type: "spinner", wedges },
+    prompt: isSpinner ? "Which colour is the best prediction for this spinner?" : "Which colour is the best prediction for a counter drawn from this bag?",
+    answer,
+    options: [answer, cap(second.n), cap(third.n), "Yellow"],
+    correct: `Yes. ${answer} has the most ${isSpinner ? "parts" : "counters"}.`,
+    wrong: `The best prediction is the colour with the most ${isSpinner ? "spinner parts" : "counters"}.`,
+    visual: isSpinner ? { type: "spinner", wedges: items } : { type: "bag", counters: items },
   };
 }
 
@@ -404,22 +432,52 @@ function makePredictMostTask(): PracticeTask {
   };
 }
 
-// L3 "Compare Expected and Actual" — parametric (numbers vary each time).
+// L3 "Compare Expected and Actual" — type the expected count, type how far the result was from
+// it, or pick the statement that fits the data. Results stay close to expected (within 2 heads
+// for 10 tosses, 3 for more).
 function expectedActualMaker(): ChanceCase {
   const tosses = choice([10, 20, 20, 30] as const);
   const expected = tosses / 2;
-  const actual = expected + choice([-3, -2, -1, 1, 2, 3] as const);
+  const actual = expected + choice(tosses === 10 ? [-2, -1, 0, 1, 2] as const : [-3, -2, -1, 0, 1, 2, 3] as const);
+  const gap = Math.abs(actual - expected);
+  const coin: ChanceVisual = { type: "coin", face: "heads" };
+  const kind = choice(["expected", "gap", "statement"] as const);
+  if (kind === "expected") {
+    const answer = String(expected);
+    return {
+      prompt: `A fair coin is tossed ${tosses} times. How many heads would you expect?`,
+      answer,
+      options: [answer, String(tosses), String(expected + 2), String(expected - 2)],
+      correct: `Yes. Heads and tails are equally likely, so expect about half of ${tosses}: ${expected}.`,
+      wrong: `Heads should come up about half the time. Half of ${tosses} is ${expected}.`,
+      visual: coin,
+    };
+  }
+  if (kind === "gap" && gap > 0) {
+    const answer = String(gap);
+    return {
+      prompt: `A fair coin was tossed ${tosses} times. We expected about ${expected} heads, and heads came up ${actual} times. How many heads away from expected was the result?`,
+      answer,
+      options: [answer, String(gap + 1), String(gap + 2), String(expected)],
+      correct: `Yes. ${actual} and ${expected} are ${gap} apart. Close, but not exact.`,
+      wrong: `Find the difference between ${actual} and ${expected}.`,
+      visual: coin,
+    };
+  }
+  const answer = actual > expected ? "A few more heads than expected" : actual < expected ? "A few fewer heads than expected" : "Exactly as many heads as expected";
   return {
-    prompt: `A fair coin was tossed ${tosses} times. Expected heads is about ${expected}, and heads came up ${actual}. What does this show?`,
-    answer: "Actual results can be close but not exact",
-    options: ["Actual results can be close but not exact", "The coin is unfair for sure", "Heads is certain", "Tails is impossible"],
-    correct: "Yes. Chance results often vary around the expected result.",
-    wrong: "Expected is about what should happen; actual results can vary a little.",
-    visual: { type: "coin", face: "heads" },
+    prompt: `A fair coin was tossed ${tosses} times. We expected about ${expected} heads, and heads came up ${actual} times. Which statement fits?`,
+    answer,
+    options: ["A few more heads than expected", "A few fewer heads than expected", "Exactly as many heads as expected", "The coin must be unfair"],
+    correct: actual === expected ? "Yes. This time the result matched exactly, but results often vary a little." : "Yes. Chance results often vary a little around the expected result.",
+    wrong: `Compare ${actual} heads with the expected ${expected}. A small difference does not mean the coin is unfair.`,
+    visual: coin,
   };
 }
 
-// L4 W4-3 "Design a Fair Game" — repair an unfair spinner, then play Chanzia.
+// L4 W4-3 "Design a Fair Game" — repair an unfair spinner, then play Chanzia. The spinner starts
+// unfair in a different way each time.
+const BUILD_FAIR_STARTS: ReadonlyArray<readonly [number, number]> = [[3, 1], [1, 3], [4, 2], [2, 5], [5, 3], [1, 4]];
 function makeBuildFairTask(): PracticeTask {
   const pair = choice([
     [{ key: RED, name: "Red" }, { key: BLUE, name: "Blue" }],
@@ -431,6 +489,7 @@ function makeBuildFairTask(): PracticeTask {
     prompt: "Fix the unfair spinner so both players have an equal chance, then challenge Chanzia to see who wins.",
     colours: pair.map((c) => ({ key: c.key, name: c.name, colour: c.key })),
     maxParts: 6,
+    start: choice(BUILD_FAIR_STARTS),
   };
 }
 
@@ -445,7 +504,7 @@ function spinnerWedges(red: number, total: number): string[] {
   return shuffle([...Array(red).fill(RED), ...Array(total - red).fill(BLUE)] as string[]);
 }
 
-// W2 L3 "Match Tool to Chance" — which tool has more possible outcomes.
+// W2 L3 "Which Tool Has More Outcomes?" — compare two tools' outcome counts (sometimes equal).
 function randTool(): { visual: ChanceVisual; count: number } {
   const t = choice(["coin", "die", "spinner", "bag"] as const);
   if (t === "coin") return { visual: { type: "coin", face: "heads" }, count: 2 };
@@ -460,32 +519,20 @@ function randTool(): { visual: ChanceVisual; count: number } {
 }
 function compareOutcomesTask(): PracticeTask {
   const A = randTool();
+  const wantSame = Math.random() < 0.25;
   let B = randTool();
-  for (let g = 0; A.count === B.count && g < 12; g += 1) B = randTool();
-  const answer = A.count > B.count ? "Tool A" : "Tool B";
+  for (let g = 0; (wantSame ? A.count !== B.count : A.count === B.count) && g < 40; g += 1) B = randTool();
+  const answer = A.count === B.count ? "They have the same number" : A.count > B.count ? "Tool A" : "Tool B";
   return {
     kind: "chanceCompare",
     prompt: "Which tool has more possible outcomes?",
     tools: [{ label: "Tool A", visual: A.visual }, { label: "Tool B", visual: B.visual }],
-    options: shuffle(["Tool A", "Tool B", "They have the same number", "Neither has outcomes"]),
+    options: shuffle(["Tool A", "Tool B", "They have the same number", "You cannot tell before using them"]),
     answer,
-    feedback: { correct: `Yes. Tool ${answer === "Tool A" ? "A" : "B"} can land on more different outcomes.`, wrong: "Count how many different results each tool can land on." },
-  };
-}
-
-// W5 L1 "More Chance or Less Chance?" — predict how many of 10 spins land on red,
-// then spin and see how close you get. Chanzia predicts too.
-function makePredictCountTask(): PracticeTask {
-  const total = choice([4, 5, 6] as const);
-  const redParts = randInt(1, total - 1);
-  const wedges = shuffle([...Array(redParts).fill(RED), ...Array(total - redParts).fill(BLUE)] as string[]);
-  return {
-    kind: "chancePredictCount",
-    prompt: "Predict how many of 10 spins will land on red, then spin and see how close you get. Beat Chanzia!",
-    wedges,
-    targetKey: RED,
-    targetName: "red",
-    spins: 10,
+    feedback: {
+      correct: answer === "They have the same number" ? `Yes. Both tools have ${A.count} different outcomes.` : `Yes. ${answer} can land on more different outcomes.`,
+      wrong: "Count how many different results each tool can land on.",
+    },
   };
 }
 
@@ -515,8 +562,9 @@ function compareSameTask(): PracticeTask {
     redA = choice([1, 2] as const); totalA = redA * 2;
     redB = choice([1, 2, 3] as const); totalB = redB * 2; // both exactly one half
   } else {
+    // Unequal pairs share a total, so comparing them never needs twelfths (3/4 against 5/6).
     totalA = choice([4, 6] as const); redA = randInt(1, totalA - 1);
-    totalB = choice([4, 6] as const); redB = randInt(1, totalB - 1);
+    totalB = totalA; redB = randInt(1, totalB - 1);
     for (let g = 0; redA / totalA === redB / totalB && g < 12; g += 1) redB = randInt(1, totalB - 1);
   }
   const answer = same ? "They are the same" : redA / totalA > redB / totalB ? "Spinner A" : "Spinner B";
@@ -543,7 +591,7 @@ const lessonGens: Record<string, Gen> = {
   "4-1": generated([fairCoinGameMaker, fairDieGameMaker, fairSpinnerGameMaker, fairBagGameMaker]),
   "4-2": generated([fixGameMaker]),
   "4-3": makeBuildFairTask,
-  "5-1": randTask([makePredictCountTask, makePredictCountTask, compareChanceTask]),
+  "5-1": randTask([compareChanceTask]),
   "5-2": randTask([compareSameTask]),
   "5-3": generated([bestPredictionMaker]),
   "6-1": makePredictMostTask,

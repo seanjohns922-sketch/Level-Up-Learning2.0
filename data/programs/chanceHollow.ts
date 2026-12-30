@@ -60,7 +60,7 @@ const LEVEL_4_SEEDS: readonly ChanceWeekSeed[] = [
     topic: "Chance Tools",
     purpose: "Use dice, coins, spinners and bags to identify and count possible outcomes.",
     curriculum: ["AC9M4P01"],
-    lessons: ["Read the Chance Tool", "Count the Outcomes", "Match Tool to Chance"],
+    lessons: ["Read the Chance Tool", "Count the Outcomes", "Which Tool Has More Outcomes?"],
   },
   {
     topic: "Events That Affect Each Other",
@@ -214,8 +214,8 @@ function lessonFocus(seed: ChanceWeekSeed, title: string) {
       return "read possible outcomes from a chance tool.";
     case "Count the Outcomes":
       return "count possible outcomes for a chance tool.";
-    case "Match Tool to Chance":
-      return "match a chance tool to a probability.";
+    case "Which Tool Has More Outcomes?":
+      return "compare how many possible outcomes two chance tools have.";
     case "Does It Change?":
       return "decide whether keeping or replacing a counter changes the next chance.";
     case "Spot the Link":
@@ -365,7 +365,7 @@ export const CHANCE_HOLLOW_META = {
   lessonsPerWeek: 3,
   curriculum: {
     3: ["AC9M3P01", "AC9M3P02"],
-    4: ["AC9M4P01"],
+    4: ["AC9M4P01", "AC9M4P02"],
     5: ["AC9M5P01", "AC9M5P02"],
     6: ["AC9M6P01", "AC9M6P02"],
   },

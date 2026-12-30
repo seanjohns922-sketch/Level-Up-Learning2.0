@@ -8,6 +8,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type Task = Extract<PracticeTask, { kind: "chanceAutoTally" }>;
 type Tally = Record<string, number>;
@@ -97,11 +98,21 @@ function TallyTable({ labels, tally, title }: { labels: Task["labels"]; tally: T
   );
 }
 
+/** What came up most in one run, said without marking it: "In this run, Red came up most." */
+function runTopLine(labels: Task["labels"], tally: Tally): string {
+  const max = Math.max(...labels.map((l) => tally[l.key] ?? 0));
+  const top = labels.filter((l) => (tally[l.key] ?? 0) === max).map((l) => l.name);
+  return top.length === 1 ? `In this run, ${top[0]} came up most.` : `In this run, ${top.join(" and ")} tied for most.`;
+}
+
 export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string) => void }) {
   const { tool, draw, labels, spins, mode } = task;
   const trials = mode === "compareTrials" || mode === "compareFrequencies" || mode === "predictMatch" ? 2 : 1;
 
   const isPredict = mode === "predictMatch" || mode === "predictMost";
+  // Level 4 marks "which colour will come up most?" against the spinner's parts, not the luck of
+  // one run: the best prediction is the colour with the most parts, even when a run misses it.
+  const markDesign = useLessonLevel() === 4 && mode === "predictMost";
   const [phase, setPhase] = useState<"ready" | "predict" | "running" | "answer" | "interpret" | "reveal">(isPredict ? "predict" : "ready");
   const [tallies, setTallies] = useState<Tally[]>(() => Array.from({ length: trials }, () => ({})));
   const [current, setCurrent] = useState<string | null>(null);
@@ -142,7 +153,12 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
     setSettled(true);
     let wasRight: boolean;
     let correctAnswer: string;
-    if (mode === "predictMost") {
+    if (markDesign) {
+      const parts = (key: string) => draw.filter((k) => k === key).length;
+      const best = labels.reduce((top, l) => (parts(l.key) > parts(top.key) ? l : top), labels[0]!);
+      wasRight = prediction === best.key;
+      correctAnswer = best.name;
+    } else if (mode === "predictMost") {
       const counts = labels.map((l) => tallies[0]![l.key] ?? 0);
       const max = Math.max(...counts);
       wasRight = (tallies[0]![prediction ?? ""] ?? -1) === max;
@@ -293,6 +309,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
                   ? <>You predicted <span className="capitalize text-[#6d3f9c]">{labels.find((l) => l.key === prediction)?.name ?? prediction}</span> would come up most.</>
                   : <>You predicted the trials would be <span className="text-[#6d3f9c]">{prediction === "yes" ? "the same" : "different"}</span>.</>}
               </p>
+              {markDesign ? <p className="text-base font-bold text-[#5a416f]">{runTopLine(labels, tallies[0]!)}</p> : null}
               <button type="button" disabled={settled} onClick={checkPrediction} className="flex h-11 items-center gap-2 rounded-lg bg-[#6d3f9c] px-5 font-black text-white shadow-md transition hover:bg-[#5a3183] active:scale-95 disabled:opacity-40">
                 See if I was right
               </button>
