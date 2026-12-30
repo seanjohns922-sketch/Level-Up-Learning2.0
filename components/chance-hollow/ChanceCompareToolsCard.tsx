@@ -43,6 +43,8 @@ export default function ChanceCompareToolsCard({ task, onCorrect, onWrong }: { t
       </div>
 
       <div className="chance-compare-layout">
+        {/* Level 4: the spinners sit beside the chance line, so the answers stay on an iPad screen. */}
+        <div className={onLine ? "mb-3 grid items-center gap-3 lg:grid-cols-[auto_minmax(0,1fr)]" : "contents"}>
         {/* Tools side by side */}
         <div className="chance-compare-tools flex flex-wrap items-start justify-center gap-4 rounded-xl border border-[#e4d8f5] bg-[#faf7ff] p-4">
           {task.tools.map((tool, i) => (
@@ -71,6 +73,7 @@ export default function ChanceCompareToolsCard({ task, onCorrect, onWrong }: { t
             <p className="m-0 mt-1 text-center text-[15px] font-bold text-[#4c3d75]" aria-live="polite" data-chance-line-hint>{lineHint}</p>
           </div>
         ) : null}
+        </div>
 
         {/* Options */}
         <div className="chance-compare-options grid gap-2 sm:grid-cols-2">

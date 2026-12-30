@@ -103,7 +103,8 @@ function fairMaker(): ChanceCase {
 
 // L2 "Equal Chance Outcomes" — spot the equally-likely case.
 function equalChanceMaker(): ChanceCase {
-  if (Math.random() < 0.4) {
+  // The die question reads the same each time, so it comes up about one time in four, not most lessons' half.
+  if (Math.random() < 0.25) {
     const [x, y] = shuffle([1, 2, 3, 4, 5, 6]).slice(0, 2).sort((p, q) => p - q) as [number, number];
     const answer = `Rolling a ${x} and rolling a ${y}`;
     return {
@@ -159,16 +160,22 @@ function readToolMaker(): ChanceCase {
   if (tool === "die") {
     return { prompt: "What can this die land on?", answer: "Any number from 1 to 6", options: ["Any number from 1 to 6", "Heads or tails", "Any number from 1 to 10", "Red or blue"], correct: "Yes. A die shows the numbers 1 to 6.", wrong: "A normal die has faces numbered 1 to 6.", visual: { type: "die", face: randInt(1, 6) } };
   }
-  // Spinners and bags get their own colours each time; one choice leaves a colour out.
-  const cols = shuffle(PAL).slice(0, randInt(3, 4));
+  // Spinners and bags get their own colours each time. The wrong lists leave a colour out, swap one
+  // for a colour that is not there, or add one, so the right list is never picked by its length.
+  const shuffled = shuffle(PAL);
+  const cols = shuffled.slice(0, randInt(3, 4));
+  const absent = shuffled[cols.length]!;
   const items = colourItems(cols);
   const answer = colourList(cols);
   const missing = colourList(cols.slice(0, -1));
+  const swapAt = randInt(0, cols.length - 1);
+  const swapped = colourList(cols.map((c, i) => (i === swapAt ? absent : c)));
+  const extra = colourList([...cols, absent]);
   const where = tool === "spinner" ? "on the spinner" : "in the bag";
   return {
     prompt: tool === "spinner" ? "What can this spinner land on?" : "What can you draw from this bag?",
     answer,
-    options: [answer, missing, "Heads or tails", `Only ${cols[0]!.n}`],
+    options: [answer, missing, swapped, extra],
     correct: `Yes. Those are the colours ${where}.`,
     wrong: `Find every colour ${where}: ${answer.toLowerCase()}.`,
     visual: tool === "spinner" ? { type: "spinner", wedges: items } : { type: "bag", counters: items },

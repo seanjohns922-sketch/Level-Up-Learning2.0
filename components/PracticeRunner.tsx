@@ -648,6 +648,8 @@ export function PracticeRunner({
   const skipJump = skipJumpPlan(task);
   // Level 3 Chance Hollow Weeks 1-2: the event cards go on the chance line before the answer.
   const chanceLine = isChance && task.kind === "mcq" ? chanceLinePlan(liveContext?.lessonId, task) : null;
+  // Level 4 Chance: a big chance tool (bag, spinner, die, coin) leaves room for its answers only in two columns.
+  const chanceToolBeside = isChance && levelNumber === 4 && task.kind === "mcq" && ["bag", "spinner", "die", "coin"].includes((task as McqTask).visual?.type ?? "");
   const [chanceLineReady, setChanceLineReady] = useState(-1);
   const chanceAsleep = chanceLine?.mode === "place" && chanceLineReady !== taskNonce;
   // Level 5 Week 3 Lesson 1: tap the dice-grid cells that make the total, then type how many.
@@ -1631,7 +1633,7 @@ export function PracticeRunner({
             onAnswer={(response) => (response === (task as McqTask).answer ? markCorrect() : markWrong(response))} />
         ) : null}
         {task.kind === "mcq" && !skipJump && !diceTap && !chanceTyped && (!chanceLine || chanceLine.mode === "place") && (
-          <div className={`grid gap-3 ${(task as McqTask).optionIcons ? "sm:grid-cols-2" : ""}`}>
+          <div className={`grid gap-3 ${(task as McqTask).optionIcons || chanceToolBeside ? "sm:grid-cols-2" : ""}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
               <button
                 key={`${opt}-${idx}`}

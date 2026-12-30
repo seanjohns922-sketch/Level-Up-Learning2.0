@@ -121,6 +121,17 @@
 [data-number-nexus-level="4"] button.group.relative.w-full.rounded-2xl .text-\[0\.74em\] { font-size: 0.9em; }
 [data-number-nexus-level="4"] button.group.relative.w-full.rounded-2xl .w-\[1\.15em\] { width: 1.35em; }
 
+/* Level 4 Chance: bags and spinners big enough to count on an iPad, with a colour key that reads at a glance */
+[data-chance-level="4"] [data-chance-visual="spinner"] svg, [data-chance-level="4"] [data-chance-visual="bag"] svg { width: auto; height: 210px; }
+[data-chance-level="4"] .chance-compare-tool [data-chance-visual="spinner"] svg, [data-chance-level="4"] .chance-compare-tool [data-chance-visual="bag"] svg { height: 150px; }
+[data-chance-level="4"] [data-chance-visual] .text-sm { font-size: 1.2rem; }
+[data-chance-level="4"] [data-chance-visual] .h-3\.5.w-3\.5 { height: 1.15rem; width: 1.15rem; }
+[data-chance-level="4"] .chance-compare-options button { min-height: 56px; font-size: 1.15rem; }
+@media (max-height: 900px) {
+  [data-chance-level="4"] [data-chance-visual="spinner"] svg, [data-chance-level="4"] [data-chance-visual="bag"] svg { height: 190px; }
+  [data-chance-level="4"] .chance-compare-tool [data-chance-visual="spinner"] svg, [data-chance-level="4"] .chance-compare-tool [data-chance-visual="bag"] svg { height: 140px; }
+}
+
 /* Level 3 Statistics: Level 1's bright graphs, plus fixes for the Level 3 cards */
 [data-statistica-level="3"] .text-white\/85, [data-statistica-level="4"] .text-white\/85, [data-statistica-level="5"] .text-white\/85, [data-statistica-level="6"] .text-white\/85 { color: #17331f; font-size: 1.1rem; }
 [data-statistica-level="3"] [data-statistica-plot] [class*="overflow-wrap"], [data-statistica-level="4"] [data-statistica-plot] [class*="overflow-wrap"], [data-statistica-level="5"] [data-statistica-plot] [class*="overflow-wrap"], [data-statistica-level="6"] [data-statistica-plot] [class*="overflow-wrap"] { overflow-wrap: normal; white-space: nowrap; font-size: 0.82rem; }
