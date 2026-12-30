@@ -577,31 +577,31 @@ const mutuallyExclusive: Form[] = [
 /**
  * "At least one" by counting outcomes or by the complement. Each two-event form asks either for the
  * probability or for the number of outcomes, so a quiz does not ask "What is P(at least one …)?" over and over.
- * The setup is the question's experiment: a quiz never asks about one experiment twice.
+ * `experiment` names the kind of setup (coins, two dice, numbered spinners): a quiz asks about each kind once,
+ * whatever its numbers (two coins and three coins are one experiment).
  */
-const atLeastAsk = (r: R, setup: string, event: string, hits: number, total: number, noneSteps: string): Pick<QuestionDraft, "prompt" | "answer" | "steps" | "experiment"> =>
+const atLeastAsk = (r: R, experiment: string, setup: string, event: string, hits: number, total: number, noneSteps: string): Pick<QuestionDraft, "prompt" | "answer" | "steps" | "experiment"> =>
   r(0, 1) === 0
-    ? { prompt: `${setup} What is P(at least one ${event})?`, answer: fraction(hits, total), steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits}, so P = ${pf(hits, total)}.`], experiment: setup }
-    : { prompt: `${setup} How many of the ${total} outcomes have at least one ${event}?`, answer: hits, steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits} outcomes.`], experiment: setup };
-const numberedSpinners = (a: number, b: number) => ({ ...grid("Two spinners", "Spinner A", "Spinner B", range(1, a), range(1, b), "pair"), setup: `Spinner A (1 to ${a}) and spinner B (1 to ${b}) are spun.` });
+    ? { prompt: `${setup} What is P(at least one ${event})?`, answer: fraction(hits, total), steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits}, so P = ${pf(hits, total)}.`], experiment }
+    : { prompt: `${setup} How many of the ${total} outcomes have at least one ${event}?`, answer: hits, steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits} outcomes.`], experiment };
 const atLeastOne: Form[] = [
   (r) => {
     const n = r(2, 3);
-    return { ...coinTree(n), ...atLeastAsk(r, `A fair coin is tossed ${n === 2 ? "twice" : "three times"}.`, "head", 2 ** n - 1, 2 ** n, `The complement is “no heads”: only ${"T".repeat(n)}, 1 of the ${2 ** n} outcomes.`) };
+    return { ...coinTree(n), ...atLeastAsk(r, "coins", `A fair coin is tossed ${n === 2 ? "twice" : "three times"}.`, "head", 2 ** n - 1, 2 ** n, `The complement is “no heads”: only ${"T".repeat(n)}, 1 of the ${2 ** n} outcomes.`) };
   },
   (r) => {
     const dice = grid("Two dice", "First die", "Second die", DICE, DICE, "pair");
     if (r(0, 1) === 0) {
       const k = r(1, 6);
-      return { ...dice, ...atLeastAsk(r, "Two dice are rolled.", String(k), 11, 36, `No ${k} on either die: 5 × 5 = 25 of the 36 outcomes.`) };
+      return { ...dice, ...atLeastAsk(r, "two dice", "Two dice are rolled.", String(k), 11, 36, `No ${k} on either die: 5 × 5 = 25 of the 36 outcomes.`) };
     }
     const k = r(2, 5), none = k * k;
-    return { ...dice, ...atLeastAsk(r, "Two dice are rolled.", `die showing more than ${k}`, 36 - none, 36, `The complement is “both dice show ${k} or less”: ${k} × ${k} = ${none} outcomes.`) };
+    return { ...dice, ...atLeastAsk(r, "two dice", "Two dice are rolled.", `die showing more than ${k}`, 36 - none, 36, `The complement is “both dice show ${k} or less”: ${k} × ${k} = ${none} outcomes.`) };
   },
   (r) => {
     // "Not both" is the complement of a single outcome, (Red, Red).
     const a = r(3, 6), b = r(3, 6), total = a * b, setup = `${a === b ? `Two fair spinners each have ${a} equal sections.` : `Two fair spinners have ${a} and ${b} equal sections.`} Each has one red section.`;
-    return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), prompt: `${setup} What is P(not both red)?`, answer: fraction(total - 1, total), steps: [`Both red is one outcome, (Red, Red), of the ${total}.`, `Not both red is its complement: ${total} − 1 = ${total - 1} outcomes, so P = ${pf(total - 1, total)}.`], experiment: setup };
+    return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), prompt: `${setup} What is P(not both red)?`, answer: fraction(total - 1, total), steps: [`Both red is one outcome, (Red, Red), of the ${total}.`, `Not both red is its complement: ${total} − 1 = ${total - 1} outcomes, so P = ${pf(total - 1, total)}.`], experiment: "red spinners" };
   },
   (r) => {
     // The complement of "no X" is "at least one X"; the complement of "two X" is "at most one X".
@@ -610,8 +610,8 @@ const atLeastOne: Form[] = [
     return { prompt: `Two trials are done. What is the complement of “${ev.toLowerCase()}”?`, answer, choices: [`At least one ${one}`, `At most one ${one}`, `Exactly one ${one}`, fromNone ? `Two ${many}` : `No ${many}`], steps: ["The complement contains every outcome not in the event.", fromNone ? `If there are not zero ${many}, there is at least one: “${answer}”.` : `If there are not two ${many}, there are zero or one: “${answer}”.`] };
   },
   (r) => {
-    const a = r(3, 5), b = r(3, 5), noEven = Math.ceil(a / 2) * Math.ceil(b / 2), { setup, ...pic } = numberedSpinners(a, b);
-    return { ...pic, ...atLeastAsk(r, setup, "even number", a * b - noEven, a * b, `No even means both odd: ${Math.ceil(a / 2)} × ${Math.ceil(b / 2)} = ${noEven} of the ${a * b} outcomes.`) };
+    const a = r(3, 5), b = r(3, 5), noEven = Math.ceil(a / 2) * Math.ceil(b / 2);
+    return { ...grid("Two spinners", "Spinner A", "Spinner B", range(1, a), range(1, b), "pair"), ...atLeastAsk(r, "numbered spinners", `Spinner A (1 to ${a}) and spinner B (1 to ${b}) are spun.`, "even number", a * b - noEven, a * b, `No even means both odd: ${Math.ceil(a / 2)} × ${Math.ceil(b / 2)} = ${noEven} of the ${a * b} outcomes.`) };
   },
   (r) => {
     // The complement is given, so "at least one" is one subtraction from 1.
@@ -623,9 +623,11 @@ const atLeastOne: Form[] = [
     return { prompt: `${setup} What is the probability of ${event}?`, answer: dec(1 - none), steps: [`“${cap(event)}” is the complement of the given event.`, `1 − ${none} = ${dec(1 - none)}.`] };
   },
   (r) => {
-    // "At most one" is the complement of "both".
-    const a = r(3, 5), b = r(3, 5), bothEven = Math.floor(a / 2) * Math.floor(b / 2), { setup, ...pic } = numberedSpinners(a, b);
-    return { ...pic, prompt: `${setup} How many of the ${a * b} outcomes have at most one even number?`, answer: a * b - bothEven, steps: [`The complement of “at most one even” is “both even”: ${Math.floor(a / 2)} × ${Math.floor(b / 2)} = ${bothEven} outcome${bothEven === 1 ? "" : "s"}.`, `${a * b} − ${bothEven} = ${a * b - bothEven} outcomes.`], experiment: setup };
+    // "At most one" is the complement of "both". Two bags are an experiment of their own, so this form never
+    // competes with the at-least-one forms for coins, dice or spinners.
+    const redA = r(1, 3), blueA = r(2, 4), redB = r(1, 3), blueB = r(2, 4), total = (redA + blueA) * (redB + blueB), both = redA * redB;
+    const counters = (red: number, blue: number) => [...Array(red).fill("Red"), ...Array(blue).fill("Blue")];
+    return { ...grid("Two bags", "Bag A", "Bag B", counters(redA, blueA), counters(redB, blueB), "pair"), prompt: `Bag A holds ${redA} red and ${blueA} blue counters. Bag B holds ${redB} red and ${blueB} blue counters. One counter is taken from each bag. How many of the ${total} outcomes have at most one red counter?`, answer: total - both, steps: [`The complement of “at most one red” is “both red”: ${redA} × ${redB} = ${both} outcome${both === 1 ? "" : "s"}.`, `${total} − ${both} = ${total - both} outcomes.`], experiment: "two bags" };
   },
 ];
 
@@ -850,6 +852,9 @@ const eventLists=(e:ReturnType<typeof twoEvents>):Partial<QuestionDraft>=>({visu
 
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const chanceFormAliases: readonly (readonly [RegExp, string])[] = [
+  // The counter colour and "1 does both" / "2 do both" do not change the form.
+  [/\btaking an? \w+ counter\b/g, "taking a colour counter"],
+  [/\b(?:does|do) both\b/g, "do both"],
   [/^All paths are equally likely\. What is P\(.*\)\?$/, "Probability of one path"],
   [/^How many trials (?:were recorded|gave .*|had .*)\?$/, "Count trials in a results table"],
   [/^What is the experimental probability of .*\?$/, "Experimental probability from a results table"],

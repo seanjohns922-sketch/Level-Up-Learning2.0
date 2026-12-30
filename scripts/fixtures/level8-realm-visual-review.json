@@ -3738,6 +3738,6 @@
   },
   "chance/atLeastOne/7": {
     "visualRequired": true,
-    "reviewedPrompt": "Spinner A (1 to 4) and spinner B (1 to 3) are spun. How many of the 12 outcomes have at most one even number?"
+    "reviewedPrompt": "Bag A holds 3 red and 3 blue counters. Bag B holds 3 red and 4 blue counters. One counter is taken from each bag. How many of the 42 outcomes have at most one red counter?"
   }
 }
