@@ -186,8 +186,8 @@ function NumberLineVisual({
             style={{ left: `${correctPct}%`, transform: "translateX(-50%)", top: 22 }}
           >
             <div className="h-3.5 w-3.5 rounded-full border-2 border-primary-foreground bg-primary shadow-md" />
-            {/* Big enough to read when the feedback sheet shrinks the card. */}
-            <span className="mt-1 rounded-md bg-white px-1.5 text-lg font-black leading-tight text-primary shadow-sm" data-number-line-answer>
+            {/* Under the row of numbers, so it never covers one, and big enough to read when the feedback sheet shrinks the card. */}
+            <span className="mt-10 rounded-md bg-white px-1.5 text-lg font-black leading-tight text-primary shadow-sm" data-number-line-answer>
               {fmt(expected, fractionDigits)}
             </span>
           </div>
@@ -347,7 +347,7 @@ export default function NumberLineActivity({
                 }}
                 onKeyDown={(e) => e.key === "Enter" && checkTypedAnswer()}
                 placeholder="Type the rounded number"
-                className="w-48 rounded-xl border border-border bg-background px-4 py-3 text-center text-xl font-black text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-72 max-w-full rounded-xl border border-border bg-background px-4 py-3 text-center text-xl font-black placeholder:text-base placeholder:font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />
               <button
                 type="button"
