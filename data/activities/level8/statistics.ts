@@ -36,7 +36,7 @@ function wholeMean(r: R, n: number, lo: number, hi: number) {
 }
 const counts = (xs: number[], min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => xs.filter((x) => x === min + i).length);
 const dataVisual = (title: string, values: number[], unit = ""): Cave7Visual => ({ kind: "data", title, values, unit });
-const dots = (title: string, unit: string, min: number, max: number, groups: { label?: string; values: number[] }[]): Cave7Visual => ({ kind: "dotplot", title, unit, min, max, groups });
+const dots = (title: string, unit: string, min: number, max: number, groups: { label?: string; values: number[] }[]): Cave7Visual => ({ kind: "dotplot", title, unit, min, max, groups, labelRow: true });
 const freqGraph = (title: string, values: number[], cs: number[], unit: string): Cave7Visual => ({ kind: "frequency", title, values, counts: cs, unit });
 const yesNo = (prompt: string, yes: boolean, steps: string[], more: Partial<QuestionDraft> = {}): QuestionDraft => ({ prompt, answer: yes ? "Yes" : "No", steps, ...more });
 const pct = (a: number, b: number) => rounded((100 * a) / b, 1);
@@ -47,12 +47,12 @@ const METHODS = ["Simple random", "Systematic", "Stratified", "Cluster", "Conven
 /* ---------- Week 1: how should we collect data? ---------- */
 const CENSUS_OR_SAMPLE: [string, "Census" | "Sample", string][] = [
   ["A car maker crash-tests its new cars for safety.", "Sample", "Crash-testing destroys the car, so only some can be tested."],
-  ["A teacher records the favourite sport of every student in a class of 26.", "Census", "The population is small and easy to ask in full."],
+  ["A teacher wants to know the favourite sport of the 26 students in her class.", "Census", "The population is small and easy to ask in full."],
   ["A TV network estimates how many Australians watched a final.", "Sample", "Asking every Australian would be far too slow and costly."],
   ["A factory measures how long its light globes last before failing.", "Sample", "Testing until failure destroys the globe."],
   ["A club of 15 members votes on a new uniform.", "Census", "Every member's view is needed and the group is small."],
   ["A council checks water quality in a large reservoir.", "Sample", "Only small amounts of water can be tested."],
-  ["A school records the attendance of every student each day.", "Census", "Attendance is needed for every student, not an estimate."],
+  ["A school must report which of its students are absent today.", "Census", "The school needs the name of each absent student, not an estimate, so it checks the whole roll."],
 ];
 const censusOrSample: Form[] = [
   (r) => {
@@ -319,7 +319,10 @@ const chooseMethod: Form[] = [
     return { prompt: `${text} Which method is most suitable?`, answer, choices: [...METHODS], steps: [why, "Convenience sampling would risk bias."] };
   },
   (r) => {
-    const ys = [r(3, 6) * 20, r(3, 6) * 20, r(3, 6) * 20], per = pick(r, [10, 20]), total = sum(ys), s = (total * per) / 100;
+    // Three different year sizes, so each year's share has to be worked out separately.
+    const sizes = pick(r, [[60, 80, 100], [60, 100, 120], [80, 100, 120], [60, 80, 120], [100, 80, 60], [120, 60, 100]] as const), turn = r(0, 2);
+    const ys = sizes.map((_, i) => sizes[(i + turn) % 3]);
+    const per = pick(r, [10, 20]), total = sum(ys), s = (total * per) / 100;
     return { ...{visual:table("Stratified sample",["Year","Population","Sample rate"],ys.map((y,i)=>[i+7,y,`${per}%`]))}, prompt: `Years 7, 8 and 9 have ${ys.join(", ")} students. A stratified sample takes ${per}% of each year. How many students come from each year?`, answer: ys.map((y) => (y * per) / 100).join(", "), input: "list", labels: ["Year 7", "Year 8", "Year 9"], steps: [`${per}% of each year level.`, `${ys.map((y) => `${per}% of ${y} = ${(y * per) / 100}`).join("; ")}. Total ${s}.`] };
   },
   (r) => {
@@ -532,7 +535,9 @@ const sizeRuns: Form[] = [
     return yesNo(`Is this statement true? "${c}"`, ok, ["Larger random samples reduce variation but never remove it completely.", ok ? "So the statement is true." : "So the statement is false."]);
   },
   (r) => {
-    const small = list(r, 8, 20, 80), big = list(r, 8, 42, 58);
+    // Estimates are whole multiples of 5, so every dot sits on a marked tick and the range can be read exactly.
+    const small = list(r, 8, 4, 16).map((x) => 5 * x), big = list(r, 8, 8, 12).map((x) => 5 * x);
+    if (range(small) <= range(big)) [small[0], small[1]] = [20, 80];
     return { prompt: "The dot plots show estimates from samples of size 10 and size 100. How much greater is the range for size 10?", answer: range(small) - range(big), unit: "percentage points", steps: [`Size 10 range: ${range(small)}. Size 100 range: ${range(big)}.`, `${range(small)} − ${range(big)} = ${range(small) - range(big)}.`], visual: dots("Estimated % who walk", "Percent", 20, 80, [{ label: "Size 10", values: small }, { label: "Size 100", values: big }]) };
   },
 ];
@@ -552,8 +557,9 @@ const compareVariation: Form[] = [
     return { ...{numberVisual:{kind:"numberline",title:`Estimated ${est}% with margin ±${m} percentage points`,min:0,max:100,step:10,points:[{value:est,label:`${est}%`}]}}, prompt: `A sample estimates ${est}% with a margin of error of ±${m}%. What is the likely interval for the population percentage?`, answer: `${est - m}, ${est + m}`, input: "list", labels: ["Lowest %", "Highest %"], steps: [`${est} − ${m} = ${est - m}.`, `${est} + ${m} = ${est + m}.`] };
   },
   (r) => {
-    const s10 = list(r, 6, 20, 80), s100 = list(r, 6, 44, 56);
-    return { ...{visual:{kind:"dotplot",title:"Repeated sample estimates",unit:"%",min:0,max:100,groups:[{label:"Sample size 10",values:s10},{label:"Sample size 100",values:s100}]}}, prompt: `Six samples of size 10 gave estimates ${s10.join(", ")}%. Six of size 100 gave ${s100.join(", ")}%. What is the difference between the two ranges?`, answer: range(s10) - range(s100), unit: "percentage points", steps: [`Size 10 range: ${range(s10)}. Size 100 range: ${range(s100)}.`, `Difference: ${range(s10) - range(s100)}.`] };
+    const s10 = list(r, 6, 4, 16).map((x) => 5 * x), s100 = list(r, 6, 9, 11).map((x) => 5 * x);
+    if (range(s10) <= range(s100)) [s10[0], s10[1]] = [20, 80];
+    return { visual: dots("Repeated sample estimates", "%", 0, 100, [{ label: "Sample size 10", values: s10 }, { label: "Sample size 100", values: s100 }]), prompt: `Six samples of size 10 gave estimates ${s10.join(", ")}%. Six of size 100 gave ${s100.join(", ")}%. What is the difference between the two ranges?`, answer: range(s10) - range(s100), unit: "percentage points", steps: [`Size 10 range: ${range(s10)}. Size 100 range: ${range(s100)}.`, `Difference: ${range(s10) - range(s100)}.`] };
   },
   (r) => {
     const small = pick(r, [10, 20, 25]), large = small * pick(r, [8, 10]), centre = r(35, 60), wide = r(10, 16), narrow = r(2, 5);
@@ -658,7 +664,7 @@ const chooseSummary: Form[] = [
   },
   (r) => {
     const xs = [...list(r, 8, 8, 15), 60 + r(0, 30)];
-    return { prompt: "These are minutes spent on homework, including one outlier. Find the median, which describes a typical student better than the mean.", answer: median(xs), unit: "min", steps: [`Order: ${sorted(xs).join(", ")}.`, `The 5th value is ${median(xs)}.`], visual: dataVisual("Homework (minutes)", xs) };
+    return { prompt: "These are minutes spent on homework by 9 students, including one outlier. What is the median time?", answer: median(xs), unit: "min", steps: [`Order: ${sorted(xs).join(", ")}.`, `The 5th value is ${median(xs)}. The outlier pulls the mean up, so the median describes a typical student better.`], visual: dataVisual("Homework (minutes)", xs) };
   },
   (r) => {
     const modes = ["Walk", "Bus", "Car", "Bike"], cs = modes.map(() => r(3, 15));
@@ -723,7 +729,8 @@ const ethicalFair: Form[] = [
       ["keep survey responses anonymous", true],
       ["ask permission before surveying younger students", true],
       ["share individual answers publicly with names attached", false],
-      ["only collect the information needed to answer the question", true],
+      ["ask for each student's year level in a survey comparing year levels", true],
+      ["record students' answers secretly without telling them about the survey", false],
     ];
     const [text, ok] = pick(r, items);
     return yesNo(`Is it ethical to ${text}?`, ok, [ok ? "This protects people's privacy and rights." : "This collects or shares personal information that is not needed.", ok ? "So it is ethical." : "So it is not ethical."]);
@@ -735,9 +742,12 @@ const ethicalFair: Form[] = [
   },
   (r) => {
     const [population, fair, unfair, why] = pick(r, [
-      ["the whole school", "Pick names at random from every year level", ["Ask your own class", "Ask students at the gate at 8 am", "Ask for volunteers online"], "Random selection from every year level gives every student a chance."],
-      ["all Year 8 students", "Draw names at random from the Year 8 roll", ["Ask the Year 8 sport team", "Ask Year 8s in the library", "Ask the first 20 Year 8s at lunch"], "A random draw from the full Year 8 roll gives every Year 8 student the same chance."],
-      ["all students who catch the bus", "Randomly pick riders from every bus route", ["Ask riders on one bus", "Ask your friends who catch the bus", "Ask the first riders off each bus"], "Random riders from every route represent all bus travellers."],
+      // Distractors also say "random" and every option is a similar length, so the fair plan is found by
+      // checking who could be chosen, not by spotting a keyword or the longest option.
+      ["the whole school", "Draw names at random from the school roll", ["Draw names at random from your own class", "Ask students at the school gate at 8 am", "Pick at random from students who volunteer online"], "Only the full school roll gives every student a chance; one class or volunteers leave most students out."],
+      ["all Year 8 students", "Draw names at random from the Year 8 roll", ["Draw names at random from the Year 8 sport team", "Ask the first 20 Year 8s at lunch", "Ask Year 8s who are in the library"], "A random draw from the full Year 8 roll gives every Year 8 student the same chance; the sport team is only part of Year 8."],
+      ["all students who catch the bus", "Pick riders at random from every route", ["Pick riders at random from the busiest route", "Ask your friends who catch the bus", "Ask the first riders off each bus"], "Random riders from every route represent all bus travellers; the busiest route leaves the others out."],
+      ["all members of a sports club", "Choose members at random from the club list", ["Choose players at random from the junior teams only", "Ask members at Saturday training", "Ask the club's committee members"], "Every member is on the club list, so a random draw from it gives everyone a chance."],
     ] as const);
     return { prompt: `Which sampling plan is fairest for a survey of ${population}?`, answer: fair, choices: [fair, ...unfair], steps: ["Every member of the population should have a fair chance of being chosen.", why] };
   },
@@ -879,4 +889,26 @@ export const statisticsLessons: LessonFactory[] = [
   review(W.slice(0, 9)),
   review(W.slice(9, 21)),
   review(W.slice(21, 27)),
+];
+
+/** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
+export const statisticsFormAliases: readonly (readonly [RegExp, string])[] = [
+  [/^.* Is a census or a sample more appropriate\?$/, "Census or sample?"],
+  [/^.* Is this primary or secondary data for your investigation\?$/, "Primary or secondary data?"],
+  [/^This secondary data table shows household sizes in a suburb\..*$/, "Household size percentage"],
+  [/^How many students in total voted for .*\?$/, "Total votes for one sport"],
+  [/^.* Is this a random or non-random sample\?$/, "Random or non-random sample?"],
+  [/^.* Which sampling method is this\?$/, "Which sampling method is this?"],
+  [/^.* Which method is most suitable\?$/, "Which method is most suitable?"],
+  [/^.* Which summary best describes a typical value\?$/, "Which summary is typical?"],
+  [/^.* Which of the mean and median change\?$/, "Which of the mean and median change?"],
+  [/^Is it ethical to .*\?$/, "Is it ethical?"],
+  [/^Which sampling plan is fairest for a survey of .*\?$/, "Fairest sampling plan"],
+  [/^A survey about .* asks for these details\. Which one should be left out\?$/, "Which detail should be left out?"],
+  [/^Students are asked how often they break school rules\..*$/, "Anonymous or named responses"],
+  [/^Which display best suits .*\?$/, "Which display suits the data?"],
+  [/^Is .* numerical or categorical data\?$/, "Numerical or categorical?"],
+  [/^A measurement is recorded to the nearest .*\. What is the largest possible error\?$/, "Largest possible error"],
+  [/^Investigation question: ".*" What is the target population\?$/, "Target population"],
+  [/^Is ".*" a good survey question\?$/, "Good survey question?"],
 ];
