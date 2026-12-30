@@ -39,6 +39,16 @@ assert.equal(niceStep(100_000), 10_000);
     assert.equal(line.majorTicks.length, 11);
   }
 }
+// Integer lines numbered every second integer count from 0, never from an odd end: -15 to 15 numbers
+// -14 … -2, 0, 2 … 14, not -15 … -1, 0, 1 … 15 (which squeezed "-1 0 1" together). The golden copy's
+// integer case 3 (-15 to 5) was re-recorded for this on purpose; lines with an even end are unchanged.
+{
+  const labels = (min, max) => numberLine.integerLineLayout({ type: 'integer_number_line', min, max }).labelled;
+  assert.deepEqual(labels(-15, 15), [-14, -12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14]);
+  assert.deepEqual(labels(-15, 5), [-14, -12, -10, -8, -6, -4, -2, 0, 2, 4]);
+  assert.deepEqual(labels(-12, 12), [-12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12]);
+  assert.deepEqual(labels(-24, 4), [-24, -22, -20, -18, -16, -14, -12, -10, -8, -6, -4, -2, 0, 2, 4]);
+}
 // The display logic moved out of the components (NumberLineActivity, NumberLineTap, the integer, fraction
 // and Level 8 lines, the jug, thermometer, mass scale, lab instrument and estimate slider) draws exactly
 // what it drew before: the golden copy was recorded from the components' own code at 1165909e1.

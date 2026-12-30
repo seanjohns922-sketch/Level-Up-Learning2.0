@@ -363,8 +363,12 @@ export function integerLineLayout(visual: IntegerNumberLineVisualData): IntegerL
   // Every integer up to 13 marks; past that every second one, plus 0 and (up to 25 marks) both ends.
   const labelStep = ticks.length <= 13 ? 1 : 2;
   const showDenseEndpoints = ticks.length <= 25;
+  // Counting every second one from an odd end (-15, -13 … -1, 1 …) would squeeze "-1 0 1" together and
+  // make the steps uneven: such a line counts from 0 instead (-14 … -2, 0, 2 … 14) and leaves its odd ends blank.
+  const fromZero = labelStep === 2 && safeMin < 0 && safeMax > 0 && safeMin % 2 !== 0;
+  const anchor = fromZero ? 0 : safeMin;
   const labelled = ticks.filter((tick) =>
-    tick === 0 || labelStep === 1 || (tick - safeMin) % labelStep === 0 || (showDenseEndpoints && (tick === safeMin || tick === safeMax)));
+    tick === 0 || labelStep === 1 || (tick - anchor) % labelStep === 0 || (!fromZero && showDenseEndpoints && (tick === safeMin || tick === safeMax)));
   return { min: safeMin, max: safeMax, ticks, labelled, markerValue, highlightedValues, startValue, movement, endValue };
 }
 

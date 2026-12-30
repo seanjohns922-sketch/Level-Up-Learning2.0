@@ -15445,7 +15445,8 @@ function generateGenericQuestion(
         prompt: "Which integer is between 2 and 4?",
         answer: "3",
         options: ["2", "3", "5"],
-        visual: { type: "integer_number_line", min: -2, max: 6, highlights: [2, 3, 4], emphasis: "compare" },
+        // Numbered every second integer, so 2 and 4 are printed and the 3 between them is not.
+        visual: { type: "integer_number_line", min: -10, max: 10, highlights: [2, 4], emphasis: "compare" },
         helper: "Find the tick in the middle.",
       },
       {
@@ -15798,7 +15799,7 @@ function generateGenericQuestion(
       { prompt: "A temperature changes from 3°C to -2°C. What happened?", answer: "It dropped 5°C", options: ["It rose 5°C", "It dropped 5°C", "It dropped 1°C", "It rose 1°C"], helper: "The temperature crosses below zero.", context: "temperature", title: "Temperature change", start: 3, end: -2, min: -12, max: 12, unitSuffix: "°C" },
       { prompt: "A player's score goes from 7 to -1. What happened?", answer: "Lost 8 points", options: ["Lost 8 points", "Gained 8 points", "Lost 6 points", "Gained 6 points"], helper: "Compare how far the score moved.", context: "score", title: "Score change", start: 7, end: -1, min: -12, max: 12 },
       { prompt: "A diver moves from -12 m to -6 m. What happened?", answer: "Rose by 6 m", options: ["Moved deeper by 6 m", "Rose by 6 m", "Rose by 12 m", "Moved deeper by 12 m"], helper: "Closer to zero means rising.", context: "elevation", title: "Depth change", start: -12, end: -6, min: -15, max: 15, unitSuffix: " m" },
-      { prompt: "A bank balance changes from -$4 to $9. What happened?", answer: "Increased by $13", options: ["Decreased by $13", "Increased by $13", "Increased by $5", "Decreased by $5"], helper: "The balance crossed from negative to positive.", context: "balance", title: "Bank balance", start: -4, end: 9, min: -15, max: 15, unitPrefix: "$" },
+      { prompt: "A bank balance changes from -$4 to $9. What happened?", answer: "Increased by $13", options: ["Decreased by $13", "Increased by $13", "Increased by $5", "Decreased by $5"], helper: "Count the steps from the start to the end.", context: "balance", title: "Bank balance", start: -4, end: 9, min: -15, max: 15, unitPrefix: "$" },
       { prompt: "A lift moves from floor 8 to floor 2. What happened?", answer: "Went down 6 floors", options: ["Went down 6 floors", "Went up 6 floors", "Went down 10 floors", "Went up 10 floors"], helper: "The end floor is lower.", context: "elevator", title: "Lift journey", start: 8, end: 2, min: -12, max: 12 },
       { prompt: "A temperature changes from -9°C to -1°C. What happened?", answer: "It rose 8°C", options: ["It rose 8°C", "It dropped 8°C", "It rose 10°C", "It dropped 10°C"], helper: "The end temperature is warmer.", context: "temperature", title: "Temperature change", start: -9, end: -1, min: -12, max: 12, unitSuffix: "°C" },
       { prompt: "A drone moves from 4 m to -5 m. What happened?", answer: "Dropped 9 m", options: ["Dropped 9 m", "Rose 9 m", "Dropped 1 m", "Rose 1 m"], helper: "The movement crosses below zero.", context: "elevation", title: "Height change", start: 4, end: -5, min: -12, max: 12, unitSuffix: " m" },
