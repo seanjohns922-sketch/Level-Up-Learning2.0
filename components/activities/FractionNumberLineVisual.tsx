@@ -195,22 +195,9 @@ export default function FractionNumberLineVisual({
               className="absolute top-[58px] z-10 w-px text-center"
               style={{ left: `${getPercent(value)}%`, transform: "translateX(-50%)" }}
             >
-              <div
-                className={[
-                  "mx-auto rounded-full",
-                  value === 0 ? "h-8 w-[3px] bg-slate-950" : "h-5 w-[2px] bg-slate-400",
-                ].join(" ")}
-              />
-              <div
-                className={[
-                  "mt-2 whitespace-nowrap text-center",
-                  value === 0
-                    ? "text-[18px] font-extrabold text-slate-950"
-                    : "text-[14px] font-bold text-slate-600",
-                ].join(" ")}
-              >
-                {value}
-              </div>
+              {/* Every whole number is marked and labelled alike, so 0 is not the only number a child can read. */}
+              <div className="mx-auto h-6 w-[2px] rounded-full bg-slate-500" />
+              <div className="mt-2 whitespace-nowrap text-center text-[16px] font-extrabold text-slate-900">{value}</div>
             </div>
           ))}
 
