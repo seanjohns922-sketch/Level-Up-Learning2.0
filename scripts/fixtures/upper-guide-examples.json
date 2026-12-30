@@ -1,7 +1,7 @@
 {
   "8/number/1/1": {
     "title": "Recognise rational and irrational numbers",
-    "signature": "c34bacd2a9e78ce74ec374b463263efb846ef7f25bf58c5f591800d0584c51e9"
+    "signature": "b495e403a3158886252554184f9a98990981cefb032d264a6a7bbfd3a4a608df"
   },
   "8/number/1/2": {
     "title": "Locate square roots on a number line",
@@ -9,7 +9,7 @@
   },
   "8/number/1/3": {
     "title": "Understand pi as an irrational number",
-    "signature": "34a46b8c2f1268fa9d10f4d9bb5d89005fdee21bf7fd7b2204beea2097ac67b4"
+    "signature": "e7009a0ab48f70d51cd8455d796a6ef3ed4b2efd9e046ed9a04ac6f55f6c9696"
   },
   "8/number/2/1": {
     "title": "Multiply powers with the same base",
@@ -121,7 +121,7 @@
   },
   "8/number/11/1": {
     "title": "Model pay and a simple budget",
-    "signature": "ea7f644800ddb2afaada2e9fc360f8e30e482a00c61c86840d229e3cec809664"
+    "signature": "97e8517eb060ae081dbbe1d8699c979ae39e72b7cc276af7f9bbd1dcabaa1483"
   },
   "8/number/11/2": {
     "title": "Use a supplied income-tax table",
@@ -261,7 +261,7 @@
   },
   "8/measurement/10/3": {
     "title": "Compare flow and consumption rates",
-    "signature": "e54dad72e97fc1a391592041c2d16f89de191dc1e72f4b52b76e02689a97f301"
+    "signature": "917b47210e73fb7efbb37229b1ee1906a41c755811039f479b9026fe090757bc"
   },
   "8/measurement/11/1": {
     "title": "Use a map scale",
@@ -369,7 +369,7 @@
   },
   "8/space/7/3": {
     "title": "Rotate a view without changing position",
-    "signature": "fd584481d3a8f9a875ef3d32678117c9e05eb739edebff7dfa27aef2c56179e1"
+    "signature": "d710a0e5ce8a2cb3eea106589aa40834034860487e13b63b6d9bd64572b38876"
   },
   "8/space/8/1": {
     "title": "Follow a route through a 3D grid",
@@ -401,7 +401,7 @@
   },
   "8/space/10/2": {
     "title": "Solve a quadrilateral or 3D-location task",
-    "signature": "6dec627c8bb74b8a0b41805e4c92e6bcc909ed13ab9f29ca2da6dd496e89660a"
+    "signature": "f89e851e7572fe36f686a2480db3658af7d810c84a675ae1e107143f4938eba5"
   },
   "8/space/10/3": {
     "title": "Test and improve a shape algorithm",
@@ -501,7 +501,7 @@
   },
   "8/pattern/8/3": {
     "title": "Make and test a graph conjecture",
-    "signature": "aa25f6af3c02b0646fd80c978d64c0e41f6f61b172f5793aea3066d09f6e233c"
+    "signature": "73383a1a6d1eea19815dd9c84323ca77c6ebfa324310e750be0ca162306343fc"
   },
   "8/pattern/9/1": {
     "title": "Read equation solutions from a graph",
@@ -597,11 +597,11 @@
   },
   "8/statistics/4/3": {
     "title": "Write a conclusion supported by the data",
-    "signature": "986cf7ca6b56e7c5c320977c46946a4ec1488fc5f2c7b13c567ee63cfcda3d3c"
+    "signature": "1411108bd590d2d6ab7e9b7b8961b32a72fe9d1166b5cc22ce26c23af92e6d61"
   },
   "8/statistics/5/1": {
     "title": "Compare samples of the same size",
-    "signature": "255f057ee90b3cd37db9c67d3475d7652b7862a60e0fef2f8c7f1a5a74db2296"
+    "signature": "e7eb8bf7bf2cad9e68317618ecdafc4b83a630dd79570ea31e4b0b8640805047"
   },
   "8/statistics/5/2": {
     "title": "Compare sample proportions",
@@ -613,7 +613,7 @@
   },
   "8/statistics/6/1": {
     "title": "Run repeated samples of different sizes",
-    "signature": "486a30ba1483298f2c3725795f7fbeef199f6d59842f9f7d781ac5da88e87d79"
+    "signature": "31f4c951c4b2c7753cbda11eba4099c5abccfa177ead65c3cfc54eedad3919ee"
   },
   "8/statistics/6/2": {
     "title": "Compare variation as sample size changes",
@@ -725,7 +725,7 @@
   },
   "8/chance/5/2": {
     "title": "Read outcomes along branches",
-    "signature": "27b3a186f393309ad569a71228982006bd14b94f7e7a6917ad3efe2a7c2b7d41"
+    "signature": "ae9e4cba67159fefae0022a131f9365d430abea69f2f900d0e7fadfddb364a95"
   },
   "8/chance/5/3": {
     "title": "Use a tree to find a probability",

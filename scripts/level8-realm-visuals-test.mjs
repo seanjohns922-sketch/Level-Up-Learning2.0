@@ -58,7 +58,8 @@ try{
  const space=realmInventory(h,'space').forms;
  for(let seed=0;seed<80;seed++){
   const get=id=>space.find(f=>f.id===`space/${id}`).run(random(seed*7919+11));
-  for(const id of ['w1l2/4','w3l1/4'])assert.deepEqual(get(id).spaceVisual.polygons[1].angles,['?°','','']);
+  // The image marks only the asked angle; an obtuse original is drawn as a four-sided shape, so the image may have four corners.
+  for(const id of ['w1l2/4','w3l1/4']){const angles=get(id).spaceVisual.polygons[1].angles;assert.equal(angles[0],'?°');assert(angles.slice(1).every(a=>a==='')&&[3,4].includes(angles.length));}
   const congruent=get('w4l2/2').spaceVisual.polygons;
   const q=get('w4l2/2');assert.equal(congruent[1].sideLabels[0],q.answer==='True'?'3':'6');
   const comparison=get('w1l3/2').spaceVisual.polygons;

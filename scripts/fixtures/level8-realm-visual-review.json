@@ -1328,12 +1328,14 @@
     "reviewedPrompt": "Claim: “A quadrilateral with two pairs of equal sides is a parallelogram.” Which shape is a counterexample?"
   },
   "space/w6l3/2": {
-    "visualRequired": true,
+    "visualRequired": false,
+    "reason": "The rectangle case shows its labelled sides; the rhombus case has no picture, because a rhombus with equal diagonals drawn accurately is a square and would show the answer.",
     "reviewedPrompt": "A 12 cm by 9 cm rectangle has equal diagonals. Does having equal diagonals prove it is a square?"
   },
   "space/w6l3/3": {
-    "visualRequired": true,
-    "reviewedPrompt": "A quadrilateral’s diagonals are equal, bisect each other and meet at right angles. Must it be a square?"
+    "visualRequired": false,
+    "reason": "Text-only reasoning about diagonal facts: drawing the shape would name the answer.",
+    "reviewedPrompt": "A quadrilateral’s diagonals are equal and bisect each other. Must it be a square?"
   },
   "space/w6l3/4": {
     "visualRequired": true,
@@ -2054,7 +2056,8 @@
     "reviewedPrompt": "How many integers satisfy 3 < x ≤ 11?"
   },
   "pattern/readInequality/5": {
-    "visualRequired": true,
+    "visualRequired": false,
+    "reason": "Turning the words into an inequality boundary is the skill; a number line would hand over the boundary.",
     "reviewedPrompt": "Children younger than 16 travel free. What is the oldest whole-number age that travels free?"
   },
   "pattern/readInequality/6": {
@@ -3632,8 +3635,9 @@
     "reviewedPrompt": "Group A had 64 successes in 80 trials. Group B had 45 successes in 60 trials. What is the experimental probability using all the results?"
   },
   "chance/experimentalProbability/5": {
-    "visualRequired": true,
-    "reviewedPrompt": "What percentage of trials gave at least one head? Round to one decimal place."
+    "visualRequired": false,
+    "reason": "Symbolic: trials and experimental probability are given in the wording; the student multiplies to find the count.",
+    "reviewedPrompt": "In 80 trials of tossing two coins, the experimental probability of two heads was 0.25. How many trials gave two heads?"
   },
   "chance/predict/1": {
     "visualRequired": true,
@@ -3705,5 +3709,21 @@
     "visualRequired": false,
     "reason": "Probability rule, stated-count calculation or evaluation of a simulation; no unshown outcome display is referenced.",
     "reviewedPrompt": "People are asked whether they own a cat and whether they own a dog, and the overlap matters. Which representation shows the outcomes most clearly?"
+  },
+  "space/w1l3/6": {
+    "visualRequired": true,
+    "reviewedPrompt": "Triangle ABC is translated so that A(0, 0) lands on P(4, 3). Where does vertex B(3, 0) land?"
+  },
+  "chance/recordTrials/6": {
+    "visualRequired": true,
+    "reviewedPrompt": "In this two-dice experiment, which total was recorded exactly 11 times?"
+  },
+  "chance/recordTrials/7": {
+    "visualRequired": true,
+    "reviewedPrompt": "How many trials had a total less than 7?"
+  },
+  "chance/experimentalProbability/6": {
+    "visualRequired": true,
+    "reviewedPrompt": "What percentage of trials gave at least one head? Round to one decimal place."
   }
 }
