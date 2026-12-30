@@ -393,18 +393,23 @@ const centreSpread: Form[] = [
     return { prompt: "Find the range of these values.", answer: range(xs), steps: [`Largest ${Math.max(...xs)}, smallest ${Math.min(...xs)}.`, `Range = ${Math.max(...xs)} − ${Math.min(...xs) < 0 ? `(${Math.min(...xs)})` : Math.min(...xs)} = ${range(xs)}.`], visual: dataVisual("Data", xs) };
   },
   (r) => {
+    // Hand-made column counts, so a "Symmetric" plot is a mirror image and a skewed one tails off steadily
+    // (random extra dots per column made "Symmetric" plots lopsided).
+    const skewed = [[5, 4, 2, 1, 1], [6, 4, 3, 1, 0], [5, 3, 2, 1, 0], [6, 5, 3, 2, 1]];
     const shapes = [
-      { name: "Symmetric", cs: [1, 3, 5, 3, 1] },
-      { name: "Positively skewed", cs: [5, 4, 2, 1, 1] },
-      { name: "Negatively skewed", cs: [1, 1, 2, 4, 5] },
-      { name: "Bi-modal", cs: [4, 1, 0, 1, 4] },
+      { name: "Symmetric", options: [[1, 3, 5, 3, 1], [2, 4, 6, 4, 2], [1, 2, 4, 2, 1], [2, 3, 5, 3, 2]] },
+      { name: "Positively skewed", options: skewed },
+      { name: "Negatively skewed", options: skewed.map((cs) => [...cs].reverse()) },
+      { name: "Bi-modal", options: [[4, 1, 0, 1, 4], [5, 2, 1, 2, 5], [4, 2, 0, 1, 5], [5, 1, 1, 2, 4]] },
     ];
-    const s = pick(r, shapes), xs = s.cs.flatMap((c, i) => Array.from({ length: c + (c ? r(0, 1) : 0) }, () => i + 1));
+    const s = pick(r, shapes), xs = pick(r, s.options).flatMap((c, i) => Array.from({ length: c }, () => i + 1));
     return { prompt: "Describe the shape of this distribution.", answer: s.name, choices: shapes.map((x) => x.name), steps: ["Look at where the dots pile up.", s.name === "Symmetric" ? "It is balanced about the centre." : s.name === "Positively skewed" ? "Most values are low with a tail to the right." : s.name === "Negatively skewed" ? "Most values are high with a tail to the left." : "There are two separate peaks."], visual: dots("Survey results", "Value", 1, 5, [{ values: xs }]) };
   },
   (r) => {
-    const vals = [7, 8, 9, 10], cs = vals.map(() => r(0, 5));
-    if (sum(cs) < 4) cs[2] += 4;
+    // Every score has at least one dancer, so the table is never thin; a whole-number mean is redrawn, as two decimal places are asked.
+    const vals = [7, 8, 9, 10];
+    let cs = vals.map(() => r(1, 5));
+    for (let t = 0; t < 20 && sum(vals.map((v, i) => v * cs[i])) % sum(cs) === 0; t++) cs = vals.map(() => r(1, 5));
     const total = sum(vals.map((v, i) => v * cs[i])), n = sum(cs);
     return { prompt: "Find the mean score, to two decimal places.", answer: rounded(total / n, 2), steps: [`Total of scores: ${vals.map((v, i) => `${v} × ${cs[i]}`).join(" + ")} = ${total}.`, `Number of scores: ${n}. Mean = ${total} ÷ ${n} = ${rounded(total / n, 2)}.`], visual: table("Dance scores", ["Score", ...vals.map(String)], [["Frequency", ...cs]]) };
   },
