@@ -51,8 +51,9 @@ choose(`Which is the prime factorisation of ${v}?`,`${term(first,p)} × ${term(s
  case 10:{const d=pick([8,10,12,15,18,20]),u=rnd(1,d-1),k=rnd(2,6);choose(`Write ${u*k}/${d*k} in simplest form.`,fraction(u,d),[fraction(u+1,d),fraction(u,d+1),fraction(u+2,d)],`Divide numerator and denominator by their highest common factor, ${gcd(u*k,d*k)}. The simplest form is ${fraction(u,d)}.`);break;}
  case 11:{const d=pick([4,5,8,10,20,25]),u=rnd(1,d-1);num(`Write ${u}/${d} as a decimal.`,u/d,`${u} ÷ ${d} = ${decimal(u/d)}.`,[u/d*10,u/d/10,(u+1)/d]);break;}
  case 12:{const d=pick([4,5,8,10,20,25]),u=rnd(1,d-1);num(`What percentage is equivalent to ${u}/${d}?`,100*u/d,`${u}/${d} = ${decimal(u/d)}. Multiply by 100 to get ${decimal(100*u/d)}%.`,[u/d,u*10,100*(u+1)/d]);break;}
- case 13:{const d=pick([2,4,5]),u=rnd(d+1,d*4-1);line(0,Math.ceil(u/d)+1,d,[['P',u/d]],`P is ${u} small intervals right of zero.`);num('What decimal is at P?',u/d,`${u} equal steps of 1/${d} give ${u}/${d} = ${decimal(u/d)}.`,[u*d,u/d+1,u/d-1]);break;}
- case 14:{const d=pick([2,4,5]),u=rnd(1,d*3);line(Math.floor(-u/d)-1,1,d,[['P',-u/d]],`P is ${u} small intervals left of zero.`);num('What decimal is at P?',-u/d,`Left of zero is negative. The point is −${u}/${d} = ${decimal(-u/d)}.`,[u/d,-u*d,-u/d-1]);break;}
+ // P is never on a whole number: "What decimal is at P?" asks for a decimal, and the line already prints its wholes.
+ case 13:{const d=pick([2,4,5]),drawn=rnd(d+1,d*4-1),u=drawn%d===0?drawn+1:drawn;line(0,Math.ceil(u/d)+1,d,[['P',u/d]],`P is ${u} small intervals right of zero.`);num('What decimal is at P?',u/d,`${u} equal steps of 1/${d} give ${u}/${d} = ${decimal(u/d)}.`,[u*d,u/d+1,u/d-1]);break;}
+ case 14:{const d=pick([2,4,5]),drawn=rnd(1,d*3),u=drawn%d===0?drawn-1:drawn;line(Math.floor(-u/d)-1,1,d,[['P',-u/d]],`P is ${u} small intervals left of zero.`);num('What decimal is at P?',-u/d,`Left of zero is negative. The point is −${u}/${d} = ${decimal(-u/d)}.`,[u/d,-u*d,-u/d-1]);break;}
  // Mixed forms (a negative fraction, a negative decimal, a positive fraction or decimal) in a shuffled
  // order, so ordering needs a common representation rather than reading points left to right.
  case 15:{const d=pick([4,5,8]),u=coprime(d),f=-u/d,near=Math.round((f+pick([-0.15,-0.1,0.1,0.15]))*100)/100,dec=near<0&&near!==f?near:Math.round((f-0.1)*100)/100,[pn,pd]=pick([[1,4],[1,2],[3,5],[2,5],[3,8],[3,4]]),posDecimal=rnd(0,1)===1;
@@ -100,7 +101,21 @@ export function number7Quiz(week:number,attempt=0) {
  if(!Number.isInteger(week)||week<1||week>11)throw new Error('Unknown Level 7 quiz');
  const taken=new Set<string>();
  return distinctQuizPrompts([1,2,3].flatMap(lesson=>pickLevel7LessonQuiz((role,seed)=>number7Question(week,lesson,seed,role),700001+week*10007+lesson*101+attempt*1000003,q=>q.prompt+q.options.slice().sort().join('|'),`Number ${week}/${lesson}`,taken)
-  .map((q,i)=>({...q,lessonTag:lesson as 1|2|3,id:`y7-w${week}-quiz-l${lesson}-${i+1}`}))),q=>repeatNoun(week,q));
+  .map((q,i)=>({...q,lessonTag:lesson as 1|2|3,id:`y7-w${week}-quiz-l${lesson}-${i+1}`}))).map(rewordRepeatedPoint()),()=>'example');
 }
-/** A repeated prompt is numbered by what changed. Week 6 repeats "What decimal is at P?" with a new number line each time, so it says "Number line 2:", not "Example 2:". */
-const repeatNoun=(week:number,q:Number7Question)=>week===6&&q.visual?.type==='fraction_number_line'?'number line':'example';
+/**
+ * Week 6 asks "What decimal is at P?" four times and "Which fraction is at P?" twice, each on a new number line.
+ * A number ("Number line 2:") counted repeats, not lines, so each repeat is asked in other words instead.
+ */
+const POINT_REWORDINGS:Record<string,string[]>={
+ 'What decimal is at P?':['What decimal does P show?','Write P as a decimal.','What is P as a decimal?'],
+ 'Which fraction is at P?':['What fraction does P show?','Write P as a fraction.'],
+};
+const rewordRepeatedPoint=()=>{
+ const seen=new Map<string,number>();
+ return <Q extends {prompt:string}>(q:Q):Q=>{
+  const count=seen.get(q.prompt)??0;seen.set(q.prompt,count+1);
+  const reworded=count?POINT_REWORDINGS[q.prompt]?.[count-1]:undefined;
+  return reworded?{...q,prompt:reworded}:q;
+ };
+};
