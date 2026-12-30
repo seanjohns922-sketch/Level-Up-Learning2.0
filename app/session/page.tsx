@@ -78,6 +78,7 @@ import {
 import { typedQuizAnswerCorrect } from "@/lib/typed-answers";
 import {
   assertWeeklyQuizQuestionCount,
+  drawLessonsWithoutRepeats,
   WEEKLY_QUIZ_QUESTIONS_PER_LESSON,
 } from "@/lib/weekly-quiz-contract";
 import { ClickableDotGrid, ClickableDotRows } from "@/components/ClickableDots";
@@ -2648,11 +2649,12 @@ function buildY3MeasurelandsWeek5WeeklyQuizQuestions(questionsPerLesson: number)
 // Measurelands · Level 3 · Week 6 (Minute Clockworks) — 15 questions (5 per lesson):
 // five-minute time (L1) → read to the minute (L2) → build any time (L3).
 function buildY3MeasurelandsWeek6WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: buildY3MeasurelandsWeek6Lesson1QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: buildY3MeasurelandsWeek6Lesson2QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: buildY3MeasurelandsWeek6Lesson3QuizTasks().slice(0, questionsPerLesson) },
-  ];
+  // Lessons 2 and 3 both read clocks, so a lesson that repeats an earlier clock is drawn again.
+  const lessonTasks = drawLessonsWithoutRepeats([
+    () => buildY3MeasurelandsWeek6Lesson1QuizTasks().slice(0, questionsPerLesson),
+    () => buildY3MeasurelandsWeek6Lesson2QuizTasks().slice(0, questionsPerLesson),
+    () => buildY3MeasurelandsWeek6Lesson3QuizTasks().slice(0, questionsPerLesson),
+  ]).map((tasks, index) => ({ lessonNumber: (index + 1) as 1 | 2 | 3, tasks }));
 
   lessonTasks.forEach(({ lessonNumber, tasks }) => {
     if (tasks.length !== questionsPerLesson) {

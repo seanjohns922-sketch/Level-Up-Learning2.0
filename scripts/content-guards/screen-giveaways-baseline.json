@@ -1,65 +1,5 @@
 [
   {
-    "key": "L1|measurement|quiz|w1|l1|repeated question",
-    "level": 1,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 1,
-    "lesson": 1,
-    "family": "repeat",
-    "rule": "repeated question",
-    "certainty": "certain",
-    "example": "Which one is longer? — q3 and q4 are the same question in one quiz"
-  },
-  {
-    "key": "L1|measurement|quiz|w2|l3|repeated question",
-    "level": 1,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 2,
-    "lesson": 3,
-    "family": "repeat",
-    "rule": "repeated question",
-    "certainty": "certain",
-    "example": "Is this a fair measurement? — q12 and q13 are the same question in one quiz"
-  },
-  {
-    "key": "L1|measurement|quiz|w3|l2|repeated question",
-    "level": 1,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 3,
-    "lesson": 2,
-    "family": "repeat",
-    "rule": "repeated question",
-    "certainty": "certain",
-    "example": "Which container holds more? — q5 and q6 are the same question in one quiz"
-  },
-  {
-    "key": "L1|measurement|quiz|w4|l2|repeated question",
-    "level": 1,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 4,
-    "lesson": 2,
-    "family": "repeat",
-    "rule": "repeated question",
-    "certainty": "certain",
-    "example": "Which lasts longer? — q4 and q10 are the same question in one quiz"
-  },
-  {
-    "key": "L1|measurement|quiz|w4|l3|repeated question",
-    "level": 1,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 4,
-    "lesson": 3,
-    "family": "repeat",
-    "rule": "repeated question",
-    "certainty": "certain",
-    "example": "Which duration fits a beach holiday best? — q12 and q14 are the same question in one quiz"
-  },
-  {
     "key": "L1|number|lesson|w2|l3|answer is a printed number · NumberLineTap",
     "level": 1,
     "realm": "number",
@@ -168,18 +108,6 @@
     "example": "The book has greater mass than the soccer ball. How do you know? — \"It measures more balance cubes\" among \"I just guessed\", \"It looks bigger\""
   },
   {
-    "key": "L2|measurement|lesson|w4|l2|starts on the answer · estimate slider",
-    "level": 2,
-    "realm": "measurement",
-    "src": "lesson",
-    "week": 4,
-    "lesson": 2,
-    "family": "scale",
-    "rule": "starts on the answer · estimate slider",
-    "certainty": "certain",
-    "example": "Estimate the pencil, then check. — the slider starts at 7, the answer"
-  },
-  {
     "key": "L2|measurement|quiz|w2|l3|only long option",
     "level": 2,
     "realm": "measurement",
@@ -190,18 +118,6 @@
     "rule": "only long option",
     "certainty": "check",
     "example": "The backpack has greater mass than the teddy bear. How do you know? — \"It measures more balance cubes\" among \"I just guessed\", \"It looks bigger\""
-  },
-  {
-    "key": "L2|measurement|quiz|w4|l2|starts on the answer · estimate slider",
-    "level": 2,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 4,
-    "lesson": 2,
-    "family": "scale",
-    "rule": "starts on the answer · estimate slider",
-    "certainty": "certain",
-    "example": "Estimate the crayon, then check. — the slider starts at 4, the answer"
   },
   {
     "key": "L2|measurement|quiz|w5|l3|repeated question",
@@ -405,19 +321,7 @@
     "family": "scale",
     "rule": "answer is a printed number · MeasurelandsScale dial",
     "certainty": "check",
-    "example": "What mass is shown? — reads 250; the line prints 0, 250, 500, 750"
-  },
-  {
-    "key": "L3|measurement|lesson|w3|l2|digital readout prints the answer · MeasurelandsScale",
-    "level": 3,
-    "realm": "measurement",
-    "src": "lesson",
-    "week": 3,
-    "lesson": 2,
-    "family": "printed",
-    "rule": "digital readout prints the answer · MeasurelandsScale",
-    "certainty": "certain",
-    "example": "What mass is shown? — the display reads 1 kg"
+    "example": "What mass is shown? — reads 1; the line prints 0, 1, 2, 3 … 8, 9 (10 numbers)"
   },
   {
     "key": "L3|measurement|lesson|w4|l2|answer is a printed number · MeasurelandsJug",
@@ -441,19 +345,7 @@
     "family": "scale",
     "rule": "answer is a printed number · MeasurelandsScale dial",
     "certainty": "check",
-    "example": "What mass is shown? — reads 500; the line prints 0, 250, 500, 750"
-  },
-  {
-    "key": "L3|measurement|quiz|w3|l2|digital readout prints the answer · MeasurelandsScale",
-    "level": 3,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 3,
-    "lesson": 2,
-    "family": "printed",
-    "rule": "digital readout prints the answer · MeasurelandsScale",
-    "certainty": "certain",
-    "example": "What mass is shown? — the display reads 1 kg"
+    "example": "What mass is shown? — reads 1; the line prints 0, 1, 2, 3 … 8, 9 (10 numbers)"
   },
   {
     "key": "L3|measurement|quiz|w4|l2|answer is a printed number · MeasurelandsJug",
@@ -466,18 +358,6 @@
     "rule": "answer is a printed number · MeasurelandsJug",
     "certainty": "check",
     "example": "How much liquid is in the jug? — reads 300; the line prints 0, 100, 200, 300, 400, 500"
-  },
-  {
-    "key": "L3|measurement|quiz|w6|l3|repeated question",
-    "level": 3,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 6,
-    "lesson": 3,
-    "family": "repeat",
-    "rule": "repeated question",
-    "certainty": "certain",
-    "example": "What time is it? — q6 and q13 are the same question in one quiz"
   },
   {
     "key": "L3|number|lesson|w2|l3|the number is already rounded",

@@ -94,6 +94,8 @@ function buildReadTask(memory: LessonMemory): MassScaleTask {
     prompt: "What mass is shown?",
     speakText: `Read the scale. What mass is shown for the ${object.label}?`,
     badgeLabel: "Read the Scale",
+    // Read from the dial's marks: a kilogram scale is digital by default and would print the answer.
+    scaleType: "dial",
     object,
     options,
     correctOption: massLabel(object),

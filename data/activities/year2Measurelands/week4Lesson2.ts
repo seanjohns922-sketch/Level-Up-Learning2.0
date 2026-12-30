@@ -88,6 +88,12 @@ function buildMeasurementSpec(objectLengthUnits: number): EstimateMeasurement {
 // The right estimate may be the smallest, middle or largest choice.
 const MIN_ESTIMATE_GAP = 3;
 
+// The slider spans 7 blocks (SLIDER_SPAN gaps) with the answer anywhere inside it, never
+// at an end, so its middle is not the answer. The thumb starts outside the "close" range
+// (more than the 1-block tolerance away), so the child has to slide to a guess.
+const SLIDER_SPAN = 6;
+const SLIDER_START_GAP = 2;
+
 function buildEstimateOptions(correct: number): number[] {
   const gap = Math.max(MIN_ESTIMATE_GAP, Math.ceil(correct / 2));
   const layouts = [
@@ -119,10 +125,10 @@ function auditTask(task: MeasurePathTask): MeasurePathTask {
   if (task.scene === "estimateSlider") {
     const correct = task.correctAnswer;
     if (typeof correct !== "number") problems.push("estimateSlider needs a numeric correctAnswer");
-    if (typeof correct === "number" && (task.estimateMin ?? 0) > correct) problems.push("estimateMin is above correctAnswer");
-    if (typeof correct === "number" && (task.estimateMax ?? 0) < correct) problems.push("estimateMax is below correctAnswer");
-    if (typeof correct === "number" && Math.abs((task.estimateStart ?? correct) - correct) > 1) {
-      problems.push("estimateStart should begin within one unit of the correct answer");
+    if (typeof correct === "number" && (task.estimateMin ?? 0) >= correct) problems.push("estimateMin must sit below correctAnswer");
+    if (typeof correct === "number" && (task.estimateMax ?? 0) <= correct) problems.push("estimateMax must sit above correctAnswer");
+    if (typeof correct === "number" && Math.abs((task.estimateStart ?? correct) - correct) < SLIDER_START_GAP) {
+      problems.push("estimateStart must sit well away from the correct answer, so the child moves the slider");
     }
     if (!task.feedback?.wrong?.includes("Correct answer:")) problems.push("wrong feedback must reveal the correct answer");
   }
@@ -190,10 +196,19 @@ function buildGuessTask(memory: LessonMemory): MeasurePathTask {
 }
 
 // ── Activity 2 — guess & check (slider → reveal) ──
+function sliderRange(correct: number) {
+  const below = 1 + randInt(SLIDER_SPAN - 1);
+  const min = Math.max(1, correct - below);
+  const max = min + SLIDER_SPAN;
+  const starts = Array.from({ length: SLIDER_SPAN + 1 }, (_, index) => min + index)
+    .filter((value) => Math.abs(value - correct) >= SLIDER_START_GAP);
+  return { min, max, start: choose(starts) };
+}
+
 function buildSliderTask(memory: LessonMemory): MeasurePathTask {
   const o = pickObj(memory);
   const measurement = buildMeasurementSpec(o.blocks);
-  const start = measurement.correctAnswer + (randInt(3) - 1);
+  const slider = sliderRange(measurement.correctAnswer);
   return auditTask({
     kind: "measurePath",
     scene: "estimateSlider",
@@ -203,9 +218,9 @@ function buildSliderTask(memory: LessonMemory): MeasurePathTask {
     objectImageSrc: o.img,
     objectLabel: o.label,
     estimateMeasurement: measurement,
-    estimateMin: Math.max(1, measurement.correctAnswer - 2),
-    estimateMax: measurement.correctAnswer + 2,
-    estimateStart: start,
+    estimateMin: slider.min,
+    estimateMax: slider.max,
+    estimateStart: slider.start,
     estimateTolerance: 1,
     correctAnswer: measurement.correctAnswer,
     feedback: {

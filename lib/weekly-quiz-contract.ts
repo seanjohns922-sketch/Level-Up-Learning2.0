@@ -50,6 +50,26 @@ export function quizQuestionKey(question: object): string {
 }
 
 /**
+ * Draws a weekly quiz lesson by lesson, for quizzes whose lessons draw their questions at random. A lesson's
+ * questions are drawn again (up to `attempts` times) while any of them repeats a question already in the quiz,
+ * compared as the child sees it. A lesson with no repeat keeps its first draw.
+ */
+export function drawLessonsWithoutRepeats<T extends object>(lessons: ReadonlyArray<() => T[]>, attempts = 40): T[][] {
+  const asked = new Set<string>();
+  return lessons.map((draw) => {
+    let questions = draw();
+    for (let attempt = 1; attempt < attempts && repeatsAny(questions, asked); attempt += 1) questions = draw();
+    for (const question of questions) asked.add(quizQuestionKey(question));
+    return questions;
+  });
+}
+
+function repeatsAny(questions: readonly object[], asked: ReadonlySet<string>): boolean {
+  const keys = questions.map(quizQuestionKey);
+  return new Set(keys).size !== keys.length || keys.some((key) => asked.has(key));
+}
+
+/**
  * The round offset a quiz attempt draws its questions from. Attempt 0 is the fixed quiz (tests and teacher
  * review); any other attempt number maps to one of 997 offsets, kept small so seeded generators stay exact.
  */
