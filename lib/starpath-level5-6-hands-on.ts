@@ -44,6 +44,9 @@ export function flipCopy(points: Point[], line?: MirrorLine): Point[] {
 /** A quarter turn clockwise: about the task's centre, or (with none) about the copy's first point. */
 export const turnCopy = (points: Point[], centre?: Point): Point[] => rotate(points, centre ?? points[0]!, 90);
 
+/** A quarter turn anticlockwise ("Turn ¼ back"), about the same centre: it undoes one clockwise turn. */
+export const turnCopyBack = (points: Point[], centre?: Point): Point[] => rotate(points, centre ?? points[0]!, 270);
+
 /** The shape's image, corner for corner: slid by the marked corner's step, flipped in the mirror line, or turned about the centre. */
 export function copyImage(task: TransformLike): Point[] {
   const shape = task.shape!;

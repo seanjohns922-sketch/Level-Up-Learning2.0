@@ -95,13 +95,19 @@ export default function NumberLinePlace({
   const { targetFraction, denominator, maxWhole } = useMemo(() => fractionPlaceLine(questionData), [questionData]);
   const showPartitions = questionData.showPartitions ?? true;
   const isPointPick = questionData.mode === "pick_point" && Boolean(questionData.pointOptions?.length);
+  // A line from 0 to 1 already labels both of its whole numbers at the ends.
+  const labelWholes = Boolean(questionData.labelWholeNumbers) && maxWhole > 1;
   const lineStops = useMemo(
     () =>
       Array.from({ length: denominator * maxWhole + 1 }, (_, index) => ({
         x: index / (denominator * maxWhole),
         label: formatNumberLineLabel(index, denominator),
+        whole: index % denominator === 0,
       })),
     [denominator, maxWhole]
+  );
+  const tickStops = lineStops.filter(
+    (stop, index) => showPartitions || index === 0 || index === lineStops.length - 1 || (labelWholes && stop.whole)
   );
 
   function choose(value: string) {
@@ -298,19 +304,33 @@ export default function NumberLinePlace({
                   />
                 );
               })}
-              {(showPartitions ? lineStops : [lineStops[0], lineStops[lineStops.length - 1]]).filter(Boolean).map((stop) => (
-                <div
-                  key={stop!.label}
-                  className="absolute top-8 h-7 w-0.5 -translate-x-1/2 rounded bg-slate-500"
-                  style={{ left: `${stop!.x * 100}%` }}
-                >
-                  {renderMode === "lesson" && (stop!.label === "0" || stop!.label === String(maxWhole)) ? (
-                    <span className="absolute top-8 -translate-x-1/2 text-sm font-black text-slate-700">
-                      {stop!.label}
+              {tickStops.map((stop) =>
+                labelWholes && stop.whole ? (
+                  // Every whole number is labelled, on a taller, bolder tick; the fraction ticks stay blank.
+                  <div
+                    key={stop.label}
+                    data-whole-tick={stop.label}
+                    className="absolute top-[26px] h-[42px] w-1 -translate-x-1/2 rounded bg-slate-700"
+                    style={{ left: `${stop.x * 100}%` }}
+                  >
+                    <span className="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 text-base font-black leading-5 text-slate-800">
+                      {stop.label}
                     </span>
-                  ) : null}
-                </div>
-              ))}
+                  </div>
+                ) : (
+                  <div
+                    key={stop.label}
+                    className="absolute top-8 h-7 w-0.5 -translate-x-1/2 rounded bg-slate-500"
+                    style={{ left: `${stop.x * 100}%` }}
+                  >
+                    {renderMode === "lesson" && (stop.label === "0" || stop.label === String(maxWhole)) ? (
+                      <span className="absolute top-8 -translate-x-1/2 text-sm font-black text-slate-700">
+                        {stop.label}
+                      </span>
+                    ) : null}
+                  </div>
+                )
+              )}
               {questionData.startFraction ? (
                 <div
                   className="absolute top-[30px] flex -translate-x-1/2 flex-col items-center"
@@ -355,8 +375,8 @@ export default function NumberLinePlace({
                 </div>
               ) : null}
             </div>
-            {renderMode === "lesson" ? null : (
-              // Lessons already label 0 and the whole on the line itself.
+            {renderMode === "lesson" || labelWholes ? null : (
+              // Lessons, and lines that label every whole number, already label 0 and the end on the line itself.
               <div className="mt-2 flex justify-between text-sm font-bold text-slate-700">
                 <span>0</span>
                 <span>{maxWhole}</span>

@@ -541,6 +541,30 @@ export function numberCases() {
     assert.deepEqual(line(true, 0.4), [0, 1], 'the flag on 0.4 is wrong');
     checks++;
   }
+  // 4. Level 5 fraction lines past 1 label every whole number on a taller tick, in lessons and quizzes;
+  // the fraction ticks stay blank. Without the flag (Level 4, or a 0-1 line) only 0 and the end are labelled.
+  {
+    const PLACE = 'components/activities/NumberLinePlace.tsx';
+    const base = { kind: 'number_line_place', prompt: 'Place 1 1/4 on the number line.', mode: 'place_fraction', denominator: 4, partitionDenominator: 4, targetFraction: '1 1/4', answer: '1 1/4', maxWhole: 2, showPartitions: true, showSupportModel: false };
+    const lineOf = (questionData, renderMode) => {
+      const ui = activityHarness(PLACE, { questionData, renderMode, onCorrect() {}, onWrong() {} });
+      const line = ui.nodes('div').find((node) => node.props['data-fraction-line']);
+      const labels = [];
+      const walk = (node) => { if (Array.isArray(node)) return node.forEach(walk); if (!node || typeof node !== 'object') return; if (node.type === 'span') labels.push(ui.text(node)); walk(node.props?.children); };
+      walk(line.props.children);
+      const wholeTicks = ui.nodes('div').filter((node) => node.props['data-whole-tick']).map((node) => node.props['data-whole-tick']);
+      return { labels: labels.join(' '), wholeTicks: wholeTicks.join(' '), endRow: ui.nodes('div').some((node) => String(node.props.className ?? '').includes('justify-between')) };
+    };
+    for (const renderMode of ['lesson', 'quiz']) {
+      assert.deepEqual(lineOf({ ...base, labelWholeNumbers: true }, renderMode), { labels: '0 1 2', wholeTicks: '0 1 2', endRow: false }, `a Level 5 0-2 line (${renderMode}) labels 0, 1 and 2 only`);
+      assert.deepEqual(lineOf({ ...base, labelWholeNumbers: true, maxWhole: 3 }, renderMode), { labels: '0 1 2 3', wholeTicks: '0 1 2 3', endRow: false }, `a Level 5 0-3 line (${renderMode}) labels every whole number`);
+      assert.deepEqual(lineOf({ ...base, labelWholeNumbers: true, maxWhole: 1, targetFraction: '3/4', answer: '3/4' }, renderMode), lineOf({ ...base, maxWhole: 1, targetFraction: '3/4', answer: '3/4' }, renderMode), `a 0-1 line (${renderMode}) is unchanged by the flag`);
+      checks += 3;
+    }
+    assert.deepEqual(lineOf(base, 'lesson'), { labels: '0 2', wholeTicks: '', endRow: false }, 'without the flag a 0-2 lesson line labels only its ends');
+    assert.deepEqual(lineOf(base, 'quiz'), { labels: '', wholeTicks: '', endRow: true }, 'without the flag a quiz line keeps its ends row');
+    checks += 2;
+  }
   return checks;
 }
 
@@ -649,6 +673,21 @@ export function starpathCases() {
     assert.deepEqual([t.marks.correct.length, t.marks.wrong.length], right ? [1, 0] : [0, 1], `reflect with ${action}`);
     checks++;
   }
+  // A quarter turn anticlockwise is one press of "Turn ¼ back" (it was three of "Turn ¼"), and either way
+  // round marks the same. Shift+T turns back from the keyboard.
+  const anticlockwise = { kind: 'starpathTransform', mode: 'rotate', render: 'tap', target: 1, bounds: { x: 8, y: 8 }, centre: { x: 3, y: 3 }, rotation: 270, shape: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }], markStart: { x: 1, y: 2 }, answer: { x: 4, y: 1 }, prompt: 'Turn the shape a quarter turn anticlockwise about the centre. Tap where the marked corner lands.', speakText: 'x' };
+  for (const [task, presses, right] of [[anticlockwise, ['Turn ¼ back'], true], [anticlockwise, ['Turn ¼', 'Turn ¼', 'Turn ¼'], true], [anticlockwise, ['Turn ¼'], false], [{ ...anticlockwise, rotation: 90, answer: { x: 2, y: 5 } }, ['Turn ¼ back'], false], [anticlockwise, ['Turn ¼', 'Turn ¼ back', 'Turn ¼ back'], true]]) {
+    const t = harness(TRANSFORM, task, 5);
+    for (const press of presses) t.ui.click(press);
+    t.ui.click('Check');
+    assert.deepEqual([t.marks.correct.length, t.marks.wrong.length], right ? [1, 0] : [0, 1], `rotate ${task.rotation} with ${presses.join(', ')}`);
+    checks++;
+  }
+  const keyed = harness(TRANSFORM, anticlockwise, 5);
+  keyed.find((props) => props.role === 'slider').props.onKeyDown({ key: 'T', shiftKey: true, preventDefault() {} });
+  keyed.ui.click('Check');
+  assert.equal(keyed.marks.correct.length, 1, 'Shift+T turns the copy a quarter turn back');
+  checks++;
   // L5-12: a copy only slid so its marked corner sits on the answer still faces the wrong way.
   const slideOnly = harness(TRANSFORM, flip, 5);
   for (let i = 0; i < 4; i++) slideOnly.find((props) => props.role === 'slider').props.onKeyDown({ key: 'ArrowRight', preventDefault() {} });

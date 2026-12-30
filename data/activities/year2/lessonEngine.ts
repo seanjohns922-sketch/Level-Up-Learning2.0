@@ -454,6 +454,11 @@ export type NumberLinePlaceQuestion = {
   startFraction?: string;
   /** What the drag card shows when it is not the target itself (a jump's landing flag). */
   cardLabel?: string;
+  /**
+   * Level 5: on a line past 1, label every whole number (1, 2, …) on a taller tick. The fraction ticks
+   * stay unlabelled, so placing the fraction is still the child's work, in lessons and quizzes alike.
+   */
+  labelWholeNumbers?: boolean;
 };
 
 export type FractionCompareQuestion = {
@@ -1180,6 +1185,7 @@ function year5FractionJump(mode: FractionJumpMode): NumberLinePlaceQuestion {
     showSupportModel: false,
     startFraction: start,
     cardLabel: "🚩",
+    ...(maxWhole > 1 && { labelWholeNumbers: true }),
   };
 }
 
@@ -8388,6 +8394,7 @@ function generateInteractiveQuestion(
         maxWhole: chosen.maxWhole,
         showPartitions: chosen.showPartitions,
         showSupportModel: false,
+        ...(chosen.maxWhole > 1 && { labelWholeNumbers: true }),
       };
     }
 

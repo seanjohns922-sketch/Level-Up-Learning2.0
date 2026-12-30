@@ -1,14 +1,14 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Check } from "lucide-react";
+import { Check, RotateCcw, RotateCw } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { samePoint, type Point } from "@/data/activities/starpath/level5/coordinates";
 import { useLessonLevel } from "@/lib/level1-look";
 import { choiceWords, pointsWords, pointWords } from "@/lib/starpath-answer-words";
-import { copyIsRight, flipCopy, markIndex, moveCopyPrompt, moveCopyTask, onGrid, slideCopy, STARPATH_TRANSFORM_LEVEL, turnCopy } from "@/lib/starpath-level5-6-hands-on";
+import { copyIsRight, flipCopy, markIndex, moveCopyPrompt, moveCopyTask, onGrid, slideCopy, STARPATH_TRANSFORM_LEVEL, turnCopy, turnCopyBack } from "@/lib/starpath-level5-6-hands-on";
 
 type Task = Extract<PracticeTask, { kind: "starpathTransform" }>;
 const STEP = 38, PAD_L = 26, PAD_T = 14, PAD_R = 14, PAD_B = 26;
@@ -23,8 +23,9 @@ export default function StarpathTransformCard(props: Props) {
 
 /**
  * Level 5: a purple copy sits on the shape. The child drags it to slide it (it clicks onto the grid),
- * flips it over the mirror line or turns it about the centre with the buttons, or taps a grid point to
- * move the marked corner there. Arrow keys slide the copy; F flips and T turns. Check marks the copy
+ * flips it over the mirror line or turns it a quarter turn either way about the centre with the buttons, or
+ * taps a grid point to move the marked corner there. Arrow keys slide the copy; F flips, T turns clockwise
+ * and Shift+T turns back (anticlockwise). Check marks the copy
  * as the tapped point always was: its marked corner on the answer (or, for a whole triangle, every
  * vertex on the image). The drag paints only when the copy crosses a grid step, so old iPads keep up.
  */
@@ -71,7 +72,7 @@ function MoveCopyBoard({ task, onCorrect, onWrong }: Props) {
     const step = keys[event.key];
     if (step) { event.preventDefault(); change(slideCopy(copy, step[0], step[1], bounds)); }
     else if (event.key === "f" || event.key === "F") { event.preventDefault(); change(flipCopy(copy, task.line)); }
-    else if (event.key === "t" || event.key === "T") { event.preventDefault(); change(turnCopy(copy, task.centre)); }
+    else if (event.key === "t" || event.key === "T") { event.preventDefault(); change((event.shiftKey ? turnCopyBack : turnCopy)(copy, task.centre)); }
   };
   // A tap on a grid point moves the copy there by its marked corner.
   const tapPoint = (x: number, y: number) => change(slideCopy(copy, x - copy[mark]!.x, y - copy[mark]!.y, bounds));
@@ -87,6 +88,7 @@ function MoveCopyBoard({ task, onCorrect, onWrong }: Props) {
       stroke={ring ? "#ffffff" : "rgba(255,255,255,0.35)"} strokeWidth={ring ? 2.5 : 1} />
   );
   const button = "min-h-[44px] rounded-xl border-2 border-violet-200 bg-white px-4 text-[15px] font-black text-indigo-950 transition hover:border-cyan-400 disabled:opacity-40";
+  const turnButton = `${button} inline-flex items-center justify-center gap-2`;
   return (
     <div className="space-y-4">
       <TaskHeading prompt={moveCopyPrompt(task.prompt)} speech={moveCopyPrompt(task.prompt)} />
@@ -112,7 +114,7 @@ function MoveCopyBoard({ task, onCorrect, onWrong }: Props) {
             </g>
             {task.centre ? <circle cx={cx(task.centre.x)} cy={cy(task.centre.y)} r="4.5" fill="#0b0a24" stroke="#fcd34d" strokeWidth="2.5" pointerEvents="none" /> : null}
             {/* the copy the child moves */}
-            <g role="slider" tabIndex={0} aria-label={`Copy of the shape. Its marked corner is at ${copy[mark]!.x}, ${copy[mark]!.y}. Arrow keys slide it, F flips, T turns`}
+            <g role="slider" tabIndex={0} aria-label={`Copy of the shape. Its marked corner is at ${copy[mark]!.x}, ${copy[mark]!.y}. Arrow keys slide it, F flips, T turns, Shift and T turns back`}
               aria-valuenow={copy[mark]!.x} aria-valuetext={`${copy[mark]!.x}, ${copy[mark]!.y}`} data-move-copy={`${copy[mark]!.x},${copy[mark]!.y}`}
               className={`outline-none ${settled ? "" : "cursor-grab active:cursor-grabbing"}`}
               onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onKeyDown}>
@@ -125,10 +127,9 @@ function MoveCopyBoard({ task, onCorrect, onWrong }: Props) {
         </div>
         <div className="flex flex-col gap-2">
           <p className="m-0 text-[14px] font-bold leading-snug text-indigo-950">Drag the purple copy to slide it. Flip or turn it with the buttons. A slide or a turn alone will not always fit: try it.</p>
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => change(flipCopy(copy, task.line))} disabled={settled} className={button}>Flip</button>
-            <button type="button" onClick={() => change(turnCopy(copy, task.centre))} disabled={settled} className={button}>Turn ¼</button>
-          </div>
+          <button type="button" onClick={() => change(flipCopy(copy, task.line))} disabled={settled} className={button}>Flip</button>
+          <button type="button" onClick={() => change(turnCopy(copy, task.centre))} disabled={settled} className={turnButton}><RotateCw className="h-4 w-4 shrink-0" aria-hidden />Turn ¼</button>
+          <button type="button" onClick={() => change(turnCopyBack(copy, task.centre))} disabled={settled} className={turnButton}><RotateCcw className="h-4 w-4 shrink-0" aria-hidden />Turn ¼ back</button>
           <button type="button" onClick={() => { if (!settled) { setCopy(task.shape); setMoved(false); } }} disabled={settled || !moved} className={button}>Start again</button>
           <div className="flex justify-center pt-1"><SubmitButton disabled={settled || !moved} onClick={check} /></div>
         </div>

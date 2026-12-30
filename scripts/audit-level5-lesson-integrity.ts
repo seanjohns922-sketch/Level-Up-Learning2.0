@@ -96,6 +96,21 @@ const activitiesFor = (lessonId: string, mode: string) => {
     }
   }
   assert.equal(mixedSets.size, 2, "Week 7 Lessons 2 and 3 order mixed numerals too (AC9M5N03)");
+
+  // Every Level 5 fraction line past 1 (W7 L3 placing 1 1/4, W8 L3 story jumps on 0-3) labels its whole
+  // numbers; a 0-1 line keeps just its two ends.
+  const pastOne = new Set<string>();
+  for (const lesson of lessonById.values()) for (const activity of lesson.activities ?? []) {
+    if (activity.activityType !== "number_line_place") continue;
+    for (let run = 0; run < 40; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as { kind: string; maxWhole?: number; labelWholeNumbers?: boolean };
+      if (question.kind !== "number_line_place") continue;
+      const past = (question.maxWhole ?? 1) > 1;
+      if (past) pastOne.add(lesson.id);
+      assert.equal(Boolean(question.labelWholeNumbers), past, `${lesson.id}: a line from 0 to ${question.maxWhole ?? 1} ${past ? "must label" : "labels no"} whole numbers between its ends`);
+    }
+  }
+  assert.deepEqual([...pastOne].sort(), ["y5-w7-l3", "y5-w8-l3"], "Level 5 lines past 1 are in Week 7 Lesson 3 and Week 8 Lesson 3");
 }
 
 // L5-2: "Write it to thousandths" (Week 1 Lesson 1 and Week 12 Lesson 1) wants exactly three decimal places.
