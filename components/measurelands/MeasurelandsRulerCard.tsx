@@ -875,6 +875,12 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
 }
 
 /* ── L4 W1 L2 — Which Ruler Is Correct?: the same object on several rulers ── */
+/**
+ * "Which ruler" draws its three rulers at this scale (the usual is 1.5), their numbers enlarged to stay
+ * readable, so all three and the quiz's Next fit an iPad screen however long the rulers are.
+ */
+const WHICH_RULER_FIT = { scale: 0.85, maxPictureH: OBJ_H };
+
 function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
   const options = task.rulerOptions ?? [];
   const [wrongId, setWrongId] = useState<string | null>(null);
@@ -883,7 +889,7 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
     <Shell badge={task.badgeLabel ?? "Which Ruler Is Correct?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* The instruction sits above the rulers, so it is on screen before the child taps one. */}
       <p className="-mt-2 text-center text-[13px] font-bold uppercase tracking-[0.14em] text-[#8a6a2e]">Tap the ruler that is measured correctly</p>
-      <div className="grid grid-cols-1 gap-2">
+      <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-2">
         {options.map((opt) => {
           const picked = wrongId === opt.id;
           return (
@@ -919,6 +925,7 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
                     object={object ? { ...object, startCm: opt.startCm } : undefined}
                     precision={task.precision}
                     flat
+                    fit={WHICH_RULER_FIT}
                   />
                 </div>
               </div>

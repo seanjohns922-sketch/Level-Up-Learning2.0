@@ -78,6 +78,15 @@ const RULER_OVERRUN = 1.4;
 /** A laid ruler's thickness and its gap from the fence, in drawing units. */
 const RULER_DEPTH = 32;
 const RULER_GAP = 6;
+/**
+ * Where a ruler laid on a side starts and which way it reads. It starts at the side's first corner, except
+ * on a side drawn right to left (the top of a shape), where it starts at the left corner so it reads 0, 1, 2 …
+ * from left to right like a real ruler.
+ */
+function rulerRun(edge: { a: [number, number]; b: [number, number]; ux: number; uy: number }) {
+  const backwards = Math.abs(edge.ux) > Math.abs(edge.uy) && edge.ux < 0;
+  return backwards ? { start: edge.b, ux: -edge.ux, uy: -edge.uy } : { start: edge.a, ux: edge.ux, uy: edge.uy };
+}
 
 /**
  * Labels drawn `labelScale` times their usual size; with `rulers`, the view also holds a ruler laid along
@@ -150,9 +159,10 @@ function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210, { la
     // Grow the view to hold every label (and every place a ruler can lie), so none is clipped at the card edge.
     const rulerCorners = rulers
       ? edges.flatMap((e) => {
+          const { start, ux, uy } = rulerRun(e);
           const run = e.len + RULER_OVERRUN * scale;
           const out = RULER_GAP + RULER_DEPTH;
-          return [[e.a[0] + e.nx * out, e.a[1] + e.ny * out], [e.a[0] + e.ux * run + e.nx * out, e.a[1] + e.uy * run + e.ny * out], [e.a[0] + e.ux * run, e.a[1] + e.uy * run]];
+          return [[start[0] + e.nx * out, start[1] + e.ny * out], [start[0] + ux * run + e.nx * out, start[1] + uy * run + e.ny * out], [start[0] + ux * run, start[1] + uy * run]];
         })
       : [];
     const extentX = [...edges.flatMap((e) => [e.ox - labelW / 2 - 2, e.ox + labelW / 2 + 2]), ...rulerCorners.map((p) => p[0]!)];
@@ -265,12 +275,13 @@ function SurveyorShape({
 type Edge = ReturnType<typeof useGeometry>["edges"][number];
 
 /**
- * A ruler laid just outside one side, its 0 at the side's start corner and its numbers upright. It runs
+ * A ruler laid just outside one side, its 0 at a corner of the side and its numbers upright. It runs
  * past the side's far end, so the child reads the mark where the side finishes, not the ruler's end.
  */
 function LaidRuler({ edge, scale, length }: { edge: Edge; scale: number; length: number }) {
-  const { a, ux, uy, nx, ny } = edge;
-  const at = (along: number, out: number): [number, number] => [a[0] + ux * along * scale + nx * out, a[1] + uy * along * scale + ny * out];
+  const { nx, ny } = edge;
+  const { start, ux, uy } = rulerRun(edge);
+  const at = (along: number, out: number): [number, number] => [start[0] + ux * along * scale + nx * out, start[1] + uy * along * scale + ny * out];
   const run = length + RULER_OVERRUN;
   const body = [at(0, RULER_GAP), at(run, RULER_GAP), at(run, RULER_GAP + RULER_DEPTH), at(0, RULER_GAP + RULER_DEPTH)];
   const fontSize = Math.min(15, Math.max(12, scale * 0.6));
@@ -430,7 +441,10 @@ function MeasureEveryRulerScene({ task, onCorrect, onWrong }: { task: SurveyorTa
     setSide(null);
     if (next.size === total) onCorrect(task.sideLabels.map((n) => `${n} ${task.unit}`).join(", "));
   };
-  const wrong = (typed?: string) => onWrong(typed, `${length} ${task.unit}`, `The side starts at 0 and finishes at the ${length} mark, so it is ${length} ${task.unit}.`);
+  const allMeasured = measured.size === total;
+  // The child's reading carries the unit, as the right answer does: "6 cm", not "6".
+  const withUnit = (typed?: string) => (typed && /^\d+(\.\d+)?$/.test(typed.trim()) ? `${typed.trim()} ${task.unit}` : typed);
+  const wrong = (typed?: string) => onWrong(withUnit(typed), `${length} ${task.unit}`, `The side starts at 0 and finishes at the ${length} mark, so it is ${length} ${task.unit}.`);
   return (
     <Shell badge={task.badgeLabel ?? "Measure Every Side"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className={BESIDE_ANSWER}>
@@ -441,11 +455,11 @@ function MeasureEveryRulerScene({ task, onCorrect, onWrong }: { task: SurveyorTa
           <p className="text-center text-[13px] font-black uppercase tracking-[0.12em] text-[#7c4a12]">{measured.size} of {total} sides measured</p>
           <MeasureTypedNumber
             key={side ?? "none"}
-            label={side === null ? "Tap a ? side to lay the ruler on it" : "How long is this side?"}
+            label={side !== null ? "How long is this side?" : allMeasured ? "Every side is measured" : "Tap a ? side to lay the ruler on it"}
             unit={task.unit}
             answer={length}
             ready={side !== null}
-            waitingNote="Tap a side of the shape first."
+            waitingNote={allMeasured ? "" : "Tap a side of the shape first."}
             onCorrect={right}
             onWrong={wrong}
           />
