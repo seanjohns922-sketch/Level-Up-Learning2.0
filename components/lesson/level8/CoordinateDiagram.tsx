@@ -43,14 +43,20 @@ export default function CoordinateDiagram({scene}:{scene:Scene}) {
   const speech=scene.caption+` Axes ${dims===2?'x and y':'x, y and z'} run from ${min} to ${max} in steps of ${step}. `+scene.points.map(p=>scene.showCoordinates===false?`Marker ${p.label}.`:p.label+': ('+p.values.join(', ')+').').join(' ');
   const ink='#3c2a63';
   const every=ticks.length>7?2:1;
+  const floorPoints=dims===3&&scene.floorGuides?scene.points.filter(p=>(p.values[2]??0)!==0).map(p=>({x:p.values[0],y:p.values[1]})):[];
+  const nearFloorPoint=(x:number,y:number)=>floorPoints.some(f=>{const q=pos([f.x,f.y,0]);return Math.hypot(q.x-x,q.y-y)<18;});
   // Tick numbers and axis letters are worked out first, so the point labels can keep clear of them.
-  const tickLabels=Array.from({length:dims},(_,axis)=>ticks.flatMap((t,i)=>{const p=pos(axisPoint(axis,t)),show=t!==0&&(dims===2||t>0)&&(axis===2||dims===2||i%every===0);if(!show)return [];const dx=dims===2?(axis===1?-16:0):axis===2?-20:axis===0?12:-12,dy=dims===2?(axis===1?6:22):axis===2?6:24;return [{axis,t,p,x:p.x+dx,y:p.y+dy}];})).flat();
+  const tickLabels=Array.from({length:dims},(_,axis)=>ticks.flatMap((t,i)=>{const p=pos(axisPoint(axis,t)),show=t!==0&&(dims===2||t>0)&&(axis===2||dims===2||i%every===0);if(!show)return [];const dx=dims===2?(axis===1?-16:0):axis===2?-20:axis===0?12:-12,dy=dims===2?(axis===1?6:22):axis===2?6:24;
+    // A number that would sit on a guided floor point moves to the outside of its axis.
+    if(axis<2&&nearFloorPoint(p.x+dx,p.y+dy-6))return [{axis,t,p,x:p.x-dx*.7,y:p.y-12}];
+    return [{axis,t,p,x:p.x+dx,y:p.y+dy}];})).flat();
   const axisNames=Array.from({length:dims},(_,axis)=>{const p=pos(axisPoint(axis,max));return {axis,x:p.x+(axis===1&&dims===3?-18:16),y:p.y-8};});
   const marks=scene.points.map(p=>({...pos(p.values),label:p.label}));
   const obstacles:Box[]=[
     ...tickLabels.map(l=>{const w=String(l.t).length*11+4;return {x:l.x-w/2,y:l.y-16,w,h:20};}),
     ...axisNames.map(a=>({x:a.x-2,y:a.y-20,w:18,h:24})),
     ...marks.map(m=>({x:m.x-10,y:m.y-10,w:20,h:20})),
+    ...floorPoints.flatMap(({x,y})=>[[x,0],[0,y]].flatMap(([ax,ay])=>[0,.25,.5,.75,1].map(t=>{const q=pos([x+(ax-x)*t,y+(ay-y)*t,0]);return {x:q.x-8,y:q.y-8,w:16,h:16};}))),
   ];
   const chips=placeChips(marks,obstacles);
   const chip=(x:number,y:number,t:string)=>{const w=chipWidth(t);return <g><rect x={x-w/2} y={y-15} width={w} height={30} rx="7" fill="#fff"/><text x={x} y={y+7} textAnchor="middle" fontSize="20" fontWeight="700" fill={ink}>{t}</text></g>;};
@@ -62,6 +68,8 @@ export default function CoordinateDiagram({scene}:{scene:Scene}) {
     {axisNames.map(a=><text key={a.axis} x={a.x} y={a.y} fontSize="22" fill="#6d3bd1" fontWeight="800">{'xyz'[a.axis]}</text>)}
     {scene.edges?.map(([a,b],i)=><g key={`edge-${i}`}>{line(scene.points[a].values,scene.points[b].values,'#6d3bd1')}</g>)}
     {dims===3&&scene.points.map((p,i)=><g key={i}>{line(p.values,[p.values[0],p.values[1],0],'#c76f00','6 5')}</g>)}
+    {/* In this view a floor point can sit straight below a tick of the other axis, so guides show which x and y it has. */}
+    {floorPoints.map(({x,y},i)=><g key={i}>{line([x,y,0],[x,0,0],'#c76f00','6 5')}{line([x,y,0],[0,y,0],'#c76f00','6 5')}<circle cx={pos([x,y,0]).x} cy={pos([x,y,0]).y} r="6" fill="#fff" stroke="#c76f00" strokeWidth="3"/></g>)}
     {marks.map((m,i)=><circle key={i} cx={m.x} cy={m.y} r="8" fill="#6d3bd1" stroke="#fff" strokeWidth="2.5"/>)}
     {/* Tick numbers sit above the points and dashed lines, with a white halo, so neither can hide them. */}
     <g stroke="#fff" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round">{tickLabels.map(l=><text key={`${l.axis}-${l.t}`} x={l.x} y={l.y} textAnchor="middle" fontSize="18" fontWeight="600" fill={ink}>{l.t}</text>)}</g>

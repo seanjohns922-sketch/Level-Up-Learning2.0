@@ -1419,7 +1419,7 @@
   },
   "space/w8l1/3": {
     "visualRequired": true,
-    "reviewedPrompt": "A drone moves only east–west, north–south or up–down. What is the shortest distance from (29, 26, 11) to (1, 9, 17) metres?"
+    "reviewedPrompt": "A drone flies from A(4, 0, 5) to B(7, 2, 1) along the axes: first along x, then y, then z. Where is it when the x part of the route ends? Enter x, then y, then z."
   },
   "space/w8l1/4": {
     "visualRequired": true,
@@ -1459,7 +1459,7 @@
   },
   "space/w8l3/3": {
     "visualRequired": true,
-    "reviewedPrompt": "A car park uses (column, row, level). A car is in column 7, row 4 on level 6. It drives down 5 levels. What are its new coordinates?"
+    "reviewedPrompt": "A warehouse stores boxes at (aisle, bay, shelf). A box is in aisle 3, bay 5 on shelf 1. A robot moves it 2 bays along and up 2 shelves, in the same aisle. What are its new coordinates?"
   },
   "space/w8l3/4": {
     "visualRequired": true,

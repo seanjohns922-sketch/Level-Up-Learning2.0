@@ -11,7 +11,8 @@ export type QuestionDraft = {
   visual?: Cave7Visual;
   spaceVisual?: {
     circles?: {radius:number;label:string}[];
-    coordinate?: {edges?:[number,number][];showCoordinates?:boolean;dimensions:2|3;points:{values:number[];label:string}[];caption:string};
+    /** floorGuides (3D): mark each raised point's floor point, with dashed guides to its x and y on the axes. */
+    coordinate?: {edges?:[number,number][];showCoordinates?:boolean;floorGuides?:boolean;dimensions:2|3;points:{values:number[];label:string}[];caption:string};
     polygons?: import("@/data/assessments/revisions/level8StarpathFiveForms").Polygon8[];
     space?: import("@/data/assessments/revisions/level8StarpathFiveForms").Space8;
   };

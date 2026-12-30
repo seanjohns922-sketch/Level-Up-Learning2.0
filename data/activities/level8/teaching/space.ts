@@ -63,7 +63,7 @@ const diagrams:Record<string,NonNullable<import('../shared').QuestionDraft['spac
  '4/1':{polygons:[d.aasTri(5,40,65,'First triangle',undefined,['','','']),d.aasTri(7,65,75,'Second triangle',undefined,['','',''])]},
  '6/1':{polygons:[d.namedQuad('kite','Kite ABCD',{diagonal:[0,2],sideLabels:['a','b','b','a']})]},
  '6/3':{polygons:[{...d.rect(6,4,'Counterexample: rectangle'),diagonals:true}]},
- '7/2':d.coordinates([{values:[4,1,3],label:'P'}],'Find the floor point directly below P.').spaceVisual!,
+ '7/2':{coordinate:{...d.coordinates([{values:[4,1,3],label:'P'}],'Directly below P, the floor point keeps x = 4 and y = 1.').spaceVisual!.coordinate!,floorGuides:true}},
  '9/3':{polygons:[d.rect(3,2,'Reference'),d.rect(3,2,'Test A'),d.rect(6,4,'Test B'),d.rect(7,4,'Test C')]},
  '10/3':{polygons:[d.namedQuad('rhombus','A non-square rhombus',{sideLabels:['5','5','5','5']}),d.namedQuad('square','A square',{sideLabels:['4','4','4','4']})]},
 };
