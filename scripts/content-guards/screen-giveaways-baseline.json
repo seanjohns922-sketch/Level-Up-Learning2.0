@@ -276,18 +276,6 @@
     "example": "How much liquid is in the jug? — reads 300; the line prints 0, 100, 200, 300, 400, 500"
   },
   {
-    "key": "L3|number|lesson|w2|l3|the number is already rounded",
-    "level": 3,
-    "realm": "number",
-    "src": "lesson",
-    "week": 2,
-    "lesson": 3,
-    "family": "printed",
-    "rule": "the number is already rounded",
-    "certainty": "check",
-    "example": "Sports day has 310 students. What is 310 rounded to the nearest 10? — \"Sports day has 310 students. What is 310 rounded to the nearest 10? Sports day has 310 students. What is 310 rounded to \" — 310 is already rounded"
-  },
-  {
     "key": "L3|number|lesson|w9|l3|only decimal among whole numbers",
     "level": 3,
     "realm": "number",
