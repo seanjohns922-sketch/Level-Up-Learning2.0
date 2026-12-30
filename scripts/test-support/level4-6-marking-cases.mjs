@@ -561,6 +561,20 @@ export function numberCases() {
       assert.deepEqual(lineOf({ ...base, labelWholeNumbers: true, maxWhole: 1, targetFraction: '3/4', answer: '3/4' }, renderMode), lineOf({ ...base, maxWhole: 1, targetFraction: '3/4', answer: '3/4' }, renderMode), `a 0-1 line (${renderMode}) is unchanged by the flag`);
       checks += 3;
     }
+    // The "Jumped to" readout waits for Check: shown live, a child could tap about until it matched the target.
+    {
+      const ui = activityHarness(PLACE, { questionData: { ...base, labelWholeNumbers: true }, renderMode: 'lesson', onCorrect() {}, onWrong() {} });
+      const line = () => ui.nodes('div').find((node) => node.props['data-fraction-line']);
+      // Give the line a 400px box, then tap at 1 1/4 (250px along a 0-2 line).
+      line().props.ref.current = { getBoundingClientRect: () => ({ left: 0, width: 400 }) };
+      line().props.onClick({ clientX: 250 });
+      ui.mount();
+      const readout = () => ui.nodes('div').some((node) => ui.text(node).startsWith('Jumped to'));
+      assert.equal(readout(), false, 'no "Jumped to" readout before Check');
+      ui.click('Check position');
+      assert.equal(readout(), true, 'the "Jumped to" readout shows after Check');
+      checks += 2;
+    }
     assert.deepEqual(lineOf(base, 'lesson'), { labels: '0 2', wholeTicks: '', endRow: false }, 'without the flag a 0-2 lesson line labels only its ends');
     assert.deepEqual(lineOf(base, 'quiz'), { labels: '', wholeTicks: '', endRow: true }, 'without the flag a quiz line keeps its ends row');
     checks += 2;

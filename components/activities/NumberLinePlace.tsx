@@ -90,6 +90,8 @@ export default function NumberLinePlace({
   const [placedFraction, setPlacedFraction] = useState<string | null>(null);
   const [selectedPoint, setSelectedPoint] = useState<string | null>(null);
   const [animatedFraction, setAnimatedFraction] = useState<string | null>(null);
+  // The "Jumped to" readout waits for Check: shown live, a child could tap about until it matched the target.
+  const [checked, setChecked] = useState(false);
   const lineRef = useRef<HTMLDivElement | null>(null);
 
   const { targetFraction, denominator, maxWhole } = useMemo(() => fractionPlaceLine(questionData), [questionData]);
@@ -382,7 +384,7 @@ export default function NumberLinePlace({
                 <span>{maxWhole}</span>
               </div>
             )}
-            {renderMode === "lesson" && animatedFraction && animatedFraction !== "0" ? (
+            {renderMode === "lesson" && checked && animatedFraction && animatedFraction !== "0" ? (
               <div className="mt-3 text-sm font-bold text-emerald-700">
                 Jumped to <FractionText value={animatedFraction} compact />
               </div>
@@ -412,6 +414,7 @@ export default function NumberLinePlace({
           <button
             type="button"
             onClick={() => {
+              setChecked(true);
               if (isPointPick) {
                 if (selectedPoint === questionData.answer) onCorrect?.();
                 else onWrong?.(selectedPoint ?? undefined);

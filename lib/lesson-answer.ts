@@ -1,7 +1,8 @@
 // The correct answer and the written explanation on a Year 2 lesson engine task (Levels 2 to 8),
 // shared by the lesson card and the audit scripts. Pure: it only reads the question.
 import { level7Answer } from "@/lib/level7-answer";
-import { numberOrderCorrectOrder, type Year2QuestionData } from "@/data/activities/year2/lessonEngine";
+import { numberOrderCorrectOrder, type NumberLineQuestion, type Year2QuestionData } from "@/data/activities/year2/lessonEngine";
+import { fmt, numberLineDisplay, roundTo } from "@/lib/number-line-scale";
 
 export function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
   if(question?.kind==='multiple_choice'){const spec=level7Answer(question);if(spec)return spec.expected;}
@@ -121,6 +122,10 @@ export function getQuestionExplanation(question: Year2QuestionData | null, corre
       return `${working}\n\n${expanded} = ${correctAnswer}.`;
     }
   }
+  if (question.kind === "number_line") {
+    const decimal = decimalLineExplanation(question);
+    if (decimal) return decimal;
+  }
   // A dedicated wrong-answer explanation (e.g. the hidden rule) wins over the
   // helper, which stays the always-visible subtitle.
   if ("explanation" in question && typeof question.explanation === "string" && question.explanation.trim()) {
@@ -132,6 +137,38 @@ export function getQuestionExplanation(question: Year2QuestionData | null, corre
   return modelShown
     ? `The correct answer is ${correctAnswer}. Check the model and the value of each part.`
     : `The correct answer is ${correctAnswer}.`;
+}
+
+const DECIMAL_PART_WORDS: Record<number, [string, string]> = { 0.1: ["tenth", "tenths"], 0.01: ["hundredth", "hundredths"], 0.001: ["thousandth", "thousandths"] };
+
+/**
+ * A wrong place on a decimal number line: where the answer sits, counted in marks from the numbered mark
+ * before it ("1.9 is 9 tenths past 1: count 9 marks along from 1."). The line's helper ("Markers show
+ * every 0.1.") only named the gap, not where the answer is. Whole-number lines keep their own words.
+ */
+export function decimalLineExplanation(question: NumberLineQuestion): string | null {
+  if (question.mode !== "placement") return null;
+  const line = numberLineDisplay(question);
+  const words = DECIMAL_PART_WORDS[line.snapStep];
+  if (!words) return null;
+  const from = Math.max(...line.labelTicks.filter((tick) => tick <= question.expected + 1e-9));
+  const count = Math.round(roundTo((question.expected - from) / line.snapStep, 6));
+  if (!Number.isFinite(from) || count < 1) return null;
+  const answer = fmt(question.expected, line.fractionDigits);
+  const start = fmt(from, line.fractionDigits);
+  const marks = (n: number, size = "") => `${n} ${size}${n === 1 ? "mark" : "marks"}`;
+  // A line with big marks between its numbers (every 0.1 on 2 to 3 in hundredths): big marks first, then small.
+  const bigStep = line.majorTicks.length > 2 ? roundTo(line.majorTicks[1]! - line.majorTicks[0]!, 6) : 0;
+  const perBig = bigStep > line.snapStep ? Math.round(bigStep / line.snapStep) : 0;
+  if (perBig && count >= perBig) {
+    const big = Math.floor(count / perBig), small = count % perBig;
+    const bigWords = DECIMAL_PART_WORDS[bigStep];
+    if (bigWords) {
+      const parts = `${big} ${big === 1 ? bigWords[0] : bigWords[1]}${small ? ` and ${small} ${small === 1 ? words[0] : words[1]}` : ""}`;
+      return `${answer} is ${parts} past ${start}: count ${marks(big, "big ")}${small ? `, then ${marks(small, "small ")}` : ""} along from ${start}.`;
+    }
+  }
+  return `${answer} is ${count} ${count === 1 ? words[0] : words[1]} past ${start}: count ${marks(count)} along from ${start}.`;
 }
 
 /** Whether a task draws a picture: choice and typed tasks only do when they carry a visual. */

@@ -14,6 +14,7 @@ export default function NumberLineTap({
   onComplete,
   onAttempt,
   onWrong,
+  quiz = false,
 }: {
   min: number;
   max: number;
@@ -21,6 +22,11 @@ export default function NumberLineTap({
   onComplete: () => void;
   onAttempt?: (value: number) => void;
   onWrong?: (studentAnswer?: string | number | null, correctAnswer?: string | null) => void;
+  /**
+   * Weekly quiz: the tap is only an answer, marked when the quiz is. The marker stays neutral, shows no
+   * number and says nothing, and can be moved, so a child cannot tap about until it says "Correct".
+   */
+  quiz?: boolean;
 }) {
   const [value, setValue] = useState<number | null>(null);
   const [correct, setCorrect] = useState(false);
@@ -45,6 +51,7 @@ export default function NumberLineTap({
     const acceptedValue = Math.abs(clamped - target) <= hitTolerance ? target : clamped;
     setValue(acceptedValue);
     onAttempt?.(acceptedValue);
+    if (quiz) return;
     if (acceptedValue === target) {
       setCorrect(true);
       setTimeout(() => onComplete(), 600);
@@ -145,28 +152,32 @@ export default function NumberLineTap({
               <div
                 className={[
                   "w-5 h-5 rounded-full border-2 shadow-lg transition-colors",
-                  correct
+                  quiz
+                    ? "bg-amber-500 border-white"
+                    : correct
                     ? "bg-primary border-primary-foreground"
                     : value === target
                       ? "bg-primary border-primary-foreground"
                       : "bg-destructive border-destructive-foreground",
                 ].join(" ")}
               />
-              <span
-                className={[
-                  "mt-0.5 text-xs font-bold",
-                  correct ? "text-primary" : "text-foreground",
-                ].join(" ")}
-              >
-                {value !== null ? fmt(value) : value}
-              </span>
+              {quiz ? null : (
+                <span
+                  className={[
+                    "mt-0.5 text-xs font-bold",
+                    correct ? "text-primary" : "text-foreground",
+                  ].join(" ")}
+                >
+                  {value !== null ? fmt(value) : value}
+                </span>
+              )}
             </div>
           )}
         </div>
       </div>
 
       {/* Feedback */}
-      {value !== null && !correct && value !== target && (
+      {!quiz && value !== null && !correct && value !== target && (
         <div className="mt-2 text-sm text-destructive font-bold text-center">
           Not quite — try again!
         </div>

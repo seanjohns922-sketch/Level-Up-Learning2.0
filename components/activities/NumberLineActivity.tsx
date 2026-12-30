@@ -186,7 +186,8 @@ function NumberLineVisual({
             style={{ left: `${correctPct}%`, transform: "translateX(-50%)", top: 22 }}
           >
             <div className="h-3.5 w-3.5 rounded-full border-2 border-primary-foreground bg-primary shadow-md" />
-            <span className="mt-1 text-xs font-bold text-primary">
+            {/* Big enough to read when the feedback sheet shrinks the card. */}
+            <span className="mt-1 rounded-md bg-white px-1.5 text-lg font-black leading-tight text-primary shadow-sm" data-number-line-answer>
               {fmt(expected, fractionDigits)}
             </span>
           </div>
@@ -195,7 +196,6 @@ function NumberLineVisual({
         {cursor !== null && cursor !== placed ? (
           <div className="pointer-events-none absolute flex flex-col items-center opacity-60" style={{ left: `${((cursor - min) / range) * 100}%`, transform: "translateX(-7px)", top: -14 }} data-flag-preview>
             {flag}
-            <span className="mt-6 rounded bg-amber-100 px-1.5 text-xs font-black text-amber-900">{fmt(cursor, digits)}</span>
           </div>
         ) : null}
 

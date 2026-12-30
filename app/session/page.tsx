@@ -10094,6 +10094,7 @@ function SessionPage({
                         min={currentQuiz.line.min}
                         max={currentQuiz.line.max}
                         target={currentQuiz.line.target}
+                        quiz
                         onAttempt={(val) =>
                           setQuizLineAnswers((prev) => ({
                             ...prev,

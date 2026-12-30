@@ -494,6 +494,26 @@ for (const [whole, parts] of [[10, [6, null]], [8, [3, null]], [10, [7, null]], 
   assert.equal(counters, known, `part-whole ${whole} = ${parts}: shows ${counters} counters, not the known part's ${known}`);
   checks++;
 }
+// Weekly-quiz number lines (NumberLineTap with quiz): a tap is only an answer. The marker shows no number and
+// nothing says right or wrong, so a child cannot tap about until it says "Correct"; the lesson card still does.
+{
+  const tapAt = (quiz, clientX) => {
+    const seen = { attempts: [], complete: 0, wrong: 0 };
+    const ui = activityHarness('components/NumberLineTap.tsx', { min: 0, max: 100, target: 37, quiz, onAttempt: (v) => seen.attempts.push(v), onComplete: () => seen.complete++, onWrong: () => seen.wrong++ });
+    const spansReading = (n) => ui.nodes('span').filter((node) => ui.text(node) === String(n)).length;
+    const before = spansReading(clientX / 10);
+    const line = ui.nodes('div').find((node) => node.props['data-drop-target'] === 'number-line');
+    line.props.ref.current = { getBoundingClientRect: () => ({ left: 0, width: 1000 }) };
+    line.props.onPointerDown({ clientX, pointerType: 'mouse' });
+    ui.flushTimers();
+    const words = ui.text(ui.render());
+    return { ...seen, says: /Not quite|Correct/.test(words), numbered: spansReading(clientX / 10) > before };
+  };
+  assert.deepEqual(tapAt(true, 600), { attempts: [60], complete: 0, wrong: 0, says: false, numbered: false }, 'quiz: a wrong tap is recorded, unmarked and unnumbered');
+  assert.deepEqual(tapAt(true, 370), { attempts: [37], complete: 0, wrong: 0, says: false, numbered: false }, 'quiz: a right tap says nothing either');
+  assert.deepEqual(tapAt(false, 600), { attempts: [60], complete: 0, wrong: 1, says: true, numbered: true }, 'lesson: a wrong tap is marked at once');
+  checks += 3;
+}
 checks += numberRound2Cases();
 checks += patternRound2Cases();
 checks += starpathRound2Cases();
