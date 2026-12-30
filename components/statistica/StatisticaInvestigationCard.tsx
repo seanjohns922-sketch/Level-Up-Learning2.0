@@ -214,20 +214,35 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
               <StatisticaPlot categories={survey.categories} display="columns" labelReadAloud={false} />
               <SlimTypedAnswer key={analysisIndex} tone="statistica" label="Type your answer" units={[survey.unit]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTypedAnalysis(typed ?? "")} />
             </div>
-          ) : <>
-          {assessmentMode ? sourceTable : <StatisticaPlot categories={survey.categories} display="columns" labelReadAloud={false} />}
-          <div className="mx-auto grid max-w-lg gap-2">
-            {q.options.map((option) => (
-              <div key={option.id} className="relative">
-                <button type="button" onClick={() => !settled && setChosen(option.id)} className={["min-h-12 w-full rounded-lg border-2 px-3 py-2 pr-10 text-left text-sm font-bold transition", chosen === option.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{option.label}</button>
-                <OptionReadAloudButton text={option.label} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
+          ) : (() => {
+            const choices = (
+              <>
+                <div className={level4Lesson ? "grid gap-2" : "mx-auto grid max-w-lg gap-2"}>
+                  {q.options.map((option) => (
+                    <div key={option.id} className="relative">
+                      <button type="button" onClick={() => !settled && setChosen(option.id)} className={["min-h-12 w-full rounded-lg border-2 px-3 py-2 pr-10 text-left text-sm font-bold transition", chosen === option.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{option.label}</button>
+                      <OptionReadAloudButton text={option.label} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-center">
+                  <button type="button" onClick={() => submitAnalysis()} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
+                </div>
+              </>
+            );
+            // Level 4: the choices sit beside the graph, as the typed answer does, so Check stays on an iPad screen.
+            return level4Lesson ? (
+              <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+                <StatisticaPlot categories={survey.categories} display="columns" labelReadAloud={false} />
+                <div className="flex flex-col gap-3">{choices}</div>
               </div>
-            ))}
-          </div>
-          <div className="flex justify-center">
-            <button type="button" onClick={() => submitAnalysis()} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
-          </div>
-          </>}
+            ) : (
+              <>
+                {assessmentMode ? sourceTable : <StatisticaPlot categories={survey.categories} display="columns" labelReadAloud={false} />}
+                {choices}
+              </>
+            );
+          })()}
         </>
         );
       })()}
