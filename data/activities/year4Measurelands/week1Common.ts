@@ -1,7 +1,9 @@
 // Shared object pool + helpers for Measurelands Level 4 · Week 1 (Precision
 // Measuring). Every object is drawn to scale (width = lengthCm) and its emoji
-// MATCHES the label; whole-cm ranges keep sizes believable and readings land on
-// a half centimetre (X.5). No "ruler" object — a 30 cm ruler exceeds the scale.
+// MATCHES the label; whole-cm ranges keep sizes believable. Readings land on a
+// millimetre mark (AC9M4M01: partial units on a scaled instrument): halves stay
+// common as the first step, with every other tenth and some whole centimetres.
+// No "ruler" object — a 30 cm ruler exceeds the scale.
 
 export type W1ObjectSpec = { label: string; icon: string; min: number; max: number };
 
@@ -37,20 +39,53 @@ export function shuffle<T>(items: T[]): T[] {
 
 export type W1Object = { label: string; icon: string; lengthCm: number };
 
-/** An object with a half-centimetre length (whole cm + 0.5) within [maxLen]. */
-export function pickW1Object(opts?: { maxLen?: number; exclude?: string[] }): W1Object {
+/** Lengths to one decimal place, kept exact (6 + 0.3 is 6.3, never 6.299999). */
+export function tenths(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/**
+ * Millimetres past the whole centimetre: a half in [halfShare] of draws, else any other
+ * millimetre mark (1-9) or, now and then, exactly on a whole centimetre.
+ */
+export function pickMillimetres(halfShare = 0.3): number {
+  if (Math.random() < halfShare) return 5;
+  const others = [0, 1, 2, 3, 4, 6, 7, 8, 9];
+  return others[randInt(others.length)]!;
+}
+
+/** An object measured to the nearest millimetre within [maxLen]. */
+export function pickW1Object(opts?: { maxLen?: number; exclude?: string[]; halfShare?: number }): W1Object {
   const maxLen = opts?.maxLen ?? W1_MAX_RULER;
   const exclude = opts?.exclude ?? [];
   for (let attempt = 0; attempt < 40; attempt += 1) {
     const spec = W1_OBJECTS[randInt(W1_OBJECTS.length)]!;
     const whole = spec.min + randInt(spec.max - spec.min + 1);
-    const lengthCm = whole + 0.5;
+    const lengthCm = tenths(whole + pickMillimetres(opts?.halfShare) / 10);
     if (lengthCm <= maxLen && !exclude.includes(spec.label)) {
       return { label: spec.label, icon: spec.icon, lengthCm };
     }
   }
   const spec = W1_OBJECTS.find((s) => s.min + 0.5 <= maxLen && !exclude.includes(s.label)) ?? W1_OBJECTS[1]!;
   return { label: spec.label, icon: spec.icon, lengthCm: spec.min + 0.5 };
+}
+
+/** "How long is the pencil?" / "How long are the scissors?" */
+export function howLongPrompt(label: string): string {
+  return label === "scissors" ? "How long are the scissors?" : `How long is the ${label}?`;
+}
+
+/**
+ * Three choices around [answer]: both below, one either side, or both above, chosen at random, so the
+ * answer is not always the middle value. Steps are multiples of [step]; values stay inside [min, max].
+ */
+export function spreadOptions(answer: number, step: number, bounds: { min: number; max?: number }): number[] {
+  const patterns = shuffle([[-2, -1], [-1, 1], [1, 2]]);
+  for (const pattern of patterns) {
+    const values = pattern.map((k) => tenths(answer + k * step));
+    if (values.every((v) => v >= bounds.min && (bounds.max === undefined || v <= bounds.max))) return shuffle([answer, ...values]);
+  }
+  return shuffle([answer, tenths(answer + step), tenths(answer + 2 * step)]);
 }
 
 /** A ruler a little longer than the object, capped at 20 cm. */

@@ -34,6 +34,28 @@ export function weatherEmoji(t: number): string {
 }
 
 export const CITIES = ["Sydney", "Perth", "Hobart", "Darwin", "Melbourne", "Cairns", "Adelaide", "Brisbane"];
+
+/** Temperatures each city can believably have (°C), so no question says "Darwin 5°C". */
+const CITY_RANGES: Record<string, readonly [number, number]> = {
+  Sydney: [8, 35],
+  Perth: [8, 38],
+  Hobart: [3, 28],
+  Darwin: [20, 36],
+  Melbourne: [5, 38],
+  Cairns: [17, 34],
+  Adelaide: [6, 38],
+  Brisbane: [10, 34],
+};
+
+/** A city where [value] °C is believable, other than the ones in [exclude]. */
+export function cityFor(value: number, exclude: readonly string[] = []): string {
+  const unused = CITIES.filter((c) => !exclude.includes(c));
+  const believable = unused.filter((c) => value >= CITY_RANGES[c]![0] && value <= CITY_RANGES[c]![1]);
+  if (believable.length) return choose(believable);
+  // Nothing fits exactly: the unused city whose range comes closest.
+  const gap = (c: string) => Math.max(CITY_RANGES[c]![0] - value, value - CITY_RANGES[c]![1], 0);
+  return [...unused].sort((a, b) => gap(a) - gap(b))[0]!;
+}
 export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
 /** Three reading options bracketing the true temperature (varied, readable). */
@@ -60,13 +82,15 @@ export function matchSet(v: number): { thermometers: Array<{ id: string; value: 
   return { thermometers, correctId };
 }
 
-/** Pick n distinct temperatures within [min, max]. */
+/** The smallest gap between temperatures that are compared or ordered, so each is read off its own thermometer. */
+const MIN_TEMP_GAP = 3;
+
+/** Pick n temperatures within [min, max], each at least MIN_TEMP_GAP degrees from the others. */
 export function pickDistinctTemps(n: number, min = 5, max = 38): number[] {
-  const set = new Set<number>();
-  let guard = 0;
-  while (set.size < n && guard < 200) {
-    set.add(pickTemp(min, max));
-    guard += 1;
+  const temps: number[] = [];
+  for (let guard = 0; temps.length < n && guard < 400; guard += 1) {
+    const t = pickTemp(min, max);
+    if (temps.every((other) => Math.abs(other - t) >= MIN_TEMP_GAP)) temps.push(t);
   }
-  return [...set];
+  return temps;
 }

@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickW1Object, rulerFor, shuffle, randInt, W1_MAX_RULER, type W1Object } from "@/data/activities/year4Measurelands/week1Common";
+import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
+import { pickW1Object, rulerFor, shuffle, randInt, spreadOptions, tenths, W1_MAX_RULER, type W1Object } from "@/data/activities/year4Measurelands/week1Common";
 
 // ── Measurelands · Level 4 · Week 1 · Lesson 3 — "Solve Measurement Problems" (AC9M4M01) ──
 // The application lesson: no new ruler skill, students USE their measurements to
@@ -27,7 +27,7 @@ function getMemory(lessonId: string): LessonMemory {
   return created;
 }
 
-/** Pick n objects with distinct labels AND distinct half-cm lengths. */
+/** Pick n objects with distinct labels AND distinct millimetre lengths. */
 function pickDistinct(n: number, maxLen = W1_MAX_RULER): W1Object[] {
   const chosen: W1Object[] = [];
   for (let attempt = 0; attempt < 200 && chosen.length < n; attempt += 1) {
@@ -62,21 +62,19 @@ function buildCompareTask(): RulerTask {
   const rulerCm = rulerFor(Math.max(first.lengthCm, second.lengthCm), 2);
   const askDifference = randInt(2) === 0;
   if (askDifference) {
-    const diff = Math.abs(first.lengthCm - second.lengthCm); // whole (both X.5)
-    const opts = [diff - 1, diff, diff + 1].filter((v) => v > 0);
-    const options = opts.length === 3 ? opts : [diff, diff + 1, diff + 2];
+    const diff = tenths(Math.abs(first.lengthCm - second.lengthCm));
     return {
       kind: "rulerMeasure",
       scene: "compare",
       precision: true,
-      prompt: `How much longer is the ${longer.label}?`,
+      prompt: longer.label === "scissors" ? "How much longer are the scissors?" : `How much longer is the ${longer.label}?`,
       speakText: `Use the measurements. How much longer is the ${longer.label} than the other object?`,
       badgeLabel: "How Much Longer?",
       rulerCm,
       compareObjects: shuffle([first, second]),
       compareMode: "longer",
       correctLabel: longer.label,
-      differenceOptions: shuffle(options),
+      differenceOptions: spreadOptions(diff, 1, { min: 0.1 }),
       correctDifference: diff,
       feedback: {
         correct: `Yes — ${longer.lengthCm} take away the other measurement leaves ${diff} cm.`,
@@ -128,8 +126,8 @@ function buildSpotWrongTask(): RulerTask {
   const delta = [1, -1, 2][randInt(3)]!;
   const claimObjects = objects.map((o, i) => {
     if (i === wrongIndex) {
-      let claim = o.lengthCm + delta;
-      if (claim <= 0) claim = o.lengthCm + 1;
+      let claim = tenths(o.lengthCm + delta);
+      if (claim <= 0) claim = tenths(o.lengthCm + 1);
       return { label: o.label, icon: o.icon, lengthCm: o.lengthCm, claim, isWrong: true };
     }
     return { label: o.label, icon: o.icon, lengthCm: o.lengthCm, claim: o.lengthCm, isWrong: false };
@@ -170,7 +168,7 @@ export function resetY4MeasurelandsWeek1Lesson3TaskSessionState() {
 
 export function buildY4MeasurelandsWeek1Lesson3QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => {
+  return y4WithoutRepeats(() => {
     return [
       buildCompareTask(),
       buildOrderTask(),

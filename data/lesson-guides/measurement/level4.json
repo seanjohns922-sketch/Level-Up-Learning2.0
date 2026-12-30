@@ -125,7 +125,7 @@
  },
  "2:3": {
   "idea": "Use readings to compare mass and capacity.",
-  "example": "Backpack 4.5 kg, lunchbox 1.2 kg → 3.3 kg heavier",
+  "example": "Backpack 4.5 kg, lunchbox 1.5 kg → 3 kg heavier",
   "steps": [
    "Read each instrument.",
    "Compare the readings.",
@@ -158,7 +158,7 @@
        "tool": "scale",
        "max": 5,
        "step": 0.5,
-       "value": 1.2,
+       "value": 1.5,
        "unit": "kg"
       },
       "label": "Lunchbox",
@@ -171,7 +171,7 @@
     [
      {
       "type": "text",
-      "text": "4.5 − 1.2 = 3.3 kg heavier",
+      "text": "4.5 − 1.5 = 3 kg heavier",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -202,7 +202,7 @@
  },
  "3:2": {
   "idea": "Read the thermometer between the numbered marks.",
-  "example": "Liquid 2 marks above 10, marks in 2s → 14°C",
+  "example": "Liquid 4 marks above 10, each mark is 1 degree → 14°C",
   "steps": [
    "Find the numbered mark just below the liquid.",
    "Work out what each small mark is worth.",
@@ -213,7 +213,7 @@
    "kind": "thermometer",
    "min": 0,
    "max": 30,
-   "step": 2,
+   "step": 1,
    "value": 14,
    "labelEvery": 10
   }
@@ -389,7 +389,7 @@
        "kind": "areaGrid",
        "rows": 4,
        "cols": 5,
-       "unit": "m²"
+       "unit": "m"
       },
       "label": "Garden A: 20 m²",
       "focus": [
@@ -402,7 +402,7 @@
        "kind": "areaGrid",
        "rows": 3,
        "cols": 5,
-       "unit": "m²"
+       "unit": "m"
       },
       "label": "Garden B: 15 m²",
       "focus": [
@@ -427,7 +427,7 @@
  },
  "6:1": {
   "idea": "Time units are connected: 60 s = 1 min, 60 min = 1 h, 24 h = 1 day.",
-  "example": "195 minutes = 3 h 15 min",
+  "example": "90 minutes = 1 h 30 min",
   "steps": [
    "Find the link between the units.",
    "Divide to change to a bigger unit.",
@@ -451,7 +451,7 @@
     [
      {
       "type": "text",
-      "text": "195 ÷ 60 = 3 r 15",
+      "text": "90 ÷ 60 = 1 r 30",
       "step": 2,
       "focus": [
        2
@@ -461,7 +461,7 @@
     [
      {
       "type": "text",
-      "text": "195 minutes = 3 h 15 min",
+      "text": "90 minutes = 1 h 30 min",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -590,7 +590,8 @@
   "tip": "Arm length doesn't change the angle.",
   "visual": {
    "kind": "angle",
-   "degrees": 70
+   "degrees": 70,
+   "label": "turn"
   }
  },
  "7:2": {
@@ -599,9 +600,9 @@
   "steps": [
    "Hold a square corner against the angle.",
    "Smaller: acute. Equal: right. Larger: obtuse.",
-   "Order angles by size."
+   "A half turn is straight, more is reflex, a full turn is a revolution."
   ],
-  "tip": "A right angle is 90°.",
+  "tip": "A right angle is a square corner: a quarter turn.",
   "visual": {
    "kind": "angle",
    "degrees": 130,
@@ -610,7 +611,7 @@
  },
  "7:3": {
   "idea": "Spot and name angles in everyday objects.",
-  "example": "Open book → obtuse; clock at 3:00 → right angle",
+  "example": "Door opened wide → obtuse; clock at 3:00 → right angle",
   "steps": [
    "Find the vertex and arms in the object.",
    "Compare with a right angle.",
@@ -660,7 +661,7 @@
        "kind": "areaGrid",
        "rows": 5,
        "cols": 8,
-       "unit": "m²"
+       "unit": "m"
       },
       "label": "Grass inside: area",
       "focus": [

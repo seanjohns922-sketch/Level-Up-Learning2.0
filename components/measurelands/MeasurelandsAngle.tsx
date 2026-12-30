@@ -26,6 +26,7 @@ function pt(deg: number, len: number): [number, number] {
 
 export function MeasurelandsAngle({
   kind = "angle",
+  arc = true,
   turn = 45,
   rot = 0,
   arm1 = 95,
@@ -35,7 +36,10 @@ export function MeasurelandsAngle({
   paper,
   size = 220,
 }: {
-  kind?: "angle" | "line" | "ray";
+  /** "apart": two arms whose ends do not meet, so there is no vertex and no angle. */
+  kind?: "angle" | "line" | "ray" | "apart";
+  /** Draw the turn-arc and shaded wedge. Off when the arc itself would point out the angle among other figures. */
+  arc?: boolean;
   turn?: number;
   rot?: number;
   arm1?: number;
@@ -72,6 +76,21 @@ export function MeasurelandsAngle({
     );
   }
 
+  if (kind === "apart") {
+    // Two arms set at the same opening as an angle, but pulled back so their ends never meet.
+    const GAP = 26;
+    const [a1x, a1y] = pt(rot, arm1);
+    const [a2x, a2y] = pt(rot + turn, arm2);
+    const [g1x, g1y] = pt(rot, GAP);
+    const [g2x, g2y] = pt(rot + turn, GAP);
+    return (
+      <svg viewBox="0 0 236 200" width="100%" style={{ maxWidth: size }} role="img" aria-label="Two lines that do not meet">
+        <line x1={g1x} y1={g1y} x2={a1x} y2={a1y} stroke={ARM} strokeWidth={7} strokeLinecap="round" />
+        <line x1={g2x} y1={g2y} x2={a2x} y2={a2y} stroke={ARM2} strokeWidth={7} strokeLinecap="round" />
+      </svg>
+    );
+  }
+
   const [a1x, a1y] = pt(rot, arm1);
   const [a2x, a2y] = pt(rot + turn, arm2);
   const isRight = Math.abs(turn - 90) < 0.5;
@@ -99,7 +118,7 @@ export function MeasurelandsAngle({
         </radialGradient>
       </defs>
       {/* shaded turn wedge */}
-      <path d={`M ${VX} ${VY} L ${pt(rot, arcR)[0]} ${pt(rot, arcR)[1]} A ${arcR} ${arcR} 0 ${largeArc} 0 ${pt(rot + turn, arcR)[0]} ${pt(rot + turn, arcR)[1]} Z`} fill={`url(#arc-${uid})`} />
+      {arc ? <path d={`M ${VX} ${VY} L ${pt(rot, arcR)[0]} ${pt(rot, arcR)[1]} A ${arcR} ${arcR} 0 ${largeArc} 0 ${pt(rot + turn, arcR)[0]} ${pt(rot + turn, arcR)[1]} Z`} fill={`url(#arc-${uid})`} /> : null}
 
       {/* benchmark right-angle template */}
       {benchmark ? (
@@ -127,9 +146,9 @@ export function MeasurelandsAngle({
       {/* arc line + right-angle square */}
       {isRight && rightMark ? (
         <path d={`M ${s1x} ${s1y} L ${scx} ${scy} L ${s2x} ${s2y}`} fill="none" stroke={ARC} strokeWidth={3} />
-      ) : (
+      ) : arc ? (
         <path d={arcPath} fill="none" stroke={ARC} strokeWidth={3.5} strokeLinecap="round" />
-      )}
+      ) : null}
 
       <circle cx={VX} cy={VY} r={6.5} fill={VERTEX} />
       {paper === "target" ? (

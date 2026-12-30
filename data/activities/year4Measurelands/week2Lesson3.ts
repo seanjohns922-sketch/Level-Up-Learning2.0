@@ -1,7 +1,8 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
+import { spreadOptions } from "@/data/activities/year4Measurelands/week1Common";
 import {
-  MASS_G, MASS_KG, CAP_ML, CAP_L, fmtMass, fmtCap, shuffle, choose, randInt,
+  MASS_STEP, MASS_G, MASS_KG, CAP_ML, CAP_L, fmtMass, fmtCap, shuffle, choose, randInt, weigh, fill,
   type MassItem, type CapItem,
 } from "@/data/activities/year4Measurelands/week2Common";
 
@@ -33,18 +34,25 @@ function getMemory(lessonId: string): LessonMemory {
 
 function pickMassPair(): [MassItem, MassItem] {
   const pool = randInt(2) === 0 ? MASS_G : MASS_KG;
-  const shuffled = shuffle(pool);
-  const a = shuffled[0]!;
-  const b = shuffled.find((x) => x.mass !== a.mass) ?? shuffled[1]!;
-  return [a, b];
+  const [specA, ...rest] = shuffle(pool);
+  const a = weigh(specA!);
+  // A second object at a different mass, so the two never tie.
+  for (let draw = 0; draw < 40; draw += 1) {
+    const b = weigh(choose(rest));
+    if (b.mass !== a.mass) return [a, b];
+  }
+  return [a, weigh(rest[0]!)];
 }
 
 function pickCapPair(): [CapItem, CapItem] {
   const pool = randInt(2) === 0 ? CAP_ML : CAP_L;
-  const shuffled = shuffle(pool);
-  const a = shuffled[0]!;
-  const b = shuffled.find((x) => x.value !== a.value) ?? shuffled[1]!;
-  return [a, b];
+  const [specA, ...rest] = shuffle(pool);
+  const a = fill(specA!);
+  for (let draw = 0; draw < 40; draw += 1) {
+    const b = fill(choose(rest));
+    if (b.value !== a.value) return [a, b];
+  }
+  return [a, fill(rest[0]!)];
 }
 
 function buildIntroTask(): MassScaleTask {
@@ -110,10 +118,9 @@ function buildMassDifferenceTask(asMcq = false): MassScaleTask {
   const heavier = a.mass > b.mass ? a : b;
   const lighter = heavier === a ? b : a;
   const diff = Number((heavier.mass - lighter.mass).toFixed(2));
-  const step = heavier.unit === "kg" ? 1 : 50;
-  const raw = Array.from(new Set([diff, diff + step, Math.max(step, diff - step)]));
-  while (raw.length < 3) raw.push(raw[raw.length - 1]! + step);
-  const options = shuffle(raw.slice(0, 3)).map((v) => `${Number(v.toFixed(2))} ${heavier.unit}`);
+  const step = MASS_STEP[heavier.unit];
+  // One or two marks either way, so the right difference is not always the middle choice.
+  const options = spreadOptions(diff, step, { min: step }).map((v) => `${Number(v.toFixed(2))} ${heavier.unit}`);
   return {
     kind: "massScale",
     scene: "difference",

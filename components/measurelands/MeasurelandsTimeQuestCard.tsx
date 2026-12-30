@@ -159,17 +159,21 @@ function MatchUnitsScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorre
   );
 }
 
-/* ── L1 C — Convert builder (set a number) ── */
+/* ── L1 C — Time builder (Level 4 only): type the number that completes the conversion ──
+ * "2½ hours = ? minutes": the answer is worked out and typed ("150" or "150 minutes"); there is no
+ * stepper to count up through the values.
+ * ───────────────────────────────────────────────────────────────────────────*/
 function ConvertBuildScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
-  const [value, setValue] = useState(0);
-  const [wrong, setWrong] = useState(false);
+  const unit = task.answerUnitWord ?? "";
+  const check = ([typed]: string[]) => {
+    const value = parseTypedNumber((typed ?? "").replace(/[a-zA-Z\s]+$/, ""));
+    if (value !== null && value === task.answerNumber) onCorrect();
+    else onWrong();
+  };
   return (
     <Shell badge={task.badgeLabel ?? "Time Builder"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="flex flex-col items-center gap-3 rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-[rgba(255,252,245,0.96)] p-5">
-        <Stepper value={value} onChange={(v) => { setValue(v); setWrong(false); }} min={0} max={task.stepMax ?? 120} step={task.stepUnit ?? 1} label={task.answerUnitWord ?? ""} />
-        <div className="text-2xl font-black text-[#2c1c07]">{value} <span className="text-[#5b21b6]">{task.answerUnitWord}</span></div>
-        <Wrong show={wrong} />
-        <GoButton onClick={() => (value === task.answerNumber ? onCorrect() : (setWrong(true), onWrong()))} />
+      <div className="mx-auto w-full max-w-[420px]">
+        <SlimTypedAnswer tone="measure" label={task.prompt.replace(/\s*=\s*\?\s*\w+$/, ` is how many ${unit}?`)} units={[unit]} ready waitingNote="" onSubmit={check} />
       </div>
     </Shell>
   );

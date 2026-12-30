@@ -1,5 +1,7 @@
 // Shared helpers for Measurelands Level 4 · Week 6 (Time Quest). 12-hour am/pm
-// only (no 24-hour), no midday crossing, friendly conversions and durations.
+// only (no 24-hour), friendly conversions and durations. Times stay inside one
+// half of the day, except the Lesson 3 journeys that run from morning into the
+// afternoon (am to pm, AC9M4M03), which are always "how long?" questions.
 
 export function randInt(maxExclusive: number) { return Math.floor(Math.random() * maxExclusive); }
 export function randRange(min: number, max: number) { return min + randInt(max - min + 1); }
@@ -39,15 +41,28 @@ export const CONVERT_MCQ: Array<{ prompt: string; correct: string; distractors: 
   { prompt: "90 minutes = ?", correct: "1 hour 30 min", distractors: ["1 hour 90 min", "9 hours", "1.3 hours"] },
 ];
 
-// L1 C — "time builder" set-a-number conversions (friendly steps).
-export const CONVERT_BUILD: Array<{ prompt: string; ans: number; unit: string; step: number; max: number }> = [
-  { prompt: "1 minute = ? seconds", ans: 60, unit: "seconds", step: 10, max: 100 },
-  { prompt: "1 hour = ? minutes", ans: 60, unit: "minutes", step: 10, max: 100 },
-  { prompt: "2 hours = ? minutes", ans: 120, unit: "minutes", step: 20, max: 200 },
-  { prompt: "1 day = ? hours", ans: 24, unit: "hours", step: 4, max: 40 },
-  { prompt: "1 week = ? days", ans: 7, unit: "days", step: 1, max: 12 },
-  { prompt: "half an hour = ? minutes", ans: 30, unit: "minutes", step: 5, max: 60 },
+// L1 C — "time builder": a bigger unit written in the next smaller one (typed). Multiples of each
+// fact, plus halves of an hour, so the answers are worked out rather than remembered.
+export type ConvertBuildItem = { prompt: string; ans: number; unit: string };
+
+const BUILD_FACTS: Array<{ big: [string, string]; unit: string; per: number; counts: readonly number[] }> = [
+  { big: ["minute", "minutes"], unit: "seconds", per: 60, counts: [1, 2, 3, 4, 5] },
+  { big: ["hour", "hours"], unit: "minutes", per: 60, counts: [1, 1.5, 2, 2.5, 3] },
+  { big: ["day", "days"], unit: "hours", per: 24, counts: [1, 2, 3] },
+  { big: ["week", "weeks"], unit: "days", per: 7, counts: [1, 2, 3, 4] },
 ];
+
+/** "2½ hours", "1 minute", "3 weeks". */
+function countWords(count: number, [one, many]: [string, string]): string {
+  const whole = Math.floor(count);
+  const half = count - whole === 0.5 ? "½" : "";
+  return `${whole}${half} ${count === 1 ? one : many}`;
+}
+
+/** Every time-builder conversion: "2½ hours = ? minutes" (150), "3 weeks = ? days" (21)... */
+export const CONVERT_BUILD: readonly ConvertBuildItem[] = BUILD_FACTS.flatMap(({ big, unit, per, counts }) =>
+  counts.map((count) => ({ prompt: `${countWords(count, big)} = ? ${unit}`, ans: count * per, unit })),
+);
 
 export const FRIENDLY_DURS = [15, 20, 30, 40, 45, 60, 75, 90, 120];
 
@@ -60,6 +75,14 @@ export function pickElapsed(maxDur = 120): { start: number; dur: number; finish:
   let dur = choose(FRIENDLY_DURS.filter((d) => d <= maxDur));
   if (start + dur > periodEnd) dur = roundTo(periodEnd - start, 5);
   if (dur < 10) dur = 15;
+  return { start, dur, finish: start + dur };
+}
+
+/** A late-morning start (10:30–11:50 am) and a friendly duration that ends after midday, by 1:30 pm. */
+export function pickAcrossMidday(): { start: number; dur: number; finish: number } {
+  const start = roundTo(randRange(630, 710), 5);
+  const durs = FRIENDLY_DURS.filter((d) => start + d > 720 && start + d <= 810);
+  const dur = choose(durs.length ? durs : [60]);
   return { start, dur, finish: start + dur };
 }
 

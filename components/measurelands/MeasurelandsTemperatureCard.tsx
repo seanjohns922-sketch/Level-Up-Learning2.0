@@ -8,7 +8,7 @@ import { MeasurelandsThermometer } from "@/components/measurelands/MeasurelandsT
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
-import { temperatureReading, temperatureTypedTask } from "@/lib/measurelands-level4-6-hands-on";
+import { MEASURELANDS_L4_HANDS_ON_LEVEL, temperatureReading, temperatureTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 
 type TempTask = Extract<PracticeTask, { kind: "temperature" }>;
 
@@ -168,9 +168,22 @@ function MatchScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrect: (
 }
 
 /* ── Compare — labelled items (city/day) with a temperature; tap the correct one ── */
-function CompareScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrect: () => void; onWrong: () => void }) {
+/**
+ * A Level 4 quiz prints no °C under the thermometers it compares or orders, so the child reads them
+ * (AC9M4M01: reading the instrument); they are drawn bigger to be read.
+ */
+/** Big enough to read to the degree, short enough that the whole card stays on an iPad screen. */
+const READ_THEM_SIZE = { size: 150, maxHeight: "max(260px, 100vh - 470px)" } as const;
+
+function useReadThemInQuiz(assessmentMode: boolean): boolean {
+  const level = useLessonLevel();
+  return assessmentMode && level === MEASURELANDS_L4_HANDS_ON_LEVEL;
+}
+
+function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: TempTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const items = task.items ?? [];
+  const readThem = useReadThemInQuiz(assessmentMode);
   return (
     <Shell badge={task.badgeLabel ?? "Compare Temperatures"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className={`grid gap-2 ${items.length >= 3 ? "grid-cols-3" : "grid-cols-2"}`}>
@@ -187,8 +200,8 @@ function CompareScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrect:
               {it.emoji ? <span className="text-xl">{it.emoji}</span> : null}
               {it.label}
             </div>
-            <MeasurelandsThermometer value={it.value} size={104} />
-            <div className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{it.value}°C</div>
+            <MeasurelandsThermometer value={it.value} {...(readThem ? READ_THEM_SIZE : { size: 104 })} />
+            {readThem ? null : <div className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{it.value}°C</div>}
           </button>
         ))}
       </div>
@@ -202,6 +215,7 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: TempTa
   const target = task.orderedLabels ?? [...items].sort((a, b) => a.value - b.value).map((i) => i.label);
   const [picked, setPicked] = useState<string[]>([]);
   const [bad, setBad] = useState(false);
+  const readThem = useReadThemInQuiz(assessmentMode);
 
   const handle = (label: string) => {
     if (picked.includes(label)) return;
@@ -245,8 +259,8 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: TempTa
               }`}
             >
               <div className="text-base font-black text-[#2c1c07]">{it.emoji ? `${it.emoji} ` : ""}{it.label}</div>
-              <MeasurelandsThermometer value={it.value} size={100} />
-              <div className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{it.value}°C</div>
+              <MeasurelandsThermometer value={it.value} {...(readThem ? READ_THEM_SIZE : { size: 100 })} />
+              {readThem ? null : <div className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{it.value}°C</div>}
               {done ? <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#5b21b6] text-xs font-black text-white">{order + 1}</span> : null}
             </button>
           );
@@ -259,7 +273,7 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: TempTa
 export function MeasurelandsTemperatureCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: TempTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "match") return <MatchScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }

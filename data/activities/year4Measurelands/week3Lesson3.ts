@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickDistinctTemps, weatherEmoji, shuffle, choose, CITIES, DAYS } from "@/data/activities/year4Measurelands/week3Common";
+import { cityFor, pickDistinctTemps, weatherEmoji, shuffle, choose, DAYS } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 3 — "Temperature Investigations" (AC9M4M01) ──
 // Use temperature readings to compare, order and solve real-world weather problems.
@@ -25,7 +25,8 @@ function getMemory(lessonId: string): LessonMemory {
 
 function threeCities(min = 6, max = 37): Array<{ id: string; label: string; value: number }> {
   const temps = pickDistinctTemps(3, min, max);
-  const labels = shuffle(CITIES).slice(0, 3);
+  const labels: string[] = [];
+  for (const value of temps) labels.push(cityFor(value, labels));
   return temps.map((value, i) => ({ id: `c${i}`, label: labels[i]!, value }));
 }
 

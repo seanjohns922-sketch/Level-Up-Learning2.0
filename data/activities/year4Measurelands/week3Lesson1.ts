@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickTemp, readOptions, matchSet, shuffle, choose, randInt, CITIES } from "@/data/activities/year4Measurelands/week3Common";
+import { pickTemp, readOptions, matchSet, shuffle, randInt, cityFor } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 1 — "Meet the Thermometer" (AC9M4M01) ──
 // Recognise °C and build temperature intuition (hotter = higher). New reusable
@@ -85,12 +85,11 @@ function buildWarmerTask(): TempTask {
   if (b === a) b = a + 5;
   const askWarmer = randInt(2) === 0;
   const target = askWarmer ? (a > b ? a : b) : a < b ? a : b;
+  const cityA = cityFor(a);
   const [c1, c2] = shuffle([
-    { id: "a", label: choose(CITIES), value: a },
-    { id: "b", label: choose(CITIES.filter((c) => c)), value: b },
+    { id: "a", label: cityA, value: a },
+    { id: "b", label: cityFor(b, [cityA]), value: b },
   ]);
-  // ensure distinct labels
-  if (c1.label === c2.label) c2.label = CITIES.find((c) => c !== c1.label)!;
   const correct = c1.value === target ? c1 : c2;
   return {
     kind: "temperature",

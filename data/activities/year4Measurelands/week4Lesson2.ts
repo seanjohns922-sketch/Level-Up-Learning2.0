@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
+import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
 import { randomShape, perimeterOptions, choose, randInt } from "@/data/activities/year4Measurelands/week4Common";
 
 // ── Measurelands · Level 4 · Week 4 · Lesson 2 — "Find the Perimeter" (AC9M4M02) ──
@@ -72,16 +72,17 @@ function buildCalcTask(): SurveyorTask {
   };
 }
 
-// Activity B — Choose the Correct Perimeter.
+// Activity B — Work Out the Perimeter (typed at Level 4; the choices are kept for marking and read-aloud).
 function buildChooseTask(): SurveyorTask {
   const shape = randomShape("cm", { min: 3, max: 9 });
   const { options, correct } = perimeterOptions(shape);
   return {
     kind: "perimeterCalc",
     scene: "choose",
-    prompt: `Which is the perimeter of the ${shape.shapeName}?`,
-    speakText: `Which is the perimeter of the ${shape.shapeName}? Add every side.`,
-    badgeLabel: "Choose the Perimeter",
+    // Typed at Level 4, and a quiz question: it asks for the perimeter and gives no method.
+    prompt: `What is the perimeter of the ${shape.shapeName}?`,
+    speakText: `What is the perimeter of the ${shape.shapeName}?`,
+    badgeLabel: "Work Out the Perimeter",
     ...shapeCore(shape),
     options,
     correctNumber: correct,
@@ -136,7 +137,7 @@ export function resetY4MeasurelandsWeek4Lesson2TaskSessionState() {
 
 export function buildY4MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => {
+  return y4WithoutRepeats(() => {
     // MCQ-safe: choose (options) + spotMissed (Yes/No). Calc keypad omitted here.
     return [buildChooseTask(), buildSpotMissedTask(), buildChooseTask(), buildSpotMissedTask(), buildChooseTask()];
   });

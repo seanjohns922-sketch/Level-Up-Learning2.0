@@ -15,14 +15,15 @@ import { buildY4MeasurelandsWeek5Lesson3QuizTasks } from "@/data/activities/year
 
 type ToolTask = Extract<PracticeTask, { kind: "toolChoice" }>;
 
-type LessonMemory = { introShown: boolean; cursor: number; toolCursor: number };
+type LessonMemory = { introShown: boolean; cursor: number; toolCursor: number; toolOrder: ToolSpec[] };
 const lessonMemory = new Map<string, LessonMemory>();
 const ROTATION: Array<"tool" | "fence" | "grass"> = ["tool", "fence", "grass", "tool", "fence", "grass"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
   if (existing) return existing;
-  const created: LessonMemory = { introShown: false, cursor: 0, toolCursor: 0 };
+  // Each visit asks the park jobs in a new order.
+  const created: LessonMemory = { introShown: false, cursor: 0, toolCursor: 0, toolOrder: shuffle(TOOL_SPECS) };
   lessonMemory.set(lessonId, created);
   return created;
 }
@@ -139,7 +140,7 @@ const TOOL_SPECS: ToolSpec[] = [
 ];
 
 function buildToolTask(memory: LessonMemory): ToolTask {
-  const spec = TOOL_SPECS[memory.toolCursor % TOOL_SPECS.length]!;
+  const spec = memory.toolOrder[memory.toolCursor % memory.toolOrder.length]!;
   memory.toolCursor += 1;
   return {
     kind: "toolChoice",

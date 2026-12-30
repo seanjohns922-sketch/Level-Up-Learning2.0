@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickElapsed, fmtDur, shuffle, choose, randInt, randRange, roundTo, CARNIVAL_EVENTS, PLANNER_EVENTS } from "@/data/activities/year4Measurelands/week6Common";
+import { pickAcrossMidday, pickElapsed, fmtDur, shuffle, choose, randInt, randRange, roundTo, CARNIVAL_EVENTS, PLANNER_EVENTS } from "@/data/activities/year4Measurelands/week6Common";
 
 // ── Measurelands · Level 4 · Week 6 · Lesson 3 — "Solve Time Problems" (AC9M4M03) ──
 // Real-world time: journeys, carnivals and schedules.
@@ -36,9 +36,9 @@ function buildIntroTask(): TimeTask {
   };
 }
 
-// Activity A — Bus Journey (set the duration).
+// Activity A — Bus Journey (how long?). Half the journeys leave in the morning and arrive in the afternoon.
 function buildBusTask(): TimeTask {
-  const { start, dur, finish } = pickElapsed(90);
+  const { start, dur, finish } = randInt(2) === 0 ? pickAcrossMidday() : pickElapsed(90);
   return {
     kind: "timeQuest",
     scene: "howLong",

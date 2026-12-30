@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { CAP_ML, CAP_L, capOptions, fmtCap, shuffle, choose, randInt, type CapItem } from "@/data/activities/year4Measurelands/week2Common";
+import { spreadOptions } from "@/data/activities/year4Measurelands/week1Common";
+import { CAP_ML, CAP_L, CAP_STEP, CAP_TOP, capOptions, fmtCap, choose, fill, randInt, type CapItem } from "@/data/activities/year4Measurelands/week2Common";
 
 // ── Measurelands · Level 4 · Week 2 · Lesson 2 — "Read the Measuring Jug" (AC9M4M01) ──
 // Read capacity from scaled jugs, including partial graduations (0.5 L, 250 mL).
@@ -31,14 +32,14 @@ function jugConfig(unit: "mL" | "L") {
 function pickCap(memory: LessonMemory): CapItem {
   const pool = randInt(2) === 0 ? CAP_ML : CAP_L;
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const item = choose(pool);
+    const item = fill(choose(pool));
     if (!memory.recent.includes(item.label)) {
       memory.recent.push(item.label);
       if (memory.recent.length > 6) memory.recent.shift();
       return item;
     }
   }
-  return choose(pool);
+  return fill(choose(pool));
 }
 
 function buildIntroTask(): CapTask {
@@ -82,18 +83,9 @@ function buildReadTask(memory: LessonMemory): CapTask {
 function buildMatchTask(memory: LessonMemory): CapTask {
   const item = pickCap(memory);
   const cfg = jugConfig(item.unit);
-  const step = item.unit === "L" ? 0.5 : 250;
-  const values = shuffle([
-    item.value,
-    Math.min(cfg.max, item.value + step),
-    Math.max(step, item.value - step),
-  ]);
-  // ensure distinct, correct present
-  const uniqueVals = Array.from(new Set(values));
-  while (uniqueVals.length < 3) uniqueVals.push(Math.min(cfg.max, (uniqueVals[uniqueVals.length - 1] ?? item.value) + step));
-  const jugs = shuffle(
-    uniqueVals.slice(0, 3).map((v, i) => ({ id: `j${i}`, value: v, unit: item.unit, max: cfg.max, majorStep: cfg.majorStep })),
-  );
+  // One or two marks either way, so the matching jug is not always the middle level.
+  const values = spreadOptions(item.value, CAP_STEP[item.unit], { min: CAP_STEP[item.unit], max: CAP_TOP[item.unit] });
+  const jugs = values.map((v, i) => ({ id: `j${i}`, value: v, unit: item.unit, max: cfg.max, majorStep: cfg.majorStep }));
   const correct = jugs.find((j) => j.value === item.value)!;
   return {
     kind: "capacity",
@@ -115,7 +107,7 @@ function buildMatchTask(memory: LessonMemory): CapTask {
 function buildVerifyTask(memory: LessonMemory): CapTask {
   const item = pickCap(memory);
   const cfg = jugConfig(item.unit);
-  const step = item.unit === "L" ? 0.5 : 250;
+  const step = CAP_STEP[item.unit];
   // Professor Gauge always misreads by one graduation, so his claim never equals the true reading.
   const claim = item.value - step >= step ? item.value - step : item.value + step;
   const { options, correct } = capOptions(item.value, item.unit);
@@ -123,9 +115,9 @@ function buildVerifyTask(memory: LessonMemory): CapTask {
     kind: "capacity",
     scene: "readJug",
     precision: true,
-    prompt: "Which reading is correct?",
-    speakText: `Professor Gauge read ${fmtCap(claim, item.unit)}. Read the jug yourself. Which reading is correct?`,
-    badgeLabel: "Which Reading Is Correct?",
+    prompt: "How much water is really in the jug?",
+    speakText: `Professor Gauge read ${fmtCap(claim, item.unit)}. Read the jug yourself. How much water is really in it?`,
+    badgeLabel: "Check the Reading",
     jug: { value: item.value, unit: item.unit, max: cfg.max, majorStep: cfg.majorStep },
     statement: `Professor Gauge read ${fmtCap(claim, item.unit)}.`,
     numberOptions: options,

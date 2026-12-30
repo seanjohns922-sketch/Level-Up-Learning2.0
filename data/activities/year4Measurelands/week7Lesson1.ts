@@ -1,10 +1,11 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { angleFigure, lineFigure, rayFigure, shuffle, choose, ANGLE_OBJECTS, type AngleType } from "@/data/activities/year4Measurelands/week7Common";
+import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
+import { angleFigure, apartFigure, lineFigure, rayFigure, shuffle, choose, ANGLE_OBJECTS, type AngleType, type Figure } from "@/data/activities/year4Measurelands/week7Common";
 
 // ── Measurelands · Level 4 · Week 7 · Lesson 1 — "Meet Angles" (AC9M4M04) ──
 // Recognise angles as measures of turn. Tap the angle, not the line.
-//   A. find the angle (angle vs straight line vs single ray)
+// No figure carries an arc or a picture, so the child has to find two arms that meet at a point.
+//   A. find the angle (angle vs a straight line, a single ray or two lines that do not meet)
 //   B. which shows a turn?
 //   C. find the angle in a Measurelands object
 
@@ -34,26 +35,31 @@ function buildIntroTask(): AngleTask {
   };
 }
 
+/** Two of: a straight line, a single ray, two arms that do not meet. */
+function distractors(): Figure[] {
+  return shuffle([lineFigure(), rayFigure(), apartFigure()]).slice(0, 2);
+}
+
 // Activity A — Which one is an angle?
 function buildFindTask(): AngleTask {
   const angle = { ...angleFigure(choose(["acute", "obtuse"] as AngleType[])) };
-  const figs = shuffle([angle, lineFigure(), rayFigure()]);
+  const figs = shuffle([angle, ...distractors()]);
   return {
     kind: "angleQuest",
     scene: "pickAngle",
     prompt: "Which one is an angle?",
-    speakText: "An angle is a turn between two lines. Which one is an angle — not a straight line or a single ray?",
+    speakText: "An angle is a turn between two lines that meet at a point. Which one is an angle?",
     badgeLabel: "Find the Angle",
     figures: figs,
     correctId: angle.id,
-    feedback: { correct: "Yes — two lines meeting makes a turn: an angle.", wrong: "An angle needs two lines making a turn, not a single line." },
+    feedback: { correct: "Yes — two lines meeting at a point make a turn: an angle.", wrong: "An angle needs two lines that meet at a point and make a turn." },
   };
 }
 
 // Activity B — Which shows a turn?
 function buildTurnTask(): AngleTask {
   const angle = { ...angleFigure(choose(["acute", "obtuse", "reflex"] as AngleType[])) };
-  const figs = shuffle([angle, lineFigure(), rayFigure()]);
+  const figs = shuffle([angle, ...distractors()]);
   return {
     kind: "angleQuest",
     scene: "pickAngle",
@@ -62,7 +68,7 @@ function buildTurnTask(): AngleTask {
     badgeLabel: "Which Shows a Turn?",
     figures: figs,
     correctId: angle.id,
-    feedback: { correct: "Yes — that shows a turn between two lines.", wrong: "A turn needs two lines opening apart." },
+    feedback: { correct: "Yes — that shows a turn between two lines.", wrong: "A turn needs two lines that meet at a point and open apart." },
   };
 }
 
@@ -70,10 +76,8 @@ function buildTurnTask(): AngleTask {
 function buildObjectTask(): AngleTask {
   const obj = choose(ANGLE_OBJECTS.filter((o) => o.types.includes("acute") || o.types.includes("obtuse")));
   const type = choose(obj.types.filter((t) => t === "acute" || t === "obtuse")) ?? "acute";
-  const angle = { ...angleFigure(type), emoji: obj.emoji };
-  const distractLine = { ...lineFigure(), emoji: "📏" };
-  const distractRay = { ...rayFigure(), emoji: "🚩" };
-  const figs = shuffle([angle, distractLine, distractRay]);
+  const angle = angleFigure(type);
+  const figs = shuffle([angle, ...distractors()]);
   return {
     kind: "angleQuest",
     scene: "pickAngle",
@@ -100,7 +104,7 @@ export function resetY4MeasurelandsWeek7Lesson1TaskSessionState() { lessonMemory
 
 export function buildY4MeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => {
+  return y4WithoutRepeats(() => {
     return [buildFindTask(), buildTurnTask(), buildObjectTask(), buildFindTask(), buildTurnTask()];
   });
 }

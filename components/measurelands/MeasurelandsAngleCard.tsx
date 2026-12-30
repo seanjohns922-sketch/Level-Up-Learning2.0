@@ -7,7 +7,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
 import { rightAngleSide } from "@/lib/measurelands-level3-hands-on";
-import { RIGHT_ANGLE_TESTER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
+import { MEASURELANDS_L4_HANDS_ON_LEVEL, RIGHT_ANGLE_TESTER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import { MeasurelandsAngle } from "@/components/measurelands/MeasurelandsAngle";
 
 type AngleTask = Extract<PracticeTask, { kind: "angleQuest" }>;
@@ -27,7 +27,11 @@ function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: 
   );
 }
 
-function AngleTile({ fig, benchmark, size = 170 }: { fig: NonNullable<AngleTask["figures"]>[number]; benchmark?: boolean; size?: number }) {
+/**
+ * A figure to pick or order (Level 4 only). No square corner marker: telling a right angle apart from the
+ * others is the question. [arc] off when only one figure would have one.
+ */
+function AngleTile({ fig, arc = true, size = 170 }: { fig: NonNullable<AngleTask["figures"]>[number]; arc?: boolean; size?: number }) {
   return (
     <MeasurelandsAngle
       kind={fig.kind ?? "angle"}
@@ -35,11 +39,15 @@ function AngleTile({ fig, benchmark, size = 170 }: { fig: NonNullable<AngleTask[
       rot={fig.rot ?? 0}
       arm1={fig.arm1 ?? 95}
       arm2={fig.arm2 ?? 95}
-      benchmark={benchmark}
-      rightMark={Math.abs((fig.turn ?? 45) - 90) < 0.5}
+      arc={arc}
       size={size}
     />
   );
+}
+
+/** Level 4 questions draw no right-angle square on the angle itself: spotting the right angle is the skill. */
+function useSquareMarkerOnQuestion(): boolean {
+  return useLessonLevel() !== MEASURELANDS_L4_HANDS_ON_LEVEL;
 }
 
 /* ── Intro ── */
@@ -127,7 +135,7 @@ function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorre
         {figs.map((f) => (
           <button key={f.id} type="button" onClick={() => (f.id === task.correctId ? onCorrect() : (setWrong(f.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`flex flex-col items-center rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === f.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
             {f.emoji ? <span className="text-2xl">{f.emoji}</span> : null}
-            <AngleTile fig={f} size={150} />
+            <AngleTile fig={f} arc={figs.every((g) => (g.kind ?? "angle") === "angle")} size={150} />
             {f.label ? <span className="text-sm font-black text-[#2c1c07]">{f.label}</span> : null}
           </button>
         ))}
@@ -137,7 +145,7 @@ function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorre
 }
 
 /* ── Compare to a right angle (benchmark overlay) ── */
-function CompareRightScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareRightScene({ task, onCorrect, onWrong, assessmentMode }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const [bench, setBench] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const level = useLessonLevel();
@@ -145,6 +153,8 @@ function CompareRightScene({ task, onCorrect, onWrong }: { task: AngleTask; onCo
   const [cornerOn, setCornerOn] = useState(false);
   const a = task.angle ?? { turn: 45 };
   const asleep = tester && !cornerOn;
+  // A Level 4 quiz: the paper corner is the tool, but nothing says what it shows.
+  const quiet = assessmentMode && level === MEASURELANDS_L4_HANDS_ON_LEVEL;
   const pick = (choice: "smaller" | "equal" | "larger") => {
     if (choice === task.correctCompare) onCorrect();
     else { setWrong(choice); onWrong(); window.setTimeout(() => setWrong(null), 600); }
@@ -156,7 +166,7 @@ function CompareRightScene({ task, onCorrect, onWrong }: { task: AngleTask; onCo
     <Shell badge={task.badgeLabel ?? "Compare to a Right Angle"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex flex-col items-center rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
         {task.context ? <div className="text-lg font-black text-[#2c1c07]">{task.context.emoji} {task.context.label}</div> : null}
-        {tester ? <RightAngleTester angle={a} placed={cornerOn} onPlace={() => setCornerOn(true)} /> : <>
+        {tester ? <RightAngleTester angle={a} placed={cornerOn} quiet={quiet} onPlace={() => setCornerOn(true)} /> : <>
           <MeasurelandsAngle turn={a.turn} rot={a.rot ?? 0} arm1={a.arm1 ?? 95} arm2={a.arm2 ?? 95} benchmark={bench} size={230} />
           <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
             <button type="button" onClick={() => setBench((b) => !b)} className="rounded-full border-2 border-[#b45309] bg-[#fff7df] px-4 py-1.5 text-sm font-black text-[#b45309] shadow-sm transition hover:-translate-y-0.5">{bench ? "Hide" : "Show"} the right-angle marker</button>
@@ -189,7 +199,7 @@ function PaperCorner() {
  * It lies along the first arm; the other arm then sits inside the corner (smaller), on its edge (a right
  * angle) or outside it (larger), and the answers wake.
  */
-function RightAngleTester({ angle, placed, onPlace }: { angle: NonNullable<AngleTask["angle"]>; placed: boolean; onPlace: () => void }) {
+function RightAngleTester({ angle, placed, quiet, onPlace }: { angle: NonNullable<AngleTask["angle"]>; placed: boolean; quiet: boolean; onPlace: () => void }) {
   return (
     <div className="flex w-full flex-col items-center gap-2" data-right-angle-tester={placed ? "placed" : "waiting"}>
       <div className="flex flex-wrap items-center justify-center gap-4">
@@ -206,10 +216,12 @@ function RightAngleTester({ angle, placed, onPlace }: { angle: NonNullable<Angle
           </div>
         ) : null}
       </div>
-      <p className="m-0 rounded-full bg-[rgba(91,33,182,0.08)] px-4 py-1.5 text-center text-base font-black text-[#5b21b6]" aria-live="polite">
-        {placed ? `The green arm sits ${rightAngleSide(angle.turn)} the corner.` : "Drag the paper corner onto the point."}
-      </p>
-      <p className="m-0 text-center text-sm font-bold text-[#7a5d33]">Inside = smaller turn. On the edge = right angle. Outside = larger.</p>
+      {quiet && placed ? null : (
+        <p className="m-0 rounded-full bg-[rgba(91,33,182,0.08)] px-4 py-1.5 text-center text-base font-black text-[#5b21b6]" aria-live="polite">
+          {placed ? `The green arm sits ${rightAngleSide(angle.turn)} the corner.` : "Drag the paper corner onto the point."}
+        </p>
+      )}
+      {quiet ? null : <p className="m-0 text-center text-sm font-bold text-[#7a5d33]">Inside = smaller turn. On the edge = right angle. Outside = larger.</p>}
     </div>
   );
 }
@@ -246,19 +258,24 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
 }
 
 /* ── Classify (name the angle) ── */
-function ClassifyScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+function ClassifyScene({ task, onCorrect, onWrong, assessmentMode }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const [bench, setBench] = useState(false);
   const a = task.angle ?? { turn: 45 };
+  const squareMarker = useSquareMarkerOnQuestion();
+  // A Level 4 quiz names the angle with no marker button and no hint gallery.
+  const supports = !(assessmentMode && !squareMarker);
   return (
     <Shell badge={task.badgeLabel ?? "Name the Angle"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex flex-col items-center rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
         {task.context ? <div className="text-lg font-black text-[#2c1c07]">{task.context.emoji} {task.context.label}</div> : null}
-        <MeasurelandsAngle turn={a.turn} rot={a.rot ?? 0} arm1={a.arm1 ?? 95} arm2={a.arm2 ?? 95} benchmark={bench} rightMark={!bench && Math.abs(a.turn - 90) < 0.5} size={220} />
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <button type="button" onClick={() => setBench((b) => !b)} className="rounded-full border-2 border-[#b45309] bg-[#fff7df] px-4 py-1.5 text-sm font-black text-[#b45309] shadow-sm transition hover:-translate-y-0.5">{bench ? "Hide" : "Show"} the right-angle marker</button>
-          <AngleTypesHint />
-        </div>
+        <MeasurelandsAngle turn={a.turn} rot={a.rot ?? 0} arm1={a.arm1 ?? 95} arm2={a.arm2 ?? 95} benchmark={bench} rightMark={squareMarker && !bench && Math.abs(a.turn - 90) < 0.5} size={220} />
+        {supports ? (
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={() => setBench((b) => !b)} className="rounded-full border-2 border-[#b45309] bg-[#fff7df] px-4 py-1.5 text-sm font-black text-[#b45309] shadow-sm transition hover:-translate-y-0.5">{bench ? "Hide" : "Show"} the right-angle marker</button>
+            <AngleTypesHint />
+          </div>
+        ) : null}
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {(task.options ?? []).map((o) => (
@@ -271,12 +288,12 @@ function ClassifyScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrec
   );
 }
 
-export function MeasurelandsAngleCard({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsAngleCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean }) {
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "pickAngle": return <PickAngleScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "compareRight": return <CompareRightScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "compareRight": return <CompareRightScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
     case "order": return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    default: return <ClassifyScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    default: return <ClassifyScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   }
 }

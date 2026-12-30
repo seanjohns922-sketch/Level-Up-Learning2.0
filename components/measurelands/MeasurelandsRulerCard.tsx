@@ -388,7 +388,14 @@ const LINE_UP_SLACK_CM = 2.5; // room to slide either way
 const LINE_UP_MIN_CM = -LINE_UP_SLACK_CM;
 const TAP_PX = 8;
 
-export function RulerLineUp({ rulerCm, object, precision, onSettle }: { rulerCm: number; object: ObjModel; precision?: boolean; onSettle: (linedUp: boolean) => void }) {
+export function RulerLineUp({ rulerCm, object, precision, quiet = false, onSettle }: {
+  rulerCm: number;
+  object: ObjModel;
+  precision?: boolean;
+  /** A quiz: the ruler still has to be lined up, but no line tells the child where 0 is or which way to slide. */
+  quiet?: boolean;
+  onSettle: (linedUp: boolean) => void;
+}) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const [offset, setOffset] = useState(() => rulerStartOffset(object.lengthCm));
   const [dragging, setDragging] = useState(false);
@@ -454,11 +461,13 @@ export function RulerLineUp({ rulerCm, object, precision, onSettle }: { rulerCm:
 
   return (
     <div className="space-y-2" data-ruler-line-up={linedUp ? "lined" : String(offset)}>
-      <div className="flex justify-center">
-        <span className={`rounded-full px-4 py-1.5 text-center text-base font-black ${linedUp ? "bg-[rgba(15,118,110,0.12)] text-[#0f766e]" : "bg-[rgba(91,33,182,0.08)] text-[#5b21b6]"}`} aria-live="polite">
-          {rulerLineUpHint(offset, object.label)}
-        </span>
-      </div>
+      {quiet ? null : (
+        <div className="flex justify-center">
+          <span className={`rounded-full px-4 py-1.5 text-center text-base font-black ${linedUp ? "bg-[rgba(15,118,110,0.12)] text-[#0f766e]" : "bg-[rgba(91,33,182,0.08)] text-[#5b21b6]"}`} aria-live="polite">
+            {rulerLineUpHint(offset, object.label)}
+          </span>
+        </div>
+      )}
       {/* The same scale as the fixed ruler, so the object is drawn the size it always was. */}
       <div className="mx-auto w-full" style={{ maxWidth: w * Math.min(1.5, 800 / (xForCm(rulerCm) + PAD)) }}>
         <svg ref={svgRef} viewBox={`0 0 ${w} ${svgH}`} width="100%" role="img" aria-label={`${object.label} above a ruler`} className="touch-none overflow-visible">
@@ -478,7 +487,7 @@ export function RulerLineUp({ rulerCm, object, precision, onSettle }: { rulerCm:
             aria-valuemin={LINE_UP_MIN_CM}
             aria-valuemax={LINE_UP_SLACK_CM}
             aria-valuenow={offset}
-            aria-valuetext={rulerLineUpHint(offset, object.label)}
+            aria-valuetext={quiet ? (linedUp ? "Lined up" : "Not lined up") : rulerLineUpHint(offset, object.label)}
             className="cursor-grab touch-none outline-none active:cursor-grabbing"
             style={{ transform: shift(offset), transition: dragging ? "none" : "transform 200ms ease-out" }}
             onPointerDown={onPointerDown}
@@ -652,11 +661,15 @@ function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
 }
 
 /* ── Level 4: line the millimetre ruler up yourself, then type the length ──
- * The Level 3 line-up, read to the half centimetre. The typed length is marked against the same
+ * The Level 3 line-up, read to the millimetre. The typed length is marked against the same
  * answer the choices were; a length is right written bare or with its unit ("13.5", "13.5 cm").
+ * An object that starts on a later mark ("Not at Zero") lies on a fixed ruler instead: reading
+ * both ends is the skill, so there is nothing to line up.
+ * In a quiz (assessmentMode) the ruler still has to be lined up, but the coaching lines are gone.
  * ───────────────────────────────────────────────────────────────────────────*/
-function TypedRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
-  const [linedUp, setLinedUp] = useState(false);
+function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+  const fixedStart = (task.object?.startCm ?? 0) > 0;
+  const [linedUp, setLinedUp] = useState(fixedStart);
   if (!rulerTypedTask(task)) return null;
   const label = task.object.label;
   const check = ([typed]: string[]) => {
@@ -668,12 +681,16 @@ function TypedRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
         <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
-          <RulerLineUp rulerCm={task.rulerCm} object={task.object} precision={task.precision} onSettle={setLinedUp} />
-          <p className="mt-2 text-center text-[14px] font-bold text-[#7a5d33]">Drag the ruler so 0 meets the end. Then count the small mm marks past the last centimetre.</p>
+          {fixedStart
+            ? <RulerWithObject rulerCm={task.rulerCm} object={task.object} precision={task.precision} />
+            : <RulerLineUp rulerCm={task.rulerCm} object={task.object} precision={task.precision} quiet={assessmentMode} onSettle={setLinedUp} />}
+          {assessmentMode || fixedStart ? null : (
+            <p className="mt-2 text-center text-[14px] font-bold text-[#7a5d33]">Drag the ruler so 0 meets the end. Then count the small mm marks past the last centimetre.</p>
+          )}
         </div>
         <SlimTypedAnswer
-            tone="measure"
-          label={`How long is the ${label}?`}
+          tone="measure"
+          label={label === "scissors" ? "How long are the scissors?" : `How long is the ${label}?`}
           units={["cm"]}
           ready={linedUp}
           waitingNote="Line up 0 first. The box opens once the ruler is in place."
@@ -685,13 +702,13 @@ function TypedRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
 }
 
 /* ── Activity B — Measure the Object: read the length in whole cm ── */
-function MeasureScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
+function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const detectiveOptions = task.detectiveOptions ?? [];
   const isDetective = detectiveOptions.length > 0;
   const level = useLessonLevel();
   const lineUp = level === MEASURELANDS_HANDS_ON_LEVEL && rulerLineUpTask(task);
   const [linedUp, setLinedUp] = useState(false);
-  if (level === MEASURELANDS_L4_HANDS_ON_LEVEL && rulerTypedTask(task)) return <TypedRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (level === MEASURELANDS_L4_HANDS_ON_LEVEL && rulerTypedTask(task)) return <TypedRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   const asleep = lineUp && !linedUp;
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -960,14 +977,14 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
   );
 }
 
-export function MeasurelandsRulerCard({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsRulerCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: RulerTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "startZero") return <StartZeroScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "whichRuler") return <WhichRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "spotWrong") return <SpotWrongScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  return <MeasureScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  return <MeasureScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

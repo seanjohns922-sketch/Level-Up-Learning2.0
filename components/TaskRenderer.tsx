@@ -589,7 +589,7 @@ function TaskRendererInner({
     case "measureValidity":
       return wrapMeasurelands(<MeasurelandsValidityTaskCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "rulerMeasure":
-      return wrapMeasurelands(<MeasurelandsRulerCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsRulerCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "unitChoice":
       return wrapMeasurelands(<MeasurelandsMetreCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "estimateMeasure":
@@ -621,7 +621,7 @@ function TaskRendererInner({
     case "fractionTurn":
       return wrapMeasurelands(<MeasurelandsFractionTurnCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "angleQuest":
-      return wrapMeasurelands(<MeasurelandsAngleCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsAngleCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "metricUnit":
       return wrapMeasurelands(<MeasurelandsMetricUnitCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "precisionMeasure":

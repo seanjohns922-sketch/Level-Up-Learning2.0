@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { MASS_G, MASS_KG, massOptions, fmtMass, shuffle, choose, randInt, type MassItem } from "@/data/activities/year4Measurelands/week2Common";
+import { spreadOptions } from "@/data/activities/year4Measurelands/week1Common";
+import { MASS_G, MASS_KG, MASS_STEP, MASS_TOP, massOptions, fmtMass, choose, randInt, weigh, type MassItem } from "@/data/activities/year4Measurelands/week2Common";
 
 // ── Measurelands · Level 4 · Week 2 · Lesson 1 — "Read the Scale" (AC9M4M01) ──
 // Read analog and digital mass scales accurately, including partial graduations
@@ -27,14 +28,14 @@ function getMemory(lessonId: string): LessonMemory {
 function pickMass(memory: LessonMemory): MassItem {
   const pool = randInt(2) === 0 ? MASS_G : MASS_KG;
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const item = choose(pool);
+    const item = weigh(choose(pool));
     if (!memory.recent.includes(item.label)) {
       memory.recent.push(item.label);
       if (memory.recent.length > 6) memory.recent.shift();
       return item;
     }
   }
-  return choose(pool);
+  return weigh(choose(pool));
 }
 
 function buildIntroTask(): MassScaleTask {
@@ -78,14 +79,9 @@ function buildReadTask(memory: LessonMemory): MassScaleTask {
 // Activity B — Match the Reading (three scales, one matches the object).
 function buildMatchTask(memory: LessonMemory): MassScaleTask {
   const object = pickMass(memory);
-  const step = object.unit === "kg" ? 0.5 : 50;
-  const distractors = [object.mass + step, Math.max(step, object.mass - step)]
-    .filter((m) => m !== object.mass);
-  const scales = shuffle([
-    { id: "ok", mass: object.mass, unit: object.unit, scaleType: "dial" as const },
-    { id: "d1", mass: distractors[0]!, unit: object.unit, scaleType: "dial" as const },
-    { id: "d2", mass: distractors[1] ?? object.mass + 2 * step, unit: object.unit, scaleType: "dial" as const },
-  ]);
+  // One or two marks either way, so the matching scale is not always the middle reading.
+  const masses = spreadOptions(object.mass, MASS_STEP[object.unit], { min: MASS_STEP[object.unit], max: MASS_TOP[object.unit] });
+  const scales = masses.map((mass) => ({ id: mass === object.mass ? "ok" : `d${mass}`, mass, unit: object.unit, scaleType: "dial" as const }));
   return {
     kind: "massScale",
     scene: "match",
@@ -106,17 +102,17 @@ function buildMatchTask(memory: LessonMemory): MassScaleTask {
 // Activity C — Which Reading Is Correct? (Professor Gauge vs the scale).
 function buildVerifyTask(memory: LessonMemory): MassScaleTask {
   const object = pickMass(memory);
-  const step = object.unit === "kg" ? 0.5 : 50;
-  const claim = Math.max(step, object.mass - step); // Gauge rounds to a nearby mark
+  const step = MASS_STEP[object.unit];
+  const claim = object.mass - step >= step ? object.mass - step : object.mass + step; // Gauge reads the next mark
   const { options, correct } = massOptions(object.mass, object.unit);
   return {
     kind: "massScale",
     scene: "read",
     precision: true,
     scaleType: "dial",
-    prompt: "Which reading is correct?",
-    speakText: `Professor Gauge read ${fmtMass(claim, object.unit)}. Read the scale yourself. Which reading is correct?`,
-    badgeLabel: "Which Reading Is Correct?",
+    prompt: "What does the scale really read?",
+    speakText: `Professor Gauge read ${fmtMass(claim, object.unit)}. Read the scale yourself. What does it really read?`,
+    badgeLabel: "Check the Reading",
     object,
     statement: `Professor Gauge read ${fmtMass(claim, object.unit)}.`,
     options,

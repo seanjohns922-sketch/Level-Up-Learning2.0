@@ -179,6 +179,8 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null 
   }
   if (task.kind === "chanceCompare") return task.answer ?? null;
   if (task.kind === "chanceDependentDraw") return task.answer ?? null;
+  // Level 4 "How much longer is the spoon?" (precision rulers) is answered with the difference, not the longer object's name.
+  if (task.kind === "rulerMeasure" && task.precision && typeof task.correctDifference === "number") return `${task.correctDifference} cm`;
   const genericTask = task as Record<string, unknown>;
   for (const key of ["correctAnswer", "answer", "correctOption", "correctLabel", "correctReason", "targetNumber", "targetDeg"]) {
     const value = genericTask[key];

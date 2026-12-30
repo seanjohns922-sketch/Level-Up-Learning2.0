@@ -143,6 +143,7 @@ import { buildY2MeasurelandsWeek4QuizTasks } from "@/data/activities/year2Measur
 import { buildY2MeasurelandsWeek5QuizTasks } from "@/data/activities/year2Measurelands/week5Quiz";
 import { buildY2MeasurelandsWeek6QuizTasks } from "@/data/activities/year2Measurelands/week6Quiz";
 import { buildY2MeasurelandsWeek7QuizTasks } from "@/data/activities/year2Measurelands/week7Quiz";
+import { y4WeekWithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
 import { buildY4MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year4Measurelands/week1Lesson1";
 import { buildY4MeasurelandsWeek1Lesson2QuizTasks } from "@/data/activities/year4Measurelands/week1Lesson2";
 import { buildY4MeasurelandsWeek1Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week1Lesson3";
@@ -2126,10 +2127,16 @@ function buildY2MeasurelandsWeek7WeeklyQuizQuestions(questionsPerLesson: number)
 // lesson): read between the marks (L1) → measure precisely (L2) → solve
 // measurement problems (L3).
 function buildY4MeasurelandsWeek1WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
+  // No question may come back later in the week: each lesson is drawn against the ones before it.
+  const [lesson1, lesson2, lesson3] = y4WeekWithoutRepeats([
+    buildY4MeasurelandsWeek1Lesson1QuizTasks,
+    buildY4MeasurelandsWeek1Lesson2QuizTasks,
+    buildY4MeasurelandsWeek1Lesson3QuizTasks,
+  ]);
   const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: buildY4MeasurelandsWeek1Lesson1QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: buildY4MeasurelandsWeek1Lesson2QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: buildY4MeasurelandsWeek1Lesson3QuizTasks().slice(0, questionsPerLesson) },
+    { lessonNumber: 1, tasks: lesson1!.slice(0, questionsPerLesson) },
+    { lessonNumber: 2, tasks: lesson2!.slice(0, questionsPerLesson) },
+    { lessonNumber: 3, tasks: lesson3!.slice(0, questionsPerLesson) },
   ];
 
   lessonTasks.forEach(({ lessonNumber, tasks }) => {
@@ -2322,10 +2329,16 @@ const QUIZ_PERFECT_SCORE_TIP = "Outstanding work — you answered every question
 // Measurelands · Level 4 · Week 7 (Angle Adventures) — 15 questions (5 per lesson):
 // meet angles (L1) → compare angles (L2) → angle explorer (L3).
 function buildY4MeasurelandsWeek7WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
+  // No question may come back later in the week: each lesson is drawn against the ones before it.
+  const [lesson1, lesson2, lesson3] = y4WeekWithoutRepeats([
+    buildY4MeasurelandsWeek7Lesson1QuizTasks,
+    buildY4MeasurelandsWeek7Lesson2QuizTasks,
+    buildY4MeasurelandsWeek7Lesson3QuizTasks,
+  ]);
   const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: buildY4MeasurelandsWeek7Lesson1QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: buildY4MeasurelandsWeek7Lesson2QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: buildY4MeasurelandsWeek7Lesson3QuizTasks().slice(0, questionsPerLesson) },
+    { lessonNumber: 1, tasks: lesson1!.slice(0, questionsPerLesson) },
+    { lessonNumber: 2, tasks: lesson2!.slice(0, questionsPerLesson) },
+    { lessonNumber: 3, tasks: lesson3!.slice(0, questionsPerLesson) },
   ];
 
   lessonTasks.forEach(({ lessonNumber, tasks }) => {
@@ -2409,10 +2422,16 @@ function buildY4MeasurelandsWeek5WeeklyQuizQuestions(questionsPerLesson: number)
 // Measurelands · Level 4 · Week 4 (Perimeter Path) — 15 questions (5 per lesson):
 // measure the outside (L1) → find the perimeter (L2) → perimeter problems (L3).
 function buildY4MeasurelandsWeek4WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
+  // No question may come back later in the week: each lesson is drawn against the ones before it.
+  const [lesson1, lesson2, lesson3] = y4WeekWithoutRepeats([
+    buildY4MeasurelandsWeek4Lesson1QuizTasks,
+    buildY4MeasurelandsWeek4Lesson2QuizTasks,
+    buildY4MeasurelandsWeek4Lesson3QuizTasks,
+  ]);
   const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: buildY4MeasurelandsWeek4Lesson1QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: buildY4MeasurelandsWeek4Lesson2QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: buildY4MeasurelandsWeek4Lesson3QuizTasks().slice(0, questionsPerLesson) },
+    { lessonNumber: 1, tasks: lesson1!.slice(0, questionsPerLesson) },
+    { lessonNumber: 2, tasks: lesson2!.slice(0, questionsPerLesson) },
+    { lessonNumber: 3, tasks: lesson3!.slice(0, questionsPerLesson) },
   ];
 
   lessonTasks.forEach(({ lessonNumber, tasks }) => {

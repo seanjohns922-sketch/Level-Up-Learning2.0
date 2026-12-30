@@ -1,23 +1,24 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickW1Object, rulerFor, shuffle, randInt, W1_MAX_RULER } from "@/data/activities/year4Measurelands/week1Common";
+import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
+import { howLongPrompt, pickW1Object, rulerFor, shuffle, randInt, spreadOptions, tenths, W1_MAX_RULER } from "@/data/activities/year4Measurelands/week1Common";
 
 // ── Measurelands · Level 4 · Week 1 · Lesson 2 — "Measure Precisely" (AC9M4M01) ──
 // Students actively MEASURE (not just read a prepared value). The precision ruler
 // is reused. Headline misconceptions: starting at 1 cm, reading the wrong
 // graduation, guessing, forgetting to check the finish point.
 // THREE rotating activities:
-//   A. measure     — measure one object (half-cm options).
+//   A. measure     — measure one object to the millimetre (typed at Level 4).
 //   B. whichRuler  — the same object on three rulers; pick the one aligned to 0
 //                    AND read correctly (beats start-at-1 and wrong-graduation).
-//   C. align       — line the object up: tap where measuring starts (the 0 mark).
+//   C. notAtZero   — the object does not start at 0 (a broken ruler): read where
+//                    it starts and ends, and type its length.
 
 type RulerTask = Extract<PracticeTask, { kind: "rulerMeasure" }>;
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"measure" | "whichRuler" | "align"> = [
-  "measure", "whichRuler", "align", "measure", "whichRuler", "align",
+const ROTATION: Array<"measure" | "whichRuler" | "notAtZero"> = [
+  "measure", "whichRuler", "notAtZero", "measure", "whichRuler", "notAtZero",
 ];
 
 function getMemory(lessonId: string): LessonMemory {
@@ -47,9 +48,7 @@ function buildIntroTask(): RulerTask {
 function buildMeasureTask(): RulerTask {
   const object = pickW1Object();
   const len = object.lengthCm;
-  const opts = [len - 1, len, len + 1].filter((v) => v >= 1);
-  const options = opts.length === 3 ? opts : [len, len + 1, len + 2];
-  const prompt = object.label === "scissors" ? "How long are the scissors?" : `How long is the ${object.label}?`;
+  const prompt = howLongPrompt(object.label);
   return {
     kind: "rulerMeasure",
     scene: "measure",
@@ -59,7 +58,7 @@ function buildMeasureTask(): RulerTask {
     badgeLabel: "Measure the Object",
     rulerCm: rulerFor(len),
     object,
-    options: shuffle(options),
+    options: spreadOptions(len, 1, { min: 1 }),
     correctAnswer: len,
     feedback: {
       correct: `Yes — the ${object.label} is ${len} cm long.`,
@@ -72,7 +71,7 @@ function buildMeasureTask(): RulerTask {
 function buildWhichRulerTask(): RulerTask {
   const object = pickW1Object({ maxLen: 14.5 });
   const len = object.lengthCm;
-  const misread = len + (randInt(2) === 0 ? 0.5 : -0.5); // read one graduation too far
+  const misread = tenths(len + (randInt(2) === 0 ? 0.5 : -0.5)); // read the half mark as the end
   const options = shuffle([
     { id: "ok", startCm: 0, claim: len, correct: true },
     { id: "start1", startCm: 1, claim: len, correct: false }, // not lined up at 0
@@ -95,24 +94,31 @@ function buildWhichRulerTask(): RulerTask {
   };
 }
 
-// Activity C — Align: tap where measuring starts.
-function buildAlignTask(): RulerTask {
-  const object = pickW1Object();
+// Activity C — Not at Zero: the object starts on a later mark (like a broken ruler), so the end
+// mark is not its length. The child reads both ends and types the length.
+function buildNotAtZeroTask(): RulerTask {
+  const startCm = 1 + randInt(3); // 1, 2 or 3 cm
+  const picked = pickW1Object({ maxLen: W1_MAX_RULER - startCm - 1 });
+  const object = { ...picked, startCm };
+  const len = object.lengthCm;
+  const rulerCm = Math.min(W1_MAX_RULER, Math.ceil(startCm + len) + 1 + randInt(2));
+  const prompt = object.label === "scissors"
+    ? "The scissors do not start at 0. How long are they?"
+    : `The ${object.label} does not start at 0. How long is it?`;
   return {
     kind: "rulerMeasure",
-    scene: "startZero",
+    scene: "measure",
     precision: true,
-    prompt: `Line up the ${object.label}. Where does measuring start?`,
-    speakText: `Line up the ${object.label} like a scientist. Tap the mark where measuring starts.`,
-    badgeLabel: "Measure Like a Scientist",
-    rulerCm: rulerFor(object.lengthCm),
+    prompt,
+    speakText: `${prompt} Find where it starts and where it ends.`,
+    badgeLabel: "Not at Zero",
+    rulerCm,
     object,
-    tickOptions: [0, 1, 2],
-    correctTick: 0,
-    includeEdgeOption: true,
+    options: spreadOptions(len, 1, { min: 1 }),
+    correctAnswer: len,
     feedback: {
-      correct: "Yes — always line up with the 0 mark before you read.",
-      wrong: "Not there. Accurate measuring always starts at 0, not the edge or the 1.",
+      correct: `Yes — from ${startCm} to ${tenths(startCm + len)} is ${len} cm.`,
+      wrong: `It starts at ${startCm} and ends at ${tenths(startCm + len)}. ${tenths(startCm + len)} take away ${startCm} is ${len} cm.`,
     },
   };
 }
@@ -126,7 +132,7 @@ export function generateY4MeasurelandsWeek1Lesson2Task(lessonId: string, _diffic
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
   if (activity === "whichRuler") return buildWhichRulerTask();
-  if (activity === "align") return buildAlignTask();
+  if (activity === "notAtZero") return buildNotAtZeroTask();
   return buildMeasureTask();
 }
 
@@ -136,11 +142,11 @@ export function resetY4MeasurelandsWeek1Lesson2TaskSessionState() {
 
 export function buildY4MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => {
+  return y4WithoutRepeats(() => {
     return [
       buildMeasureTask(),
       buildWhichRulerTask(),
-      buildAlignTask(),
+      buildNotAtZeroTask(),
       buildMeasureTask(),
       buildWhichRulerTask(),
     ];

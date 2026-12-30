@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
+import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
 import { angleFigure, turnForType, typeOf, ANGLE_TYPES, shuffle, choose, randRange, type AngleType } from "@/data/activities/year4Measurelands/week7Common";
 
 // ── Measurelands · Level 4 · Week 7 · Lesson 2 — "Compare Angles" (AC9M4M04) ──
@@ -28,7 +28,7 @@ function buildIntroTask(): AngleTask {
     scene: "intro",
     prompt: "Compare every angle with a right angle.",
     speakText:
-      "Professor Gauge says: compare every angle with a right angle. Some angles are smaller than a right angle, some are exactly a right angle, and some are larger. Tap to show the right-angle marker whenever you need it.",
+      "Professor Gauge says: compare every angle with a right angle. Some angles are smaller than a right angle, some are exactly a right angle, and some are larger. Check with a square corner, like the corner of a sheet of paper.",
     badgeLabel: "Meazurex Mission",
     feedback: { correct: "Let's compare!", wrong: "Let's compare!" },
   };
@@ -43,13 +43,13 @@ function buildCompareTask(): AngleTask {
     kind: "angleQuest",
     scene: "compareRight",
     prompt: "Is this angle smaller than, the same as, or larger than a right angle?",
-    speakText: "Compare this angle to a right angle. Is it smaller, exactly a right angle, or larger? Tap to show the right-angle marker.",
+    speakText: "Compare this angle to a right angle. Is it smaller, exactly a right angle, or larger?",
     badgeLabel: "Smaller, Equal or Larger?",
     angle: { turn: fig.turn!, rot: fig.rot, arm1: fig.arm1, arm2: fig.arm2 },
     correctCompare: correct,
     feedback: {
       correct: correct === "smaller" ? "Yes — smaller than a right angle." : correct === "equal" ? "Yes — exactly a right angle." : "Yes — larger than a right angle.",
-      wrong: "Line it up with the right-angle marker and look at the opening.",
+      wrong: "Put the paper corner on the point and look at the opening.",
     },
   };
 }
@@ -103,7 +103,7 @@ export function resetY4MeasurelandsWeek7Lesson2TaskSessionState() { lessonMemory
 
 export function buildY4MeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => {
+  return y4WithoutRepeats(() => {
     return [buildCompareTask(), buildOrderTask(), buildClassifyTask(), buildCompareTask(), buildClassifyTask()];
   });
 }

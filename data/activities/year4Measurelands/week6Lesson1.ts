@@ -1,22 +1,22 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { UNIT_PAIRS, CONVERT_MCQ, CONVERT_BUILD, shuffle, choose } from "@/data/activities/year4Measurelands/week6Common";
+import { UNIT_PAIRS, CONVERT_MCQ, CONVERT_BUILD, shuffle, choose, type ConvertBuildItem } from "@/data/activities/year4Measurelands/week6Common";
 
 // ── Measurelands · Level 4 · Week 6 · Lesson 1 — "Convert Time" (AC9M4M03) ──
 // Convert between common units of time. Friendly numbers, no drills.
 //   A. matchUnits    — connect equivalent units.
 //   B. convert       — which conversion is correct? (MCQ)
-//   C. convertBuild  — set the number to complete a conversion.
+//   C. convertBuild  — type the number that completes a conversion (multiples and halves).
 
 type TimeTask = Extract<PracticeTask, { kind: "timeQuest" }>;
 
-type LessonMemory = { introShown: boolean; cursor: number };
+type LessonMemory = { introShown: boolean; cursor: number; built: string[] };
 const lessonMemory = new Map<string, LessonMemory>();
 const ROTATION: Array<"matchUnits" | "convert" | "convertBuild"> = ["matchUnits", "convert", "convertBuild", "matchUnits", "convert", "convertBuild"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
   if (existing) return existing;
-  const created: LessonMemory = { introShown: false, cursor: 0 };
+  const created: LessonMemory = { introShown: false, cursor: 0, built: [] };
   lessonMemory.set(lessonId, created);
   return created;
 }
@@ -61,18 +61,24 @@ function buildConvertTask(q = choose(CONVERT_MCQ)): TimeTask {
   };
 }
 
-// Activity C — Time Builder (set the number).
-function buildBuildTask(q = choose(CONVERT_BUILD)): TimeTask {
+/** A time-builder conversion this lesson has not asked yet (until every one has been asked). */
+function freshBuild(memory: LessonMemory): ConvertBuildItem {
+  const unused = CONVERT_BUILD.filter((q) => !memory.built.includes(q.prompt));
+  const q = choose(unused.length ? unused : CONVERT_BUILD);
+  memory.built = unused.length ? [...memory.built, q.prompt] : [q.prompt];
+  return q;
+}
+
+// Activity C — Time Builder (type the number).
+function buildBuildTask(q: ConvertBuildItem): TimeTask {
   return {
     kind: "timeQuest",
     scene: "convertBuild",
     prompt: q.prompt,
-    speakText: `${q.prompt} Set the number.`,
+    speakText: `${q.prompt.replace("½", " and a half")} Type the number.`,
     badgeLabel: "Time Builder",
     answerNumber: q.ans,
     answerUnitWord: q.unit,
-    stepUnit: q.step,
-    stepMax: q.max,
     feedback: { correct: `Yes — ${q.prompt.replace(" = ? ", " = ").replace(q.unit, `${q.ans} ${q.unit}`)}.`, wrong: `Count the units carefully — it's ${q.ans} ${q.unit}.` },
   };
 }
@@ -83,7 +89,7 @@ export function generateY4MeasurelandsWeek6Lesson1Task(lessonId: string, _diffic
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
   if (activity === "convert") return buildConvertTask();
-  if (activity === "convertBuild") return buildBuildTask();
+  if (activity === "convertBuild") return buildBuildTask(freshBuild(memory));
   return buildMatchTask();
 }
 

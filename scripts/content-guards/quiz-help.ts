@@ -18,7 +18,7 @@
 import { usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
 import { addUnitsKind } from "@/lib/measurelands-level1-hands-on";
 import { rulerLineUpTask } from "@/lib/measurelands-level3-hands-on";
-import { clockElapsedTask, rulerTypedTask, turnRayTask } from "@/lib/measurelands-level4-6-hands-on";
+import { clockElapsedTask, turnRayTask } from "@/lib/measurelands-level4-6-hands-on";
 import { groundQuizHandsOn } from "@/lib/ground-hands-on";
 import { level1QuizHandsOn } from "@/lib/level1-hands-on";
 import { quizMoneyValues } from "@/lib/level2-hands-on";
@@ -163,16 +163,13 @@ const MEASURELANDS: Rule[] = [
   { realm: "measurement", levels: [2], kind: "fractionTurn", tag: "running count", where: "MeasurelandsFractionTurnCard dial", text: "parts light up as the hand sweeps past them" },
   { realm: "measurement", levels: [3, 4], kind: "rulerMeasure", scenes: ["startZero"], tag: "answer shown", where: "MeasurelandsRulerCard zero mark", text: "every ruler marks its 0 in red" },
   { realm: "measurement", levels: [3], kind: "rulerMeasure", scenes: ["measure"], tag: "walked to the answer", where: "MeasurelandsRulerCard line up", text: "\"Lined up! … Read the number at the other end.\"", when: (t) => rulerLineUpTask(asTask(t)) },
-  { realm: "measurement", levels: [4], kind: "rulerMeasure", scenes: ["measure"], tag: "strategy note", where: "MeasurelandsRulerCard mm", text: "\"Then count the small mm marks past the last centimetre.\"", when: (t) => rulerTypedTask(asTask(t)) },
   { realm: "measurement", levels: [3], kind: "unitChoice", scenes: ["aboutMetre", "compareMetre"], tag: "worked example", where: "MeasurelandsRulerCard metre stick", text: "\"One metre to compare against\" reference" },
   { realm: "measurement", levels: [3], kind: "massScale", scenes: ["read", "match"], tag: "answer shown", where: "MeasurelandsScale digital", text: "a kg scale with no dial prints its reading", when: (t) => isDigitalKg(t) },
-  { realm: "measurement", levels: [3, 4], kind: "angleQuest", scenes: ["compareRight"], tag: "answer shown", where: "MeasurelandsAngleCard corner tester", text: "\"The green arm sits inside / on the edge of / outside the corner.\"" },
-  { realm: "measurement", levels: [4], kind: "angleQuest", scenes: ["classify"], tag: "hint", where: "MeasurelandsAngleCard hint", text: "\"💡 Show a hint\" gallery of named angle types and a right-angle marker" },
+  { realm: "measurement", levels: [3], kind: "angleQuest", scenes: ["compareRight"], tag: "answer shown", where: "MeasurelandsAngleCard corner tester", text: "\"The green arm sits inside / on the edge of / outside the corner.\"" },
   { realm: "measurement", levels: [4], kind: "angleQuest", scenes: ["pickAngle"], tag: "answer shown", where: "angle figure emoji", text: "only the correct figure carries the prompt object's emoji", when: (t) => Array.isArray(t.figures) && t.figures.some((f) => isItem(f) && f.emoji === "📏") },
   { realm: "measurement", levels: [6], kind: "area", scenes: ["calcDims"], tag: "hint", where: "MeasurelandsAreaCard keypad", text: "\"Rows × columns = area.\"" },
   { realm: "measurement", levels: [6], kind: "area", scenes: ["compositeTotal", "compositeMistake"], tag: "walked to the answer", where: "MeasurelandsAreaCard composite", text: "the shape is already split into labelled rectangles" },
   { realm: "measurement", levels: [6], kind: "area", scenes: ["splitWorks"], tag: "strategy note", where: "MeasurelandsAreaCard split", text: "\"Pick the split where BOTH parts are rectangles.\"" },
-  { realm: "measurement", levels: [4], kind: "temperature", scenes: ["compare", "order"], tag: "answer shown", where: "MeasurelandsTemperatureCard values", text: "\"{value}°C\" printed under each thermometer" },
   { realm: "measurement", levels: [4], kind: "timeQuest", scenes: ["finishTime"], tag: "running count", where: "MeasurelandsTimeQuestCard elapsed", text: "live \"Time passed\"; the box opens only at the finish", when: (t) => clockElapsedTask(asTask(t)) },
   { realm: "measurement", levels: [4], kind: "timeQuest", scenes: ["howLong"], tag: "walked to the answer", where: "MeasurelandsTimeQuestCard elapsed", text: "the answer box opens exactly when the hands reach the finish", when: (t) => clockElapsedTask(asTask(t)) },
   { realm: "measurement", levels: [4], kind: "timeQuest", scenes: ["timeline"], tag: "running count", where: "MeasurelandsTimeline", text: "the duration bracket updates as the child taps" },

@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
+import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
 import { angleFigure, turnForType, typeOf, pickObjectForType, ANGLE_TYPES, shuffle, choose, randInt, randRange, type AngleType } from "@/data/activities/year4Measurelands/week7Common";
 
 // ── Measurelands · Level 4 · Week 7 · Lesson 3 — "Angle Explorer" (AC9M4M04) ──
@@ -29,7 +29,7 @@ function buildIntroTask(): AngleTask {
     scene: "intro",
     prompt: "Angles are everywhere.",
     speakText:
-      "Professor Gauge says: angles are everywhere — in scissors, clock hands, road signs, books, doors and windmills. This week you'll spot them and name them all around Measurelands.",
+      "Professor Gauge says: angles are everywhere — in scissors, clock hands, road signs, books, doors and fans. This week you'll spot them and name them all around Measurelands.",
     badgeLabel: "Meazurex Mission",
     feedback: { correct: "Let's hunt!", wrong: "Let's hunt!" },
   };
@@ -52,6 +52,9 @@ function buildFindRightTask(): AngleTask {
   };
 }
 
+/** Objects named in the plural ("the scissors make…"). */
+const PLURAL_OBJECTS = new Set(["scissors", "clock hands", "hills"]);
+
 // Activity B — Real-World Angle Hunt (classify in an object).
 function buildHuntTask(): AngleTask {
   const type = choose(["acute", "right", "obtuse", "straight"] as AngleType[]);
@@ -62,14 +65,14 @@ function buildHuntTask(): AngleTask {
   return {
     kind: "angleQuest",
     scene: "classify",
-    prompt: `What type of angle does the ${obj.label} make?`,
+    prompt: `What type of angle is made by the ${obj.label}?`,
     speakText: `Look at the angle in the ${obj.label}. What type of angle is it?`,
     badgeLabel: "Real-World Angle Hunt",
     angle: { turn, rot: randRange(0, correct === "straight" ? 8 : 18) },
     context: obj,
     options: shuffle([correct, ...distractors]),
     correctOption: correct,
-    feedback: { correct: `Yes — the ${obj.label} makes ${correct === "acute" || correct === "obtuse" ? "an" : "a"} ${correct} angle.`, wrong: `Compare it to a right angle — it's ${correct}.` },
+    feedback: { correct: `Yes — the ${obj.label} ${PLURAL_OBJECTS.has(obj.label) ? "make" : "makes"} ${correct === "acute" || correct === "obtuse" ? "an" : "a"} ${correct} angle.`, wrong: `Compare it to a right angle — it's ${correct}.` },
   };
 }
 
@@ -86,7 +89,7 @@ function buildCompareChallenge(): AngleTask {
     badgeLabel: "Explorer Challenge",
     angle: { turn: fig.turn!, rot: fig.rot, arm1: fig.arm1, arm2: fig.arm2 },
     correctCompare: correct,
-    feedback: { correct: "Right — you compared it to a right angle.", wrong: "Show the right-angle marker and compare the openings." },
+    feedback: { correct: "Right — you compared it to a right angle.", wrong: "Put the paper corner on the point and compare the openings." },
   };
 }
 
@@ -124,7 +127,7 @@ export function resetY4MeasurelandsWeek7Lesson3TaskSessionState() { lessonMemory
 
 export function buildY4MeasurelandsWeek7Lesson3QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => {
+  return y4WithoutRepeats(() => {
     return [buildFindRightTask(), buildHuntTask(), buildCompareChallenge(), buildFindRightTask(), buildHuntTask()];
   });
 }

@@ -307,6 +307,8 @@ export type PracticeTask = (
       prompt: string;
       colours: { key: string; name: string; colour: string }[];
       maxParts: number;
+      /** The unfair parts the spinner starts with (default 3 and 1). */
+      start?: readonly [number, number];
     }
   | {
       // Chance Hollow: predict how many of `spins` spins land on the target
@@ -1999,11 +2001,9 @@ export type PracticeTask = (
       /** "convert"/"compare": text MCQ options + the correct one. */
       options?: string[];
       correctOption?: string;
-      /** "convertBuild": set a number (e.g. 1 hour = ? minutes). */
+      /** "convertBuild": the typed number that completes it (e.g. 2½ hours = ? minutes). */
       answerNumber?: number;
       answerUnitWord?: string;
-      stepUnit?: number;
-      stepMax?: number;
       /** Clock times as minutes since midnight (0–1439). */
       startMin?: number;
       finishMin?: number;
@@ -2046,7 +2046,7 @@ export type PracticeTask = (
       badgeLabel?: string;
       scene: "intro" | "pickAngle" | "compareRight" | "order" | "classify";
       /** "pickAngle"/"order": the figures to choose/arrange. */
-      figures?: Array<{ id: string; kind?: "angle" | "line" | "ray"; turn?: number; rot?: number; arm1?: number; arm2?: number; label?: string; emoji?: string }>;
+      figures?: Array<{ id: string; kind?: "angle" | "line" | "ray" | "apart"; turn?: number; rot?: number; arm1?: number; arm2?: number; label?: string; emoji?: string }>;
       correctId?: string;
       /** "compareRight"/"classify": a single angle. */
       angle?: { turn: number; rot?: number; arm1?: number; arm2?: number };

@@ -3,7 +3,7 @@
 // vary independently of the turn so students read the opening, not the lines.
 
 export type AngleType = "acute" | "right" | "obtuse" | "straight" | "reflex" | "revolution";
-export type Figure = { id: string; kind?: "angle" | "line" | "ray"; turn?: number; rot?: number; arm1?: number; arm2?: number; label?: string; emoji?: string };
+export type Figure = { id: string; kind?: "angle" | "line" | "ray" | "apart"; turn?: number; rot?: number; arm1?: number; arm2?: number; label?: string; emoji?: string };
 
 export function randInt(maxExclusive: number) { return Math.floor(Math.random() * maxExclusive); }
 export function randRange(min: number, max: number) { return min + randInt(max - min + 1); }
@@ -53,23 +53,28 @@ export function angleFigure(type: AngleType, opts?: { rot?: number }): Figure {
 
 export function lineFigure(): Figure { return { id: `f${fid++}`, kind: "line", rot: randRange(0, 20), arm1: randRange(85, 110) }; }
 export function rayFigure(): Figure { return { id: `f${fid++}`, kind: "ray", rot: randRange(15, 60), arm1: randRange(85, 110) }; }
+/** Two arms at an angle's opening whose ends do not meet: no vertex, so no angle. */
+export function apartFigure(): Figure { return { id: `f${fid++}`, kind: "apart", turn: randRange(40, 140), rot: randRange(0, 22), ...arms() }; }
 
 // Real-world objects that contain an angle.
 export const ANGLE_OBJECTS: Array<{ label: string; emoji: string; types: AngleType[] }> = [
   { label: "open door", emoji: "🚪", types: ["acute", "obtuse"] },
-  { label: "scissors", emoji: "✂️", types: ["acute"] },
+  { label: "scissors", emoji: "✂️", types: ["acute", "right", "obtuse"] },
   { label: "ladder", emoji: "🪜", types: ["acute"] },
   { label: "open book", emoji: "📖", types: ["acute", "obtuse", "straight"] },
   { label: "clock hands", emoji: "🕐", types: ["acute", "right", "obtuse"] },
   { label: "signpost", emoji: "🪧", types: ["right", "obtuse"] },
   { label: "hills", emoji: "⛰️", types: ["obtuse"] },
   { label: "fan", emoji: "🪭", types: ["acute", "obtuse", "reflex"] },
-  { label: "windmill", emoji: "🎡", types: ["right", "reflex"] },
   { label: "umbrella", emoji: "☂️", types: ["acute", "obtuse"] },
 ];
 
+/**
+ * An object that can make [type]. Only objects that can make at least two types are used, so the
+ * object's name never tells the child which angle it is.
+ */
 export function pickObjectForType(type: AngleType): { label: string; emoji: string } {
-  const matches = ANGLE_OBJECTS.filter((o) => o.types.includes(type));
+  const matches = ANGLE_OBJECTS.filter((o) => o.types.length > 1 && o.types.includes(type));
   const o = matches.length ? choose(matches) : choose(ANGLE_OBJECTS);
   return { label: o.label, emoji: o.emoji };
 }
