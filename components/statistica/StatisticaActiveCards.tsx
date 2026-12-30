@@ -71,11 +71,12 @@ export function StatisticaRankCard({ task, onCorrect, onWrong }: { task: RankTas
 }
 
 export function StatisticaGapCard(props: { task: GapTask } & ResultProps) {
-  return useLessonLevel() === 1 ? <TypedGap {...props} /> : <TapGap {...props} />;
+  const level = useLessonLevel();
+  return level === 1 || level === 2 ? <TypedGap {...props} /> : <TapGap {...props} />;
 }
 
 /**
- * Level 1 "How many more?" (L1-10): the two columns side by side on one baseline, every picture the
+ * Levels 1 and 2 "How many more?" (L1-10, L2-ST-02): the two columns side by side on one baseline, every picture the
  * same, nothing to tap and no counter. The child matches them up by eye and types how many more.
  */
 function TypedGap({ task, onCorrect, onWrong }: { task: GapTask } & ResultProps) {

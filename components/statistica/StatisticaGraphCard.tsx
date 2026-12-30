@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
+import { useQuizPicks } from "@/lib/quiz-picks";
 import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
 import { votesForCounts } from "@/lib/statistica-level1-hands-on";
 import { dragBarsAt } from "@/lib/statistica-level3-hands-on";
@@ -9,7 +10,7 @@ import { buildAxisStep, dotPlotModeTask } from "@/lib/statistica-level4-6-hands-
 import { StatisticaDotPlot } from "@/components/statistica/StatisticaDotPlot";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { STATISTICA_L4_HANDS_ON_LEVEL, optionForTyped, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
-import { typedLevel1Count } from "@/lib/statistica-level1-hands-on";
+import { typedCountRead } from "@/lib/statistica-level1-hands-on";
 import { Check, Minus } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -71,8 +72,9 @@ function DotPlotMode({ task, onCorrect, onWrong }: Props) {
 // picture (or object), so the child builds the display one-to-one. Any column takes any vote; Check
 // compares every column with the data, exactly as the +/- version did.
 function VoteBuild({ task, onCorrect, onWrong }: Props) {
-  // Level 1 (L1-11): a tap picks a vote up and a tap on a column drops it, and the counts wait for Check.
-  const pickThenDrop = useLessonLevel() === 1;
+  // Levels 1 and 2 (L1-11, L2-ST-02): a tap picks a vote up and a tap on a column drops it, and the counts wait for Check.
+  const level = useLessonLevel();
+  const pickThenDrop = level === 1 || level === 2;
   const [placement, setPlacement] = useState<Record<string, string>>({});
   const [settled, setSettled] = useState(false);
   const votes = useMemo(() => votesForCounts(task.categories), [task.categories]);
@@ -109,7 +111,7 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
   // Level 4 builds with hidden targets (weekly quizzes and tests): the plain frequency table sits beside the
   // narrowed graph, with no ticks, so the bars are checked against the scale and Check stays on an iPad screen.
   const plainTableBeside = dragBars && level === STATISTICA_L4_HANDS_ON_LEVEL && task.mode === "build" && Boolean(task.hideBuildTargets && task.sourceFrequencies?.length);
-  const typed = typedGraphRead(level, task) || typedLevel1Count(level, task);
+  const typed = typedGraphRead(level, task) || typedCountRead(level, task);
   const buildStep = task.buildStep ?? 1;
   const rows = Math.max(1, ...task.categories.map((c) => c.count));
   const [built, setBuilt] = useState<number[]>(() => task.categories.map(() => 0));
@@ -133,7 +135,7 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
     }
     onWrong(task.categories.map((c, i) => `${c.label} ${built[i]}`).join(", "));
   }
-  // Level 1 counts and Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
+  // Level 1-3 counts and Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
   function submitTyped(text: string) {
     if (settled || !text.trim()) return;
     setSettled(true);
@@ -229,14 +231,14 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
   );
 }
 
-/** The data the bars are built from. A row lights with a tick once its bar matches it. */
-/** The build's frequency table; `ticks` marks each row green as its bar matches (lessons only). */
+/** The build's frequency table. In a lesson a row lights with a tick once its bar matches it; `ticks={false}` and weekly quizzes never tick (L2-ST-J01). */
 function FrequencyTable({ categories, built, ticks = true }: { categories: Task["categories"]; built: number[]; ticks?: boolean }) {
+  const quizPicks = useQuizPicks();
   return (
     <div className="w-full max-w-[260px] overflow-hidden rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531]" data-frequency-table>
       <div className="grid grid-cols-[1fr_auto] bg-[#e7f0e2] px-4 py-2 text-xs font-black uppercase tracking-[0.12em]"><span>Frequency table</span><span /></div>
       {categories.map((cat, i) => {
-        const matched = ticks && built[i] === cat.count;
+        const matched = ticks && !quizPicks && built[i] === cat.count;
         return (
           <div key={cat.id} data-row-matched={matched || undefined} className={`grid grid-cols-[1fr_auto_1.5rem] items-center gap-2 border-t border-[#d7dfd2] px-4 py-2 text-base font-bold transition-colors ${matched ? "bg-emerald-50" : ""}`}>
             <span className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: cat.color }} />{cat.label}</span>

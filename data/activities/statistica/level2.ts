@@ -116,7 +116,7 @@ export function l2SortTask(round: number, target: number): PracticeTask {
     kind: "statisticaSort", target, prompt: `${set.prompt} There are 12 to sort into 4 groups.`,
     speakText: "Year 2 data has more groups. Tap a card, then tap the group it belongs in.",
     items, categories: set.cats,
-    feedback: { correct: "Sorted! Every card is in the right group.", wrong: "The cards marked with a red cross are in the wrong group — move each one to where it belongs." },
+    feedback: { correct: "Sorted! Every card is in the right group.", wrong: "The red-crossed cards belong in another group." },
   };
 }
 
@@ -234,7 +234,7 @@ export function l2GapTask(round: number, target: number): PracticeTask {
     kind: "statisticaGap", target, categories: two, largerCategoryId: larger.id, difference,
     prompt: `How many MORE chose ${larger.label}?`,
     speakText: `${survey.question} Count how many more ${larger.label} has than the other column.`,
-    feedback: { correct: "Yes — that's the difference between the two columns.", wrong: "Count the extra squares the taller column has." },
+    feedback: { correct: "Yes — that's the difference between the two columns.", wrong: `Match the pictures up across the two columns. Count the ${larger.label} pictures left over.` },
   };
 }
 

@@ -6,7 +6,7 @@ import { getStatisticaLevel1TaskSet, STATISTICA_LEVEL1_LESSON_IDS } from "@/data
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, typedLevel1Count, votesForCounts } from "@/lib/statistica-level1-hands-on";
+import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, typedCountRead, votesForCounts } from "@/lib/statistica-level1-hands-on";
 import { buildStatisticaLevel1WeeklyQuiz, claimStatedTrue } from "@/data/activities/statistica/level1";
 import { QUIZ_ATTEMPTS } from "@/scripts/test-support/quiz-attempts";
 import fs from "node:fs";
@@ -169,11 +169,11 @@ for (const lessonId of STATISTICA_LEVEL1_LESSON_IDS) {
   for (const make of getStatisticaLevel1TaskSet(lessonId)!.activities) {
     const task = make();
     const numeric = (task.kind === "statisticaTally" || task.kind === "statisticaGraph") && (task.options ?? []).length > 0 && (task.options ?? []).every((option) => /^\d+$/.test(option.label));
-    if (numeric) check(typedLevel1Count(1, task), `${lessonId}: a ${task.kind} count is pressed from buttons instead of typed`);
+    if (numeric) check(typedCountRead(1, task), `${lessonId}: a ${task.kind} count is pressed from buttons instead of typed`);
   }
 }
 for (const card of ["components/statistica/StatisticaGraphCard.tsx", "components/statistica/StatisticaTallyCard.tsx"]) {
-  check(fs.readFileSync(card, "utf8").includes("typedLevel1Count(level, task)"), `${card} does not type Level 1 counts`);
+  check(fs.readFileSync(card, "utf8").includes("typedCountRead(level, task)"), `${card} does not type Level 1 counts`);
 }
 // True/false claims do not alternate, and never run more than four the same.
 {

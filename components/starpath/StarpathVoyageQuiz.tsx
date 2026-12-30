@@ -584,8 +584,8 @@ export default function StarpathVoyageQuiz({
               {task ? (
                 <div className={!answersAreEditable && currentAnswer !== undefined ? "pointer-events-none opacity-75" : ""}>
                   <NewLookScope level={levelNumber} realm={realm}>
-                  {/* Level 1 Statistica quizzes show the child's picks only, never right or wrong (L1-9). */}
-                  <QuizPicksContext.Provider value={realm === "statistics" && levelNumber === 1}>
+                  {/* Level 1-3 Statistica quizzes show the child's picks only, never right or wrong (L1-9, L2-ST-J01). */}
+                  <QuizPicksContext.Provider value={realm === "statistics" && levelNumber >= 1 && levelNumber <= 3}>
                   <div data-premium-task>
                   <TaskRenderer
                     key={`${index}-${nonce}`}

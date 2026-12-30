@@ -34,13 +34,16 @@ export function dealsEachVoteOnce(votes: Array<{ id: string }>, items: Array<{ i
   return votes.length === items.length && ids.size === votes.length && items.every((item) => ids.has(item.id));
 }
 
+/** The levels whose counts read off a tally or a graph are typed: Level 1 (L1-10), Levels 2 and 3 (L2-ST-J02). */
+export const TYPED_COUNT_LEVELS: readonly number[] = [1, 2, 3];
+
 /**
- * Level 1 reads a count off a tally or a graph ("How many chose Swimming?"). The child types the
+ * Levels 1 to 3 read a count off a tally or a graph ("How many chose Swimming?"). The child types the
  * number; the choices only mark which number is right. Pressing one of three buttons let a child
  * pick the answer's slot instead of counting.
  */
-export function typedLevel1Count(level: number | null, task: PracticeTask): boolean {
-  if (level !== 1) return false;
+export function typedCountRead(level: number | null, task: PracticeTask): boolean {
+  if (level === null || !TYPED_COUNT_LEVELS.includes(level)) return false;
   if (task.kind !== "statisticaTally" && task.kind !== "statisticaGraph") return false;
   return task.mode === "read" && (task.options ?? []).length > 0 && (task.options ?? []).every((option) => /^\d+$/.test(option.label));
 }

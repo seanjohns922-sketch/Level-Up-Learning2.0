@@ -45,18 +45,20 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   const levelOne = lessonLevel === 1;
   // Level 3-6 graphs fit iPad screens by being shorter, not by shrinking: wide columns and big labels stay readable.
   const largePlot = lessonLevel !== null && lessonLevel >= 3 && lessonLevel <= 6;
+  // Level 2 graphs count to 12, numbered in ones so every count sits on a line (L2-ST-J02), and stay short enough for Check on an iPad (L2-ST-J04).
+  const levelTwo = lessonLevel === 2;
   const heights = categories.map((c, i) => values?.[i] ?? c.count);
   const maxVal = Math.max(1, axisMax ?? 0, ...categories.map((c) => c.count), ...heights);
   // Round the axis top up to a whole number of steps so the scale is always
   // consistent (…5, 10, 15) instead of snapping the top gridline to the data's
   // max value (which produced odd labels like 13).
-  const step = axisStep ?? (maxVal <= 6 ? 1 : maxVal <= 12 ? 2 : maxVal <= 24 ? 5 : 10);
+  const step = axisStep ?? (maxVal <= 6 || (levelTwo && maxVal <= 12) ? 1 : maxVal <= 12 ? 2 : maxVal <= 24 ? 5 : 10);
   const rows = Math.ceil(maxVal / step) * step;
   // Columns can pack tighter than object/picture icons, so a tall by-10s scale
   // (rows up to ~40) still renders at the same ~360px height as a small graph.
   const minUnit = display === "columns" ? 9 : 14;
   // Level 1 graphs (10 or fewer per column) stay short enough that Check fits on an iPad.
-  const unit = Math.max(minUnit, Math.min(bright ? 46 : 34, Math.floor((largePlot ? 300 : levelOne ? 340 : bright ? 420 : 360) / rows)));
+  const unit = Math.max(minUnit, Math.min(bright ? 46 : 34, Math.floor((largePlot ? 300 : levelOne ? 340 : levelTwo ? 320 : bright ? 420 : 360) / rows)));
   const cellGap = bright ? 0 : Math.max(2, Math.min(6, Math.round(unit * 0.16)));
   const cellSize = unit - cellGap;
   const plotH = rows * unit;

@@ -40,12 +40,12 @@ const LEVEL_SEEDS: Record<StatisticaLevel, StatisticaWeekSeed[]> = {
     { focus: "Mini Investigation", lessons: ["Ask & Collect", "Represent", "Interpret & Report"], curriculum: ["AC9M1ST01", "AC9M1ST02"] },
   ],
   2: [
-    { focus: "Questions & Categories", lessons: ["Ask a Statistical Question", "Choose Useful Categories", "Sort the Responses"], curriculum: ["AC9M2ST01"] },
-    { focus: "Recording Data", lessons: ["Lists", "Tables", "Read & Complete Tables"], curriculum: ["AC9M2ST01"] },
+    { focus: "Questions & Categories", lessons: ["Collect the Data", "Sort & Collect", "Sort the Responses"], curriculum: ["AC9M2ST01"] },
+    { focus: "Recording Data", lessons: ["Tally & Table", "Tables", "Read Tables & Graphs"], curriculum: ["AC9M2ST01"] },
     { focus: "Picture & Column Graphs", lessons: ["Build a Picture Graph", "Build a Column Graph", "Read the Graphs"], curriculum: ["AC9M2ST02"] },
-    { focus: "Different Displays", lessons: ["Same Data, New Display", "Picture vs Column Graph", "Which Display Works Best?"], curriculum: ["AC9M2ST02"] },
+    { focus: "Different Displays", lessons: ["Same Data, New Display", "Read Both Graphs", "Order & Check"], curriculum: ["AC9M2ST02"] },
     { focus: "Interpreting Displays", lessons: ["Most & Least", "Compare Frequencies", "Make Conclusions"], curriculum: ["AC9M2ST02"] },
-    { focus: "Statistical Investigation", lessons: ["Ask & Collect", "Display", "Compare & Report"], curriculum: ["AC9M2ST01", "AC9M2ST02"] },
+    { focus: "Statistical Investigation", lessons: ["Collect & Record", "Display", "Compare & Check"], curriculum: ["AC9M2ST01", "AC9M2ST02"] },
   ],
   3: [
     { focus: "Types of Data", lessons: ["Categorical Data", "Numerical Data", "Which Type Is It?"], curriculum: ["AC9M3ST01"] },

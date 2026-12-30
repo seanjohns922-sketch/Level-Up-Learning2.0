@@ -325,7 +325,10 @@ const statisticaTable: Builder = (t, ctx) => {
   if (!rows.length) return null;
   const rightId = t.correctRowId ?? rows.find((r) => r.count === t.answerCount && new RegExp(r.label, "i").test(t.prompt))?.id;
   const right = rows.find((r) => r.id === rightId);
-  return show({ kind: "columns", things: rows.map((r) => ({ label: r.label, value: r.count, tone: tone(r.id === rightId, isPick(ctx, r.id, r.label)) })) }, right ? (t.mode === "count" ? `Find the ${right.label} row and read its number: ${right.count}.` : `Read every number in the table: ${listAnd(rows.map((r) => `${r.label} ${r.count}`))}. ${right.label} has the ${/LEAST|FEWEST/.test(t.prompt) ? "fewest" : "most"}.`) : `Read every number in the table: ${listAnd(rows.map((r) => `${r.label} ${r.count}`))}.`);
+  // A table question is answered from the table, so the help is words only, never a replayed graph (L2-ST-J03).
+  void ctx;
+  const numbers = listAnd(rows.map((r) => `${r.label} ${r.count}`));
+  return show(null, right ? (t.mode === "count" ? `The ${right.label} row says ${right.count}.` : `The table says ${numbers}. ${right.label} has the ${/LEAST|FEWEST/.test(t.prompt) ? "fewest" : "most"}.`) : `The table says ${numbers}.`);
 };
 const statisticaClassify: Builder = (t, ctx) => {
   const right = (t.options ?? []).find((o: { id: string }) => (t.correctOptionIds ?? []).includes(o.id));

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Minus, Plus, Undo2 } from "lucide-react";
 import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
 import { STATISTICA_HANDS_ON_LEVEL } from "@/lib/statistica-level3-hands-on";
-import { MAX_TALLY_MARKS, typedLevel1Count } from "@/lib/statistica-level1-hands-on";
+import { MAX_TALLY_MARKS, typedCountRead } from "@/lib/statistica-level1-hands-on";
 import { optionForTyped } from "@/lib/statistica-level4-6-hands-on";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
@@ -78,7 +78,7 @@ function TallyCard({ task, onCorrect, onWrong }: Props) {
   const level = useLessonLevel();
   const level3 = level === STATISTICA_HANDS_ON_LEVEL;
   const tapToDraw = (useEarlyHandsOn() || level3) && isRecord;
-  const typedRead = typedLevel1Count(level, task);
+  const typedRead = typedCountRead(level, task);
   const [built, setBuilt] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
@@ -88,7 +88,7 @@ function TallyCard({ task, onCorrect, onWrong }: Props) {
     setSettled(true);
     if (built === task.count) onCorrect(JSON.stringify(built)); else onWrong(String(built));
   }
-  // Level 1: the count is typed, then marked as the matching choice.
+  // Levels 1 to 3: the count is typed, then marked as the matching choice.
   function submitTyped(text: string) {
     if (settled || !text.trim()) return;
     setSettled(true);
@@ -131,8 +131,8 @@ function TallyCard({ task, onCorrect, onWrong }: Props) {
           </button>
           <div className="flex items-center justify-center gap-3">
             <button type="button" onClick={() => !settled && setBuilt((v) => Math.max(0, v - 1))} disabled={settled || built === 0} className="flex h-12 items-center gap-2 rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] px-4 font-black text-[#244531] disabled:opacity-40"><Undo2 className="h-5 w-5" /> Rub one out</button>
-            {/* With data to tally, the child counts the marks; a running number would do it for them. */}
-            {task.observations ? null : <div className="min-w-[3ch] text-center font-mono text-2xl font-black text-[#c74f4b] tabular-nums" aria-label={`${built} marks`}>{built}</div>}
+            {/* With data to tally, or at Level 2 (L2-ST-02), the child counts the marks; a running number would do it for them. */}
+            {task.observations || level === 2 ? null : <div className="min-w-[3ch] text-center font-mono text-2xl font-black text-[#c74f4b] tabular-nums" aria-label={`${built} marks`}>{built}</div>}
             <SubmitButton disabled={settled} onClick={submitRecord} />
           </div>
         </>

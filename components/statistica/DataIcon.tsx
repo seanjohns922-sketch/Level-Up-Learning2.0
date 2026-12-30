@@ -26,7 +26,7 @@ const ICONS: Record<string, (c: string) => React.ReactNode> = {
   water: (c) => (<G><path d="M12 4c3 5 6 8 6 11a6 6 0 01-12 0c0-3 3-6 6-11z" fill={c} opacity="0.85" /></G>),
   bread: (c) => (<G><path d="M5 12c0-3 3-5 7-5s7 2 7 5v6H5z" fill={c} /><path d="M5 12c0-3 3-5 7-5s7 2 7 5" fill="none" stroke="#b8860b" strokeWidth="1" /></G>),
   cheese: (c) => (<G><path d="M4 16l14-7 2 3v4H4z" fill={c} /><circle cx="9" cy="14" r="1" fill="#b8860b" /><circle cx="14" cy="13" r="1" fill="#b8860b" /></G>),
-  egg: () => (<G><ellipse cx="12" cy="13" rx="6" ry="8" fill="#fff8ec" stroke="#e2cfa6" strokeWidth="1" /></G>),
+  egg: () => (<G><ellipse cx="12" cy="13" rx="6" ry="8" fill="#f7e2bd" stroke="#8a6a3a" strokeWidth="1.6" /></G>),
   // things / toys
   ball: (c) => (<G><circle cx="12" cy="12" r="8" fill={c} /><path d="M4 12h16M12 4v16M6 6l12 12M18 6L6 18" stroke="#fff" strokeWidth="0.9" opacity="0.7" /></G>),
   kite: (c) => (<G><path d="M12 3l6 7-6 7-6-7z" fill={c} /><path d="M12 3v14M6 10h12" stroke="#fff" strokeWidth="0.8" opacity="0.7" /><path d="M12 17l-2 4M12 17l2 4" stroke="#b8860b" strokeWidth="1" /></G>),

@@ -19,7 +19,8 @@ import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weekl
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import level2Guides from "@/data/lesson-guides/statistics/level2.json" with { type: "json" };
-import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, votesForCounts } from "@/lib/statistica-level1-hands-on";
+import fs from "node:fs";
+import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, typedCountRead, votesForCounts } from "@/lib/statistica-level1-hands-on";
 
 let problems = 0;
 const check = (condition: boolean, message: string) => {
@@ -262,6 +263,23 @@ check(sawColumns, "Level 2 must use column graphs somewhere");
 for (const key of ["2:2", "2:3"]) {
   const visual = JSON.stringify((level2Guides as Record<string, { visual?: unknown }>)[key]?.visual ?? {});
   check(!visual.includes('"kind":"bars"'), `Guide ${key} teaches a table but draws a bar graph.`);
+}
+
+// L2-ST-J02: every Level 2 count read off a tally or a graph is typed, in lessons and quizzes.
+for (const lessonId of STATISTICA_LEVEL2_LESSON_IDS) {
+  for (const make of getStatisticaLevel2TaskSet(lessonId)!.activities) {
+    const task = make();
+    const numeric = (task.kind === "statisticaTally" || task.kind === "statisticaGraph") && (task.options ?? []).length > 0 && (task.options ?? []).every((option) => /^\d+$/.test(option.label));
+    if (numeric) check(typedCountRead(2, task), `${lessonId}: a ${task.kind} count is pressed from buttons instead of typed`);
+  }
+}
+// L2-ST-02 and L2-ST-J01: the cards keep Level 2's typed "how many more", pick-and-drop votes, no tally counter and no quiz ticks.
+{
+  const source = (file: string) => fs.readFileSync(file, "utf8");
+  check(source("components/statistica/StatisticaActiveCards.tsx").includes("level === 1 || level === 2 ? <TypedGap"), "Level 2 \"How many more?\" is not typed");
+  check(source("components/statistica/StatisticaGraphCard.tsx").includes("const pickThenDrop = level === 1 || level === 2;"), "Level 2 votes are not picked up and dropped");
+  check(source("components/statistica/StatisticaTallyCard.tsx").includes("task.observations || level === 2 ? null"), "Level 2 tally shows a running count");
+  check(source("components/starpath/StarpathVoyageQuiz.tsx").includes('realm === "statistics" && levelNumber >= 1 && levelNumber <= 3'), "Level 2 Statistica quizzes still tick answers");
 }
 
 console.log("\nStatistica Level 2 activity coverage");
