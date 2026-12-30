@@ -10,6 +10,6 @@ export function level8TeachingGuide(realm: Level8Realm, week: number, lesson: nu
   // Fixed, reviewed examples never rotate with a student's question seed.
   // Replacement examples have their own wording and answer; do not attach an
   // unrelated generated diagram or assessment answer spec to them.
-  const example: Pick<Level8Question, 'prompt' | 'answer'> & Partial<Level8Question> = teaching.example ?? level8Question(realm, week, lesson, 7007);
+  const example: Pick<Level8Question, 'prompt' | 'answer'> & Partial<Level8Question> & { unit?: string } = teaching.example ?? level8Question(realm, week, lesson, 7007);
   return { ...teaching, example };
 }

@@ -32,7 +32,7 @@ export default function SkillGuide({
     // Realm tints are tuned for dark screens; the guide card is light, so mix the realm colour into white.
     lightTint = `color-mix(in srgb, ${theme.ctaFrom} 12%, white)`;
   const hasVisual = Boolean(q.cave7Visual || q.measurement8Visual || q.space8Visual || q.number8Visual || q.algebra8Visual || q.chance8Visual);
-  const unit = q.answerSpec?.unit;
+  const unit = q.answerSpec?.unit ?? q.unit;
   const isClock = q.answerSpec?.kind === 'list' && q.answerSpec.labels?.[0] === 'Hours (24-hour time)';
   const raw = String(q.answer).trim(), negative = /^-/.test(raw);
   const answer = (isClock ? raw.split(',').map(part => part.trim().padStart(2, '0')).join(':')
