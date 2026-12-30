@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { tossTwoCoins, sampleCyclists } from "@/lib/level8-investigations";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import Cave7Visual from "@/components/lesson/cave7/Cave7Visual";
@@ -58,10 +58,27 @@ function lineRule(rate: number, start: number) {
   return start === 0 ? `y = ${xTerm}` : `y = ${xTerm} ${start < 0 ? "−" : "+"} ${Math.abs(start)}`;
 }
 
+/** The rule as it is read aloud: "y equals negative x minus 3", matching the rule on screen. */
+function lineSpeech(rate: number, start: number) {
+  const size = Math.abs(rate);
+  const xTerm = rate === 0 ? "" : `${rate < 0 ? "negative " : ""}${size === 1 ? "" : `${size} `}x`;
+  if (!xTerm) return `y equals ${start < 0 ? "negative " : ""}${Math.abs(start)}`;
+  return start === 0 ? `y equals ${xTerm}` : `y equals ${xTerm} ${start < 0 ? "minus" : "plus"} ${Math.abs(start)}`;
+}
+const signed = (n: number) => (n < 0 ? `−${-n}` : String(n));
+const spoken = (n: number) => (n < 0 ? `negative ${-n}` : String(n));
+
+/** Graph lab window: x from −5 to 5, y from −10 to 10, so a rate of 1 or 2 rises visibly and c = −3 is easy to find. */
+const LAB = { left: 55, right: 445, top: 20, bottom: 380, xMax: 5, yMax: 10 };
+const labX = (x: number) => (LAB.left + LAB.right) / 2 + (x / LAB.xMax) * ((LAB.right - LAB.left) / 2);
+const labY = (y: number) => (LAB.top + LAB.bottom) / 2 - (y / LAB.yMax) * ((LAB.bottom - LAB.top) / 2);
+const LAB_XS = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], LAB_YS = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10];
+
 function GraphLab() {
   const [rate, setRate] = useState(2),
     [start, setStart] = useState(1);
   const [trials, setTrials] = useState<{ rate: number; start: number }[]>([]);
+  const windowClip = `graph-lab-${useId().replace(/:/g, "")}`;
   const instruction =
     "Change one value at a time. Predict what will happen to the line, then test it. Record up to six trials and explain what stayed the same.";
   return (
@@ -70,11 +87,12 @@ function GraphLab() {
         <p>{instruction}</p>
         <ReadAloudBtn text={instruction} />
       </div>
-      <div className="flex flex-wrap gap-5">
-        <label>
-          Rate m: <strong>{rate < 0 ? `−${-rate}` : rate}</strong>
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+        <label className="min-w-[16rem] flex-1 text-lg">
+          Rate m: <strong>{signed(rate)}</strong>
+          {/* Tall, wide sliders so a finger can drag them on an iPad. */}
           <input
-            className="block"
+            className="mt-1 block h-11 w-full cursor-pointer accent-violet-700"
             type="range"
             min="-4"
             max="4"
@@ -82,10 +100,10 @@ function GraphLab() {
             onChange={(e) => setRate(Number(e.target.value))}
           />
         </label>
-        <label>
-          Starting value c: <strong>{start < 0 ? `−${-start}` : start}</strong>
+        <label className="min-w-[16rem] flex-1 text-lg">
+          Starting value c: <strong>{signed(start)}</strong>
           <input
-            className="block"
+            className="mt-1 block h-11 w-full cursor-pointer accent-violet-700"
             type="range"
             min="-5"
             max="5"
@@ -94,57 +112,59 @@ function GraphLab() {
           />
         </label>
         <ReadAloudBtn
-          text={`Rate m is ${rate}. Starting value c is ${start}. y equals ${rate} times x plus ${start}.`}
+          text={`Rate m is ${spoken(rate)}. Starting value c is ${spoken(start)}. ${lineSpeech(rate, start)}.`}
         />
       </div>
       <p className="text-xl font-bold">{lineRule(rate, start)}</p>
       <svg
-        viewBox="0 0 500 330"
-        className="mx-auto max-h-80 w-full"
+        viewBox="0 0 500 420"
+        className="mx-auto max-h-[26rem] w-full"
         role="img"
-        aria-label={`Graph of ${lineRule(rate, start)}. x ranges from negative 3 to 3; y ranges from negative 20 to 20.`}
+        aria-label={`Graph of ${lineSpeech(rate, start)}. x ranges from negative 5 to 5; y ranges from negative 10 to 10.`}
       >
-        {[-20, -10, 0, 10, 20].map((y) => (
+        <defs>
+          <clipPath id={windowClip}>
+            <rect x={LAB.left} y={LAB.top} width={LAB.right - LAB.left} height={LAB.bottom - LAB.top} />
+          </clipPath>
+        </defs>
+        {LAB_YS.map((y) => (
           <g key={y}>
-            <path d={`M55 ${155 - y * 6}H445`} stroke="#d1d5db" />
-            <text x="35" y={160 - y * 6} textAnchor="end" fill="currentColor">
-              {y}
+            <path d={`M${LAB.left} ${labY(y)}H${LAB.right}`} stroke="#d1d5db" />
+            <text x={LAB.left - 10} y={labY(y) + 5} textAnchor="end" fill="currentColor">
+              {signed(y)}
             </text>
           </g>
         ))}
-        {[-3, -2, -1, 0, 1, 2, 3].map((x) => (
+        {LAB_XS.map((x) => (
           <g key={x}>
-            <path d={`M${250 + x * 60} 30V280`} stroke="#d1d5db" />
-            <text
-              x={250 + x * 60}
-              y="304"
-              textAnchor="middle"
-              fill="currentColor"
-            >
-              {x}
+            <path d={`M${labX(x)} ${LAB.top}V${LAB.bottom}`} stroke="#d1d5db" />
+            <text x={labX(x)} y={LAB.bottom + 24} textAnchor="middle" fill="currentColor">
+              {signed(x)}
             </text>
           </g>
         ))}
         <path
-          d="M55 155H445M250 30V280"
+          d={`M${LAB.left} ${labY(0)}H${LAB.right}M${labX(0)} ${LAB.top}V${LAB.bottom}`}
           stroke="currentColor"
           strokeWidth="2"
         />
         <path
-          d={`M70 ${155 - (-3 * rate + start) * 6}L430 ${155 - (3 * rate + start) * 6}`}
-          stroke="currentColor"
-          strokeWidth="3"
+          d={`M${labX(-LAB.xMax)} ${labY(-LAB.xMax * rate + start)}L${labX(LAB.xMax)} ${labY(LAB.xMax * rate + start)}`}
+          stroke="#6d28d9"
+          strokeWidth="4"
+          clipPath={`url(#${windowClip})`}
         />
-        <text x="468" y="160" fill="currentColor">
+        <circle cx={labX(0)} cy={labY(start)} r="6" fill="#6d28d9" stroke="#fff" strokeWidth="2" />
+        <text x={LAB.right + 12} y={labY(0) + 5} fill="currentColor">
           x
         </text>
-        <text x="260" y="24" fill="currentColor">
+        <text x={labX(0) + 10} y={LAB.top + 4} fill="currentColor">
           y
         </text>
       </svg>
       <ReadAloudBtn
         label="Read graph"
-        text={`Graph of y equals ${rate} times x plus ${start}. ${[-3, -2, -1, 0, 1, 2, 3].map((x) => `At x ${x}, y is ${rate * x + start}.`).join(" ")}`}
+        text={`Graph of ${lineSpeech(rate, start)}. ${LAB_XS.filter((x) => Math.abs(rate * x + start) <= LAB.yMax).map((x) => `At x ${spoken(x)}, y is ${spoken(rate * x + start)}.`).join(" ")}`}
       />
       <button
         className={buttonClass}
@@ -165,9 +185,9 @@ function GraphLab() {
             headers: ["Trial", "Rate m", "Starting value c", "y when x = 2"],
             rows: trials.map((t, i) => [
               String(i + 1),
-              String(t.rate),
-              String(t.start),
-              String(2 * t.rate + t.start),
+              signed(t.rate),
+              signed(t.start),
+              signed(2 * t.rate + t.start),
             ]),
           }}
         />

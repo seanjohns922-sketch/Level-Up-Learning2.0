@@ -601,7 +601,8 @@ const readInequality: Form[] = [
   },
   (r) => {
     const age = r(3, 16), strict = r(0, 1) === 1;
-    return { ...{algebraVisual:line(strict?"<":"≥",age)}, prompt: strict ? `Children younger than ${age} travel free. What is the oldest whole-number age that travels free?` : `Riders must be at least ${age} years old. What is the youngest whole-number age allowed?`, answer: strict ? age - 1 : age, unit: "years", steps: [strict ? `Younger than ${age} means a < ${age}.` : `At least ${age} means a ≥ ${age}.`, `So the answer is ${strict ? age - 1 : age}.`] };
+    // No number line: turning the words into a boundary and dot is the skill being tested.
+    return { prompt: strict ? `Children younger than ${age} travel free. What is the oldest whole-number age that travels free?` : `Riders must be at least ${age} years old. What is the youngest whole-number age allowed?`, answer: strict ? age - 1 : age, unit: "years", steps: [strict ? `Younger than ${age} means a < ${age}.` : `At least ${age} means a ≥ ${age}.`, `So the answer is ${strict ? age - 1 : age}.`] };
   },
   (r) => {
     const score = pick(r, [15, 39, 40, 59, 60, 79, 80, 95, r(0, 100)]);
@@ -667,8 +668,10 @@ const checkInequality: Form[] = [
       : { prompt: `x < ${b} and x < ${a}. Write this as one inequality. Complete: x < ?`, answer: a, steps: [`Any x less than ${a} is also less than ${b}.`, `So both are true exactly when x < ${a}.`] };
   },
   (r) => {
-    const t = r(15, 22), n1 = t + r(2, 4), tw = r(3, 5), nw = r(3, 5);
-    return { prompt: `Tia's age satisfies ${t} ≤ a ≤ ${t + tw}. Nell's age satisfies ${n1} ≤ a ≤ ${n1 + nw}. They are twins. What are the youngest and oldest possible ages?`, answer: `${n1}, ${Math.min(t + tw, n1 + nw)}`, input: "list", labels: ["Youngest", "Oldest"], steps: ["Twins share an age, so it must satisfy both inequalities.", `The overlap is ${n1} ≤ a ≤ ${Math.min(t + tw, n1 + nw)}.`] };
+    // The two ranges always share at least two ages, so "youngest" and "oldest" are different, possible ages.
+    const lo = r(15, 22), loWidth = r(3, 5), hi = lo + r(1, loWidth - 1), hiWidth = r(3, 5), top = Math.min(lo + loWidth, hi + hiWidth);
+    const [tia, nell] = r(0, 1) === 1 ? [[lo, lo + loWidth], [hi, hi + hiWidth]] : [[hi, hi + hiWidth], [lo, lo + loWidth]];
+    return { prompt: `Tia's age satisfies ${tia[0]} ≤ a ≤ ${tia[1]}. Nell's age satisfies ${nell[0]} ≤ a ≤ ${nell[1]}. They are twins. What are the youngest and oldest possible ages?`, answer: `${hi}, ${top}`, input: "list", labels: ["Youngest", "Oldest"], steps: ["Twins share an age, so it must satisfy both inequalities.", `The larger lower limit is ${hi} and the smaller upper limit is ${top}, so the overlap is ${hi} ≤ a ≤ ${top}.`] };
   },
   (r) => {
     const a = r(2, 5), x = r(1, 6), b = r(1, 9), sym = pick(r, SYMS), c = a * x + b;
@@ -837,8 +840,11 @@ const conjecture: Form[] = [
     return { ...lessonPlot([{m,c:0,label:"Line"}],[{x:0,y:0,label:"O"},{x,y:m*x,label:`(${x}, ${n(m*x)})`}]), prompt: `Ravi claims every line through (0, 0) has the rule y = x. The line through (0, 0) and (${x}, ${n(m * x)}) has rule y = mx. Find m.`, answer: m, steps: [`y = mx at (${x}, ${n(m * x)}): ${n(m * x)} = m × ${x}.`, `m = ${n(m)}, so Ravi's claim is false.`] };
   },
   (r) => {
-    const m = nz(r, -4, 5), c = r(-6, 6), x = r(-2, 4);
-    return { ...lessonPlot([{m,c,label:rule(m,c)}]), prompt: `Sam's conjecture: for y = mx + c, each time x increases by 1, y changes by m. Test it on ${rule(m, c)}: by how much does y change from x = ${n(x)} to x = ${n(x + 1)}? (Use a negative number for a decrease.)`, answer: m, steps: [`At x = ${n(x)}: y = ${n(m * x + c)}. At x = ${n(x + 1)}: y = ${n(m * (x + 1) + c)}.`, `Change: ${n(m * (x + 1) + c)} − ${n(m * x + c)} = ${n(m)}, the x-coefficient, so the conjecture holds here.`] };
+    // Sam's claim is false, so the change cannot be copied from the prompt: it has to be worked out from two y-values.
+    const m = nz(r, -4, 5), x = r(-2, 4);
+    let c = nz(r, -6, 6);
+    if (c === m) c = -m;
+    return { ...lessonPlot([{m,c,label:rule(m,c)}]), prompt: `Sam's conjecture: for y = mx + c, each time x increases by 1, y changes by the constant term c. Test it on ${rule(m, c)}: by how much does y change from x = ${n(x)} to x = ${n(x + 1)}? (Use a negative number for a decrease.)`, answer: m, steps: [`At x = ${n(x)}: y = ${n(m * x + c)}. At x = ${n(x + 1)}: y = ${n(m * (x + 1) + c)}.`, `Change: ${n(m * (x + 1) + c)} − ${n(m * x + c)} = ${n(m)}. That is the x-coefficient, not the constant term ${n(c)}, so Sam's conjecture is false.`] };
   },
 ];
 
@@ -1116,3 +1122,9 @@ function lessonPlot(lines:Extract<Algebra8Visual,{kind:'graph'}>['lines'],points
   return {algebraVisual:graph('Coordinate graph',lines,{xMin:Math.min(-6,...xs)-1,xMax:Math.max(6,...xs)+1,yMin:Math.min(-6,...ys)-2,yMax:Math.max(8,...ys)+2,points,...more})};
 }
 const geometry=(shape:'rectangle'|'triangle'|'crossedLines',labels:string[],caption='Schematic: use the labelled expressions.',angle?:number):Partial<QuestionDraft>=>({algebraVisual:{kind:'geometry',title:shape==='crossedLines'?'Intersecting straight lines':'Shape and dimensions',shape,labels,caption,angle}});
+
+/** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
+export const patternFormAliases: readonly (readonly [RegExp, string])[] = [
+  // Every rule in this conjecture is one form, whatever its numbers ("y = x + 1", "y = −2x").
+  [/^Sam's conjecture:.*$/, "Sam's conjecture"],
+];

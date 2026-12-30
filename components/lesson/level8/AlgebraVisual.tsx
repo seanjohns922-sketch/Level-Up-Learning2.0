@@ -25,20 +25,9 @@ function Graph({ v }: { v: Extract<Algebra8Visual, { kind: "graph" }> }) {
     const [x1, y1, x2, y2] = ends(l), edge = s === "above" ? T - 400 : B + 400;
     return `${x1},${y1} ${x2},${y2} ${x2},${edge} ${x1},${edge}`;
   };
-  // Label each line beside it, on the side where the text cannot cross the line.
-  const labelAt = (l: GraphLine, i: number) => {
-    if ("x" in l) return l.x < 0 ? { x: X(l.x) - 5, y: B - 8 - i * 18, anchor: "end" as const } : { x: X(l.x) + 5, y: B - 8 - i * 18, anchor: "start" as const };
-    const inside = (x: number) => { const y = l.m * x + l.c; return y <= v.yMax && y >= v.yMin; };
-    const xs: number[] = [];
-    for (let x = v.xMin; x <= v.xMax + 1e-9; x += 0.1) if (inside(x)) xs.push(x);
-    if (!xs.length) return { x: R - 4, y: T + 14 + i * 16, anchor: "end" as const };
-    const x = xs[0] + (xs[xs.length - 1] - xs[0]) * (i % 2 ? 0.12 : l.m < 0 && v.yMin >= 0 ? 0.55 : 0.88), px = X(x), py = Y(l.m * x + l.c);
-    if (l.m === 0) return { x: R - 4, y: py - 7, anchor: "end" as const };
-    // Text runs rightwards, so put it right of a line only when there is room.
-    const right = px < R - 110;
-    if (l.m > 0) return right ? { x: px + 8, y: py + 16, anchor: "start" as const } : { x: px - 8, y: py - 8, anchor: "end" as const };
-    return right ? { x: px + 8, y: py - 8, anchor: "start" as const } : { x: px - 8, y: py + 16, anchor: "end" as const };
-  };
+  // The origin's "0" is left out when the first negative y number would sit on top of it.
+  const showOrigin = v.xMin <= 0 && v.yMin <= 0 && !ys.some((y) => y < 0 && Math.abs(Y(y) + 5 - (ax + 18)) < 16);
+  const labels = placeLabels(v, { W, H, L, R, T, B, X, Y, xs, ys, ax, ay, showOrigin });
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto w-full max-w-md" role="img" aria-label={algebra8VisualSpeech(v)}>
       <defs><clipPath id={clip}><rect x={L} y={T} width={R - L} height={B - T} /></clipPath></defs>
@@ -47,11 +36,6 @@ function Graph({ v }: { v: Extract<Algebra8Visual, { kind: "graph" }> }) {
       {v.shade && <polygon points={region()!} fill={LINES[0]} opacity={0.14} clipPath={`url(#${clip})`} />}
       <line x1={L} x2={R} y1={ax} y2={ax} stroke={INK} strokeWidth={2.2} />
       <line x1={ay} x2={ay} y1={T} y2={B} stroke={INK} strokeWidth={2.2} />
-      {xs.filter((x) => x !== 0).map((x) => <text key={`tx${x}`} x={X(x)} y={Math.min(ax + 18, H - 6)} textAnchor="middle" fontSize={15} fill={MUTED}>{minus(x)}</text>)}
-      {ys.filter((y) => y !== 0).map((y) => <text key={`ty${y}`} x={ay - 5} y={Y(y) + 5} textAnchor="end" fontSize={15} fill={MUTED}>{minus(y)}</text>)}
-      {v.xMin <= 0 && v.yMin <= 0 && <text x={ay - 5} y={ax + 18} textAnchor="end" fontSize={15} fill={MUTED}>0</text>}
-      <text x={R} y={v.yMin >= 0 ? ax - 6 - 14 : ax - 6} textAnchor="end" fontSize={16} fontWeight={700} fill={INK} stroke="#fff" strokeWidth={4} paintOrder="stroke">{v.xLabel ?? "x"}</text>
-      <text x={ay + 6} y={T + 10} fontSize={16} fontWeight={700} fill={INK}>{v.yLabel ?? "y"}</text>
       <g clipPath={`url(#${clip})`}>
         {v.lines.map((l, i) => { const [x1, y1, x2, y2] = ends(l); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={LINES[i % 3]} strokeWidth={3.6} strokeDasharray={v.shade?.line === i && v.shade.strict ? "7 5" : undefined} />; })}
         {v.points?.filter((p) => p.guide).map((p, i) => (
@@ -61,15 +45,114 @@ function Graph({ v }: { v: Extract<Algebra8Visual, { kind: "graph" }> }) {
           </g>
         ))}
       </g>
-      {v.lines.map((l, i) => { const at = labelAt(l, i); return <text key={`l${i}`} x={at.x} y={at.y} textAnchor={at.anchor} fontSize={16} fontWeight={700} fill={LINES[i % 3]} stroke="#fff" strokeWidth={4} paintOrder="stroke">{l.label}</text>; })}
-      {v.points?.map((p, i) => (
-        <g key={`p${i}`}>
-          <circle cx={X(p.x)} cy={Y(p.y)} r={7.5} fill={INK} stroke="#fff" strokeWidth={2.5} />
-          {p.label && <text x={X(p.x) + 7} y={Y(p.y) - 7} fontSize={16} fontWeight={700} fill={INK} stroke="#fff" strokeWidth={4} paintOrder="stroke">{p.label}</text>}
-        </g>
-      ))}
+      {/* Axis numbers and names sit above the lines, with a halo, so a line drawn through one never hides it. */}
+      {xs.filter((x) => x !== 0).map((x) => <text key={`tx${x}`} x={X(x)} y={Math.min(ax + 18, H - 6)} textAnchor="middle" fontSize={15} fill={MUTED} stroke="#f6f3fb" strokeWidth={3} paintOrder="stroke">{minus(x)}</text>)}
+      {ys.filter((y) => y !== 0).map((y) => <text key={`ty${y}`} x={ay - 5} y={Y(y) + 5} textAnchor="end" fontSize={15} fill={MUTED} stroke="#f6f3fb" strokeWidth={3} paintOrder="stroke">{minus(y)}</text>)}
+      {showOrigin && <text x={ay - 5} y={ax + 18} textAnchor="end" fontSize={15} fill={MUTED} stroke="#f6f3fb" strokeWidth={3} paintOrder="stroke">0</text>}
+      <text x={R} y={v.yMin >= 0 ? ax - 6 - 14 : ax - 6} textAnchor="end" fontSize={16} fontWeight={700} fill={INK} stroke="#fff" strokeWidth={4} paintOrder="stroke">{v.xLabel ?? "x"}</text>
+      <text x={ay + 6} y={T + 10} fontSize={16} fontWeight={700} fill={INK} stroke="#fff" strokeWidth={4} paintOrder="stroke">{v.yLabel ?? "y"}</text>
+      {v.points?.map((p, i) => <circle key={`p${i}`} cx={X(p.x)} cy={Y(p.y)} r={7.5} fill={INK} stroke="#fff" strokeWidth={2.5} />)}
+      {labels.lines.map((at, i) => at && <text key={`l${i}`} x={at.x} y={at.y} textAnchor={at.anchor} fontSize={16} fontWeight={700} fill={LINES[i % 3]} stroke="#fff" strokeWidth={4} paintOrder="stroke">{v.lines[i].label}</text>)}
+      {labels.points.map((at, i) => at && <text key={`pl${i}`} x={at.x} y={at.y} textAnchor={at.anchor} fontSize={16} fontWeight={700} fill={INK} stroke="#fff" strokeWidth={4} paintOrder="stroke">{v.points![i].label}</text>)}
     </svg>
   );
+}
+
+type Anchor = "start" | "middle" | "end";
+type Spot = { x: number; y: number; anchor: Anchor };
+type Box = { x1: number; y1: number; x2: number; y2: number };
+type Frame = { W: number; H: number; L: number; R: number; T: number; B: number; X: (x: number) => number; Y: (y: number) => number; xs: number[]; ys: number[]; ax: number; ay: number; showOrigin: boolean };
+/** The space a label takes up: bold text is roughly 0.6 em per character. */
+const textBox = (s: Spot, text: string, size = 16): Box => {
+  const w = text.length * size * 0.6, x1 = s.anchor === "start" ? s.x : s.anchor === "end" ? s.x - w : s.x - w / 2;
+  return { x1, y1: s.y - size * 0.8, x2: x1 + w, y2: s.y + size * 0.25 };
+};
+const overlap = (a: Box, b: Box) =>
+  Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
+/**
+ * Places every line and point label where it is easiest to read: off the tick numbers and axis names,
+ * clear of the other labels and points, inside the grid, and not crossed by any drawn line.
+ * Each label tries many spots along its line (or around its point) and keeps the least crowded one.
+ */
+function placeLabels(v: Extract<Algebra8Visual, { kind: "graph" }>, f: Frame) {
+  const { W, H, L, R, T, B, X, Y } = f;
+  const fixed: Box[] = [
+    ...f.xs.filter((x) => x !== 0).map((x) => textBox({ x: X(x), y: Math.min(f.ax + 18, H - 6), anchor: "middle" }, minus(x), 15)),
+    ...f.ys.filter((y) => y !== 0).map((y) => textBox({ x: f.ay - 5, y: Y(y) + 5, anchor: "end" }, minus(y), 15)),
+    ...(f.showOrigin ? [textBox({ x: f.ay - 5, y: f.ax + 18, anchor: "end" }, "0", 15)] : []),
+    textBox({ x: R, y: v.yMin >= 0 ? f.ax - 20 : f.ax - 6, anchor: "end" }, v.xLabel ?? "x"),
+    textBox({ x: f.ay + 6, y: T + 10, anchor: "start" }, v.yLabel ?? "y"),
+  ];
+  const dots: Box[] = (v.points ?? []).map((p) => ({ x1: X(p.x) - 9, y1: Y(p.y) - 9, x2: X(p.x) + 9, y2: Y(p.y) + 9 }));
+  // Points along each drawn line (and the axes), in screen units, to keep text off the lines.
+  const trace: [number, number][] = [];
+  for (const l of v.lines)
+    for (let k = 0; k <= 240; k++) {
+      const t = k / 240;
+      const [px, py] = "x" in l ? [X(l.x), T + t * (B - T)] : [L + t * (R - L), Y(l.m * (v.xMin + t * (v.xMax - v.xMin)) + l.c)];
+      if (py >= T && py <= B) trace.push([px, py]);
+    }
+  for (let k = 0; k <= 120; k++) trace.push([L + (k / 120) * (R - L), f.ax], [f.ay, T + (k / 120) * (B - T)]);
+  const placed: Box[] = [];
+  const score = (box: Box) => {
+    if (box.x1 < 2 || box.x2 > W - 2 || box.y1 < 2 || box.y2 > H - 2) return Infinity;
+    const outside = (box.x2 - box.x1) * (box.y2 - box.y1) - overlap(box, { x1: L, y1: T, x2: R, y2: B });
+    const pad = { x1: box.x1 - 2, y1: box.y1 - 2, x2: box.x2 + 2, y2: box.y2 + 2 };
+    const crossed = trace.filter(([x, y]) => x > pad.x1 && x < pad.x2 && y > pad.y1 && y < pad.y2).length;
+    return placed.reduce((s, b) => s + 50 * overlap(pad, b), 0) + fixed.reduce((s, b) => s + 30 * overlap(pad, b), 0)
+      + dots.reduce((s, b) => s + 30 * overlap(pad, b), 0) + 40 * crossed + 2 * outside;
+  };
+  const best = (text: string, spots: { spot: Spot; bias: number }[]) => {
+    let pick: { spot: Spot; cost: number } | undefined;
+    for (const { spot, bias } of spots) {
+      const cost = score(textBox(spot, text)) + bias;
+      if (!pick || cost < pick.cost) pick = { spot, cost };
+    }
+    if (!pick || !Number.isFinite(pick.cost)) return null;
+    placed.push(textBox(pick.spot, text));
+    return pick.spot;
+  };
+  const points = (v.points ?? []).map((p) => {
+    if (!p.label) return null;
+    const cx = X(p.x), cy = Y(p.y);
+    return best(p.label, [
+      { spot: { x: cx + 9, y: cy - 9, anchor: "start" }, bias: 0 },
+      { spot: { x: cx - 9, y: cy - 9, anchor: "end" }, bias: 1 },
+      { spot: { x: cx + 9, y: cy + 21, anchor: "start" }, bias: 2 },
+      { spot: { x: cx - 9, y: cy + 21, anchor: "end" }, bias: 3 },
+      { spot: { x: cx, y: cy - 13, anchor: "middle" }, bias: 4 },
+      { spot: { x: cx, y: cy + 26, anchor: "middle" }, bias: 5 },
+      { spot: { x: cx + 12, y: cy + 6, anchor: "start" }, bias: 6 },
+      { spot: { x: cx - 12, y: cy + 6, anchor: "end" }, bias: 7 },
+      { spot: { x: cx + 12, y: cy + 30, anchor: "start" }, bias: 8 },
+      { spot: { x: cx - 12, y: cy - 20, anchor: "end" }, bias: 9 },
+    ]);
+  });
+  const lines = v.lines.map((l, i) => {
+    if (!l.label) return null;
+    const spots: { spot: Spot; bias: number }[] = [];
+    // Earlier lines prefer the right of the grid and later ones the left, so labels start apart.
+    const prefer = i % 2 ? 0.15 : 0.85;
+    for (let k = 1; k < 24; k++) {
+      const t = k / 24, bias = 8 * Math.abs(t - prefer);
+      if ("x" in l) {
+        const px = X(l.x), py = B - t * (B - T);
+        spots.push({ spot: { x: px + 6, y: py, anchor: "start" }, bias }, { spot: { x: px - 6, y: py, anchor: "end" }, bias });
+        continue;
+      }
+      const x = v.xMin + t * (v.xMax - v.xMin), y = l.m * x + l.c;
+      if (y < v.yMin || y > v.yMax) continue;
+      const px = X(x), py = Y(y);
+      spots.push(
+        { spot: { x: px + 8, y: l.m > 0 ? py + 18 : py - 8, anchor: "start" }, bias },
+        { spot: { x: px - 8, y: l.m > 0 ? py - 8 : py + 18, anchor: "end" }, bias },
+        { spot: { x: px, y: py - 10, anchor: "middle" }, bias: bias + 1 },
+        { spot: { x: px, y: py + 22, anchor: "middle" }, bias: bias + 1 },
+      );
+    }
+    return best(l.label, spots.length ? spots : [{ spot: { x: R - 4, y: T + 14 + i * 18, anchor: "end" }, bias: 0 }]);
+  });
+  return { lines, points };
 }
 
 function Inequality({ v }: { v: Extract<Algebra8Visual, { kind: "inequality" }> }) {
