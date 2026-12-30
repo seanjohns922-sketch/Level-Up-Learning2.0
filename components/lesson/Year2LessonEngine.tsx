@@ -671,10 +671,14 @@ export function Year2LessonEngine({
       showMeWhyLevel ? showMeWhyLevel23(showMeWhyLevel, lesson.id, question, ctx) : patternShowMeWhy ? showMeWhyPattern(lesson.id, question, ctx) : null,
     [showMeWhyLevel, patternShowMeWhy, lesson.id],
   );
-  /** Answers of 1,000 and more take the comma when the question or the line writes numbers that way ("2,000", not "2000"). */
+  /**
+   * Answers of 1,000 and more take the comma when the question or the line writes numbers that way ("2,000", not "2000"):
+   * on the "Show me why" sheets and on every rounding line (Level 4 rounds 66,644 to 66,640).
+   */
   const withCommas = (value: string, writtenIn: string) => {
     const digits = value.trim();
-    if (!sheetShowMeWhy || !/^[1-9]\d{3,}$/.test(digits) || !/\d,\d{3}/.test(writtenIn)) return value;
+    const roundingLine = currentQuestion?.kind === "number_line" && currentQuestion.mode === "rounding";
+    if (!(sheetShowMeWhy || roundingLine) || !/^[1-9]\d{3,}$/.test(digits) || !/\d,\d{3}/.test(writtenIn)) return value;
     return Number(digits).toLocaleString("en-AU");
   };
   // Level 3 Number tasks worked out by hand first (lib/level3-hands-on decides which).
