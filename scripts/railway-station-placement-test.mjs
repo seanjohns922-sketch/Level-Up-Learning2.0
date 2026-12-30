@@ -85,10 +85,11 @@ for(const rotation of [0,90,180,270]){
 }
 console.log('PASS: editor allows trains on existing rails, rejects occupied trains/buildings and retains tracks after reload.');
 const trainCatalogue=await import('../lib/world3d/train-catalogue.ts');
-const {TrainUnit}=compile('components/world3d/TrainModels.tsx',{'./DetailedScenery':primitives,'@/lib/world3d/train-catalogue':trainCatalogue});
+// The steam engine's smoke animates with hooks; outside a React renderer they get inert stand-ins.
+const {TrainUnit}=compile('components/world3d/TrainModels.tsx',{'./DetailedScenery':primitives,'@/lib/world3d/train-catalogue':trainCatalogue,react:{...require('react'),useRef:initial=>({current:initial})},'@react-three/fiber':{useFrame:()=>{}}});
 const geometrySignatures=new Set();
 for(const entry of trainCatalogue.TRAIN_CATALOGUE){
- items.set(entry.item_key,entry);assert.ok(entry.price>0&&entry.purchasable);
+ items.set(entry.item_key,entry);assert.ok(entry.purchasable&&(entry.item_key==='train_steam'?entry.price===0:entry.price>0),entry.name+' is priced (only the starter steam engine is free)');
  const track={itemId:straight.item_key,placementId:'track',gridX:25,gridZ:25,rotation:90};
  const train={...track,itemId:entry.item_key,placementId:'paid-train',rotation:0};
  assert.ok(validateCentralWorldPlacement(train,entry,[track],items),entry.name+' can be placed on rails');
@@ -96,7 +97,9 @@ for(const entry of trainCatalogue.TRAIN_CATALOGUE){
  const design=trainCatalogue.trainDesign(entry.item_key);
  for(let car=0;car<=design.cars;car++){
   const root=new THREE.Group();attach(TrainUnit({asset:entry.item_key,car}),root);root.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
+  // Measure the train's body: see-through chimney smoke is an effect, not part of the railway envelope.
+  const box=new THREE.Box3();root.traverse(o=>{if(o.isMesh&&!o.material?.transparent)box.expandByObject(o);});
+  const size=box.getSize(new THREE.Vector3());
   assert.ok(size.x<3.05&&size.z<5.2&&size.y<4.6,`${entry.name} unit ${car} stays inside the railway envelope (${size.x.toFixed(2)} x ${size.y.toFixed(2)} x ${size.z.toFixed(2)} m)`);
   if(car===0)assert.ok(size.y>worldScale.WORLD_AVATAR_REFERENCE_HEIGHT,'Engine is taller than the reference avatar');
   const geometry=[];root.traverse(o=>{if(o.isMesh)geometry.push([o.geometry.type,o.geometry.attributes.position.count,...o.matrixWorld.elements]);});
@@ -105,5 +108,5 @@ for(const entry of trainCatalogue.TRAIN_CATALOGUE){
  assert.ok(fs.existsSync('public'+entry.metadata.marketplace_visual.src),'Product artwork exists');
 }
 assert.equal(geometrySignatures.size,10,'All ten engines have distinct geometry, not just recolours');
-assert.deepEqual(trainCatalogue.TRAIN_CATALOGUE.map(i=>i.price),[400,900,1400,2200,3000,3000,3000,3000,3000,3000]);
+assert.deepEqual(trainCatalogue.TRAIN_CATALOGUE.map(i=>i.price),[0,900,1400,2200,3000,3000,3000,3000,3000,3000]);
 console.log('PASS: ten distinct engine models, bounded carriages, XP prices, artwork and track-only placement.');
