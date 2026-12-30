@@ -1584,18 +1584,6 @@
     "example": "The rule for this pattern is T = 5n + 3. What does the 3 represent in the picture? — \"The tiles in the separate column, which stay the same each stage.\" among \"The stage number.\", \"The tiles added at each new stage.\", \"The total number of t"
   },
   {
-    "key": "L7|pattern|lesson|w12|l3|only long option",
-    "level": 7,
-    "realm": "pattern",
-    "src": "lesson",
-    "week": 12,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "certain",
-    "example": "Why does the 7 in C = 4n + 7 not affect how much C increases when n increases? — \"It is added once whatever n is, so it cancels when you compare two values of C.\" among \"Because 7 is multiplied by n.\", \"Because 7 is smaller than 4.\", \"Becau"
-  },
-  {
     "key": "L7|pattern|quiz|w8|l2|only long option",
     "level": 7,
     "realm": "pattern",

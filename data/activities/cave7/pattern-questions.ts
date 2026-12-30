@@ -260,7 +260,7 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
  case 36:{
   formula(`C = ${a}n + ${b}`,'n changes; both coefficients stay fixed.');
   if(F)num(`If n increases by ${c}, by how much does C increase?`,a*c,`The fixed ${b} cancels in the comparison; the variable part increases by ${a} × ${c} = ${a*c}.`,[a*c+b,a+c,c]);
-  else if(R)choose(`Why does the ${b} in C = ${a}n + ${b} not affect how much C increases when n increases?`,`It is added once whatever n is, so it cancels when you compare two values of C.`,[`Because ${b} is smaller than ${a}.`,`Because ${b} is multiplied by n.`,'Because constants are always zero.'],'Compare C at two values of n: the constant appears in both and subtracts away.');
+  else if(R)choose(`Why does the ${b} in C = ${a}n + ${b} not affect how much C increases when n increases?`,`It is added once whatever n is, so it cancels when you compare two values of C.`,[`Because ${b} is smaller than ${a}n once n is large, so it stops mattering.`,`Because ${b} is multiplied by n, so it grows at the same rate as ${a}n does.`,'Because a constant counts as zero once a formula has a variable like n.'],'Compare C at two values of n: the constant appears in both and subtracts away.');
   else num(`If n doubles from ${x} to ${2*x}, by how much does C increase?`,a*x,`C rises from ${a*x+b} to ${2*a*x+b}: an increase of ${a} × ${x} = ${a*x}.`,[a*x+b,2*(a*x+b),2*a*x]);
   break;}
  }
