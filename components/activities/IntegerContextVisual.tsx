@@ -198,8 +198,8 @@ function ContextScene({
             <div className="mt-2 text-3xl font-black">{current}</div>
           </div>
           <div className="rounded-[22px] bg-violet-50 px-4 py-5 text-center">
-            <div className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-700">Change</div>
-            <div className="mt-2 text-3xl font-black text-slate-950">{change}</div>
+            <div className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-700">{visual.hidePrimaryChange ? visual.endLabel ?? "End" : "Change"}</div>
+            <div className="mt-2 text-3xl font-black text-slate-950">{visual.hidePrimaryChange && endValue ? endValue : change}</div>
           </div>
           {secondaryChange ? (
             <div className="rounded-[22px] bg-white px-4 py-5 text-center shadow-sm col-span-2">
