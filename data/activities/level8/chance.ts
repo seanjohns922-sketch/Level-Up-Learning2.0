@@ -396,6 +396,8 @@ const tableProbability: Form[] = [
 ];
 
 /* ---------- Week 5: tree diagrams ---------- */
+/** A branch value each set does not have, for an outcome that is not on the tree (a coin has no other side). */
+const TREE_EXTRA: Record<string, string> = { Colour: "Y", Letter: "D", Number: "5", Drink: "M" };
 const TREE_SETS: [string, string[]][] = [["Coin", ["H", "T"]], ["Colour", ["R", "B", "G"]], ["Letter", ["A", "B", "C"]], ["Number", ["1", "2", "3", "4"]], ["Drink", ["W", "J"]]];
 const buildTree: Form[] = [
   (r) => {
@@ -440,10 +442,13 @@ const readTree: Form[] = [
   },
   (r) => {
     const [l1, f] = pick(r, TREE_SETS), [l2, s] = pick(r, TREE_SETS.filter(([l]) => l !== l1 && l !== "Drink"));
-    const swapped = `${s[0]}, ${f[0]}`, missing = f.includes(s[0]) && s.includes(f[0]) ? `${f[0]}, Z` : swapped;
+    // The missing outcome is written like the real ones (first stage, then second stage) but uses a branch the
+    // tree does not have, so it cannot be spotted by its format alone.
+    const breakSecond = l2 in TREE_EXTRA && (l1 === "Coin" || r(0, 1) === 1);
+    const missing = breakSecond ? `${pick(r, f)}, ${TREE_EXTRA[l2]}` : `${TREE_EXTRA[l1]}, ${pick(r, s)}`;
     const paths = f.flatMap((a) => s.map((b) => `${a}, ${b}`)), real: string[] = [];
     while (real.length < 3) { const p = pick(r, paths); if (!real.includes(p)) real.push(p); }
-    return { prompt: "Which outcome is NOT on this tree?", answer: missing, choices: [missing, ...real], steps: ["Every outcome is one first branch followed by one second branch.", `Each path lists the ${l1.toLowerCase()} first, then the ${l2.toLowerCase()}. (${missing}) does not follow a path.`], ...tree("Two-stage tree", l1, l2, f, s) };
+    return { prompt: "Which outcome is NOT on this tree?", answer: missing, choices: [missing, ...real], steps: ["Every outcome is one first branch followed by one second branch.", `Each path lists the ${l1.toLowerCase()} first, then the ${l2.toLowerCase()}. The tree has no ${breakSecond ? l2.toLowerCase() : l1.toLowerCase()} branch ${breakSecond ? TREE_EXTRA[l2] : TREE_EXTRA[l1]}, so (${missing}) is not a path.`], ...tree("Two-stage tree", l1, l2, f, s) };
   },
 ];
 const treeProbability: Form[] = [
@@ -635,6 +640,19 @@ const recordTrials: Form[] = [
     return { prompt: "A simulation rolled two dice 20 times. How many results were doubles?", answer: doubles, steps: ["A double has the same number on both dice.", `${doubles} of the 20 results are doubles.`], visual: table("Simulation results", ["Trials 1–5", "Trials 6–10", "Trials 11–15", "Trials 16–20"], range(0, 4).map((i) => range(0, 3).map((j) => pairs[j * 5 + i].join(", ")))) };
   },
   (r) => { const f = sumFreq(r), k = r(9, 11), hits = sum(f.counts.slice(k - 2)); return { prompt: `How many trials had a total of at least ${k}?`, answer: hits, steps: [`At least ${k}: totals ${range(k, 12).join(", ")}.`, `${f.counts.slice(k - 2).join(" + ")} = ${hits}.`], visual: f.visual }; },
+  (r) => {
+    const f = coinFreq(r), names = ["HH", "HT", "TH", "TT"] as const, gap = r(0, 3), cells = [f.hh, f.ht, f.th, f.tt];
+    return { prompt: `A class recorded ${f.total} trials of tossing two coins, but one frequency was smudged. What is the missing frequency?`, answer: cells[gap], steps: [`The four frequencies must add to ${f.total}.`, `${f.total} − ${cells.filter((_, i) => i !== gap).join(" − ")} = ${cells[gap]}.`], visual: table("Two-coin experiment", ["Outcome", ...names], [["Frequency", ...cells.map((c, i) => (i === gap ? "?" : c))]]) };
+  },
+  (r) => {
+    // Ask about a frequency that appears once in the table, so exactly one total matches.
+    const f = sumFreq(r), once = (i: number) => f.counts.filter((c) => c === f.counts[i]).length === 1;
+    if (!f.sums.some((_, i) => once(i))) f.counts[5] = Math.max(...f.counts) + 1;
+    const total = pick(r, f.sums.filter((_, i) => once(i))), times = f.counts[total - 2];
+    const visual = table("Totals of two dice", ["Total", ...f.sums.map(String)], [["Frequency", ...f.counts]]);
+    return { prompt: `In this two-dice experiment, which total was recorded exactly ${times} ${times === 1 ? "time" : "times"}?`, answer: total, steps: [`Find ${times} in the frequency row.`, `It is under the total ${total}.`], visual };
+  },
+  // Keep this form last: the Week 8 Lesson 2 guide example (seed 7007) uses it.
   (r) => { const f = sumFreq(r), k = r(4, 6), hits = sum(f.counts.slice(0, k - 1)); return { prompt: `How many trials had a total less than ${k + 1}?`, answer: hits, steps: [`Less than ${k + 1}: totals ${range(2, k).join(", ")}.`, `${f.counts.slice(0, k - 1).join(" + ")} = ${hits}.`], visual: f.visual }; },
 ];
 const experimentalProbability: Form[] = [
@@ -644,6 +662,10 @@ const experimentalProbability: Form[] = [
   (r) => {
     const n1 = 10 * r(3, 8), s1 = r(5, n1 - 5), n2 = 10 * r(3, 8), s2 = Math.min(n2 - 2, Math.max(2, Math.round((s1 / n1) * n2) + r(-3, 3)));
     return { prompt: `Group A had ${s1} successes in ${n1} trials. Group B had ${s2} successes in ${n2} trials. What is the experimental probability using all the results?`, answer: fraction(s1 + s2, n1 + n2), steps: ["Combine successes and combine trials; do not average the two fractions.", `(${s1} + ${s2})/(${n1} + ${n2}) = ${pf(s1 + s2, n1 + n2)}.`] };
+  },
+  (r) => {
+    const n = pick(r, [40, 60, 80, 100, 120]), p = pick(r, [0.15, 0.2, 0.25, 0.3, 0.35, 0.45]), hits = Math.round(n * p);
+    return { prompt: `In ${n} trials of tossing two coins, the experimental probability of two heads was ${p}. How many trials gave two heads?`, answer: hits, steps: ["Experimental probability = successes ÷ trials, so successes = probability × trials.", `${p} × ${n} = ${hits}.`] };
   },
   (r) => { const f = coinFreq(r), n = f.hh + f.ht + f.th; return { prompt: "What percentage of trials gave at least one head? Round to one decimal place.", answer: rounded((100 * n) / f.total, 1), unit: "%", steps: [`At least one head: ${n} of ${f.total}.`, `${n} ÷ ${f.total} × 100 ${(100 * n) / f.total === rounded((100 * n) / f.total, 1) ? "=" : "≈"} ${rounded((100 * n) / f.total, 1)}%.`], visual: f.visual }; },
 ];
@@ -776,3 +798,23 @@ export const chanceLessons: LessonFactory[] = [
 
 const coinTree=(n:number):Partial<QuestionDraft>=>({chanceVisual:{kind:'branchTree',title:'Coin-toss outcomes',stages:Array.from({length:n},(_,i)=>({label:`Toss ${i+1}`,outcomes:['H','T']}))}});
 const eventLists=(e:ReturnType<typeof twoEvents>):Partial<QuestionDraft>=>({visual:table('Event outcomes',['Event','Outcomes'],[[e.A.text,e.a.join(', ')],[e.B.text,e.b.join(', ')]])});
+
+/** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
+export const chanceFormAliases: readonly (readonly [RegExp, string])[] = [
+  [/^All paths are equally likely\. What is P\(.*\)\?$/, "Probability of one path"],
+  [/^How many trials (?:were recorded|gave .*|had .*)\?$/, "Count trials in a results table"],
+  [/^What is the experimental probability of .*\?$/, "Experimental probability from a results table"],
+  // Venn and two-way table questions are one form per kind of event (not, both, or, neither, only), whatever the activities.
+  [/\b(?:Netball|Soccer|Chess|Drama|Art|Music|Swimming|Athletics|Choir|Band)\b/g, "X"],
+  [/\b(?:play sport|learn music|own a dog|own a cat|wear glasses|have a sibling|are in Year \d|catch the bus)\b/g, "Y"],
+  [/What is P\(they (.*)\)\?$/, "What is the probability they $1?"],
+  // And/or questions on one roll or card are one form per question type, whatever the two events.
+  [/^(?:A die is rolled|A card is drawn from cards numbered \d+ to \d+)\./, "One draw."],
+  [/\b(?:an? (?:even|odd|prime) number|a multiple of \d+|a number (?:less|greater) than \d+)\b/g, "E"],
+  [/tossed (?:twice|three times)/, "tossed n times"],
+  [/exactly one [A-Z]\b/, "exactly one colour"],
+  [/^Mia lists the outcomes of .*$/, "Find the missing outcome in a list"],
+  [/^Two dice are rolled\. How many outcomes .*\?$/, "Count two-dice outcomes that meet a condition"],
+  [/^Two trials are done\. What is the complement of .*\?$/, "Complement of at least one"],
+  [/^Which regions of the Venn diagram show the students who .*\?$/, "Shade the Venn regions for an event"],
+];
