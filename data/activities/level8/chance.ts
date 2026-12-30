@@ -85,9 +85,10 @@ const identifyNotEvent: Form[] = [
     return { prompt: `The spinner is spun once. Event A is “landing on ${e.text}”. How many sections are in “not A”?`, answer: not.length, steps: [`A = {${a.join(", ")}}.`, `“Not A” is every other section: {${not.join(", ")}}, so ${not.length} sections.`], ...numberSpinner("Spinner numbered 1 to " + n, n) };
   },
   (r) => {
-    const k = r(2, 5), say = (xs: number[]) => (xs.length === 6 ? "Rolling any number from 1 to 6" : `Rolling ${orList(xs)}`);
-    const answer = say(range(1, k));
-    return { prompt: `A die is rolled. Event A is “rolling a number greater than ${k}”. Which describes “not A”?`, answer, choices: [answer, say(range(1, k - 1)), say(range(k + 1, 6)), say(range(1, k + 1))], steps: [`A = {${range(k + 1, 6).join(", ")}}.`, `“Not A” is every other outcome: ${orList(range(1, k))}.`] };
+    const k = r(2, 5), greater = r(0, 1) === 1, say = (xs: number[]) => (xs.length === 6 ? "Rolling any number from 1 to 6" : `Rolling ${orList(xs)}`);
+    const a = greater ? range(k + 1, 6) : range(1, k - 1), not = greater ? range(1, k) : range(k, 6), answer = say(not);
+    const choices = greater ? [answer, say(range(1, k - 1)), say(a), say(range(1, k + 1))] : [answer, say(range(k + 1, 6)), say(a), say(range(k - 1, 6))];
+    return { prompt: `A die is rolled. Event A is “rolling a number ${greater ? "greater" : "less"} than ${k}”. Which describes “not A”?`, answer, choices, steps: [`A = {${a.join(", ")}}.`, `“Not A” is every other outcome: ${orList(not)}.`] };
   },
   (r) => {
     const n = r(15, 30), m = r(3, 6), count = Math.floor(n / m);
@@ -225,7 +226,7 @@ const chooseComplement: Form[] = [
   (r) => {
     const m = pick(r, [10, 20, 25]), n = m * r(3, 6), k = n / m;
     const answer = `Count the ${k} multiples of ${m}, then subtract ${k}/${n} from 1`;
-    return { prompt: `A number from 1 to ${n} is chosen. Which is the quickest way to find P(not a multiple of ${m})?`, answer, choices: [answer, `List all ${n - k} numbers that are not multiples of ${m}`, "Add the probability of every number one at a time", `Divide ${m} by ${n}`], steps: ["When the event is small, count it and use the complement.", `P = 1 − ${k}/${n} = ${fraction(n - k, n)}.`] };
+    return { prompt: `A number from 1 to ${n} is chosen. Which is the quickest way to find P(not a multiple of ${m})?`, answer, choices: [answer, `List all ${n - k} numbers that are not multiples of ${m}`, "Add the probability of every number one at a time", `Work out ${m}/${n}, then subtract it from 1`], steps: ["When the event is small, count it and use the complement.", `P = 1 − ${k}/${n} = ${fraction(n - k, n)}.`] };
   },
   (r) => {
     const t = 10 * r(4, 10), g = r(2, 9);
@@ -410,8 +411,9 @@ const buildTree: Form[] = [
     return { ...coinTree(n), prompt: `A coin is tossed ${n === 2 ? "twice" : "three times"}. How many paths does the tree diagram have?`, answer: 2 ** n, steps: ["Each toss doubles the number of branches.", `${Array(n).fill(2).join(" × ")} = ${2 ** n}.`] };
   },
   (r) => {
-    const k = r(4, 6), answer = `2 branches, then ${k} from each`;
-    return { ...tree("Coin then spinner","Coin","Spinner",["H","T"],range(1,k).map(String)), prompt: `Which tree matches “toss a coin, then spin a spinner with ${k} sections”?`, answer, choices: [answer, `${k} branches, then 2 from each`, `2 branches, then ${k} in total`, `${k + 2} branches`], steps: ["The first event gives the first branches.", `Coin first: 2 branches, each splitting into ${k}: ${2 * k} paths.`] };
+    const k = r(4, 6), coinFirst = r(0, 1) === 1, [first, second] = coinFirst ? [2, k] : [k, 2], answer = `${first} branches, then ${second} from each`;
+    const story = coinFirst ? `toss a coin, then spin a spinner with ${k} sections` : `spin a spinner with ${k} sections, then toss a coin`;
+    return { prompt: `Which tree matches “${story}”?`, answer, choices: [answer, `${second} branches, then ${first} from each`, `${first} branches, then ${second} in total`, `${k + 2} branches`], steps: ["The first event gives the first branches.", `${coinFirst ? "Coin" : "Spinner"} first: ${first} branches, each splitting into ${second}: ${2 * k} paths.`] };
   },
   (r) => {
     const n = r(3, 5), back = r(0, 1) === 1;
@@ -558,17 +560,21 @@ const atLeastOne: Form[] = [
     return { ...coinTree(n), prompt: `A fair coin is tossed ${n === 2 ? "twice" : "three times"}. What is P(at least one head)?`, answer: fraction(2 ** n - 1, 2 ** n), steps: [`The complement is “no heads”: only ${"T".repeat(n)}, so P = 1/${2 ** n}.`, `1 − 1/${2 ** n} = ${fraction(2 ** n - 1, 2 ** n)}.`] };
   },
   (r) => {
-    const k = r(1, 6);
-    return { prompt: `Two dice are rolled. What is the probability of at least one ${k}?`, answer: "11/36", steps: [`No ${k} on either die: 5 × 5 = 25 outcomes.`, "At least one: 36 − 25 = 11, so P = 11/36."], ...grid("Two dice", "First die", "Second die", DICE, DICE, "pair") };
+    if (r(0, 1) === 0) {
+      const k = r(1, 6);
+      return { prompt: `Two dice are rolled. What is the probability of at least one ${k}?`, answer: "11/36", steps: [`No ${k} on either die: 5 × 5 = 25 outcomes.`, "At least one: 36 − 25 = 11, so P = 11/36."], ...grid("Two dice", "First die", "Second die", DICE, DICE, "pair") };
+    }
+    const k = r(2, 5), none = k * k;
+    return { prompt: `Two dice are rolled. What is the probability that at least one die shows a number greater than ${k}?`, answer: fraction(36 - none, 36), steps: [`The complement is “both dice show ${k} or less”: ${k} × ${k} = ${none} outcomes.`, `At least one greater than ${k}: 36 − ${none} = ${36 - none}, so P = ${pf(36 - none, 36)}.`], ...grid("Two dice", "First die", "Second die", DICE, DICE, "pair") };
   },
   (r) => {
     const a = r(3, 6), b = r(3, 6);
     return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), prompt: `${a === b ? `Two fair spinners each have ${a} equal sections.` : `Two fair spinners have ${a} and ${b} equal sections.`} Each has one red section. What is P(at least one red)?`, answer: fraction(a * b - (a - 1) * (b - 1), a * b), steps: [`No red: ${a - 1} × ${b - 1} = ${(a - 1) * (b - 1)} of the ${a * b} outcomes.`, `At least one red: ${pf(a * b - (a - 1) * (b - 1), a * b)}.`] };
   },
   (r) => {
-    const [ev, answer] = pick(r, [["at least one head", "No heads"], ["at least one six", "No sixes"], ["at least one red", "No reds"]] as const);
-    const wrong = { "No heads": ["Exactly one head", "At most one head", "Two heads"], "No sixes": ["Exactly one six", "At most one six", "Two sixes"], "No reds": ["Exactly one red", "At most one red", "Two reds"] }[answer];
-    return { prompt: `Two trials are done. What is the complement of “${ev}”?`, answer, choices: [answer, ...wrong], steps: ["The complement contains every outcome not in the event.", `If there is not at least one, there are none: “${answer}”.`] };
+    const [one, many] = pick(r, [["head", "heads"], ["six", "sixes"], ["red", "reds"]] as const), atLeast = `At least one ${one}`, none = `No ${many}`;
+    const fromAtLeast = r(0, 1) === 1, [ev, answer] = fromAtLeast ? [atLeast, none] : [none, atLeast];
+    return { prompt: `Two trials are done. What is the complement of “${ev.toLowerCase()}”?`, answer, choices: [answer, `Exactly one ${one}`, `At most one ${one}`, `Two ${many}`], steps: ["The complement contains every outcome not in the event.", fromAtLeast ? `If there is not at least one, there are none: “${answer}”.` : `If it is not true that there are none, there is at least one: “${answer}”.`] };
   },
   (r) => {
     const a = r(3, 5), b = r(3, 5), noEven = Math.ceil(a / 2) * Math.ceil(b / 2);
@@ -579,8 +585,8 @@ const atLeastOne: Form[] = [
 /* ---------- Week 8: run compound-event experiments ---------- */
 const designSimulation: Form[] = [
   (r) => {
-    const n = r(3, 10);
-    return { prompt: `A program simulates a fair ${n}-section spinner with random whole numbers from 1 to what?`, answer: n, steps: [`Each of the ${n} sections needs one equally likely number.`, `Use 1 to ${n} and generate a fresh number for every spin.`] };
+    const [d, total] = pick(r, [[4, 20], [5, 20], [8, 40], [10, 50], [4, 100], [5, 100]] as const), n = r(1, d - 1), cut = (total * n) / d;
+    return { prompt: `A spinner is ${fraction(n, d)} red. A program picks a random whole number from 1 to ${total} for each spin. Red should be the numbers from 1 to what?`, answer: cut, steps: [`Red needs ${fraction(n, d)} of the ${total} equally likely numbers.`, `${fraction(n, d)} × ${total} = ${cut}, so 1 to ${cut} means red.`] };
   },
   (r) => {
     const p = 10 * r(1, 9);
@@ -707,13 +713,21 @@ const explainVariation: Form[] = [
       ["A 6 has come up three times in a row, so the next roll is less likely to be a 6.", false, "The die has no memory; P(6) stays 1/6."],
       ["Choosing a random whole number from 2 to 12 is a good model for the total of two dice.", false, "It makes every total equally likely, which is wrong."],
       ["If a simulation is far from the theory after thousands of trials, the model should be checked.", true, "Large runs should be close; a big gap suggests a faulty model."],
+      ["A fair coin can land heads 7 times in 10 tosses.", true, "Small runs often stray from 1/2; 7 heads in 10 tosses is not unusual for a fair coin."],
     ];
     const [text, yes, why] = pick(r, CASES);
     return yesNo(`Is this statement true? “${text}”`, yes, ["Check the claim against how chance behaves.", why]);
   },
-  () => {
-    const answer = "Run many more trials";
-    return { prompt: "Which change would make a simulation's estimate more reliable?", answer, choices: [answer, "Stop when the result looks right", "Keep only the first 10 trials", "Change the rule after each trial"], steps: ["More trials reduce random variation.", "Keep the model the same and increase the number of trials."] };
+  (r) => {
+    const [ask, answer, why] = pick(r, [
+      ["more reliable", "Run many more trials", "More trials reduce random variation, so keep the model the same and increase the number of trials."],
+      ["less reliable", "Keep only the first 10 trials", "Throwing away trials leaves a small sample, and small samples vary a lot."],
+      ["less reliable", "Change the rule after each trial", "Changing the rule means the trials no longer simulate the same model."],
+    ] as const);
+    const others = ask === "more reliable"
+      ? ["Stop when the result looks right", "Keep only the first 10 trials", "Change the rule after each trial"]
+      : ["Run many more trials", "Record every trial with the same rule", "Use a fair random number generator"];
+    return { prompt: `Which change would make a simulation's estimate ${ask}?`, answer, choices: [answer, ...others], steps: ["Reliable estimates come from many trials of one unchanged model.", why] };
   },
   (r) => {
     const n = 4 * r(25, 100);
