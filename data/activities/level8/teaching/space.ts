@@ -33,7 +33,7 @@ g("One counterexample disproves an 'every' claim. Find a shape satisfying the st
 ],
 [
 g("Read a 3D coordinate as (x, y, z) in the stated axis order. Zero coordinates mean no movement along those axes.", "For (0, 0, 3), x = 0 and y = 0.|The only nonzero coordinate is z = 3.|The point is three units along the positive z-axis.", "Do not treat the third coordinate as another y-coordinate."),
-g("With z as height, a point directly below another has the same horizontal coordinates and a lower z-coordinate.", "The point is (4, 1, 3). Keep x = 4 and y = 1 to remain directly below it.|The floor is z = 0.|The floor point is therefore (4, 1, 0).", "Only height changed; changing x or y would move sideways.", "What are the coordinates of the point on the floor directly below P(4, 1, 3)?", "4, 1, 0"),
+g("With z as height, a point directly below another has the same horizontal coordinates and a lower z-coordinate.", "The point is (4, 3, 1). Keep x = 4 and y = 3 to remain directly below it.|The floor is z = 0.|The floor point is therefore (4, 3, 0).", "Only height changed; changing x or y would move sideways.", "What are the coordinates of the point on the floor directly below P(4, 3, 1)?", "4, 3, 0"),
 g("Coordinates describe position relative to fixed axes. Rotating your view changes the picture, not the object's coordinates.", "Read the point's x-coordinate from the labelled fixed x-axis: it is 4.|Now imagine viewing the same grid from another direction.|The point has not moved relative to the axes, so its x-coordinate remains 4.", "Distinguish moving a camera from moving the point or changing the coordinate system.")
 ],
 [
@@ -63,7 +63,8 @@ const diagrams:Record<string,NonNullable<import('../shared').QuestionDraft['spac
  '4/1':{polygons:[d.aasTri(5,40,65,'First triangle',undefined,['','','']),d.aasTri(7,65,75,'Second triangle',undefined,['','',''])]},
  '6/1':{polygons:[d.namedQuad('kite','Kite ABCD',{diagonal:[0,2],sideLabels:['a','b','b','a']})]},
  '6/3':{polygons:[{...d.rect(6,4,'Counterexample: rectangle'),diagonals:true}]},
- '7/2':{coordinate:{...d.coordinates([{values:[4,1,3],label:'P'}],'Directly below P, the floor point keeps x = 4 and y = 1.').spaceVisual!.coordinate!,floorGuides:true}},
+ // In this fixed view P(4, 1, 3)'s drop line ran through the x = 3 tick; P(4, 3, 1)'s runs clear of every tick.
+ '7/2':d.coordinates([{values:[4,3,1],label:'P'}],'Directly below P, the floor point keeps x = 4 and y = 3.').spaceVisual!,
  '9/3':{polygons:[d.rect(3,2,'Reference'),d.rect(3,2,'Test A'),d.rect(6,4,'Test B'),d.rect(7,4,'Test C')]},
  '10/3':{polygons:[d.namedQuad('rhombus','A non-square rhombus',{sideLabels:['5','5','5','5']}),d.namedQuad('square','A square',{sideLabels:['4','4','4','4']})]},
 };

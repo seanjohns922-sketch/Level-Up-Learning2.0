@@ -315,7 +315,8 @@ const w7l1: Form[] = [
 
 const w7l2: Form[] = [
   (r) => { const p = p3(r), q = p3(r, 0); return { prompt: "What are the coordinates of point Q? Enter x, then y, then z.", answer: triple(q), ...XYZ, steps: ["Q’s position is shown by the second marked point.", `Q = (${triple(q)}).`], ...space({ extraPoints: [{ point: q, label: "Q" }], point: p, pointLabel: "P", caption: `P is at (${triple(p)}). Find Q using the grid.` }) }; },
-  (r) => { const p = p3(r, 1, 1); return { prompt: `A box has one corner at the origin and the opposite corner at P(${triple(p)}). What is its volume?`, answer: p.x * p.y * p.z, unit: "cubic units", steps: [`The box is ${p.x} unit${p.x === 1 ? "" : "s"} long, ${p.y} unit${p.y === 1 ? "" : "s"} wide and ${p.z} unit${p.z === 1 ? "" : "s"} high.`, `${p.x} × ${p.y} × ${p.z} = ${p.x * p.y * p.z} cubic units.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max: p }, point: p, caption: "The box runs from the origin to P." }) }; },
+  // At least 2 high: a 1-high box hides an axis between its top and bottom faces in two of the four views.
+  (r) => { const p = p3(r, 2, 1); return { prompt: `A box has one corner at the origin and the opposite corner at P(${triple(p)}). What is its volume?`, answer: p.x * p.y * p.z, unit: "cubic units", steps: [`The box is ${p.x} unit${p.x === 1 ? "" : "s"} long, ${p.y} unit${p.y === 1 ? "" : "s"} wide and ${p.z} unit${p.z === 1 ? "" : "s"} high.`, `${p.x} × ${p.y} × ${p.z} = ${p.x * p.y * p.z} cubic units.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max: p }, point: p, caption: "The box runs from the origin to P." }) }; },
   (r) => {
     // Either point can be the higher one, and the two markers are never drawn on top of each other.
     const lo = r(0, 3), hi = r(lo + 1, 4), aHigher = r(0, 1) === 1; let a = p3Level(r), b = p3Level(r);
@@ -429,7 +430,8 @@ function namedQuad(name:string,caption='Quadrilateral',extra:Partial<Polygon8>={
   };
   return quad(points[name.toLowerCase()],caption,{vertices:['A','B','C','D'],...extra});
 }
-const coordinates = (points:{values:number[];label:string}[],caption:string,dimensions:2|3=3,showCoordinates=true): Partial<QuestionDraft> => ({spaceVisual:{coordinate:{points,caption,dimensions,showCoordinates}}});
+// In the fixed 3D view a raised point can look as if it sits on an axis, so every raised point shows its floor point and guides.
+const coordinates = (points:{values:number[];label:string}[],caption:string,dimensions:2|3=3,showCoordinates=true): Partial<QuestionDraft> => ({spaceVisual:{coordinate:{points,caption,dimensions,showCoordinates,...(dimensions===3?{floorGuides:true}:{})}}});
 const shapeChoices = (...names:string[]) => shapes(...names.map(name=>namedQuad(name,name,{diagonals:true})));
 
 function ssaExamples(): Partial<QuestionDraft> {
@@ -463,6 +465,8 @@ export const spaceFormAliases: readonly (readonly [RegExp, string])[] = [
   // Whole-prompt forms come first, before the names inside them are blanked.
   [/^(?:In a car park|A car park uses)\b.*/, "car park"],
   [/^True or false\? .*/, "True or false? claim"],
+  // A counterexample to a quadrilateral claim is one form, whichever claim is tested.
+  [/^Claim: “.*” Which shape is a counterexample\?$/, "Counterexample to a claim"],
   [/^Can a triangle with .* be drawn in more than one shape\?$/, "Can a triangle be drawn in more than one shape?"],
   // Naming a quadrilateral from listed properties, a drawing or one property is one form; from its symmetry, another.
   [/^(?:A quadrilateral has .* What is its most specific name\?|Name this quadrilateral using its most specific name\.|Which special quadrilateral has .*\?)$/, "Name the quadrilateral"],

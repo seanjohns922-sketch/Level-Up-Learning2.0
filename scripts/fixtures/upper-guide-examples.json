@@ -361,11 +361,11 @@
   },
   "8/space/7/1": {
     "title": "Read three coordinates in order",
-    "signature": "b934f48cec3055b216b1b09b7cd7d532305d6086bcebe77313ac020c351a5e01"
+    "signature": "46e117856382d406888f6ba3122d0b9d752148d4b83a261681334e5c65892d16"
   },
   "8/space/7/2": {
     "title": "Place a point in a 3D grid",
-    "signature": "cb071e74e90a6d2a08898b8008ab5ffd374d8b123594e1054a674b260ed7275e"
+    "signature": "609dd307a169f01aff678821dbb7685bb0c0a0e55b7dea1434ef6eed8620549c"
   },
   "8/space/7/3": {
     "title": "Rotate a view without changing position",
@@ -373,15 +373,15 @@
   },
   "8/space/8/1": {
     "title": "Follow a route through a 3D grid",
-    "signature": "50baae3279c3cf6561943bee0408d3a252c229327bf0b9ebef8b7868b471d836"
+    "signature": "e3457f551d420291eed798ede54f6c10bd48c2980afbaa5333e4804b02f25e11"
   },
   "8/space/8/2": {
     "title": "Locate vertices and vertical columns",
-    "signature": "eb5fe0f102b572855cd067c3c98ad9ad7c26d061cc86bac1f21d67cc1644f26d"
+    "signature": "a6a1e9f10056ae82cb4ea58e7d47f273e57ab29b06b799ba504239aa0c9a8846"
   },
   "8/space/8/3": {
     "title": "Describe a practical 3D position",
-    "signature": "859f3eb217258c7e3f5ed1005cf889cae6d14eebb330935973bfe0bc1485f59e"
+    "signature": "d58d363ed0c52ce9ee22c32aa67a6d3d3746b15a28f77296343c645beab52849"
   },
   "8/space/9/1": {
     "title": "Trace a congruence or similarity flowchart",
