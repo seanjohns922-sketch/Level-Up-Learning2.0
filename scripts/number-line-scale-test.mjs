@@ -22,6 +22,23 @@ for (const [span, step] of Object.entries(unchanged)) assert.equal(niceStep(Numb
 // The Level 3 Week 1 Lesson 1 lines.
 assert.equal(niceStep(90_000), 5000);
 assert.equal(niceStep(100_000), 10_000);
+// Levels 3 and 4 rounding lines fit their unit: ten units wide, a mark at every unit, only the ends
+// numbered, and the rounded answer strictly inside (never a numbered end).
+{
+  const { roundingLineWindow, numberLineDisplay } = numberLine;
+  assert.deepEqual(roundingLineWindow(2341, 10), { min: 2300, max: 2400 });
+  assert.deepEqual(roundingLineWindow(2398, 10), { min: 2350, max: 2450 }, 'rounds to 2,400: the window moves half its width');
+  assert.deepEqual(roundingLineWindow(2302, 10), { min: 2250, max: 2350 }, 'rounds to 2,300: the window moves half its width');
+  for (const unit of [10, 100, 1000]) for (let value = unit + 1; value < 100_000; value += unit === 10 ? 7 : unit === 100 ? 37 : 373) {
+    if (value % unit === 0) continue;
+    const { min, max } = roundingLineWindow(value, unit);
+    const rounded = Math.round(value / unit) * unit;
+    assert.ok(min < rounded && rounded < max && (max - min) / unit === 10, `${value} to the nearest ${unit}: ${min}-${max}`);
+    const line = numberLineDisplay({ kind: 'number_line', prompt: '', helper: '', expected: rounded, min, max, step: unit, mode: 'rounding', roundingWindow: true });
+    assert.deepEqual(line.labelTicks, [min, max]);
+    assert.equal(line.majorTicks.length, 11);
+  }
+}
 // The display logic moved out of the components (NumberLineActivity, NumberLineTap, the integer, fraction
 // and Level 8 lines, the jug, thermometer, mass scale, lab instrument and estimate slider) draws exactly
 // what it drew before: the golden copy was recorded from the components' own code at 1165909e1.

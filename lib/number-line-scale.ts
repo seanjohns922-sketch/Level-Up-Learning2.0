@@ -77,6 +77,20 @@ function markerHelper(helper: string, markStep: number) {
   return helper.replace(/Markers show every \d[\d,]*(?:\.\d+)?/, `Markers show every ${fmt(markStep)}`);
 }
 
+/**
+ * A rounding line that fits its unit: ten units wide, a mark at every unit, its ends on multiples of five
+ * units (2,300 to 2,400 for 2,341 to the nearest 10). The rounded answer always sits strictly inside, so
+ * it is never a numbered end: when it would be one, the window moves half its width.
+ */
+export function roundingLineWindow(value: number, unit: number): { min: number; max: number } {
+  const width = 10 * unit;
+  const rounded = Math.round(value / unit) * unit;
+  let min = Math.floor(value / width) * width;
+  if (rounded <= min) min -= width / 2;
+  else if (rounded >= min + width) min += width / 2;
+  return { min, max: min + width };
+}
+
 /** The line NumberLineActivity draws for a number_line question (moved verbatim from the component). */
 export function numberLineDisplay(questionData: NumberLineQuestion): NumberLineDisplay {
   const originalMin = questionData.min;
@@ -84,6 +98,21 @@ export function numberLineDisplay(questionData: NumberLineQuestion): NumberLineD
   const originalStep = questionData.step;
   const expectedPlaces = decimalPlaces(questionData.expected);
   const stepPlaces = decimalPlaces(originalStep);
+
+  if (questionData.mode === "rounding" && questionData.roundingWindow) {
+    // A mark at every rounding unit; only the ends are numbered, so the rounded answer is never printed.
+    const majorTicks = buildTickRange(originalMin, originalMax, originalStep);
+    return {
+      min: originalMin,
+      max: originalMax,
+      snapStep: originalStep,
+      majorTicks,
+      minorTicks: [],
+      labelTicks: [originalMin, originalMax],
+      helper: `${questionData.helper} Each mark is ${fmt(originalStep)}.`,
+      fractionDigits: 0,
+    };
+  }
 
   if (questionData.mode === "rounding") {
     const span = originalMax - originalMin;

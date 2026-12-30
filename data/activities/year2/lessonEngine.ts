@@ -2,7 +2,7 @@ import type { Lesson } from "@/data/programs/year1";
 import type { ActivityType, LessonActivity } from "@/data/programs/types";
 import { LEVEL8_LESSON_MODE } from "@/lib/level8-config";
 import { choiceSlot, hasMeaningfulOrder, placeAnswer } from "@/lib/choice-order";
-import { numberLineDisplay } from "@/lib/number-line-scale";
+import { numberLineDisplay, roundingLineWindow } from "@/lib/number-line-scale";
 
 export type PlaceValueName =
   | "hundred_thousands"
@@ -293,6 +293,11 @@ export type NumberLineQuestion = {
   step: number;
   mode: "placement" | "rounding" | "estimate";
   displayStyle?: "auto" | "full_range";
+  /**
+   * Levels 3 and 4 rounding: the line is a short window around the number, ten rounding units wide
+   * (2,300 to 2,400 for the nearest 10), with a mark at every unit and only its two ends numbered.
+   */
+  roundingWindow?: true;
 };
 
 function decimalPlacesForStep(step: number) {
@@ -7928,7 +7933,11 @@ function generateInteractiveQuestion(
       const targets =
         config.targets?.filter((value): value is number => typeof value === "number") ?? [10];
       const targetUnit = targets[randInt(0, targets.length - 1)];
-      const value = randInt(min, max);
+      let value = randInt(min, max);
+      // Levels 3 and 4: a line that fits the rounding unit, where the multiples either side can be seen.
+      const fitsUnit = lesson.id.startsWith("y3-") || lesson.id.startsWith("y4-");
+      // The number is never already rounded, and never rounds to 0 (the line would start there).
+      while (fitsUnit && (value % targetUnit === 0 || roundToNearest(value, targetUnit) === 0)) value = randInt(min, max);
       const rounded = roundToNearest(value, targetUnit);
       const { prompt, helper } = roundingWordProblem(value, targetUnit);
       return {
@@ -7936,9 +7945,7 @@ function generateInteractiveQuestion(
         prompt,
         helper,
         expected: rounded,
-        min,
-        max,
-        step,
+        ...(fitsUnit ? { ...roundingLineWindow(value, targetUnit), step: targetUnit, roundingWindow: true as const } : { min, max, step }),
         mode,
         displayStyle,
       };
