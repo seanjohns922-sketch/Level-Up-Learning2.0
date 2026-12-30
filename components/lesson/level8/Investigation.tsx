@@ -50,6 +50,14 @@ export default function Investigation({
 const buttonClass =
   "rounded-lg border border-current px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2";
 
+/** y = mx + c with true minus signs, no "1x" or "0x", and no "+ 0". */
+function lineRule(rate: number, start: number) {
+  const size = Math.abs(rate);
+  const xTerm = rate === 0 ? "" : `${rate < 0 ? "−" : ""}${size === 1 ? "" : size}x`;
+  if (!xTerm) return `y = ${start < 0 ? "−" : ""}${Math.abs(start)}`;
+  return start === 0 ? `y = ${xTerm}` : `y = ${xTerm} ${start < 0 ? "−" : "+"} ${Math.abs(start)}`;
+}
+
 function GraphLab() {
   const [rate, setRate] = useState(2),
     [start, setStart] = useState(1);
@@ -64,7 +72,7 @@ function GraphLab() {
       </div>
       <div className="flex flex-wrap gap-5">
         <label>
-          Rate m: <strong>{rate}</strong>
+          Rate m: <strong>{rate < 0 ? `−${-rate}` : rate}</strong>
           <input
             className="block"
             type="range"
@@ -75,7 +83,7 @@ function GraphLab() {
           />
         </label>
         <label>
-          Starting value b: <strong>{start}</strong>
+          Starting value c: <strong>{start < 0 ? `−${-start}` : start}</strong>
           <input
             className="block"
             type="range"
@@ -86,17 +94,15 @@ function GraphLab() {
           />
         </label>
         <ReadAloudBtn
-          text={`Rate m is ${rate}. Starting value b is ${start}. y equals ${rate} times x plus ${start}.`}
+          text={`Rate m is ${rate}. Starting value c is ${start}. y equals ${rate} times x plus ${start}.`}
         />
       </div>
-      <p className="text-xl font-bold">
-        y = {rate}x {start < 0 ? "−" : "+"} {Math.abs(start)}
-      </p>
+      <p className="text-xl font-bold">{lineRule(rate, start)}</p>
       <svg
         viewBox="0 0 500 330"
         className="mx-auto max-h-80 w-full"
         role="img"
-        aria-label={`Graph of y = ${rate}x + ${start}. x ranges from negative 3 to 3; y ranges from negative 20 to 20.`}
+        aria-label={`Graph of ${lineRule(rate, start)}. x ranges from negative 3 to 3; y ranges from negative 20 to 20.`}
       >
         {[-20, -10, 0, 10, 20].map((y) => (
           <g key={y}>
@@ -156,7 +162,7 @@ function GraphLab() {
           visual={{
             kind: "table",
             title: "Your recorded trials",
-            headers: ["Trial", "Rate m", "Starting value b", "y when x = 2"],
+            headers: ["Trial", "Rate m", "Starting value c", "y when x = 2"],
             rows: trials.map((t, i) => [
               String(i + 1),
               String(t.rate),

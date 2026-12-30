@@ -248,7 +248,7 @@ const expandNegative: Form[] = [
   (r) => {
     const a = r(12, 39), b = 100 - r(1, 4);
     return {
-      prompt: `Use the distributive law to calculate ${a} × ${b}. Hint: ${a} × ${b} = ${a} × (100 − ${100 - b}).`,
+      prompt: `Expand ${a}(100 − ${100 - b}) to calculate ${a} × ${b}.`,
       answer: a * b,
       steps: [`${a} × 100 = ${a * 100} and ${a} × ${100 - b} = ${a * (100 - b)}.`, `${a * 100} − ${a * (100 - b)} = ${a * b}.`],
     };
@@ -494,7 +494,7 @@ const bothSides: Form[] = [
   },
   (r) => {
     const c = r(2, 5), a = c + r(1, 4), x = r(5, Math.min(25,Math.floor(170/a))), b = r(1, 10), d = (a - c) * x - b;
-    return { ...geometry("crossedLines",[`${a}x − ${b}°`,`${poly([c,"x"],[d,""])}°`],"Labels identify the vertically opposite angles.",a*x-b), prompt: `Two vertically opposite angles are (${a}x − ${b})° and (${poly([c, "x"], [d, ""])})°. Find x.`, answer: x, steps: [`Vertically opposite angles are equal.`, `${a}x − ${b} = ${poly([c, "x"], [d, ""])}, so ${a - c}x = ${d + b} and x = ${x}.`] };
+    return { ...geometry("crossedLines",[`(${a}x − ${b})°`,`(${poly([c,"x"],[d,""])})°`],"Labels identify the vertically opposite angles.",a*x-b), prompt: `Two vertically opposite angles are (${a}x − ${b})° and (${poly([c, "x"], [d, ""])})°. Find x.`, answer: x, steps: [`Vertically opposite angles are equal.`, a - c === 1 ? `${a}x − ${b} = ${poly([c, "x"], [d, ""])}, so x = ${x}.` : `${a}x − ${b} = ${poly([c, "x"], [d, ""])}, so ${a - c}x = ${d + b} and x = ${x}.`] };
   },
 ];
 const bracketEquations: Form[] = [
@@ -539,9 +539,12 @@ const bracketEquations: Form[] = [
 ];
 const fixErrors: Form[] = [
   (r) => {
-    const c = r(2, 4), a = c + r(1, 4), x = r(2, 8), b = r(1, 9), d = (a - c) * x + b;
-    const rows = [{ left: `${a}x + ${b}`, right: `${c}x + ${d}` }, { left: `${a - c}x + ${b}`, right: String(d) }, { left: `${a - c}x`, right: String(d + b) }, { left: "x", right: fraction(d + b, a - c) }];
-    return { prompt: `Find the first wrong line in this solution of ${a}x + ${b} = ${c}x + ${d}.`, answer: 3, steps: [`Line 3 adds ${b} to the right instead of subtracting it.`, `It should be ${a - c}x = ${d - b}, so x = ${x}.`], algebraVisual: { kind: "steps", title: "A student's working", rows } };
+    const c = r(2, 4), a = c + r(1, 4), x = r(2, 8), b = r(1, 9), d = (a - c) * x + b, line2Wrong = r(0, 1) === 1;
+    // Line 2 adds the x terms instead of subtracting them, or line 3 adds the constant instead of subtracting it.
+    const rows = line2Wrong
+      ? [{ left: `${a}x + ${b}`, right: `${c}x + ${d}` }, { left: `${a + c}x + ${b}`, right: String(d) }, { left: `${a + c}x`, right: String(d - b) }, { left: "x", right: fraction(d - b, a + c) }]
+      : [{ left: `${a}x + ${b}`, right: `${c}x + ${d}` }, { left: poly([a - c, "x"], [b, ""]), right: String(d) }, { left: poly([a - c, "x"]), right: String(d + b) }, ...(a - c === 1 ? [] : [{ left: "x", right: fraction(d + b, a - c) }])];
+    return { prompt: `Find the first wrong line in this solution of ${a}x + ${b} = ${c}x + ${d}.`, answer: line2Wrong ? 2 : 3, steps: line2Wrong ? [`Line 2 adds ${c}x to the left instead of subtracting it from both sides.`, `It should be ${poly([a - c, "x"], [b, ""])} = ${d}, so x = ${x}.`] : [`Line 3 adds ${b} to the right instead of subtracting it.`, a - c === 1 ? `It should be x = ${d - b}.` : `It should be ${a - c}x = ${d - b}, so x = ${x}.`], algebraVisual: { kind: "steps", title: "A student's working", rows } };
   },
   (r) => {
     const a = r(2, 5), b = r(2, 7), x = r(1, 8), c = a * (x + b);
@@ -669,7 +672,8 @@ const checkInequality: Form[] = [
   },
   (r) => {
     const a = r(2, 5), x = r(1, 6), b = r(1, 9), sym = pick(r, SYMS), c = a * x + b;
-    const fault = r(0, 3);
+    // Half the lines are drawn correctly; a wrong boundary value is the most common fault shown.
+    const roll = r(0, 7), fault = roll < 4 ? 0 : roll === 4 ? 1 : roll === 5 ? 2 : 3;
     const shownSym: Sym = fault === 1 ? (sym === ">" ? "≥" : sym === "≥" ? ">" : sym === "<" ? "≤" : "<") : fault === 2 ? (sym === ">" ? "<" : sym === "<" ? ">" : sym === "≥" ? "≤" : "≥") : sym;
     const shownValue = fault === 3 ? x + 1 : x;
     return yesNo(`Does the number line show the solution of ${a}x + ${b} ${sym} ${c}?`, fault === 0, [`Solving gives x ${sym} ${x}.`, fault === 0 ? "The dot, the direction and the value all match." : fault === 1 ? "The dot is the wrong type (open versus closed)." : fault === 2 ? "The arrow points the wrong way." : `The boundary should be ${x}, not ${shownValue}.`], { algebraVisual: line(shownSym, shownValue) });
@@ -713,7 +717,7 @@ const plotLinear: Form[] = [
   },
   (r) => {
     const m = nz(r, -4, 5), c = r(-6, 6), x = r(-3, 3);
-    return { ...{visual:table("Complete the table",["x","y"],[[x,"?"]])}, prompt: `For ${rule(m, c)}, complete the table entry: what is y when x = ${n(x)}?`, answer: m * x + c, steps: [`Substitute: ${n(m)} × ${x < 0 ? `(${n(x)})` : x} ${c < 0 ? "−" : "+"} ${Math.abs(c)}.`, `y = ${n(m * x + c)}.`] };
+    return { ...{visual:table("Complete the table",["x","y"],[[n(x),"?"]])}, prompt: `For ${rule(m, c)}, complete the table entry: what is y when x = ${n(x)}?`, answer: m * x + c, steps: [`Substitute: ${n(m)} × ${x < 0 ? `(${n(x)})` : x} ${c < 0 ? "−" : "+"} ${Math.abs(c)}.`, `y = ${n(m * x + c)}.`] };
   },
   (r) => {
     const m = pick(r, [1, 2, 3, -1, -2]), xi = r(-3, 4), c = -m * xi;
@@ -741,7 +745,7 @@ const horizontalVertical: Form[] = [
   (r) => {
     const px = r(-4, 5), py = r(-4, 6), kind = pick(r, ["x", "y"] as const), k = kind === "x" ? px + pick(r, [0, 0, 1, -1]) : py + pick(r, [0, 0, 1, -1]);
     const on = kind === "x" ? px === k : py === k;
-    return ({...yesNo(`Does the point (${n(px)}, ${n(py)}) lie on the line ${kind} = ${n(k)}?`, on, [`On ${kind} = ${n(k)}, every point has ${kind}-coordinate ${n(k)}.`, `This point has ${kind} = ${n(kind === "x" ? px : py)}, so ${on ? "it lies on the line" : "it does not"}.`]), ...lessonPlot([kind==="x"?{x:k,label:`x = ${k}`}:{m:0,c:k,label:`y = ${k}`}],[{x:px,y:py,label:"P"}])});
+    return ({...yesNo(`Does the point (${n(px)}, ${n(py)}) lie on the line ${kind} = ${n(k)}?`, on, [`On ${kind} = ${n(k)}, every point has ${kind}-coordinate ${n(k)}.`, `This point has ${kind} = ${n(kind === "x" ? px : py)}, so ${on ? "it lies on the line" : "it does not"}.`]), ...lessonPlot([kind==="x"?{x:k,label:`x = ${n(k)}`}:{m:0,c:k,label:`y = ${n(k)}`}],[{x:px,y:py,label:"P"}])});
   },
   (r) => {
     const x1 = r(-4, 1), x2 = x1 + r(2, 4), y1 = r(-4, 1), y2 = y1 + r(2, 5);
@@ -815,8 +819,8 @@ const conjecture: Form[] = [
     return { ...lessonPlot([{m,c,label:rule(m,c)}]), prompt: `Conjecture: lines with a negative x-coefficient slope down. Test ${rule(m, c)} by finding y at x = 0 and at x = 2.`, answer: `${c}, ${c + 2 * m}`, input: "list", labels: ["y at x = 0", "y at x = 2"], steps: [`x = 0 gives ${c}; x = 2 gives ${n(c + 2 * m)}.`, "y decreased, which supports the conjecture."] };
   },
   (r) => {
-    const ms = [pick(r, [1, 2]), pick(r, [3, 4]), -pick(r, [1, 2, 3])];
-    return { ...lessonPlot(ms.map(m=>({m,c:0,label:rule(m,0)}))), prompt: `The lines ${ms.map((m) => rule(m, 0)).join(", ")} all pass through one point. What point is it?`, answer: "0, 0", input: "list", labels: ["x", "y"], steps: ["None of the rules has a constant term.", "When x = 0, every rule gives y = 0, so all pass through (0, 0)."] };
+    const ms = [pick(r, [1, 2]), pick(r, [3, 4]), -pick(r, [1, 2, 3])], c = r(-3, 4);
+    return { ...lessonPlot(ms.map(m=>({m,c,label:rule(m,c)}))), prompt: `The lines ${ms.map((m) => rule(m, c)).join(", ")} all pass through one point. What point is it?`, answer: `0, ${c}`, input: "list", labels: ["x", "y"], steps: [c === 0 ? "None of the rules has a constant term." : `Every rule has the same constant term, ${n(c)}.`, `When x = 0, every rule gives y = ${n(c)}, so all pass through (0, ${n(c)}).`] };
   },
   (r) => {
     const a = pick(r, [2, 3, 4]), b = pick(r, [3, 5]), y = r(1, 10), x = r(1, 10);
@@ -1030,7 +1034,7 @@ const comparePlans: Form[] = [
   },
   (r) => {
     const entry = 5 * r(1, 3), per = r(3, 6), flat = entry + per * r(3, 7) + r(1, per - 1);
-    return { prompt: `Deal 1 costs $${entry} plus $${per} per ride. Deal 3 costs $${flat} with free rides. What is the largest number of rides for which Deal 1 is cheaper?`, answer: Math.floor((flat - entry - 1e-9) / per), unit: "rides", steps: [`${entry} + ${per}n < ${flat}, so n < ${rounded((flat - entry) / per, 2)}.`, `Largest whole number: ${Math.floor((flat - entry - 1e-9) / per)}.`] };
+    return { prompt: `Deal 1 costs $${entry} plus $${per} per ride. Deal 2 costs $${flat} with free rides. What is the largest number of rides for which Deal 1 is cheaper?`, answer: Math.floor((flat - entry - 1e-9) / per), unit: "rides", steps: [`${entry} + ${per}n < ${flat}, so n < ${rounded((flat - entry) / per, 2)}.`, `Largest whole number: ${Math.floor((flat - entry - 1e-9) / per)}.`] };
   },
 ];
 const budgetTarget: Form[] = [
@@ -1043,7 +1047,7 @@ const budgetTarget: Form[] = [
     return { prompt: `Sam earns $${rate} per hour and needs at least $${target}. What is the smallest whole number of hours Sam must work?`, answer: Math.ceil(target / rate), unit: "hours", steps: [`${rate}h ≥ ${target}, so h ≥ ${rounded(target / rate, 2)}.`, target % rate ? `Round up: ${Math.ceil(target / rate)} hours.` : `Exactly ${target / rate} hours.`] };
   },
   (r) => {
-    const speed = pick(r, [60, 75, 80, 90, 100]), mins = pick(r, [12, 18, 24, 30, 36, 48]);
+    const speed = pick(r, [45, 75, 80, 90, 100]), mins = pick(r, [12, 18, 24, 30, 36, 48]);
     return { prompt: `A car travels at ${speed} km/h. How many minutes does it take to travel ${(speed * mins) / 60} km?`, answer: mins, unit: "min", steps: ["Time = distance ÷ speed, in hours. Multiply by 60 to change hours to minutes.", `${(speed * mins) / 60} ÷ ${speed} × 60 = ${mins} minutes.`] };
   },
   (r) => {
