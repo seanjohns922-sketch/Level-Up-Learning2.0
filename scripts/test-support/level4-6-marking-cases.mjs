@@ -290,10 +290,14 @@ export function statisticaCases() {
       c.ui.click('Check');
       return c.marks;
     };
+    // Level 4 reads each row "Stall 1: 15" in its wrong response, so compare the marks, then the wording.
+    const outcome = ({ correct, wrong }) => ({ correct: correct.length, wrong: wrong.length });
     for (const values of [[15, 25, 10], [15, 20, 10], [0, 0, 0]]) {
-      assert.deepEqual(build(4, values), build(null, values), `Level 4 drag ${values} marks as + and −`);
+      assert.deepEqual(outcome(build(4, values)), outcome(build(null, values)), `Level 4 drag ${values} marks as + and −`);
       checks++;
     }
+    assert.deepEqual(build(4, [15, 20, 10]).wrong, ['Stall 1: 15, Stall 2: 20, Stall 3: 10'], 'Level 4 names each row with a colon');
+    checks++;
   }
 
   // 5. Level 4 pictograph builds drag whole and half key symbols into rows; marking as the + and − buttons.
@@ -316,12 +320,12 @@ export function statisticaCases() {
       return c.marks;
     };
     for (const symbols of [[6, 3], [6, 2], [0, 0]]) {
-      // Level 4 names each row in its wrong response ("River 6 symbols, Hill 2 symbols"), so compare the marks, not the wording.
+      // Level 4 names each row in its wrong response ("River: 6 symbols, Hill: 2 symbols"), so compare the marks, not the wording.
       const outcome = ({ correct, wrong }) => ({ correct: correct.length, wrong: wrong.length });
       assert.deepEqual(outcome(dragged(symbols.map((n) => n * 2))), outcome(tapped(symbols)), `dragging ${symbols} symbols marks as tapping +`);
       checks++;
     }
-    assert.deepEqual(dragged([12, 5]), { correct: [], wrong: ['River 6 symbols, Hill 2.5 symbols'] }, 'a half symbol where a whole is needed is wrong');
+    assert.deepEqual(dragged([12, 5]), { correct: [], wrong: ['River: 6 symbols, Hill: 2.5 symbols'] }, 'a half symbol where a whole is needed is wrong');
     // Tapping a symbol (or Enter) deals it to the chosen row.
     const c = statCard(PICTO, task, 4);
     for (let k = 0; k < 6; k++) c.find((props) => typeof props.onPlace === 'function' && /^Whole/.test(props.label)).props.onPlace(null);

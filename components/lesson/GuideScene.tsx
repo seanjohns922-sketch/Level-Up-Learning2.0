@@ -215,7 +215,7 @@ function StarMap({ p, step }: { p: Extract<ScenePart, { type: "starmap" }>; step
 const PLOT_COLOURS = ["#22c55e", "#3b82f6", "#a855f7", "#ec4899", "#f97316", "#14b8a6"];
 // The lesson's own bright column graph (the same component and look the Statistics lessons use).
 function Plot({ p }: { p: Extract<ScenePart, { type: "plot" }> }) {
-  return <Level1LookContext.Provider value><div className="guide-plot w-full" data-level1-look="statistics" style={{ zoom: 0.8 }}><style>{`.guide-plot .min-h-\\[68px\\]{min-height:0}.guide-plot [data-statistica-plot]{padding-bottom:.5rem}`}</style><StatisticaPlot display="columns" labelReadAloud={false} categories={p.categories.map((x, i) => ({ id: `${i}`, label: x.label, count: x.count, color: PLOT_COLOURS[i % PLOT_COLOURS.length] }))} /></div></Level1LookContext.Provider>;
+  return <Level1LookContext.Provider value><div className="guide-plot w-full" data-level1-look="statistics" style={{ zoom: 0.8 }}><style>{`.guide-plot .min-h-\\[68px\\]{min-height:0}.guide-plot [data-statistica-plot]{padding-bottom:.5rem}`}</style><StatisticaPlot display="columns" labelReadAloud={false} axisMax={p.axisMax} categories={p.categories.map((x, i) => ({ id: `${i}`, label: x.label, count: x.count, color: PLOT_COLOURS[i % PLOT_COLOURS.length] }))} /></div></Level1LookContext.Provider>;
 }
 
 // The lesson's symmetry board: a dark tile grid with orange, purple and teal tiles and a glowing mirror line.

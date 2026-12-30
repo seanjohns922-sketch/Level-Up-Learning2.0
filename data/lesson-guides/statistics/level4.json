@@ -712,7 +712,8 @@
       "focus": [
        1
       ],
-      "share": true
+      "share": true,
+      "axisMax": 6
      },
      {
       "type": "plot",
@@ -743,7 +744,8 @@
        1,
        2
       ],
-      "share": true
+      "share": true,
+      "axisMax": 6
      }
     ],
     [
@@ -945,7 +947,7 @@
        },
        {
         "label": "20",
-        "count": 9
+        "count": 6
        },
        {
         "label": "30",
@@ -961,26 +963,27 @@
        1,
        2
       ],
-      "share": true
+      "share": true,
+      "axisMax": 6
      },
      {
       "type": "plot",
       "categories": [
        {
         "label": "10",
-        "count": 4
+        "count": 3
        },
        {
         "label": "20",
-        "count": 3
+        "count": 2
        },
        {
         "label": "30",
-        "count": 4
+        "count": 3
        },
        {
         "label": "40",
-        "count": 3
+        "count": 2
        }
       ],
       "label": "Second class",
@@ -988,7 +991,8 @@
        2,
        3
       ],
-      "share": true
+      "share": true,
+      "axisMax": 6
      }
     ]
    ]

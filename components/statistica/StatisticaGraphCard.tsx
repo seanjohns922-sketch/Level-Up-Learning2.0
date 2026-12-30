@@ -18,7 +18,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaGraph" }>;
 
-type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
+type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string) => void };
 
 export default function StatisticaGraphCard(props: Props) {
   const { task } = props;
@@ -124,7 +124,14 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
     if (settled) return;
     setSettled(true);
     const ok = task.categories.every((c, i) => built[i] === c.count);
-    if (ok) onCorrect(JSON.stringify(built)); else onWrong(task.categories.map((c, i) => `${c.label} ${built[i]}`).join(", "));
+    if (ok) { onCorrect(JSON.stringify(built)); return; }
+    // Level 4 reads each row "Stall 1: 15" in both answers, so the label and its number don't run together.
+    if (level === STATISTICA_L4_HANDS_ON_LEVEL) {
+      const rowsText = (counts: number[]) => task.categories.map((c, i) => `${c.label}: ${counts[i]}`).join(", ");
+      onWrong(rowsText(built), rowsText(task.categories.map((c) => c.count)));
+      return;
+    }
+    onWrong(task.categories.map((c, i) => `${c.label} ${built[i]}`).join(", "));
   }
   // Level 1 counts and Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
   function submitTyped(text: string) {

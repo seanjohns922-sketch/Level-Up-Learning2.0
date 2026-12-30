@@ -103,8 +103,8 @@ function DragPictographBuild({ task, onCorrect, onWrong }: Props) {
     setSettled(true);
     const built = halves.map((h) => h / 2);
     if (task.categories.every((_, i) => built[i] === targets[i])) { onCorrect(JSON.stringify(built)); return; }
-    // Each row is named, so the child can see which row is wrong.
-    const rows = (counts: number[]) => task.categories.map((c, i) => `${c.label} ${counts[i]} ${counts[i] === 1 ? "symbol" : "symbols"}`).join(", ");
+    // Each row is named ("River: 6 symbols"), so the child can see which row is wrong.
+    const rows = (counts: number[]) => task.categories.map((c, i) => `${c.label}: ${counts[i]} ${counts[i] === 1 ? "symbol" : "symbols"}`).join(", ");
     onWrong(rows(built), rows(targets));
   }
   // Half a symbol is only a whole number of units when the key is even (no build total needs one).

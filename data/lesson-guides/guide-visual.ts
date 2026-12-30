@@ -47,7 +47,8 @@ export type ScenePart = PartBase & (
   | { type: "machine"; input: string; rule: string; output?: string; outputStep?: number }
   | { type: "chance"; visual: ChanceToolVisual; highlightStep?: number }
   | { type: "starmap"; cols: number; rows: number; places: { r: number; c: number; object?: string; symbol?: string; label?: string; step?: number }[]; explorer?: { r: number; c: number; facing?: "N" | "E" | "S" | "W" }; path?: { r: number; c: number }[]; pathStep?: number }
-  | { type: "plot"; categories: { label: string; count: number }[] }
+  /** `axisMax`: the scale's top, so plots compared side by side share one scale and size. */
+  | { type: "plot"; categories: { label: string; count: number }[]; axisMax?: number }
   | { type: "linegraph"; title: string; points: { label: string; value: number }[]; max: number; tick: number; mark?: number; markStep?: number }
   | { type: "tiles"; size: number; line?: "vertical" | "diagonal"; tiles: { r: number; c: number; colour: "orange" | "purple" | "teal"; step?: number }[] }
   | { type: "text"; text: string; big?: boolean; tone?: "answer" | "unknown"; then?: { step: number; text: string } }
