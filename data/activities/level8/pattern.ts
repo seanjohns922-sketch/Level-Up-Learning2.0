@@ -486,7 +486,7 @@ const bothSides: Form[] = [
   (r) => {
     const p = rounded(r(8, 30) / 10, 1), a = r(4, 6), b = r(1, 3), extra = rounded(r(10, 25) / 10, 1);
     const other = rounded((a - b) * p + extra, 2);
-    return { prompt: `Kim bought ${a} pens and a $${extra.toFixed(2)} newspaper. Lee bought ${b} pen${b === 1 ? "" : "s"} and ${aOrAn(`$${other.toFixed(2)}`)} magazine. They paid the same. How much is one pen?`, answer: p, unit: "$", steps: [`${a}p + ${extra} = ${b}p + ${other}.`, `${a - b}p = ${rounded(other - extra, 2)}, so p = ${p.toFixed(2)}.`] };
+    return { prompt: `Kim bought ${a} pens and a $${extra.toFixed(2)} newspaper. Priya bought ${b} pen${b === 1 ? "" : "s"} and ${aOrAn(`$${other.toFixed(2)}`)} magazine. They paid the same. How much is one pen?`, answer: p, unit: "$", steps: [`${a}p + ${extra} = ${b}p + ${other}.`, `${a - b}p = ${rounded(other - extra, 2)}, so p = ${p.toFixed(2)}.`] };
   },
   (r) => {
     const c = r(2, 5), a = c + r(1, 3), x = r(4, 12), b = r(2, Math.min(15,a*x-1)), d = (a - c) * x - b;
