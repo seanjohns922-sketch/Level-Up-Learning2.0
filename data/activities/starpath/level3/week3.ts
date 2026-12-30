@@ -107,7 +107,7 @@ export function chooseBestShapeTask(round: number, target: number): PracticeTask
 // The reason is the answer, so it can't be read off the object choice.
 type Justify = { objectId: L3ObjectId; prompt: string; correct: string; wrong: [string, string] };
 const JUSTIFY: Justify[] = [
-  { objectId: "cylinder", prompt: "Why is the Fuel Tank shape useful for a rover wheel?", correct: "Its curved surface rolls and its flat ends keep it steady", wrong: ["It rolls in every direction", "It has a pointed end"] },
+  { objectId: "cylinder", prompt: "Why is the Fuel Tank shape useful for a rover wheel?", correct: "Its curved surface rolls and its flat ends keep it steady", wrong: ["It rolls in every direction, so it can turn any way", "Its pointed end digs in, so the wheel cannot slip"] },
   { objectId: "cone", prompt: "Why is the Rocket Nose the best tip?", correct: "Because it comes to a point", wrong: ["Because it stacks", "Because it is a flat box"] },
   { objectId: "cube", prompt: "Why is the Cargo Crate a good storage box?", correct: "Its flat surfaces let it stack", wrong: ["Its curved surface makes it roll", "It has a point"] },
   { objectId: "cylinder", prompt: "Why can the Fuel Tank roll and stack?", correct: "It has one curved surface and two flat ends", wrong: ["It has only flat surfaces", "It has a pointed end"] },

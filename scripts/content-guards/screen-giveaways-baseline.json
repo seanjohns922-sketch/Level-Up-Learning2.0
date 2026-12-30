@@ -416,8 +416,8 @@
     "lesson": 3,
     "family": "distinct",
     "rule": "only long option",
-    "certainty": "certain",
-    "example": "Why is the Fuel Tank shape useful for a rover wheel? — \"Its curved surface rolls and its flat ends keep it steady\" among \"It rolls in every direction\", \"It has a pointed end\""
+    "certainty": "check",
+    "example": "Why can the Fuel Tank roll and stack? — \"It has one curved surface and two flat ends\" among \"It has only flat surfaces\", \"It has a pointed end\""
   },
   {
     "key": "L3|space|lesson|w7|l2|only long option",
@@ -428,8 +428,8 @@
     "lesson": 2,
     "family": "distinct",
     "rule": "only long option",
-    "certainty": "certain",
-    "example": "Why is the Fuel Tank shape useful for a rover wheel? — \"Its curved surface rolls and its flat ends keep it steady\" among \"It rolls in every direction\", \"It has a pointed end\""
+    "certainty": "check",
+    "example": "Why can the Fuel Tank roll and stack? — \"It has one curved surface and two flat ends\" among \"It has only flat surfaces\", \"It has a pointed end\""
   },
   {
     "key": "L3|space|quiz|w1|l3|only long option",
@@ -1628,8 +1628,8 @@
     "lesson": 1,
     "family": "distinct",
     "rule": "only long option",
-    "certainty": "certain",
-    "example": "This triangle has angles of 50°, 60°, 70°. Which reason shows it is scalene? — \"All three angles are different, so all three sides are different lengths.\" among \"One angle is greater than 60°.\", \"Its angles add to 180°.\", \"Two of its angles"
+    "certainty": "check",
+    "example": "This triangle has angles of 70°, 70°, 40°. Which reason shows it is isosceles? — \"Two angles are equal, so the two sides opposite them are equal.\" among \"All three angles add to 180°.\", \"Its largest angle is less than 90°.\", \"It has an acut"
   },
   {
     "key": "L7|space|lesson|w9|l2|only long option",
@@ -1676,8 +1676,8 @@
     "lesson": 1,
     "family": "distinct",
     "rule": "only long option",
-    "certainty": "certain",
-    "example": "This triangle has angles of 50°, 60°, 70°. Which reason shows it is scalene? — \"All three angles are different, so all three sides are different lengths.\" among \"Two of its angles are acute.\", \"One angle is greater than 60°.\", \"Its angles a"
+    "certainty": "check",
+    "example": "This triangle has angles of 70°, 70°, 40°. Which reason shows it is isosceles? — \"Two angles are equal, so the two sides opposite them are equal.\" among \"It has an acute angle.\", \"All three angles add to 180°.\", \"Its largest angle is less t"
   },
   {
     "key": "L7|space|quiz|w9|l2|only long option",
