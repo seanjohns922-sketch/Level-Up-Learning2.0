@@ -6,19 +6,19 @@ import {
   labelGridTask,
   placeAtReferenceTask,
   referenceToCellTask,
-  repairLabelsTask,
+  testRepairLabelsTask as repairLabelsTask,
   typeReferenceTask,
 } from "@/data/activities/starpath/level4/gridReference";
 import {
-  authorRouteTask,
-  checkpointRouteTask,
-  missingReferenceTask,
+  testAuthorRouteTask as authorRouteTask,
+  testCheckpointRouteTask as checkpointRouteTask,
+  testMissingReferenceTask as missingReferenceTask,
 } from "@/data/activities/starpath/level4/gridRoute";
 import {
   diagonalCompleteTask,
   horizontalCompleteTask,
   lineCreateTask,
-  lineRepairTask,
+  testLineRepairTask as lineRepairTask,
   lineTestTask,
   rotationCompleteTask,
   rotationCreateTask,

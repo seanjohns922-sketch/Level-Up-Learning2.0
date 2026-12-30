@@ -42,7 +42,7 @@ function closure(task: Pick<SymmetryTask, "size" | "line" | "rotation" | "centre
 // answer would let the line or angle give the result away (every 90° test failing, for example).
 const testIsValid = (round: number) => Math.floor(round / 2) % 2 === 0;
 
-function lineTask(round: number, mode: SymmetryTask["mode"], target: number, forcedLine?: SymmetryTask["line"]): SymmetryTask {
+function lineTask(round: number, mode: SymmetryTask["mode"], target: number, forcedLine?: SymmetryTask["line"], variedRepair = true): SymmetryTask {
   const line = forcedLine ?? (["vertical", "horizontal", "diagonal"] as const)[round % 3];
   const size = 5;
   const seeds = line === "vertical" ? [{ r: 1, c: 1, colour: COLOURS[round % 3]! }, { r: 3, c: 0, colour: COLOURS[(round + 1) % 3]! }] : line === "horizontal" ? [{ r: 0, c: 1, colour: COLOURS[round % 3]! }, { r: 1, c: 3, colour: COLOURS[(round + 1) % 3]! }] : [{ r: 0, c: 2, colour: COLOURS[round % 3]! }, { r: 1, c: 3, colour: COLOURS[(round + 1) % 3]! }];
@@ -52,7 +52,11 @@ function lineTask(round: number, mode: SymmetryTask["mode"], target: number, for
   // tile. That leaves a single, unambiguous mismatch across the line — the tile
   // whose colour no longer matches its mirror partner — so the fix is to recolour
   // it back, not to add or move tiles.
-  const shown = mode === "complete" ? seeds : mode === "repair" ? expectedCells.map((cell, index) => index === expectedCells.length - 1 ? { ...cell, colour: COLOURS[(COLOURS.indexOf(cell.colour) + 1) % COLOURS.length]! } : cell) : expectedCells;
+  // Lessons and quizzes recolour a different off-axis tile from round to round (a tile on the line is
+  // its own mirror, so recolouring it would not break the symmetry); the frozen tests keep the last tile.
+  const offAxis = expectedCells.filter((cell) => key(transformCell(spec, cell)) !== key(cell));
+  const recoloured = variedRepair && offAxis.length ? offAxis[Math.floor(round / 3) % offAxis.length]! : expectedCells.at(-1)!;
+  const shown = mode === "complete" ? seeds : mode === "repair" ? expectedCells.map((cell) => cell === recoloured ? { ...cell, colour: COLOURS[(COLOURS.indexOf(cell.colour) + 1) % COLOURS.length]! } : cell) : expectedCells;
   const valid = mode !== "test" || testIsValid(round);
   const testCells = valid ? expectedCells : expectedCells.slice(0, -1);
   return { kind: "starpathSymmetry", mode, prompt: mode === "test" ? `Does this design have ${line} line symmetry?` : mode === "complete" ? `Complete the ${line} reflection.` : mode === "create" ? `Create a design with ${line} line symmetry.` : "Repair the unmatched tile.", speakText: "Use corresponding positions at equal distances from the stated symmetry line. Test every colour and tile, not just the overall balance.", target, boardId: `l4-line-${mode}-${line}-${round}`, size, line, seedCells: mode === "test" ? testCells : mode === "create" ? [] : shown, expectedCells, minSeedCells: 4, options: mode === "test" ? [{ id: "yes", label: "Yes, every tile has a matching partner" }, { id: "no", label: "No, at least one corresponding tile fails" }] : undefined, correctOptionIds: mode === "test" ? [valid ? "yes" : "no"] : undefined, feedback: { correct: "The reflection test passes for every corresponding position.", wrong: "Check equal distance, corresponding position and colour across the line." } };
@@ -78,6 +82,8 @@ export const horizontalCompleteTask = (round: number, target: number) => lineTas
 export const diagonalCompleteTask = (round: number, target: number) => lineTask(round, "complete", target, "diagonal");
 export const lineCreateTask = (round: number, target: number) => lineTask(round, "create", target);
 export const lineRepairTask = (round: number, target: number) => lineTask(round, "repair", target);
+/** The frozen Level 4 tests keep the repair they were written with. */
+export const testLineRepairTask = (round: number, target: number) => lineTask(round, "repair", target, undefined, false);
 export const rotationTestTask = (round: number, target: number) => rotationTask(round, "test", target);
 export const rotationRecordTask = (round: number, target: number) => rotationTask(round, "record", target, testIsValid(round) ? 180 : 90);
 export const rotationCompleteTask = (round: number, target: number) => rotationTask(round, "complete", target);

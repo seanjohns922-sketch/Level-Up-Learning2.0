@@ -7,8 +7,38 @@ export type CompositePlacement = { r: number; c: number; pieceId: string };
 
 const key = (cell: { r: number; c: number }) => `${cell.r}:${cell.c}`;
 
-// Legacy cube-board validation (Week 2 solid/views/hidden).
+const stackHeight = (item: CompositePlacement) => Number(item.pieceId.split("-")[1] ?? 0);
+
+/**
+ * The views a cube build makes, read off its own footprint (where on the board it sits does not matter):
+ * front = the tallest stack in each column, left to right; side = the tallest stack in each row,
+ * front row first; top = how many cells are covered.
+ */
+export function cubeViews(placements: CompositePlacement[]) {
+  if (!placements.length) return { front: [], side: [], top: 0 };
+  const rows = placements.map((item) => item.r);
+  const cols = placements.map((item) => item.c);
+  const [r0, r1, c0, c1] = [Math.min(...rows), Math.max(...rows), Math.min(...cols), Math.max(...cols)];
+  const tallest = (inLine: (item: CompositePlacement) => boolean) => Math.max(0, ...placements.filter(inLine).map(stackHeight));
+  return {
+    front: Array.from({ length: c1 - c0 + 1 }, (_, i) => tallest((item) => item.c === c0 + i)),
+    side: Array.from({ length: r1 - r0 + 1 }, (_, i) => tallest((item) => item.r === r1 - i)),
+    top: placements.length,
+  };
+}
+
+const cubeCount = (placements: CompositePlacement[]) => placements.reduce((sum, item) => sum + stackHeight(item), 0);
+const sameList = (a: number[], b: number[]) => a.length === b.length && a.every((value, index) => value === b[index]);
+
+// Week 2 cube boards. A build that shows the given front, side and top views is right, wherever it sits
+// and however its stacks are arranged; "Hidden Structure" builds must also use the fewest cubes.
 export function isCompositeSolution(task: CompositeTask, placements: CompositePlacement[]) {
+  if (task.viewLabels) {
+    const views = cubeViews(placements);
+    const matches = sameList(views.front, task.viewLabels.front) && sameList(views.side, task.viewLabels.side) && views.top === task.viewLabels.top;
+    const fewest = Math.min(...(task.validSolutions ?? []).map(cubeCount));
+    return matches && (task.mode !== "hidden" || cubeCount(placements) <= fewest);
+  }
   const actual = new Map(placements.map((item) => [key(item), item.pieceId]));
   const solutions = task.validSolutions ?? [];
   return solutions.some((solution) => solution.length === actual.size && solution.every((item) => actual.get(key(item)) === item.pieceId));
@@ -91,24 +121,27 @@ function figureCompare(round: number, targetNumber: number): CompositeTask {
   const noun = fig.name.toLowerCase();
   const dropId = fig.parts[round % fig.parts.length]!.id;
   const complete = figureSvg(fig, () => true);
-  const broken = figureSvg(fig, (id) => id !== dropId);
-  const correctFirst = round % 2 === 0;
+  // The missing part leaves plain empty space (no outline), so the child has to notice what is gone.
+  const broken = `<svg viewBox="${fig.viewBox}" xmlns="http://www.w3.org/2000/svg">${fig.parts.filter((part) => part.id !== dropId).map((part) => part.solid).join("")}</svg>`;
+  // The complete build is A or B in a yes, no, no, yes rhythm, so neither letter runs on.
+  const correctFirst = Math.floor(round / 2) % 2 === 0;
   return {
     kind: "starpathComposite",
     mode: "evaluate",
     target: targetNumber,
     prompt: `Two builders made ${withArticle(noun)}. Which one is complete?`,
-    speakText: `Two ${noun} builds. One is missing a part. Choose the complete one, then the reason.`,
+    speakText: `Two ${noun} builds. Choose the complete one, then the reason.`,
     designBrief: `A good model keeps every part that gives the ${noun} its shape.`,
     figureOptions: correctFirst ? [{ id: "a", svg: complete }, { id: "b", svg: broken }] : [{ id: "a", svg: broken }, { id: "b", svg: complete }],
     correctOptionId: correctFirst ? "a" : "b",
+    // Every reason names the object and sounds possible; only one is about the model's shape.
     reasonOptions: rotate([
-      { id: "whole", label: `It keeps every part of the ${noun}.` },
-      { id: "colour", label: "It uses more colours." },
-      { id: "big", label: "It has more shapes than it needs." },
+      { id: "whole", label: `It has every part that makes it look like ${withArticle(noun)}.` },
+      { id: "simple", label: `It uses fewer shapes, so the ${noun} is simpler.` },
+      { id: "big", label: `Its shapes are bigger, so the ${noun} is easier to see.` },
     ], round % 3),
     correctReasonId: "whole",
-    feedback: { correct: `Right — a complete ${noun} keeps every part.`, wrong: `Look for the build with no glowing gap — it keeps every part.` },
+    feedback: { correct: `Right — a complete ${noun} keeps every part.`, wrong: `Look for the build that is missing a part of the ${noun}.` },
   };
 }
 
@@ -127,27 +160,43 @@ const SOLIDS = [
   { id: "cube-3", label: "3 cubes high", colour: "#f97316" },
 ];
 
+// Cube boards drawn from above, back row first ("." is an empty cell; a digit is a stack's height).
+// "Build from a View" boards: each needs every stack it shows.
+const VIEW_BOARDS = [
+  [".2.", "131"], ["2..", "121"], ["13", "2."], [".3", "12", "1."],
+  ["21", ".3"], ["1.2", "131"], ["3.", "12"], ["12.", ".21"],
+];
+// "Hidden Structure" boards: one cube sits behind a taller stack, where neither camera can see how
+// tall it is, so the fewest-cubes build keeps it at 1 cube.
+const HIDDEN_BOARDS = [
+  ["21", "13"], ["12", "31"], ["1.", "13", "2."], ["211", ".3."], [".12", "231"], ["31", "12"],
+];
+
 function solid(round: number, mode: CompositeTask["mode"], targetNumber: number): CompositeTask {
-  const cells = [{ r: 0, c: 1 }, { r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }];
-  const heights = [1 + (round % 2), 1, 2 + (round % 2), 1];
-  const solution = cells.map((cell, index) => ({ ...cell, pieceId: `cube-${heights[index]}` }));
-  const views = { front: [heights[1]!, heights[2]!, heights[3]!], side: [heights[2]!, heights[0]!], top: cells.length };
+  const boards = mode === "hidden" ? HIDDEN_BOARDS : VIEW_BOARDS;
+  const board = boards[((round % boards.length) + boards.length) % boards.length]!;
+  // Sit the build in the front-left of the 4 × 3 board.
+  const rowOffset = 3 - board.length;
+  const solution: CompositePlacement[] = board.flatMap((line, r) => [...line].flatMap((cell, c) => (cell === "." ? [] : [{ r: r + rowOffset, c, pieceId: `cube-${cell}` }])));
+  const views = cubeViews(solution);
   return {
     kind: "starpathComposite",
     mode,
-    prompt: mode === "hidden" ? "Add the smallest hidden support structure." : mode === "views" ? "Build the object to match both camera views." : "Combine solids to satisfy the equipment brief.",
-    speakText: "Choose stack heights and positions. Every visible tower must be supported and the front, side and top evidence must agree.",
+    prompt: mode === "hidden" ? "Build it to match all three views, using the fewest cubes." : mode === "views" ? "Build the object to match all three views." : "Combine solids to satisfy the equipment brief.",
+    speakText: mode === "hidden"
+      ? "Choose stack heights and positions so the front, side and top views all match, using the fewest cubes."
+      : "Choose stack heights and positions so the front, side and top views all match.",
     target: targetNumber,
     boardId: `l4-solid-${mode}-${round}`,
     cols: 4,
     rows: 3,
     palette: SOLIDS,
-    targetCells: cells,
+    targetCells: solution.map(({ r, c }) => ({ r, c })),
     validSolutions: [solution],
-    maxPieces: cells.length,
+    maxPieces: solution.length,
     viewLabels: views,
-    designBrief: mode === "hidden" ? "Use the fewest cubes that can support every visible part." : `Front heights ${views.front.join("-")}; side heights ${views.side.join("-")}; top covers ${views.top} cells.`,
-    feedback: { correct: "The structure matches the supplied views and support evidence.", wrong: "Compare every stack with the front, side and top evidence." },
+    designBrief: mode === "hidden" ? "Use the fewest cubes that still match every view." : "Every stack must agree with the front, side and top views.",
+    feedback: { correct: "The structure matches the front, side and top views.", wrong: "Compare every stack with the front, side and top views." },
   };
 }
 

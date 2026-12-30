@@ -12,7 +12,7 @@ type Task = Extract<PracticeTask, { kind: "starpathGridRoute" }>;
 const ICONS = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight };
 const WORDS = { up: "Up", down: "Down", left: "Left", right: "Right" };
 
-function RouteGrid({ task, route = [] }: { task: Task; route?: GridMove[] }) {
+function RouteGrid({ task, route = [], showGoal = true }: { task: Task; route?: GridMove[]; showGoal?: boolean }) {
   const positions = [{ ...task.start }];
   for (const move of route) {
     const last = positions.at(-1)!;
@@ -33,7 +33,7 @@ function RouteGrid({ task, route = [] }: { task: Task; route?: GridMove[] }) {
           ...Array.from({ length: task.cols }, (_, c) => {
             const key = `${r}:${c}`;
             const isStart = r === task.start.r && c === task.start.c;
-            const isGoal = r === task.goal.r && c === task.goal.c;
+            const isGoal = showGoal && r === task.goal.r && c === task.goal.c;
             const isEnd = route.length > 0 && r === end.r && c === end.c;
             return <div key={key} className={["relative flex aspect-square items-center justify-center rounded-lg border transition", blocked.has(key) ? "border-rose-400/60 bg-rose-500/15" : routeKeys.has(key) ? "border-cyan-300/50 bg-cyan-400/15" : "border-white/10 bg-white/[0.03]"].join(" ")}>
               {isGoal ? <span className={["absolute inset-1 rounded-md border-2 border-dashed", isEnd ? "border-emerald-300 bg-emerald-300/25" : "border-amber-300 bg-amber-300/15"].join(" ")} /> : null}
@@ -54,20 +54,23 @@ function RouteStrip({ route }: { route: GridMove[] }) {
   return <div className="flex min-h-12 flex-wrap items-center justify-center gap-1.5">{route.map((move, index) => { const Icon = ICONS[move]; return <span key={`${move}-${index}`} className="flex h-10 w-10 items-center justify-center rounded-lg border border-violet-200 bg-white"><Icon className="h-5 w-5" /></span>; })}</div>;
 }
 
-export default function StarpathGridRouteCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function StarpathGridRouteCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void; assessmentMode?: boolean }) {
   const [moves, setMoves] = useState<GridMove[]>([]);
   const [answer, setAnswer] = useState("");
   const [settled, setSettled] = useState(false);
-  const shownRoute = task.route ?? moves;
   const typedMode = task.mode === "trace" || task.mode === "missingReference";
+  // "Which reference does it reach?" is the question, so the destination is never named or marked.
+  // Lessons draw the travelled path as the teaching picture; quizzes and tests show only the start
+  // and the command strip.
+  const shownRoute = typedMode && assessmentMode ? [] : task.route ?? moves;
   function submitTyped() { if (!answer.trim() || settled) return; setSettled(true); if (normaliseGridReference(answer) === normaliseGridReference(task.expectedReference ?? "")) onCorrect(answer); else onWrong(answer); }
   function runAuthored() { if (!moves.length || settled) return; setSettled(true); if (runGridRoute(task, moves).valid) onCorrect(JSON.stringify(moves)); else onWrong(moves.join(",")); }
   function choose(id: string) { if (settled) return; setSettled(true); if (id === task.correctOptionId) onCorrect(id); else onWrong(id); }
   return <div className="space-y-4">
     <TaskHeading prompt={task.prompt} speech={task.speakText} />
-    <div><p className="mx-auto mb-3 max-w-xl text-center text-sm font-bold text-slate-600">{task.rule}</p><RouteGrid task={task} route={shownRoute} /></div>
-    {typedMode ? <><RouteStrip route={task.route ?? []} /><div className="mx-auto flex max-w-xs gap-2"><input value={answer} onChange={(event) => setAnswer(event.target.value.toUpperCase())} maxLength={3} aria-label="Final grid reference" className="min-w-0 flex-1 rounded-lg border-2 border-violet-200 px-4 py-3 text-center text-xl font-black uppercase" placeholder="B3" /><button type="button" onClick={submitTyped} className="rounded-lg bg-violet-700 px-4 text-white" aria-label="Check reference"><Check /></button></div></> : null}
+    <div>{typedMode ? null : <p className="mx-auto mb-3 max-w-xl text-center text-sm font-bold text-slate-600">{task.rule}</p>}<RouteGrid task={task} route={shownRoute} showGoal={!typedMode} /></div>
+    {typedMode ? <><RouteStrip route={task.route ?? []} /><div className="mx-auto flex max-w-xs gap-2"><input value={answer} onChange={(event) => setAnswer(event.target.value.toUpperCase())} maxLength={3} aria-label="Final grid reference" className="min-w-0 flex-1 rounded-lg border-2 border-violet-200 px-4 py-3 text-center text-xl font-black uppercase" placeholder="?" /><button type="button" onClick={submitTyped} className="rounded-lg bg-violet-700 px-4 text-white" aria-label="Check reference"><Check /></button></div></> : null}
     {(task.mode === "author" || task.mode === "checkpoint") ? <><RouteStrip route={moves} /><div className="flex flex-wrap justify-center gap-2">{(Object.keys(ICONS) as GridMove[]).map((move) => { const Icon = ICONS[move]; return <button key={move} type="button" disabled={settled || moves.length >= task.maxSteps} onClick={() => setMoves((current) => [...current, move])} title={WORDS[move]} aria-label={`Add ${WORDS[move]} command`} className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-violet-200 bg-white text-violet-800 disabled:opacity-40"><Icon /></button>; })}<button type="button" disabled={settled || !moves.length} onClick={() => setMoves([])} title="Reset route" aria-label="Reset route" className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-slate-200 bg-white"><RotateCcw /></button><button type="button" disabled={settled || !moves.length} onClick={runAuthored} title="Run route" aria-label="Run route" className="flex h-12 w-12 items-center justify-center rounded-lg bg-violet-700 text-white disabled:opacity-40"><Play /></button></div></> : null}
-    {(task.mode === "debug" || task.mode === "compare") ? <div className="grid gap-3 sm:grid-cols-2">{task.routeOptions?.map((option) => <button type="button" key={option.id} disabled={settled} onClick={() => choose(option.id)} className="rounded-lg border-2 border-violet-200 bg-white p-3 text-left hover:border-cyan-500"><span className="font-black text-violet-950">{option.label}</span><RouteStrip route={option.route} /></button>)}</div> : null}
+    {(task.mode === "debug" || task.mode === "compare") ? <div className={["grid gap-3", (task.routeOptions?.length ?? 0) > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"].join(" ")}>{task.routeOptions?.map((option) => <button type="button" key={option.id} disabled={settled} onClick={() => choose(option.id)} className="rounded-lg border-2 border-violet-200 bg-white p-3 text-left hover:border-cyan-500"><span className="font-black text-violet-950">{option.label}</span><RouteStrip route={option.route} /></button>)}</div> : null}
   </div>;
 }

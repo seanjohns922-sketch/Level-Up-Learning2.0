@@ -42,14 +42,57 @@ function ref(rows: number, cols: number, cell: { r: number; c: number }) {
   return gridReferenceForCell({ rows, cols, columnLabels: COLUMNS.slice(0, cols), rowLabels: ROWS.slice(0, rows) }, cell)!;
 }
 
-function make(round: number, mode: GridRouteTask["mode"], target: number): GridRouteTask {
-  const cols = 8;
-  const rows = 4;
-  const start = { r: round % 2, c: 0 };
-  const checkpoint = { r: 1 + (round % (rows - 2)), c: 2, label: "Signal relay" };
-  const goal = { r: rows - 1 - (round % 2), c: cols - 1, label: "Research base" };
+type Cell = { r: number; c: number };
+type RouteLayout = { start: Cell; checkpoint: Cell; goal: Cell; blockedFor: (route: Cell[]) => Cell[] };
+const ROUTE_ROWS = 4;
+const ROUTE_COLS = 8;
+
+// The layout the frozen Level 4 tests were written with: two maps per mode.
+function testLayout(round: number): RouteLayout {
+  return {
+    start: { r: round % 2, c: 0 },
+    checkpoint: { r: 1 + (round % (ROUTE_ROWS - 2)), c: 2 },
+    goal: { r: ROUTE_ROWS - 1 - (round % 2), c: ROUTE_COLS - 1 },
+    blockedFor: () => [{ r: ROUTE_ROWS - 1, c: 1 }],
+  };
+}
+
+// Lessons and weekly quizzes: 144 different maps (12 starts in columns A–C × 12 goals in columns F–H),
+// one per round, so no two rounds below 144 share a map. Lessons use low rounds and quizzes start at 41.
+function lessonLayout(round: number): RouteLayout {
+  const i = ((round % 144) + 144) % 144;
+  const startIndex = i % 12;
+  const goalIndex = (Math.floor(i / 12) + startIndex) % 12;
+  const start = { r: startIndex % ROUTE_ROWS, c: Math.floor(startIndex / ROUTE_ROWS) };
+  const goal = { r: goalIndex % ROUTE_ROWS, c: 5 + Math.floor(goalIndex / ROUTE_ROWS) };
+  const checkpoint = { r: (start.r + 2) % ROUTE_ROWS, c: 3 };
+  // The closed sector sits off the working route, in the middle columns.
+  const blockedFor = (route: Cell[]) => {
+    const used = new Set(route.map((cell) => `${cell.r}:${cell.c}`));
+    for (let k = 0; k < ROUTE_ROWS * 4; k += 1) {
+      const cell = { r: (start.r + 1 + k) % ROUTE_ROWS, c: 1 + ((k + round) % 4) };
+      if (!used.has(`${cell.r}:${cell.c}`)) return [cell];
+    }
+    return [];
+  };
+  return { start, checkpoint, goal, blockedFor };
+}
+
+function cellsOf(start: Cell, route: GridMove[]): Cell[] {
+  const cells = [{ ...start }];
+  for (const move of route) { const last = cells.at(-1)!; cells.push({ r: last.r + DELTA[move].r, c: last.c + DELTA[move].c }); }
+  return cells;
+}
+
+function make(round: number, mode: GridRouteTask["mode"], target: number, layoutFor: (round: number) => RouteLayout = lessonLayout): GridRouteTask {
+  const cols = ROUTE_COLS;
+  const rows = ROUTE_ROWS;
+  const layout = layoutFor(round);
+  const start = layout.start;
+  const checkpoint = { ...layout.checkpoint, label: "Signal relay" };
+  const goal = { ...layout.goal, label: "Research base" };
   const route = routeFor(start, mode === "checkpoint" ? [checkpoint, goal] : [goal]);
-  const blocked = mode === "checkpoint" || mode === "debug" || mode === "compare" ? [{ r: rows - 1, c: 1 }] : [];
+  const blocked = mode === "checkpoint" || mode === "debug" || mode === "compare" ? layout.blockedFor(cellsOf(start, route)) : [];
   const expectedReference = ref(rows, cols, goal);
   const base = {
     kind: "starpathGridRoute" as const, mode, target, mapId: `l4-route-${mode}-${round}`,
@@ -66,11 +109,22 @@ function make(round: number, mode: GridRouteTask["mode"], target: number): GridR
   }
   const invalid = [...route];
   invalid[Math.max(0, invalid.length - 2)] = invalid[Math.max(0, invalid.length - 2)] === "right" ? "down" : "right";
-  const options = [
-    { id: `valid-${round}`, label: `Route ${String.fromCharCode(65 + (round % 3))}`, route },
-    { id: `fault-${round}`, label: `Route ${String.fromCharCode(66 + (round % 3))}`, route: invalid },
+  if (layoutFor === testLayout) {
+    const options = [
+      { id: `valid-${round}`, label: `Route ${String.fromCharCode(65 + (round % 3))}`, route },
+      { id: `fault-${round}`, label: `Route ${String.fromCharCode(66 + (round % 3))}`, route: invalid },
+    ];
+    if (round % 2) options.reverse();
+    return { ...base, routeOptions: options, correctOptionId: `valid-${round}`, prompt: mode === "debug" ? "Which repaired route now reaches the destination?" : "Which route satisfies the mission rule?", speakText: `Replay each candidate from ${ref(rows, cols, start)} and choose the route that satisfies the whole rule.` };
+  }
+  // Three candidates (the right route, one wrong turn, one that stops a move short); the right one moves between A, B and C.
+  const candidates = [
+    { id: `valid-${round}`, route },
+    { id: `fault-${round}`, route: invalid },
+    { id: `short-${round}`, route: route.slice(0, -1) },
   ];
-  if (round % 2) options.reverse();
+  const shift = (round * 2) % 3;
+  const options = [...candidates.slice(shift), ...candidates.slice(0, shift)].map((option, index) => ({ ...option, label: `Route ${String.fromCharCode(65 + index)}` }));
   return { ...base, routeOptions: options, correctOptionId: `valid-${round}`, prompt: mode === "debug" ? "Which repaired route now reaches the destination?" : "Which route satisfies the mission rule?", speakText: `Replay each candidate from ${ref(rows, cols, start)} and choose the route that satisfies the whole rule.` };
 }
 
@@ -78,5 +132,10 @@ export const traceRouteTask = (round: number, target: number) => make(round, "tr
 export const missingReferenceTask = (round: number, target: number) => make(round + 3, "missingReference", target);
 export const authorRouteTask = (round: number, target: number) => make(round + 7, "author", target);
 export const checkpointRouteTask = (round: number, target: number) => make(round + 11, "checkpoint", target);
+
+/** The frozen Level 4 tests keep the maps they were written with. */
+export const testMissingReferenceTask = (round: number, target: number) => make(round + 3, "missingReference", target, testLayout);
+export const testAuthorRouteTask = (round: number, target: number) => make(round + 7, "author", target, testLayout);
+export const testCheckpointRouteTask = (round: number, target: number) => make(round + 11, "checkpoint", target, testLayout);
 export const debugGridRouteTask = (round: number, target: number) => make(round + 17, "debug", target);
 export const compareGridRouteTask = (round: number, target: number) => make(round + 23, "compare", target);

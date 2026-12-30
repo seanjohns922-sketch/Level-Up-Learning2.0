@@ -232,8 +232,8 @@ function LegacyBoard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
       <div className="mx-auto max-w-md rounded-2xl border border-cyan-300/40 bg-cyan-50/80 px-3 py-2 text-center text-sm font-bold text-cyan-950">{task.designBrief}</div>
       {task.viewLabels ? (
         <div className="mx-auto grid max-w-md grid-cols-3 gap-2 text-center text-xs font-black">
-          <div className="rounded-xl border border-violet-300 bg-violet-50 px-2 py-2 text-violet-900">Front<br /><span className="text-sm">{task.viewLabels.front.join(" · ")}</span></div>
-          <div className="rounded-xl border border-cyan-300 bg-cyan-50 px-2 py-2 text-cyan-900">Side<br /><span className="text-sm">{task.viewLabels.side.join(" · ")}</span></div>
+          <div className="rounded-xl border border-violet-300 bg-violet-50 px-2 py-2 text-violet-900">Front <span className="font-bold opacity-70">(left → right)</span><br /><span className="text-sm">{task.viewLabels.front.join(" · ")}</span></div>
+          <div className="rounded-xl border border-cyan-300 bg-cyan-50 px-2 py-2 text-cyan-900">Side <span className="font-bold opacity-70">(front → back)</span><br /><span className="text-sm">{task.viewLabels.side.join(" · ")}</span></div>
           <div className="rounded-xl border border-amber-300 bg-amber-50 px-2 py-2 text-amber-900">Top<br /><span className="text-sm">{task.viewLabels.top} cells</span></div>
         </div>
       ) : null}

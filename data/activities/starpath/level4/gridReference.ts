@@ -126,7 +126,10 @@ export function labelGridTask(round: number, target: number): PracticeTask {
   return { ...base(map, "labelGrid", "Complete the grid reference system.", "Choose the correct label for every column and row so each cell has one clear reference.", target), landmarks: map.landmarks.slice(0, 2), feedback: { correct: "Every row and column is labelled consistently.", wrong: "Check that columns run in letter order and rows run in number order." } };
 }
 
-export function repairLabelsTask(round: number, target: number): PracticeTask {
+/** The frozen Level 4 tests keep their original option order (the repair first). */
+export const testRepairLabelsTask = (round: number, target: number) => repairLabelsTask(round, target, false);
+
+export function repairLabelsTask(round: number, target: number, moveAnswer = true): PracticeTask {
   const map = spec(round + 1);
   const repairColumn = round % 2 === 0;
   const index = repairColumn ? (round + 1) % map.cols : (round + 1) % map.rows;
@@ -136,7 +139,10 @@ export function repairLabelsTask(round: number, target: number): PracticeTask {
   if (repairColumn) faultyColumnLabels[index] = map.columns[(index + 1) % map.cols]!;
   else faultyRowLabels[index] = map.rowLabels[(index + 1) % map.rows]!;
   const alternatives = repairColumn ? map.columns : map.rowLabels;
-  const options = [...new Set([expected, alternatives[(index + 1) % alternatives.length]!, alternatives[(index + 2) % alternatives.length]!])].map((label) => ({ id: label, label }));
+  const labels = [...new Set([expected, alternatives[(index + 1) % alternatives.length]!, alternatives[(index + 2) % alternatives.length]!])];
+  // The repair moves between the first, second and third button from round to round.
+  const shift = moveAnswer ? (round * 2) % labels.length : 0;
+  const options = [...labels.slice(shift), ...labels.slice(0, shift)].map((label) => ({ id: label, label }));
   return { ...base(map, "repairLabels", `Repair the incorrect ${repairColumn ? "column" : "row"} label.`, "One grid label is repeated or out of order. Choose the label that repairs the system.", target), faultyColumnLabels, faultyRowLabels, options, correctOptionId: expected, feedback: { correct: "The grid labels now form a consistent reference system.", wrong: "Look for the missing label in the sequence." } };
 }
 
