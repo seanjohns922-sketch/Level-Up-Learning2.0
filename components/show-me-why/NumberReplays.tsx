@@ -454,12 +454,18 @@ export function PlaceOnLineReplay({ plan }: P<"placeOnLine">) {
       <path d={`M${L} 20 H${R}`} stroke="rgba(255,255,255,0.75)" strokeWidth="5" strokeLinecap="round" />
       {lo !== hi ? <rect className={styles.fadeIn} style={at(300)} x={x(lo)} y={13} width={x(hi) - x(lo)} height={14} rx={7} fill="rgba(110,231,183,0.35)" /> : null}
       {plan.ticks.map((t, i) => {
-        // The two markers either side of the number are always named; others give them room.
+        const side = t === lo || t === hi;
+        // A line with more markers than numbers (0 to 100,000 marked every 5,000) numbers the same marks as
+        // the question's line, every 10,000, in one row: the markers either side stand out but are not
+        // numbered unless the question's line numbers them too.
+        const dense = plan.labels.length < plan.ticks.length;
+        // On a line that numbers every marker, the two markers either side are always named; others give
+        // them room, and when the two are close the right one drops to a second row.
         const near = Math.min(Math.abs(i - plan.ticks.indexOf(lo)), Math.abs(i - plan.ticks.indexOf(hi)));
-        const named = t === lo || t === hi || (plan.labels.includes(t) && (near >= 2 || plan.ticks.length <= 11));
-        // When the two markers either side are close, the right one drops to a second row.
-        const second = t === hi && lo !== hi && x(hi) - x(lo) < 70;
-        return <g key={i}><path d={`M${x(t)} ${named ? 10 : 14} V${named ? 30 : 26}`} stroke="#fff" strokeWidth={named ? 3 : 2} />{named ? <text x={x(t)} y={second ? 72 : 52} textAnchor="middle" fontWeight={800} fontSize={labelSize} fill={t === lo || t === hi ? "#fff" : MUTED}>{fmt(t)}</text> : null}</g>;
+        const named = dense ? plan.labels.includes(t) : side || (plan.labels.includes(t) && (near >= 2 || plan.ticks.length <= 11));
+        const tall = named || (dense && side);
+        const second = !dense && t === hi && lo !== hi && x(hi) - x(lo) < 70;
+        return <g key={i}><path d={`M${x(t)} ${tall ? 10 : 14} V${tall ? 30 : 26}`} stroke="#fff" strokeWidth={tall ? 3 : 2} />{named ? <text x={x(t)} y={second ? 72 : 52} textAnchor="middle" fontWeight={800} fontSize={labelSize} fill={side ? "#fff" : MUTED}>{fmt(t)}</text> : null}</g>;
       })}
       {plan.picked != null && plan.picked >= plan.min && plan.picked <= plan.max && plan.picked !== plan.value ? <g><path d={`M${x(plan.picked)} 20 V-14`} stroke={TONE.picked} strokeWidth="3" /><text x={x(plan.picked)} y={-20} textAnchor="middle" fontWeight={900} fontSize={14} fill={TONE.picked}>{fmt(plan.picked)}</text></g> : null}
       <g className={styles.shift} style={{ "--from-x": `${x(lo) - vx}px`, "--from-y": "0px", animationDelay: "700ms", animationDuration: "900ms" } as CSSProperties}>
