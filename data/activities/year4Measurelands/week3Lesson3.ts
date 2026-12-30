@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { cityFor, pickDistinctTemps, pickTemp, weatherEmoji, shuffle, choose, DAYS } from "@/data/activities/year4Measurelands/week3Common";
+import { cityFor, pickDistinctTemps, pickSkies, pickTemp, shuffle, choose, DAYS } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 3 — "Temperature Investigations" (AC9M4M01) ──
 // Use temperature readings to compare, order and solve real-world weather problems.
@@ -105,7 +105,8 @@ function buildWeatherTask(): TempTask {
   const spec = choose(WEATHER_QS);
   const temps = weatherTemps(spec);
   const days = shuffle(DAYS).slice(0, 3);
-  const items = temps.map((value, i) => ({ id: `d${i}`, label: days[i]!, emoji: weatherEmoji(value), value }));
+  const skies = pickSkies(temps.length);
+  const items = temps.map((value, i) => ({ id: `d${i}`, label: days[i]!, emoji: skies[i]!, value }));
   const target = spec.pick === "max"
     ? items.reduce((a, b) => (b.value > a.value ? b : a))
     : items.reduce((a, b) => (b.value < a.value ? b : a));

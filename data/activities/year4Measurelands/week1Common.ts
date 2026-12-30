@@ -39,6 +39,20 @@ export function shuffle<T>(items: T[]): T[] {
 
 export type W1Object = { label: string; icon: string; lengthCm: number };
 
+/**
+ * Shuffle measured objects so they never start sorted shortest → longest (or longest → shortest),
+ * which would hand an ordering task its answer by position. Needs distinct lengths.
+ */
+export function shuffleUnsorted<T extends { lengthCm: number }>(items: T[]): T[] {
+  const sorted = (list: T[]) =>
+    list.every((item, i) => i === 0 || list[i - 1]!.lengthCm < item.lengthCm) ||
+    list.every((item, i) => i === 0 || list[i - 1]!.lengthCm > item.lengthCm);
+  if (items.length < 3) return shuffle(items);
+  let next = shuffle(items);
+  while (sorted(next)) next = shuffle(items);
+  return next;
+}
+
 /** Lengths to one decimal place, kept exact (6 + 0.3 is 6.3, never 6.299999). */
 export function tenths(value: number): number {
   return Math.round(value * 10) / 10;

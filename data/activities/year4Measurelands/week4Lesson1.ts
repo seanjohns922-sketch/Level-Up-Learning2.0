@@ -96,7 +96,8 @@ function buildWhichRulerTask(): RulerTask {
   const misread = len + (randInt(2) === 0 ? 0.5 : -0.5);
   const options = shuffle([
     { id: "ok", startCm: 0, claim: len, correct: true },
-    { id: "start1", startCm: 1, claim: len, correct: false },
+    // Not lined up at 0: it claims the end mark it reaches, the reading a child gets by forgetting the start.
+    { id: "start1", startCm: 1, claim: len + 1, correct: false },
     { id: "misread", startCm: 0, claim: misread <= 0 ? len + 0.5 : misread, correct: false },
   ]);
   return {

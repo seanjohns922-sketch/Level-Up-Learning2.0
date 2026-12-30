@@ -24,13 +24,16 @@ export function pickTemp(min = 3, max = 38): number {
   return min + randInt(max - min + 1);
 }
 
-/** A weather emoji that matches the temperature band. */
-export function weatherEmoji(t: number): string {
-  if (t <= 8) return "❄️";
-  if (t <= 15) return "🌧️";
-  if (t <= 22) return "⛅";
-  if (t <= 29) return "🌤️";
-  return "☀️";
+/**
+ * Sky pictures that fit any temperature from cold to hot. A day's picture is chosen at random, never
+ * from its temperature, so a snowflake or a blazing sun can't answer "jumper" or "swimming" for the
+ * child: the thermometer has to be read.
+ */
+const ANY_TEMPERATURE_SKIES = ["⛅", "☁️", "🌦️", "🌬️"];
+
+/** [n] different sky pictures, in random order. */
+export function pickSkies(n: number): string[] {
+  return shuffle(ANY_TEMPERATURE_SKIES).slice(0, n);
 }
 
 export const CITIES = ["Sydney", "Perth", "Hobart", "Darwin", "Melbourne", "Cairns", "Adelaide", "Brisbane"];

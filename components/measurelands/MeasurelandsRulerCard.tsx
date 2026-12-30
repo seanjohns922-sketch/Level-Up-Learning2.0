@@ -264,6 +264,21 @@ function ObjectOnRuler({ uid, object, art, objectShape, x, top, width, height }:
   );
 }
 
+/** The drawing's size in SVG units. A real picture keeps its true shape, so its height follows its length. */
+function rulerDrawingSize(rulerCm: number, object: ObjModel | undefined, opts: { flat?: boolean; withTaps?: boolean }) {
+  const objTop = 8;
+  const tapGap = opts.withTaps ? 40 : 0;
+  const art = object && !opts.flat ? RULER_OBJECT_ART[object.label.toLowerCase()] : undefined;
+  const objW = object ? object.lengthCm * CM_PX : 0;
+  const objH = art ? objW / art.aspect : OBJ_H;
+  // The picture rests on the ruler's top edge.
+  const rulerTop = objTop + objH + tapGap - (art && !opts.withTaps ? 3 : 0);
+  return { objTop, art, objW, objH, rulerTop, svgH: rulerTop + RULER_H + 6, w: xForCm(rulerCm) + PAD };
+}
+
+/** The usual on-screen width: 1.5× the drawing's units, at most 800 px. */
+const rulerDisplayWidth = (w: number) => Math.min(w * 1.5, 800);
+
 /**
  * The one reusable Measurelands Ruler (Level 3–6). A handcrafted timber rule with
  * fine grain, a bevelled edge, engraved cm marks + numbers, and an elegant brass
@@ -279,6 +294,7 @@ export function RulerWithObject({
   precision,
   objectShape,
   flat,
+  maxDisplayWidth,
 }: {
   rulerCm: number;
   objectShape?: "pencil";
@@ -289,30 +305,24 @@ export function RulerWithObject({
   precision?: boolean;
   /** Draw the object as a slim tinted bar, not its picture, so several rulers stack in little height. */
   flat?: boolean;
+  /** Cap the on-screen width (px). Rulers given the same cap and rulerCm share one scale. */
+  maxDisplayWidth?: number;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const [hover, setHover] = useState<number | "edge" | null>(null);
 
   const withTaps = !!taps;
-  const objTop = 8;
-  const tapGap = withTaps ? 40 : 0;
-  const art = object && !flat ? RULER_OBJECT_ART[object.label.toLowerCase()] : undefined;
-  const objW = object ? object.lengthCm * CM_PX : 0;
-  // A real picture keeps its true shape, so its height follows its length; it rests on the ruler's top edge.
-  const objH = art ? objW / art.aspect : OBJ_H;
-  const rulerTop = objTop + objH + tapGap - (art && !withTaps ? 3 : 0);
+  const { objTop, art, objW, objH, rulerTop, svgH, w } = rulerDrawingSize(rulerCm, object, { flat, withTaps });
   const tapCy = rulerTop - 20;
-  const svgH = rulerTop + RULER_H + 6;
 
   const bodyX = BODY_X;
-  const w = xForCm(rulerCm) + PAD;
 
   const objX = xForCm(object?.startCm ?? 0);
   const [oc1, oc2] = object ? OBJECT_FILL[object.icon] ?? ["#B9A6D6", "#8B76B4"] : ["", ""];
 
   // Drawn 1.5× larger than its coordinates so objects and numbers read clearly on a tablet.
   return (
-    <div className="mx-auto w-full" style={{ maxWidth: Math.min(w * 1.5, 800) }}>
+    <div className="mx-auto w-full" style={{ maxWidth: Math.min(rulerDisplayWidth(w), maxDisplayWidth ?? Infinity) }}>
       <svg viewBox={`0 0 ${w} ${svgH}`} width="100%" role="img" aria-label={object ? `${object.label} on a ruler` : "A ruler"}>
         <RulerDefs uid={uid} rulerCm={rulerCm} rulerTop={rulerTop}>
           {object ? (
@@ -762,10 +772,23 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: Rule
 }
 
 /* ── Activity C — Which Is Longer?: compare two measured objects ── */
+const COMPARE_RULER_MAX_PX = 220;
 function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
   const objects = task.compareObjects ?? [];
   const differenceOptions = task.differenceOptions ?? [];
   const isDifferenceQuestion = differenceOptions.length > 0;
+  // Level 4 "Which is longer?" keeps the real pictures, so a wide leaf can stand far taller than its ruler.
+  // Both rulers share the one width that keeps the taller picture's drawing within COMPARE_RULER_MAX_PX,
+  // so both cards fit an iPad screen and stay on the same scale.
+  const sharedWidth =
+    task.precision && !isDifferenceQuestion && objects.length > 0
+      ? Math.min(
+          ...objects.map((obj) => {
+            const { w, svgH } = rulerDrawingSize(task.rulerCm, obj, {});
+            return (COMPARE_RULER_MAX_PX * w) / svgH;
+          }),
+        )
+      : undefined;
   return (
     <Shell badge={task.badgeLabel ?? "Which Is Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-1 gap-3">
@@ -801,7 +824,13 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
               ) : null}
             </div>
             {/* The Level 4 (precision) difference question gives both lengths, so slim bars keep the answer buttons on screen. */}
-            <RulerWithObject rulerCm={task.rulerCm} object={obj} precision={task.precision} flat={isDifferenceQuestion && task.precision} />
+            <RulerWithObject
+              rulerCm={task.rulerCm}
+              object={obj}
+              precision={task.precision}
+              flat={isDifferenceQuestion && task.precision}
+              maxDisplayWidth={sharedWidth}
+            />
           </div>
         ))}
       </div>

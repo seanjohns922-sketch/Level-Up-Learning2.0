@@ -262,9 +262,30 @@ for (let run = 0; run < RUNS; run += 1) {
         assert(!/\b(?:our|my|your) (?:\w+ )?friends?\b/i.test(words), `${id}: young wording in "${words}"`);
         // A thermometer the child must read never has a digital display: it would show the answer.
         if (task?.kind === "temperature" && task.scene === "read") assert.notEqual(task.display, "digital", `${id}: a thermometer reading task shows a digital display`);
+        // "Which ruler measures it correctly?": exactly one ruler starts at 0 and claims the true length.
+        // The ruler laid from 1 cm once claimed the true length too, which a child counting from 1 can defend.
+        if (task?.kind === "rulerMeasure" && task.scene === "whichRuler") {
+          const length = task.object?.lengthCm;
+          const right = (task.rulerOptions ?? []).filter((option) => option.claim === length);
+          assert.equal(right.length, 1, `${id}: ${right.length} rulers claim the true ${length} cm: ${JSON.stringify(task.rulerOptions)}`);
+          assert(right[0]!.correct && right[0]!.startCm === 0, `${id}: the ruler keyed correct is not the one at 0 claiming ${length} cm`);
+        }
+        // Ordering cards never start in order (shortest → longest or the reverse), which gives the answer away.
+        if (task?.kind === "rulerMeasure" && task.scene === "order") {
+          const lengths = (task.orderObjects ?? []).map((object) => object.lengthCm);
+          const ascending = lengths.every((value, i) => i === 0 || lengths[i - 1]! < value);
+          const descending = lengths.every((value, i) => i === 0 || lengths[i - 1]! > value);
+          assert(!ascending && !descending, `${id}: the order cards start sorted: ${lengths.join(", ")}`);
+        }
+        // Weather days: a snowflake or blazing sun would answer "jumper" or "swimming" without the thermometer.
+        if (task?.kind === "temperature" && task.scene === "compare") {
+          for (const item of task.items ?? []) {
+            assert(!item.emoji || !/❄|☀|🌤|🌧|🔥|🧊/u.test(item.emoji), `${id}: ${item.label} ${item.value}°C shows a temperature-telling ${item.emoji}`);
+          }
+        }
       }
     }
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital and the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler"; order cards never start sorted; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

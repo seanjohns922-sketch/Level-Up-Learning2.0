@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
-import { pickW1Object, rulerFor, shuffle, randInt, spreadOptions, tenths, W1_MAX_RULER, type W1Object } from "@/data/activities/year4Measurelands/week1Common";
+import { pickW1Object, rulerFor, shuffle, shuffleUnsorted, randInt, spreadOptions, tenths, W1_MAX_RULER, type W1Object } from "@/data/activities/year4Measurelands/week1Common";
 
 // ── Measurelands · Level 4 · Week 1 · Lesson 3 — "Solve Measurement Problems" (AC9M4M01) ──
 // The application lesson: no new ruler skill, students USE their measurements to
@@ -122,7 +122,7 @@ function buildOrderTask(): RulerTask {
     speakText: "Use the measurements. Tap the objects from the shortest to the longest.",
     badgeLabel: "Order the Measurements",
     rulerCm: 20,
-    orderObjects: shuffle(objects),
+    orderObjects: shuffleUnsorted(objects),
     feedback: {
       correct: "Good ordering — smallest measurement to largest!",
       wrong: "Use the numbers — start with the smallest measurement.",
