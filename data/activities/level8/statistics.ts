@@ -26,6 +26,9 @@ const median = (xs: number[]) => {
 };
 const range = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
 const list = (r: R, n: number, lo: number, hi: number) => Array.from({ length: n }, () => r(lo, hi));
+/** Nine values in [lo, hi] whose median is m: four at or below m, m itself, and four at or above it, shuffled. */
+const nineWithMedian = (r: R, m: number, lo: number, hi: number) =>
+  [m, ...list(r, 4, lo, m), ...list(r, 4, m, hi)].map((v) => [r(0, 999), v]).sort((x, y) => x[0] - y[0]).map(([, v]) => v);
 /** n values in [lo, hi] whose mean is a whole number. */
 function wholeMean(r: R, n: number, lo: number, hi: number) {
   for (;;) {
@@ -829,11 +832,15 @@ const analyse: Form[] = [
     return { prompt: "Find the range of the sample.", answer: range(xs), unit: "cm", steps: [`${Math.max(...xs)} − ${Math.min(...xs)}.`, `= ${range(xs)} cm.`], visual: dataVisual("Arm spans", xs, "cm") };
   },
   (r) => {
-    const a = list(r, 9, 1, 9), b = list(r, 9, 3, 12);
-    if (median(a) === median(b)) b[0] = 12;
+    // The two medians are drawn first and always differ, so the question always has one right answer.
+    // Both groups share one range, so either year group is equally likely to have the higher median.
+    const m7 = r(3, 9), m9 = pick(r, [3, 4, 5, 6, 7, 8, 9].filter((m) => m !== m7));
+    const a = nineWithMedian(r, m7, 1, 12), b = nineWithMedian(r, m9, 1, 12);
     // Asking for the higher or the lower median varies the wording, so a quiz is not left with one fixed prompt.
-    const higher = median(b) > median(a) ? "Year 9" : "Year 7", ask = pick(r, ["higher", "lower"] as const), answer = ask === "higher" ? higher : higher === "Year 9" ? "Year 7" : "Year 9";
-    return { prompt: `Which group has the ${ask} median screen time? Type Year 7 or Year 9.`, answer, input: "text", steps: [`Year 7 median: ${median(a)}. Year 9 median: ${median(b)}.`, `${answer} is ${ask}.`], visual: dots("Hours of screen time per day", "Hours", 1, 12, [{ label: "Year 7", values: a }, { label: "Year 9", values: b }]) };
+    // The survey topic varies too, so the wording does not hint at which year group is the answer.
+    const [topic, title] = pick(r, [["screen time", "Hours of screen time per day"], ["homework time", "Hours of homework per week"], ["sport time", "Hours of sport per week"]] as const);
+    const higher = m9 > m7 ? "Year 9" : "Year 7", ask = pick(r, ["higher", "lower"] as const), answer = ask === "higher" ? higher : higher === "Year 9" ? "Year 7" : "Year 9";
+    return { prompt: `Which group has the ${ask} median ${topic}? Type Year 7 or Year 9.`, answer, input: "text", steps: [`Year 7 median: ${m7}. Year 9 median: ${m9}.`, `${answer} is ${ask}.`], visual: dots(title, "Hours", 1, 12, [{ label: "Year 7", values: a }, { label: "Year 9", values: b }]) };
   },
   (r) => {
     const n = 40, a = r(6, 30), pop = 40 * r(10, 30);
@@ -870,7 +877,8 @@ const report: Form[] = [
       ["The question asked: 'Don't you love the new timetable?'", "The leading question may have biased the answers."],
     ];
     const [text, answer] = pick(r, flaws);
-    return { prompt: `A report says: "Most students like the new timetable." ${text} What is the main limitation?`, answer, choices: flaws.map(([, a]) => a), steps: ["A report should acknowledge how the data could be biased or uncertain.", answer] };
+    // The three flaws share one report, so a quiz asks about it once.
+    return { prompt: `A report says: "Most students like the new timetable." ${text} What is the main limitation?`, answer, choices: flaws.map(([, a]) => a), steps: ["A report should acknowledge how the data could be biased or uncertain.", answer], experiment: "timetable report" };
   },
 ];
 
@@ -919,6 +927,10 @@ export const statisticsFormAliases: readonly (readonly [RegExp, string])[] = [
   [/^Is .* numerical or categorical data\?$/, "Numerical or categorical?"],
   [/^A measurement is recorded to the nearest .*\. What is the largest possible error\?$/, "Largest possible error"],
   [/^Investigation question: ".*" What is the target population\?$/, "Target population"],
+  // A scale that reads too heavy is one setup, whether the question names the type of bias or corrects a reading.
+  [/^A (?:bathroom )?scale (?:always )?reads [\d.]+ kg too heavy\..*$/, "A scale reads too heavy"],
+  // Asking for the higher or the lower median of two year groups is one form, whatever the survey topic.
+  [/^Which group has the (?:higher|lower) median .*\? Type Year 7 or Year 9\.$/, "Compare two medians"],
   [/^Is ".*" a good survey question\?$/, "Good survey question?"],
   // Scaling a sample proportion up to the school is one form, whatever the sample is about.
   [/^\d+ of (?:the )?\d+ sampled students (?:bring a water bottle|support a new club)\. .*$/, "Estimate a school count from a sample"],
