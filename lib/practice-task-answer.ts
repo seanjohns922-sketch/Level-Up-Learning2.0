@@ -179,6 +179,11 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null 
   }
   if (task.kind === "chanceCompare") return task.answer ?? null;
   if (task.kind === "chanceDependentDraw") return task.answer ?? null;
+  // Level 4 "Which ruler measures the side correctly?": the right ruler, named by the reading beside it.
+  if (task.kind === "rulerMeasure" && task.scene === "whichRuler") {
+    const right = task.rulerOptions?.find((option) => option.correct);
+    if (right) return `The ruler that reads ${right.claim} cm`;
+  }
   // Level 4 "How much longer is the spoon?" (precision rulers) is answered with the difference, not the longer object's name.
   if (task.kind === "rulerMeasure" && task.precision && typeof task.correctDifference === "number") return `${task.correctDifference} cm`;
   const genericTask = task as Record<string, unknown>;

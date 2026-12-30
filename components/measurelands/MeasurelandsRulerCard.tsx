@@ -881,7 +881,9 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
   const object = task.object;
   return (
     <Shell badge={task.badgeLabel ?? "Which Ruler Is Correct?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="grid grid-cols-1 gap-2.5">
+      {/* The instruction sits above the rulers, so it is on screen before the child taps one. */}
+      <p className="-mt-2 text-center text-[13px] font-bold uppercase tracking-[0.14em] text-[#8a6a2e]">Tap the ruler that is measured correctly</p>
+      <div className="grid grid-cols-1 gap-2">
         {options.map((opt) => {
           const picked = wrongId === opt.id;
           return (
@@ -901,7 +903,7 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
                   }
                 }
               }}
-              className={`cursor-pointer rounded-[22px] border-2 p-2.5 transition hover:-translate-y-0.5 active:scale-[0.99] ${
+              className={`cursor-pointer rounded-[22px] border-2 px-2.5 py-1.5 transition hover:-translate-y-0.5 active:scale-[0.99] ${
                 picked ? "border-[#c0564e] bg-[rgba(252,224,224,0.6)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"
               }`}
             >
@@ -924,7 +926,6 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
           );
         })}
       </div>
-      <p className="text-center text-[12px] font-bold uppercase tracking-[0.14em] text-[#a98b52]">Tap the ruler that is measured correctly</p>
     </Shell>
   );
 }

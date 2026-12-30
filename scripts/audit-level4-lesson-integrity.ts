@@ -9,6 +9,7 @@ import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus
 import { generateQuestion } from "@/data/activities/year2/lessonEngine";
 import { YEAR4_PROGRAM } from "@/data/programs/year4";
 import { missingCorrect } from "./test-support/answer-key-checks";
+import { getPracticeTaskCorrectAnswer } from "@/lib/practice-task-answer";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a Professor Gauge claim that equals the true reading
@@ -269,6 +270,8 @@ for (let run = 0; run < RUNS; run += 1) {
           const right = (task.rulerOptions ?? []).filter((option) => option.claim === length);
           assert.equal(right.length, 1, `${id}: ${right.length} rulers claim the true ${length} cm: ${JSON.stringify(task.rulerOptions)}`);
           assert(right[0]!.correct && right[0]!.startCm === 0, `${id}: the ruler keyed correct is not the one at 0 claiming ${length} cm`);
+          // The wrong-answer sheet names the right ruler by its reading.
+          assert.equal(getPracticeTaskCorrectAnswer(task), `The ruler that reads ${length} cm`, `${id}: the "Which ruler" sheet does not name the right ruler`);
         }
         // Ordering cards never start in order (shortest → longest or the reverse), which gives the answer away.
         if (task?.kind === "rulerMeasure" && task.scene === "order") {
@@ -293,4 +296,4 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler"; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

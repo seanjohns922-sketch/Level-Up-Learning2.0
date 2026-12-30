@@ -5,10 +5,12 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 import { useLessonLevel } from "@/lib/level1-look";
-import { perimeterOnceTypedTask, TYPED_PERIMETER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
+import { MEASURELANDS_L4_HANDS_ON_LEVEL, perimeterOnceTypedTask, TYPED_PERIMETER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
+/** A wrong answer, with the right answer and the reason when the card knows them better than the task does. */
+type SurveyorWrong = (response?: string, correctAnswer?: string, explanation?: string) => void;
 
 const THEME: Record<string, { fillHi: string; fillLo: string; icon: string }> = {
   garden: { fillHi: "#A7D98A", fillLo: "#77B85C", icon: "🌿" },
@@ -71,13 +73,24 @@ const LABEL_H = 24;
 const LABEL_CLEARANCE = 9;
 const LABEL_GAP = 4;
 
-function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
+/** How far a laid ruler runs past the end of its side, in the shape's units, so its last number is never the answer. */
+const RULER_OVERRUN = 1.4;
+/** A laid ruler's thickness and its gap from the fence, in drawing units. */
+const RULER_DEPTH = 32;
+const RULER_GAP = 6;
+
+/**
+ * Labels drawn `labelScale` times their usual size; with `rulers`, the view also holds a ruler laid along
+ * any side, and the shape fills the whole `maxW` by `maxH` (the view grows around it for the labels).
+ */
+function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210, { labelScale = 1, rulers = false }: { labelScale?: number; rulers?: boolean } = {}) {
   return useMemo(() => {
+    const labelW = LABEL_W * labelScale, labelH = LABEL_H * labelScale;
     const xs = poly.map((p) => p[0]);
     const ys = poly.map((p) => p[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const w = maxX - minX || 1, h = maxY - minY || 1;
-    const pad = 40;
+    const pad = rulers ? 0 : 40;
     const scale = Math.min((maxW - 2 * pad) / w, (maxH - 2 * pad) / h);
     const toPx = ([x, y]: [number, number]): [number, number] => [pad + (x - minX) * scale, pad + (maxY - y) * scale];
     const pts = poly.map(toPx);
@@ -100,8 +113,8 @@ function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
       let nx = -uy, ny = ux; // perpendicular
       if (inside(mx + nx * 3, my + ny * 3)) { nx = -nx; ny = -ny; } // flip to point outward
       // Clear the fence by the label's own half-size in that direction (wider beside upright sides).
-      const reach = Math.abs(nx) * LABEL_W / 2 + Math.abs(ny) * LABEL_H / 2 + LABEL_CLEARANCE;
-      return { a, b, mx, my, ux, uy, len, ox: mx + nx * reach, oy: my + ny * reach };
+      const reach = Math.abs(nx) * labelW / 2 + Math.abs(ny) * labelH / 2 + LABEL_CLEARANCE;
+      return { a, b, mx, my, ux, uy, nx, ny, len, ox: mx + nx * reach, oy: my + ny * reach };
     });
     // Labels on the two sides of an inner (L or step) corner meet in the notch. Slide each
     // along its own side, away from the corner the two sides share (or, for sides that do
@@ -114,8 +127,8 @@ function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
         for (let j = i + 1; j < edges.length; j += 1) {
           const first = edges[i]!, second = edges[j]!;
           const dx = second.ox - first.ox, dy = second.oy - first.oy;
-          const overlapX = LABEL_W + LABEL_GAP - Math.abs(dx);
-          const overlapY = LABEL_H + LABEL_GAP - Math.abs(dy);
+          const overlapX = labelW + LABEL_GAP - Math.abs(dx);
+          const overlapY = labelH + LABEL_GAP - Math.abs(dy);
           if (overlapX <= 0 || overlapY <= 0) continue;
           // Side i ends where side i + 1 starts; the last side ends where side 0 starts.
           const firstEndsAtSecond = j === i + 1;
@@ -124,7 +137,7 @@ function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
           for (const [index, edge, away] of [[i, first, -1], [j, second, 1]] as const) {
             const along = firstEndsAtSecond ? away : secondEndsAtFirst ? -away : Math.sign(away * (dx * edge.ux + dy * edge.uy)) || away;
             const need = (Math.abs(edge.ux) > Math.abs(edge.uy) ? overlapX : overlapY) / (parallel ? 2 : 1);
-            const slide = Math.max(0, Math.min(need, edge.len / 2 + LABEL_W / 2 - slid[index]!));
+            const slide = Math.max(0, Math.min(need, edge.len / 2 + labelW / 2 - slid[index]!));
             slid[index] = slid[index]! + slide;
             edge.ox += edge.ux * along * slide;
             edge.oy += edge.uy * along * slide;
@@ -134,19 +147,31 @@ function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
       }
       if (!moved) break;
     }
-    // Grow the view to hold every label, so none is clipped at the card edge.
-    const left = Math.min(0, ...edges.map((e) => e.ox - LABEL_W / 2 - 2));
-    const top = Math.min(0, ...edges.map((e) => e.oy - LABEL_H / 2 - 2));
-    const right = Math.max(pad * 2 + w * scale, ...edges.map((e) => e.ox + LABEL_W / 2 + 2));
-    const bottom = Math.max(pad * 2 + h * scale, ...edges.map((e) => e.oy + LABEL_H / 2 + 2));
+    // Grow the view to hold every label (and every place a ruler can lie), so none is clipped at the card edge.
+    const rulerCorners = rulers
+      ? edges.flatMap((e) => {
+          const run = e.len + RULER_OVERRUN * scale;
+          const out = RULER_GAP + RULER_DEPTH;
+          return [[e.a[0] + e.nx * out, e.a[1] + e.ny * out], [e.a[0] + e.ux * run + e.nx * out, e.a[1] + e.uy * run + e.ny * out], [e.a[0] + e.ux * run, e.a[1] + e.uy * run]];
+        })
+      : [];
+    const extentX = [...edges.flatMap((e) => [e.ox - labelW / 2 - 2, e.ox + labelW / 2 + 2]), ...rulerCorners.map((p) => p[0]!)];
+    const extentY = [...edges.flatMap((e) => [e.oy - labelH / 2 - 2, e.oy + labelH / 2 + 2]), ...rulerCorners.map((p) => p[1]!)];
+    const left = Math.min(0, ...extentX);
+    const top = Math.min(0, ...extentY);
+    const right = Math.max(pad * 2 + w * scale, ...extentX);
+    const bottom = Math.max(pad * 2 + h * scale, ...extentY);
     return {
       pts,
       edges,
+      scale,
+      labelW,
+      labelH,
       viewBox: `${left} ${top} ${right - left} ${bottom - top}`,
       svgW: right - left,
       centre: [pad + (w * scale) / 2, pad + (h * scale) / 2] as const,
     };
-  }, [poly, maxW, maxH]);
+  }, [poly, maxW, maxH, labelScale, rulers]);
 }
 
 /** Level 5 draws its perimeter shapes larger, with the answer beside them (ML5-18). */
@@ -161,6 +186,9 @@ function SurveyorShape({
   onEdgeTap,
   showLabels = true,
   selecting = null,
+  height = size * 0.7,
+  labelScale = 1,
+  ruler,
 }: {
   task: SurveyorTask;
   size?: number;
@@ -168,9 +196,15 @@ function SurveyorShape({
   onEdgeTap?: (i: number) => void;
   showLabels?: boolean;
   selecting?: number | null;
+  /** The tallest the shape itself may be drawn, before its labels. */
+  height?: number;
+  labelScale?: number;
+  /** Rulers may be laid along the sides (the view holds one on any side); `side` is the one laid now, if any. */
+  ruler?: { side: number | null };
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
-  const geo = useGeometry(task.poly, size, size * 0.7);
+  const geo = useGeometry(task.poly, size, height, { labelScale, rulers: !!ruler });
+  const rulerSide = ruler?.side ?? null;
   const theme = THEME[task.theme ?? "garden"] ?? THEME.garden!;
   const path = geo.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ") + " Z";
   const tappable = !!onEdgeTap;
@@ -211,19 +245,52 @@ function SurveyorShape({
                   onClick={() => onEdgeTap?.(i)}
                 />
               ) : null}
-              {shown ? (
+              {rulerSide === i ? null : shown ? (
                 <g style={{ filter: "drop-shadow(0 1.5px 1.5px rgba(120,80,20,0.22))" }}>
-                  <rect x={e.ox - LABEL_W / 2} y={e.oy - LABEL_H / 2} width={LABEL_W} height={LABEL_H} rx={11} fill="#fffdf8" stroke="rgba(201,150,42,0.85)" strokeWidth={1.5} />
-                  <text x={e.ox} y={e.oy + 5} textAnchor="middle" fontSize={12.5} fontWeight={900} fill="#2c1c07">{task.sideLabels[i]} {task.unit}</text>
+                  <rect x={e.ox - geo.labelW / 2} y={e.oy - geo.labelH / 2} width={geo.labelW} height={geo.labelH} rx={11 * labelScale} fill="#fffdf8" stroke="rgba(201,150,42,0.85)" strokeWidth={1.5} />
+                  <text x={e.ox} y={e.oy + 5 * labelScale} textAnchor="middle" fontSize={12.5 * labelScale} fontWeight={900} fill="#2c1c07">{task.sideLabels[i]} {task.unit}</text>
                 </g>
               ) : asked || (tappable && !revealed?.has(i)) ? (
-                <text x={e.ox} y={e.oy + 5} textAnchor="middle" fontSize={16} fontWeight={900} fill="#7c4a12">?</text>
+                <text x={e.ox} y={e.oy + 5 * labelScale} textAnchor="middle" fontSize={16 * labelScale} fontWeight={900} fill="#7c4a12">?</text>
               ) : null}
             </g>
           );
         })}
+        {rulerSide !== null && geo.edges[rulerSide] ? <LaidRuler edge={geo.edges[rulerSide]!} scale={geo.scale} length={task.sideLabels[rulerSide] ?? 0} /> : null}
       </svg>
     </div>
+  );
+}
+
+type Edge = ReturnType<typeof useGeometry>["edges"][number];
+
+/**
+ * A ruler laid just outside one side, its 0 at the side's start corner and its numbers upright. It runs
+ * past the side's far end, so the child reads the mark where the side finishes, not the ruler's end.
+ */
+function LaidRuler({ edge, scale, length }: { edge: Edge; scale: number; length: number }) {
+  const { a, ux, uy, nx, ny } = edge;
+  const at = (along: number, out: number): [number, number] => [a[0] + ux * along * scale + nx * out, a[1] + uy * along * scale + ny * out];
+  const run = length + RULER_OVERRUN;
+  const body = [at(0, RULER_GAP), at(run, RULER_GAP), at(run, RULER_GAP + RULER_DEPTH), at(0, RULER_GAP + RULER_DEPTH)];
+  const fontSize = Math.min(15, Math.max(12, scale * 0.6));
+  const halfSteps = Math.floor(run * 2);
+  return (
+    <g aria-hidden="true" pointerEvents="none">
+      <path d={`M ${body.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" L ")} Z`} fill="#F3D9A0" stroke="#9E7038" strokeWidth={1.5} strokeLinejoin="round" />
+      {Array.from({ length: halfSteps + 1 }, (_, step) => {
+        const whole = step % 2 === 0;
+        const [x1, y1] = at(step / 2, RULER_GAP);
+        const [x2, y2] = at(step / 2, RULER_GAP + (whole ? 12 : 7));
+        const [tx, ty] = at(step / 2, RULER_GAP + 12 + fontSize * 0.75);
+        return (
+          <g key={step}>
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#5a3d17" strokeWidth={whole ? 1.6 : 1} />
+            {whole ? <text x={tx} y={ty + fontSize * 0.35} textAnchor="middle" fontSize={fontSize} fontWeight={800} fill="#2c1c07">{step / 2}</text> : null}
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
@@ -340,6 +407,49 @@ function MeasureEveryScene({ task, onCorrect, onWrong }: { task: SurveyorTask; o
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
         <SurveyorShape task={task} onEdgeTap={tap} revealed={revealed} size={shapeSize} />
         <p className="text-center text-[12px] font-bold uppercase tracking-[0.14em] text-[#a98b52]">Tap every side to measure it — {revealed.size}/{total} measured</p>
+      </div>
+    </Shell>
+  );
+}
+
+/**
+ * Level 4 "Measure every side": tap a side and a ruler is laid along it, its 0 at the corner; the child
+ * reads where the side finishes and types its length. A wrong reading is marked wrong, with that side's
+ * real length; the task is done when every side has been measured.
+ */
+function MeasureEveryRulerScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: SurveyorWrong }) {
+  const [measured, setMeasured] = useState<Set<number>>(new Set());
+  const [side, setSide] = useState<number | null>(null);
+  const total = task.sideLabels.length;
+  const length = side === null ? 0 : task.sideLabels[side]!;
+  const choose = (i: number) => { if (!measured.has(i)) setSide(i); };
+  const right = () => {
+    if (side === null) return;
+    const next = new Set(measured).add(side);
+    setMeasured(next);
+    setSide(null);
+    if (next.size === total) onCorrect(task.sideLabels.map((n) => `${n} ${task.unit}`).join(", "));
+  };
+  const wrong = (typed?: string) => onWrong(typed, `${length} ${task.unit}`, `The side starts at 0 and finishes at the ${length} mark, so it is ${length} ${task.unit}.`);
+  return (
+    <Shell badge={task.badgeLabel ?? "Measure Every Side"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className={BESIDE_ANSWER}>
+        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-2">
+          <SurveyorShape task={task} onEdgeTap={choose} revealed={measured} selecting={side} size={560} height={175} labelScale={1.4} ruler={{ side }} />
+        </div>
+        <div className="space-y-2">
+          <p className="text-center text-[13px] font-black uppercase tracking-[0.12em] text-[#7c4a12]">{measured.size} of {total} sides measured</p>
+          <MeasureTypedNumber
+            key={side ?? "none"}
+            label={side === null ? "Tap a ? side to lay the ruler on it" : "How long is this side?"}
+            unit={task.unit}
+            answer={length}
+            ready={side !== null}
+            waitingNote="Tap a side of the shape first."
+            onCorrect={right}
+            onWrong={wrong}
+          />
+        </div>
       </div>
     </Shell>
   );
@@ -474,8 +584,10 @@ function MeasureOnceScene({ task, onCorrect, onWrong }: { task: SurveyorTask; on
   );
 }
 
-export function MeasurelandsSurveyorCard({ task, onCorrect, onWrong, assessmentMode = false }: { assessmentMode?: boolean; task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
+export function MeasurelandsSurveyorCard({ task, onCorrect, onWrong, assessmentMode = false }: { assessmentMode?: boolean; task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: SurveyorWrong }) {
+  const level = useLessonLevel();
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
+  if (task.scene === "measureEvery" && level === MEASURELANDS_L4_HANDS_ON_LEVEL) return <MeasureEveryRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "measureEvery") return <MeasureEveryScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "measureOnce") return <MeasureOnceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "choose") return <ChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

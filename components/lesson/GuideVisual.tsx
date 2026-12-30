@@ -72,7 +72,7 @@ function Angle({ v }: { v: Extract<Visual, { kind: "angle" }> }) {
     <line x1={c.x} y1={c.y} x2={c.x + len} y2={c.y} stroke={INK} strokeWidth={4} strokeLinecap="round" />
     <line x1={c.x} y1={c.y} x2={end.x} y2={end.y} stroke={INK} strokeWidth={4} strokeLinecap="round" />
     {v.degrees === 90 ? <path d={`M${c.x + 22} ${c.y} V${c.y - 22} H${c.x}`} fill="none" stroke={WARM} strokeWidth={2.5} /> : <path d={`M${c.x + arc} ${c.y} A${arc} ${arc} 0 ${v.degrees > 180 ? 1 : 0} 0 ${arcEnd.x} ${arcEnd.y}`} fill="none" stroke={WARM} strokeWidth={2.5} />}
-    <T x={mid.x} y={mid.y + 5} fill={WARM} fontWeight={700}>{v.label ?? `${v.degrees}°`}</T>
+    <T x={mid.x} y={mid.y + (v.labelSize ? v.labelSize * 0.36 : 5)} fill={WARM} fontWeight={700} fontSize={v.labelSize ?? 14}>{v.label ?? `${v.degrees}°`}</T>
   </Svg>;
 }
 

@@ -7,7 +7,7 @@ export type GuideVisual =
   | { kind: "clock"; hour: number; minute: number }
   | { kind: "ruler"; length: number; end: number; start?: number; label?: string }
   | { kind: "gauge"; tool: "scale" | "jug"; max: number; step: number; value: number; unit: string }
-  | { kind: "angle"; degrees: number; protractor?: boolean; label?: string }
+  | { kind: "angle"; degrees: number; protractor?: boolean; label?: string; /** The label's size in drawing units (14 when not set), for an angle drawn small. */ labelSize?: number }
   /** plain: no axes or numbers, a bare dot grid like the Level 1 shape workshop. */
   | { kind: "grid"; min: number; max: number; points?: { x: number; y: number; label?: string }[]; shapes?: { points: [number, number][]; dashed?: boolean; label?: string }[]; mirror?: { axis: "x" | "y"; at: number }; plain?: boolean }
   /** plain: no column letters or row numbers, like the unlabelled Level 1 route boards; `say` is a mark's spoken name. */

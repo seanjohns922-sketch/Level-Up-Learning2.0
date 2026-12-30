@@ -627,7 +627,8 @@
       "visual": {
        "kind": "angle",
        "degrees": 130,
-       "label": "?"
+       "label": "?",
+       "labelSize": 34
       },
       "label": "Door opened wide (seen from above)",
       "focus": [

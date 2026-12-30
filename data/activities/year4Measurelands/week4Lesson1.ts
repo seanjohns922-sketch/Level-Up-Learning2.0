@@ -7,7 +7,7 @@ import { randomShape, randRange, shuffle, randInt } from "@/data/activities/year
 // measure sides, and the surveyor shape to measure every side.
 // THREE rotating activities:
 //   A. measureSide  — read one fence side on the ruler.
-//   B. measureEvery — tap every side of the land to measure it (don't miss one).
+//   B. measureEvery — tap each side, read the ruler laid along it and type its length (don't miss one).
 //   C. whichRuler   — which ruler measures the side correctly?
 
 type RulerTask = Extract<PracticeTask, { kind: "rulerMeasure" }>;
@@ -137,7 +137,7 @@ export function resetY4MeasurelandsWeek4Lesson1TaskSessionState() {
 export function buildY4MeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
   return y4WithoutRepeats(() => {
-    // Determinate tasks only (measureEvery always completes, so it's not assessed).
+    // One-answer tasks only: measureEvery is several readings in one, so it stays in the lesson.
     return [buildMeasureSideTask(), buildWhichRulerTask(), buildMeasureSideTask(), buildWhichRulerTask(), buildMeasureSideTask()];
   });
 }
