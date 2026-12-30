@@ -175,6 +175,13 @@ export function recomputeTypedAnswer(prompt: string, visual: unknown, answer: st
     // The answer is right only if every equation holds with it; report it back unchanged when it does.
     return holds ? Number(answer) : Number.NaN;
   }
+  // "What is the smallest multiple of 4 greater than 13?" is worked out from the prompt, whatever the
+  // card (a strip of multiples, or the two clue cards).
+  const multipleAbove = /smallest multiple of (\d+) greater than (\d+)/.exec(prompt);
+  if (multipleAbove) {
+    const base = Number(multipleAbove[1]);
+    return (Math.floor(Number(multipleAbove[2]) / base) + 1) * base;
+  }
   switch (card.type) {
     case "array": {
       const split = (visual as { splitAfterColumns?: number }).splitAfterColumns;
@@ -208,14 +215,8 @@ export function recomputeTypedAnswer(prompt: string, visual: unknown, answer: st
       const step = counts[1]! - counts[0]!;
       return counts.every((count, index) => count === counts[0]! + index * step) ? counts[0]! + (stage - 1) * step : Number.NaN;
     }
-    case "pattern_sequence_strip": {
-      const multipleAbove = /smallest multiple of (\d+) greater than (\d+)/.exec(prompt);
-      if (multipleAbove) {
-        const base = Number(multipleAbove[1]);
-        return (Math.floor(Number(multipleAbove[2]) / base) + 1) * base;
-      }
+    case "pattern_sequence_strip":
       return continueStrip(card.terms ?? []);
-    }
     case "expression_flow": {
       const lines = (card.cards ?? []).map((item) => (item.tokens ?? []).join(" "));
       // A two-step algorithm card: "Input 12 | add 2 | double".
