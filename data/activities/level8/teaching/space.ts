@@ -48,7 +48,7 @@ g("Build a sorter from properties that distinguish its outputs. For rectangles, 
 ],
 [
 g("Explain a shape comparison using corresponding measurements and a named test, rather than how the drawing looks.", "Match the triangles' sides 9, 11 and 12.|All three corresponding pairs have equal length.|Therefore the triangles are congruent by SSS; equivalently each side ratio is 1.", "A rotated or reflected drawing can still represent congruent triangles."),
-g("The angles in a simple quadrilateral total 360°. Translate the labelled angles into one equation before solving.", "The angles are x, 3x, 5x and 3x.|Add coefficients: x + 3x + 5x + 3x = 12x.|Set 12x = 360 and divide by 12: x = 30°.", "The angles are 30°, 90°, 150° and 90°; their sum is 360°."),
+g("The angles in a simple quadrilateral total 360°. Translate the labelled angles into one equation before solving.", "The angles are 3x, 4x, 5x and 6x.|Add coefficients: 3x + 4x + 5x + 6x = 18x.|Set 18x = 360 and divide by 18: x = 20.", "The angles are 60°, 80°, 100° and 120°; their sum is 360°."),
 g("A good shape algorithm tests all the properties needed by its output. A counterexample reveals a missing test.", "A rhombus can have four equal sides but angles of 60° and 120°.|It passes 'four equal sides' but is not a square, so the original rule fails.|Repair it: if four sides are equal, also ask whether all four angles are 90°.|Output Square only when both tests pass; otherwise use Rhombus.", "Test a square, a non-square rhombus and a non-square rectangle to check both branches.", "A sorter says 'If a quadrilateral has four equal sides, output Square.' Find the error and repair it.", "Also test for four right angles")
 ]
 ];

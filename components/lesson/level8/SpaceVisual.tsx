@@ -12,7 +12,11 @@ export default function SpaceVisual({
 }: {
   visual: NonNullable<QuestionDraft["spaceVisual"]>;
 }) {
-  const polys=visual.polygons??[],many=polys.length>4,fit=polys.length?Math.min(...polys.map(p=>Math.min((polys.length===2?190:205)/(Math.max(...p.points.map(v=>v.x))-Math.min(...p.points.map(v=>v.x))||1),(polys.length===2?140:150)/(Math.max(...p.points.map(v=>v.y))-Math.min(...p.points.map(v=>v.y))||1)))):undefined;
+  const polys=visual.polygons??[],many=polys.length>4;
+  // Shapes share one scale so a larger shape looks larger, but none is shrunk below 70% of its own fitted size:
+  // at a true 1 : 4 scale the small shape is a speck and its labels pile on top of each other.
+  const ownFit=(p:(typeof polys)[number])=>Math.min((polys.length===2?190:205)/(Math.max(...p.points.map(v=>v.x))-Math.min(...p.points.map(v=>v.x))||1),(polys.length===2?140:150)/(Math.max(...p.points.map(v=>v.y))-Math.min(...p.points.map(v=>v.y))||1));
+  const shared=polys.length?Math.min(...polys.map(ownFit)):0,fit=(p:(typeof polys)[number])=>Math.max(shared,ownFit(p)*.7);
   const maxR=Math.max(1,...(visual.circles??[]).map(c=>c.radius));
   return (
     <div className="rounded-2xl p-3 text-slate-900 sm:p-4" style={{background:"#f6f3fb"}}>
@@ -24,7 +28,7 @@ export default function SpaceVisual({
         <>
           <div className={`mx-auto grid gap-2 ${many?"grid-cols-3":polys.length>1?"grid-cols-2":"max-w-md grid-cols-1"}`}>
             {polys.map((p, i) => (
-              <Polygon key={i} p={p} scale={fit} compact={many} big={polys.length>=2&&!many} />
+              <Polygon key={i} p={p} scale={fit(p)} compact={many} big={polys.length>=2&&!many} />
             ))}
           </div>
           <ReadAloudBtn
