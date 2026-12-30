@@ -5,6 +5,9 @@ import { Box, boxFit, Dim, Facts, Frame, H, INK, Lab, matFill, matStroke, ORANGE
 const after = (label: string | undefined) => label?.split(': ').slice(1).join(': ') ?? '';
 const find = (labels: string[], name: string) => after(labels.find(l => l.startsWith(`${name}:`)));
 const value = (text: string) => Number.parseFloat(text.replaceAll(',', '').match(/\d[\d.]*/)?.[0] ?? '') || 0;
+/** Side of a grid square in millimetres, from a label such as "5 mm grid", "10 cm grid" or "0.5 m grid". */
+const gridSide = (label = '') => { const m = label.match(/([\d.]+)\s*(mm|cm|m)\b/); return m ? Number(m[1]) * { mm: 1, cm: 10, m: 1000 }[m[2] as 'mm' | 'cm' | 'm'] : 1; };
+const gridRatio = (coarse?: string, fine?: string) => Math.max(1, gridSide(coarse) / gridSide(fine));
 const triple = (text: string) => (text.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
 
 export default function MeasurementDiagram({ visual: v }: { visual: Measurement8Visual }) {
@@ -25,7 +28,8 @@ export default function MeasurementDiagram({ visual: v }: { visual: Measurement8
       break;
     }
     case 'gridCompare':
-      content = <Frame k={k}>{[0, 1].map(i => { const step = i ? 3 : 30, id = `${k.id}c${i}`; return <g key={i} transform={`translate(${70 + i * 340} 70)`}><clipPath id={id}><rect width="280" height="240"/></clipPath><rect width="280" height="240" fill="#fffdf7" stroke={INK} strokeWidth="2"/><path d="M40 190Q5 60 120 40Q270 10 245 150Q215 240 40 190" fill={k.u('violetTop')} stroke={INK} strokeWidth="3"/><g clipPath={`url(#${id})`}><path d={Array.from({ length: 100 }, (_, j) => `M${j * step} 0V240M0 ${j * step}H280`).join('')} stroke="#6d5a9c" strokeWidth={i ? .35 : 1.2}/></g>{Lab(140, 276, labels[i])}</g>; })}</Frame>;
+      // The fine grid is drawn to the true ratio of the two square sizes named in the labels (1 cm : 1 mm is 10×, 1 m : 0.5 m is 2×).
+      content = <Frame k={k}>{[0, 1].map(i => { const step = i ? 40 / gridRatio(labels[0], labels[1]) : 40, id = `${k.id}c${i}`; return <g key={i} transform={`translate(${70 + i * 340} 70)`}><clipPath id={id}><rect width="280" height="240"/></clipPath><rect width="280" height="240" fill="#fffdf7" stroke={INK} strokeWidth="2"/><path d="M40 190Q5 60 120 40Q270 10 245 150Q215 240 40 190" fill={k.u('violetTop')} stroke={INK} strokeWidth="3"/><g clipPath={`url(#${id})`}><path d={Array.from({ length: 100 }, (_, j) => `M${j * step} 0V240M0 ${j * step}H280`).join('')} stroke="#6d5a9c" strokeWidth={i && step < 10 ? .4 : 1.2}/></g>{Lab(140, 276, labels[i])}</g>; })}</Frame>;
       break;
     case 'strips': {
       const max = Math.max(...n), w = 480 / n.length, x0 = 140, mid = 225;
@@ -88,9 +92,11 @@ export default function MeasurementDiagram({ visual: v }: { visual: Measurement8
       break;
     }
     case 'circleUnknown': {
-      const r = 170, cx = W / 2, cy = 222, area = find(labels, 'Area'), other = labels.find(l => !l.startsWith('Area')) ?? '', name = other.split(':')[0], val = after(other), unknown = val.includes('?');
-      content = <Frame k={k}><g {...shade(k)}><circle cx={cx} cy={cy} r={r} fill={fill} stroke={name === 'Circumference' && unknown ? ORANGE_LINE : edge} strokeWidth={name === 'Circumference' && unknown ? 7 : 3.5}/></g>{Lab(cx, cy - 66, area, { bg: '#fff' })}{name === 'Radius' && Dim(cx, cy, cx + r, cy, '?', { bg: '#fff' })}{name === 'Diameter' && Dim(cx - r, cy, cx + r, cy, '?', { bg: '#fff' })}{name === 'Circumference' && unknown && Lab(cx, cy + 18, 'Distance around: ?')}</Frame>;
-      if (name === 'Circumference' && !unknown) facts = [other];
+      // The measurement asked for is marked "?"; given lengths sit under the circle, a given area inside it.
+      const r = 170, cx = W / 2, cy = 222, area = find(labels, 'Area');
+      const asked = labels.find(l => after(l).includes('?'))?.split(':')[0];
+      content = <Frame k={k}><g {...shade(k)}><circle cx={cx} cy={cy} r={r} fill={fill} stroke={asked === 'Circumference' ? ORANGE_LINE : edge} strokeWidth={asked === 'Circumference' ? 7 : 3.5}/></g>{area && Lab(cx, cy - 66, area, { bg: '#fff' })}{asked === 'Radius' && Dim(cx, cy, cx + r, cy, '?', { bg: '#fff' })}{asked === 'Diameter' && Dim(cx - r, cy, cx + r, cy, '?', { bg: '#fff' })}{asked === 'Circumference' && Lab(cx, cy + 18, 'Distance around: ?')}</Frame>;
+      facts = labels.filter(l => !l.startsWith('Area') && !after(l).includes('?'));
       break;
     }
     case 'wheel': {

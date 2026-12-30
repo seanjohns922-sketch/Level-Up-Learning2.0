@@ -50,7 +50,7 @@ withDiagram(g("To plan a meeting across time zones, find the offset difference, 
 [
 g("Read both parts of a rate. Minutes per kilometre measures time for a fixed distance: fewer minutes means faster travel.", "Compare equal distances of 1 km.|One runner needs 6 minutes; the other needs 8 minutes.|The 6-minute runner covers the same distance in less time, so is faster.", "For kilometres per hour, larger is faster. For minutes per kilometre, smaller is faster."),
 g("Average speed equals total distance divided by total time, including all parts of the stated trip.", "Total distance = 140 + 30 = 170 km.|Total time = 2 + 1 = 3 hours.|Average speed = 170 ÷ 3 ≈ 56.7 km/h.", "Do not simply average 70 km/h and 30 km/h: those speeds were maintained for different lengths of time."),
-withDiagram(g("To compare flow or consumption rates, write each as an amount per one unit of time or distance.", "Tap A fills 12 L in 3 minutes: 12 ÷ 3 = 4 L per minute.|Tap B fills 25 L in 5 minutes: 25 ÷ 5 = 5 L per minute.|5 L/min is more than 4 L/min, so Tap B has the faster flow.", "Comparing 12 L with 25 L alone is unfair, because the times are different.", "Tap A fills 12 L in 3 minutes. Tap B fills 25 L in 5 minutes. Which tap has the faster flow rate?", "Tap B"), {task:"rate", values:[], labels:["Tap A: 12 L in 3 minutes","Tap B: 25 L in 5 minutes"]})
+withTable(g("To compare flow or consumption rates, write each as an amount per one unit of time or distance.", "Tap A fills 12 L in 3 minutes: 12 ÷ 3 = 4 L per minute.|Tap B fills 25 L in 5 minutes: 25 ÷ 5 = 5 L per minute.|5 L/min is more than 4 L/min, so Tap B has the faster flow.", "Comparing 12 L with 25 L alone is unfair, because the times are different.", "Tap A fills 12 L in 3 minutes. Tap B fills 25 L in 5 minutes. Which tap has the faster flow rate?", "Tap B"), "Compare taps", ["Tap", "Volume", "Time"], [["A", "12 L", "3 min"], ["B", "25 L", "5 min"]])
 ],
 [
 g("A scale of 1:25,000 means every map centimetre represents 25,000 real centimetres. Apply the scale before converting units.", "Map route length = 6 + 2 = 8 cm.|Real length = 8 × 25,000 = 200,000 cm.|Since 100,000 cm = 1 km, divide by 100,000: 2 km.", "One map centimetre represents 0.25 km; eight of them represent 2 km."),
@@ -64,6 +64,11 @@ g("A ring's area is outer circle area minus inner circle area. Use a shared unit
 ]
 ];
 
+/** A table for a teaching example that compares two or more things side by side, each row from the example's own numbers. */
+function withTable(guide: TeachingGuide, title: string, headers: string[], rows: string[][]): TeachingGuide {
+  if (!guide.example) throw new Error("A fixed table needs its own teaching example");
+  return {...guide, example:{...guide.example, cave7Visual:{kind:"table", title, headers, rows}}};
+}
 function withDiagram(guide: TeachingGuide, visual: Omit<Measurement8Visual, "type" | "description"> & {description?: string}): TeachingGuide {
   if (!guide.example) throw new Error("A fixed diagram needs its own teaching example");
   return {...guide, example:{...guide.example, measurement8Visual:{type:"measurement_year8_panel",description:"Diagram not to scale.",...visual}}};
