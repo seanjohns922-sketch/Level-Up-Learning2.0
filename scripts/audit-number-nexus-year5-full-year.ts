@@ -262,7 +262,7 @@ assert(globalStyles.includes(".number-nexus-level-five .rounded-2xl"), "Level 5 
   for (const q of draws("y5-w1-l1", "placement")) assert(!/^Place (0|1) on/.test(q.prompt) && /\d\.\d{2}\b/.test(q.prompt), `W1 L1 places an end or a tenths-only number: ${q.prompt}`);
   for (const q of draws("y5-w2-l1", "decimal_context")) assert(!/Which item costs more/.test(q.prompt), `W2 L1 asks for an item but marks a price: ${q.prompt}`);
   // Rounding is half up in exact decimals (8.495 -> 8.50), never the float's toFixed (8.49).
-  const halfUp = (source: string, places: number) => { const [whole, part = ""] = source.split("."); const units = BigInt(whole + part.padEnd(places + 1, "0").slice(0, places + 1)); const text = ((units + 5n) / 10n).toString().padStart(places + 1, "0"); return Number(places ? `${text.slice(0, -places)}.${text.slice(-places)}` : text); };
+  const halfUp = (source: string, places: number) => { const [whole, part = ""] = source.split("."); const units = Number(whole + part.padEnd(places + 1, "0").slice(0, places + 1)); const text = String(Math.floor((units + 5) / 10)).padStart(places + 1, "0"); return Number(places ? `${text.slice(0, -places)}.${text.slice(-places)}` : text); };
   for (const mode of ["decimal_rounding_estimation", "placement"]) for (const q of draws("y5-w2-l2", mode, 1500)) {
     const asked = /Round (\d+\.\d+) to the nearest (hundredth|thousandth)/.exec(q.prompt);
     if (asked) assert.equal(Number(q.answer ?? q.expected), halfUp(asked[1]!, asked[2] === "hundredth" ? 2 : 3), `W2 L2 rounds wrongly: ${q.prompt}`);
