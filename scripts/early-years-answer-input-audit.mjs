@@ -52,8 +52,8 @@ requirePattern(
 );
 requirePattern(
   "app/session/page.tsx",
-  /quizQuestionExpectsNumeric\(currentQuiz\)[\s\S]+replace\(\/\[\^\\d\.,-\]\/g,\s*""\)/,
-  "numeric quiz inputs must accept digits even when adapter metadata is absent"
+  /quizQuestionExpectsNumeric\(currentQuiz\)[\s\S]+replace\(\/\[\^\\d\.,\\-−–\+\]\/g,\s*""\)/,
+  "numeric quiz inputs must accept digits and every minus sign even when adapter metadata is absent"
 );
 rejectPattern(
   "app/session/page.tsx",

@@ -8,7 +8,7 @@ const groups = {
     'qa:student-diagnostic-permissions', 'qa:realm-release-gate',
     'qa:canonical-progression', 'qa:teacher-canonical-snapshot', 'qa:teacher-dashboard-loading',
     'qa:live-maths-progression', 'qa:completion-rewards',
-    'qa:activity-marking', 'qa:quiz-first-answer', 'qa:quiz-math-integrity', 'qa:lint-interactions',
+    'qa:activity-marking', 'qa:typed-quiz-marking', 'qa:quiz-first-answer', 'qa:quiz-math-integrity', 'qa:lint-interactions',
     'qa:assessment-question-results', 'qa:world-startup-performance', 'qa:live-class-refresh', 'qa:staging-config', 'qa:live-class-event-read',
     'qa:production-parity-static',
   ],

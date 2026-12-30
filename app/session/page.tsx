@@ -74,6 +74,7 @@ import {
   additiveAnswerMatchesTarget,
   expectedPartitionTarget,
 } from "@/lib/math-answer-equivalence";
+import { typedQuizAnswerCorrect } from "@/lib/typed-answers";
 import {
   assertWeeklyQuizQuestionCount,
   WEEKLY_QUIZ_QUESTIONS_PER_LESSON,
@@ -265,6 +266,8 @@ type QuizQuestion = {
   acceptedValues?: string[];
   /** Marked on the written form (Level 5 fractions): "11/2" is not "1 1/2", and "34" is not "3/4". */
   exactText?: boolean;
+  /** A typed answer that must show exactly this many decimal places ("Write 2.35 to thousandths" wants 2.350). */
+  decimalPlaces?: number;
   placeholder?: string;
   audioText?: string;
   visual?: {
@@ -542,6 +545,7 @@ function toYear2QuizQuestion(
     prompt: question.prompt,
     correctValue: question.answer,
     acceptedValues: question.acceptedAnswers,
+    decimalPlaces: question.decimalPlaces,
     responseType: expectsNumericAnswer ? "number" : undefined,
     placeholder:
       question.placeholder ?? (expectsNumericAnswer ? "Type the number" : "Type your answer"),
@@ -6245,12 +6249,10 @@ function isQuizQuestionCorrect(
     return quizLessonActivityResults[q.id]?.correct === true;
   }
   if (q.kind === "typed") {
-    if (q.exactText) return isTypedTextExactlyCorrect(quizTyped[q.id] ?? "", [q.correctValue, ...(q.acceptedValues ?? [])]);
-    return isTypedAnswerCorrectAgainstAccepted(
-      quizTyped[q.id] ?? "",
-      q.correctValue,
-      q.acceptedValues
-    );
+    return typedQuizAnswerCorrect(quizTyped[q.id] ?? "", q.correctValue, q.acceptedValues, {
+      decimalPlaces: q.decimalPlaces,
+      exactText: q.exactText,
+    });
   }
   if (q.kind === "numberLineTap" || q.kind === "numberLineJump") {
     const picked = quizLineAnswers[q.id];
@@ -6596,124 +6598,6 @@ function normalizeWord(input: string) {
     .toLowerCase()
     .trim()
     .replace(/[^a-z]/g, "");
-}
-
-function numberToWords(n: number): string {
-  const ones = [
-    "zero",
-    "one",
-    "two",
-    "three",
-    "four",
-    "five",
-    "six",
-    "seven",
-    "eight",
-    "nine",
-    "ten",
-    "eleven",
-    "twelve",
-    "thirteen",
-    "fourteen",
-    "fifteen",
-    "sixteen",
-    "seventeen",
-    "eighteen",
-    "nineteen",
-  ];
-  const tens = [
-    "",
-    "",
-    "twenty",
-    "thirty",
-    "forty",
-    "fifty",
-    "sixty",
-    "seventy",
-    "eighty",
-    "ninety",
-  ];
-
-  if (!Number.isFinite(n)) return String(n);
-  if (n < 0) return `minus ${numberToWords(Math.abs(n))}`;
-  if (n < 20) return ones[n];
-  if (n < 100) {
-    const ten = Math.floor(n / 10);
-    const remainder = n % 10;
-    return remainder === 0 ? tens[ten] : `${tens[ten]} ${ones[remainder]}`;
-  }
-  if (n < 1000) {
-    const hundred = Math.floor(n / 100);
-    const remainder = n % 100;
-    return remainder === 0
-      ? `${ones[hundred]} hundred`
-      : `${ones[hundred]} hundred ${numberToWords(remainder)}`;
-  }
-
-  return String(n);
-}
-
-function normalizeAnswerText(input?: string | number | null) {
-  return String(input ?? "")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]/g, "");
-}
-
-function isTypedAnswerCorrect(
-  rawTyped?: string | number | null,
-  rawCorrect?: string | number | null
-) {
-  const typed = normalizeAnswerText(rawTyped);
-  if (typed === "") return false;
-
-  const correctText = String(rawCorrect ?? "");
-  if (typed === normalizeAnswerText(correctText)) return true;
-
-  const typedNumber = Number(String(rawTyped).replace(/,/g, "").trim());
-  const correctNumber = Number(correctText.replace(/,/g, "").trim());
-  if (
-    Number.isFinite(typedNumber) &&
-    Number.isFinite(correctNumber) &&
-    Math.abs(typedNumber - correctNumber) < 0.000001
-  ) {
-    return true;
-  }
-
-  const numericCorrect = Number(correctText);
-  if (!Number.isNaN(numericCorrect)) {
-    return typed === normalizeAnswerText(numberToWords(numericCorrect));
-  }
-
-  return false;
-}
-
-/**
- * A typed answer marked on how it is written: spaces are tidied ("1  1/2", "3 / 4") and a "$" is
- * ignored, but the digits and the "/" must match one accepted form. Plain numbers still compare as
- * numbers ("3.250" is "3.25").
- */
-function isTypedTextExactlyCorrect(rawTyped: string, accepted: Array<string | undefined>) {
-  const tidy = (value: string) => value.trim().toLowerCase().replace(/^\$/, "").replace(/\s*\/\s*/g, "/").replace(/\s+/g, " ");
-  const typed = tidy(rawTyped);
-  if (!typed) return false;
-  const typedNumber = /^-?\d+(\.\d+)?$/.test(typed) ? Number(typed) : null;
-  return accepted.some((value) => {
-    if (!value) return false;
-    const answer = tidy(value);
-    if (typed === answer) return true;
-    return typedNumber !== null && /^-?\d+(\.\d+)?$/.test(answer) && Math.abs(typedNumber - Number(answer)) < 0.000001;
-  });
-}
-
-function isTypedAnswerCorrectAgainstAccepted(
-  rawTyped: string | number | null | undefined,
-  rawCorrect: string | number | null | undefined,
-  acceptedValues?: string[]
-) {
-  if (isTypedAnswerCorrect(rawTyped, rawCorrect)) return true;
-  if (!acceptedValues || acceptedValues.length === 0) return false;
-  return acceptedValues.some((value) => isTypedAnswerCorrect(rawTyped, value));
 }
 
 function makeFindNumberQuestion(min: number, max: number): QuizQuestion {
@@ -10392,7 +10276,7 @@ function SessionPage({
                           ...prev,
                           [currentQuiz.id]:
                             quizQuestionExpectsNumeric(currentQuiz)
-                              ? e.target.value.replace(/[^\d.,-]/g, "")
+                              ? e.target.value.replace(/[^\d.,\-−–+]/g, "")
                               : e.target.value,
                         }))
                       }

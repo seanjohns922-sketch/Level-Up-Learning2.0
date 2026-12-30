@@ -1,7 +1,8 @@
-// Marking for answers a child types where a choice used to be picked (Levels 4-6 "typed, not picked").
+// Marking for answers a child types: where a choice used to be picked (Levels 4-6 "typed, not picked"),
+// and the typed questions of the session weekly quizzes (typedQuizAnswerCorrect).
 // Each check accepts the sensible ways a child writes the same answer ("2400", "2,400", "2400 g",
 // "2400 grams"; "19:45", "1945", "19.45") and nothing else: a different number, or a different unit,
-// is wrong. Pure functions, shared by the cards and the marking tests.
+// is wrong. Pure functions, shared by the cards, the session quiz and the marking tests.
 
 /** Every spelling of a unit a child might type, by the unit the task uses. */
 const UNIT_WORDS: Record<string, string[]> = {
@@ -34,10 +35,10 @@ export function unitOf(word: string): string | null {
 
 /**
  * A typed number: thousands commas or spaces ("2,400", "2 400"), a leading "." (".5"), a minus sign
- * written either way ("-3", "−3"). Anything else, or nothing, is not a number.
+ * written any way ("-3", "−3", "–3") or a leading "+" ("+3"). Anything else, or nothing, is not a number.
  */
 export function parseTypedNumber(text: string): number | null {
-  const t = text.trim().replace(/[−–]/g, "-").replace(/(\d)[, ](?=\d{3}(\D|$))/g, "$1");
+  const t = text.trim().replace(/[−–]/g, "-").replace(/^\+\s*/, "").replace(/(\d)[, ](?=\d{3}(\D|$))/g, "$1");
   if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
   const value = Number(t);
   return Number.isFinite(value) ? value : null;
@@ -120,4 +121,78 @@ export function parseTypedClockTime(text: string, pm: boolean): number | null {
   const [hours, minutes] = [Number(match[1]), Number(match[2] ?? 0)];
   if (hours < 1 || hours > 12 || minutes > 59) return null;
   return (hours % 12) * 60 + minutes + (pm ? 720 : 0);
+}
+
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+/** A whole number from -999 to 999 in words ("minus four", "forty two", "three hundred five"); larger numbers stay as digits. */
+function numberToWords(n: number): string {
+  if (n < 0) return `minus ${numberToWords(-n)}`;
+  if (n < 20) return ONES[n]!;
+  if (n < 100) return n % 10 === 0 ? TENS[Math.floor(n / 10)]! : `${TENS[Math.floor(n / 10)]} ${ONES[n % 10]}`;
+  if (n < 1000) return n % 100 === 0 ? `${ONES[Math.floor(n / 100)]} hundred` : `${ONES[Math.floor(n / 100)]} hundred ${numberToWords(n % 100)}`;
+  return String(n);
+}
+
+/**
+ * Typed text made comparable: case, spaces and punctuation are ignored, as before, but the marks that
+ * change a number still count. A decimal point ("4.35" is not "435"), a fraction bar ("3/4" is not "34")
+ * and a minus in front of a number ("−4" is not "4", "7 − 3" is not "7 + 3"; written −, – or -, spaced or
+ * not) are kept. In a clock time ("7:45") the point is a separator, so "7.45" and "745" still match it.
+ */
+function answerKey(text: string, clockTime: boolean): string {
+  let key = text.toLowerCase().trim().replace(/[−–]/g, "-").replace(/(\d),(?=\d{3}(\D|$))/g, "$1");
+  key = key.replace(/-\s*(?=\.?\d)/g, "N").replace(/(?<=\d)\s*\/\s*(?=\d)/g, "F");
+  if (!clockTime) key = key.replace(/\.(?=\d)/g, "P");
+  return key.replace(/[^a-z0-9NPF]/g, "");
+}
+
+/** One typed answer against one accepted answer. */
+function typedAnswerMatches(typed: string, correct: string, decimalPlaces?: number): boolean {
+  const clockTime = /\d:\d{2}/.test(correct);
+  const key = answerKey(typed, clockTime);
+  if (key === "") return false;
+  const typedNumber = parseTypedNumber(typed);
+  const correctNumber = parseTypedNumber(correct);
+  // Numbers compare as numbers: 4.5 and 4.50, 2,400 and 2400, -4 and −4 are equal; 435 and 4.35 are not.
+  if (typedNumber !== null && correctNumber !== null) {
+    if (decimalPlaces !== undefined && (typed.split(".")[1]?.trim().length ?? 0) !== decimalPlaces) return false;
+    return close(typedNumber, correctNumber);
+  }
+  if (key === answerKey(correct, clockTime)) return true;
+  return correctNumber !== null && Number.isInteger(correctNumber) && key === answerKey(numberToWords(correctNumber), false);
+}
+
+/**
+ * A typed answer marked on how it is written (Level 5 fractions, exactText): spaces are tidied
+ * ("1  1/2", "3 / 4") and a "$" is ignored, but the digits and the "/" must match, so "11/2" is not
+ * "1 1/2". Plain numbers still compare as numbers ("3.250" is "3.25").
+ */
+function writtenFormMatches(typed: string, correct: string): boolean {
+  const tidy = (value: string) => value.trim().toLowerCase().replace(/[−–]/g, "-").replace(/^\$/, "").replace(/\s*\/\s*/g, "/").replace(/\s+/g, " ");
+  const written = tidy(typed);
+  if (!written) return false;
+  const answer = tidy(correct);
+  if (written === answer) return true;
+  const typedNumber = parseTypedNumber(written);
+  const correctNumber = parseTypedNumber(answer);
+  return typedNumber !== null && correctNumber !== null && close(typedNumber, correctNumber);
+}
+
+/**
+ * Marks a typed weekly-quiz answer against the answer and any accepted alternatives. A decimalPlaces
+ * question ("Write 2.35 to thousandths") wants exactly that many places: 2.350 is right, 2.35 is not.
+ * An exactText question is marked on its written form (see writtenFormMatches).
+ */
+export function typedQuizAnswerCorrect(
+  typed: string | number | null | undefined,
+  correct: string | number | null | undefined,
+  acceptedValues: readonly string[] = [],
+  { decimalPlaces, exactText = false }: { decimalPlaces?: number; exactText?: boolean } = {},
+): boolean {
+  const text = String(typed ?? "");
+  return [String(correct ?? ""), ...acceptedValues].some((answer) =>
+    exactText ? writtenFormMatches(text, answer) : typedAnswerMatches(text, answer, decimalPlaces),
+  );
 }
