@@ -70,7 +70,8 @@ function pickObject(memory: LessonMemory, pool = SCALE_OBJECTS): MassItem {
 }
 
 function distractorMasses(object: MassItem): MassItem[] {
-  const near = object.unit === "g" ? nearOptions(object.mass, { step: 250, min: 250, max: 1000 }) : nearOptions(object.mass, { max: 20 });
+  // Never 20 kg: on the 0-20 kg dial its needle would sit on top of the 0.
+  const near = object.unit === "g" ? nearOptions(object.mass, { step: 250, min: 250, max: 1000 }) : nearOptions(object.mass, { max: 19 });
   return near.filter((mass) => mass !== object.mass).map((mass) => ({ ...object, mass }));
 }
 
@@ -112,7 +113,9 @@ function buildMatchTask(memory: LessonMemory): MassScaleTask {
     id: `${scale.mass}-${scale.unit}-${index}`,
     mass: scale.mass,
     unit: scale.unit,
-    scaleType: scale.unit === "g" ? ("dial" as const) : ("digital" as const),
+    // Every scale is a dial the child reads: a digital kilogram scale printed its reading, so "Find 18 kg"
+    // was matched by the number, not read from the scale (AC9M3M01/02).
+    scaleType: "dial" as const,
   }));
   const correct = scales.find((scale) => scale.mass === object.mass && scale.unit === object.unit)!;
   return {

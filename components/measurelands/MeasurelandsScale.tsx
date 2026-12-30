@@ -38,6 +38,7 @@ export function MeasurelandsScale({
   object,
   size = 260,
   swing = false,
+  clearMinorTicks = false,
 }: {
   value: number;
   unit: "g" | "kg";
@@ -52,6 +53,8 @@ export function MeasurelandsScale({
   size?: number;
   /** The needle swings to a new reading instead of jumping (a Level 4 weighing). */
   swing?: boolean;
+  /** Longer, darker minor marks, for a dial read to the nearest minor mark (1 kg on a 0-20 kg dial). */
+  clearMinorTicks?: boolean;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const unitWord = unit === "g" ? "grams" : "kilograms";
@@ -64,8 +67,8 @@ export function MeasurelandsScale({
     const a = (v / max) * 360;
     const isMajor = Math.abs(v / majorStep - Math.round(v / majorStep)) < 1e-6;
     const [x1, y1] = pointFor(a, R - 3);
-    const [x2, y2] = pointFor(a, R - (isMajor ? 12 : 7));
-    ticks.push(<line key={`t${m}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={MARK} strokeWidth={isMajor ? 2 : 1} strokeLinecap="round" opacity={isMajor ? 0.95 : 0.6} />);
+    const [x2, y2] = pointFor(a, R - (isMajor ? (clearMinorTicks ? 15 : 12) : clearMinorTicks ? 10 : 7));
+    ticks.push(<line key={`t${m}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={MARK} strokeWidth={isMajor ? (clearMinorTicks ? 2.6 : 2) : clearMinorTicks ? 1.7 : 1} strokeLinecap="round" opacity={isMajor ? 0.95 : clearMinorTicks ? 0.9 : 0.6} />);
   }
   const numbers = [];
   for (const [k, v] of dialLabels(max, majorStep).entries()) {

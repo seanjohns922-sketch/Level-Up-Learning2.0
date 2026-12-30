@@ -79,17 +79,22 @@ function ScaleView({
   display,
   empty = false,
   weighing = false,
+  dialMass,
 }: {
   item: MassItem;
   size?: number;
   precision?: boolean;
   display?: "dial" | "digital";
+  /** Choose the dial for this mass instead of the item's own, so scales side by side share one dial. */
+  dialMass?: number;
   /** Nothing on the pan yet: the needle rests on 0 and swings to the reading once the object goes on. */
   empty?: boolean;
   /** A Level 4 weighing: the needle swings to the reading. */
   weighing?: boolean;
 }) {
-  const config = massScaleConfig(item.unit, item.mass, precision);
+  const config = massScaleConfig(item.unit, dialMass ?? item.mass, precision);
+  // The 0-20 kg dial is read to its 1 kg marks (17, 18 or 19 kg): bigger, with clear minor marks.
+  const readToTheKilogram = !precision && item.unit === "kg" && config.max === 20;
   // Level 4 reads the analog dial by default (the interpreting skill); a digital
   // readout is used only as an explicit cross-check.
   const resolvedDisplay = massScaleDisplay(item.unit, precision, display);
@@ -102,8 +107,9 @@ function ScaleView({
       minorStep={config.minorStep}
       display={resolvedDisplay}
       object={empty ? undefined : { label: item.label, emoji: item.emoji }}
-      size={size}
+      size={readToTheKilogram ? Math.max(size, 240) : size}
       swing={weighing}
+      clearMinorTicks={readToTheKilogram}
     />
   );
 }
@@ -396,7 +402,8 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
                 wrong === scale.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.58)]"
               }`}
             >
-              <ScaleView item={candidate} size={170} precision={task.precision} display={scaleDisplay} />
+              {/* Every scale uses the object's dial: a 10 kg candidate on its own 0-10 dial would sit on top of 0. */}
+              <ScaleView item={candidate} size={170} precision={task.precision} display={scaleDisplay} dialMass={item.mass} />
               <div className="text-center text-lg font-black text-[#2c1c07]">{label}</div>
               <OptionReadAloudButton text={label} className="absolute right-2 top-2" />
             </button>
