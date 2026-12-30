@@ -6,7 +6,7 @@ import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import { getL2Shape, l2ShapeSvg } from "@/data/activities/starpath/level2/l2-shapes";
 import { getL3Object, l3ObjectSvg, type L3ObjectId } from "@/data/activities/starpath/level3/l3-objects";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { isCompositeSolution, type CompositePlacement } from "@/data/activities/starpath/level4/composite";
+import { cubeViews, isCompositeSolution, type CompositePlacement } from "@/data/activities/starpath/level4/composite";
 
 const SOLID_IDS = new Set(["cube", "cylinder", "cone", "sphere", "prism"]);
 
@@ -208,6 +208,14 @@ function cubeStack(height: number, size = 42) {
   }
   return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">${parts.join("")}</svg>`;
 }
+/** The child's build in the words of the three views ("Front 1 · 3 · 1, side 2 · 1, top 4 cells"), never as board codes. */
+function describeBuild(placements: CompositePlacement[]) {
+  if (!placements.length) return "No stacks placed";
+  const views = cubeViews(placements);
+  return `Front ${views.front.join(" · ")}, side ${views.side.join(" · ")}, top ${views.top} cell${views.top === 1 ? "" : "s"}`;
+}
+const stackHeightOf = (pieceId: string) => Number(pieceId.split("-")[1] ?? 1);
+
 function LegacyBoard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (a?: string) => void }) {
   const [selected, setSelected] = useState(task.palette?.[0]?.id ?? "");
   const [placements, setPlacements] = useState<CompositePlacement[]>(task.fixedCells ?? []);
@@ -224,11 +232,14 @@ function LegacyBoard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
     if (settled) return;
     setSettled(true);
     if (isCompositeSolution(task, placements)) onCorrect(JSON.stringify(placements));
-    else onWrong(placements.map((item) => `${cellKey(item)}=${item.pieceId}`).join(","));
+    else onWrong(describeBuild(placements));
   }
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
+      {/* A view board puts the views and stack choices beside the board, so the board and Check stay on an iPad screen. */}
+      <div className={task.viewLabels ? "grid items-center gap-4 lg:grid-cols-2" : "space-y-4"}>
+      <div className="space-y-4">
       <div className="mx-auto max-w-md rounded-2xl border border-cyan-300/40 bg-cyan-50/80 px-3 py-2 text-center text-sm font-bold text-cyan-950">{task.designBrief}</div>
       {task.viewLabels ? (
         <div className="mx-auto grid max-w-md grid-cols-3 gap-2 text-center text-xs font-black">
@@ -239,29 +250,40 @@ function LegacyBoard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
       ) : null}
       <div className="mx-auto flex max-w-lg flex-wrap justify-center gap-2.5">
         {(task.palette ?? []).map((piece) => (
-          <button type="button" key={piece.id} onClick={() => setSelected(piece.id)} className={["flex flex-col items-center gap-1 rounded-2xl border-2 bg-white px-3 py-2 [&>span>svg]:h-8 [&>span>svg]:w-8", selected === piece.id ? "border-violet-600 bg-violet-50 ring-4 ring-violet-200" : "border-violet-200"].join(" ")}>
-            <Svg svg={cubeStack(Number(piece.id.split("-")[1] ?? 1))} />
-            <span className="text-[11px] font-black text-indigo-950">{piece.label}</span>
+          <button type="button" key={piece.id} onClick={() => setSelected(piece.id)} className={["flex flex-col items-center gap-1 rounded-2xl border-2 bg-white px-3 py-2 [&>span>svg]:h-11 [&>span>svg]:w-11", selected === piece.id ? "border-violet-600 bg-violet-50 ring-4 ring-violet-200" : "border-violet-200"].join(" ")}>
+            <Svg svg={cubeStack(stackHeightOf(piece.id))} />
+            <span className="text-sm font-black text-indigo-950">{piece.label}</span>
           </button>
         ))}
       </div>
+      </div>
+      <div className="space-y-4">
       <div className="l4-stage mx-auto w-full max-w-md rounded-3xl p-4">
+        {/* The board is seen from above: the back row is at the top and the front (where the front camera looks from) at the bottom. */}
+        {task.viewLabels ? <p className="mb-1.5 text-center text-xs font-black uppercase tracking-[0.2em] text-indigo-200">Back</p> : null}
         <div className="mx-auto grid gap-1.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {Array.from({ length: rows * cols }, (_, index) => {
             const r = Math.floor(index / cols);
             const c = index % cols;
             const item = occupied.get(`${r}:${c}`);
             return (
-              <button type="button" key={`${r}:${c}`} onClick={() => place(r, c)} aria-label={`Row ${r + 1}, column ${c + 1}`} className={["flex aspect-square items-center justify-center rounded-xl border-2 transition [&>span>svg]:h-[86%] [&>span>svg]:w-[86%]", item ? "border-transparent bg-white/5" : "border-white/10 bg-white/[0.03] hover:border-cyan-300/50"].join(" ")}>
-                {item ? <Svg svg={cubeStack(Number(item.pieceId.split("-")[1] ?? 1))} /> : null}
+              <button type="button" key={`${r}:${c}`} onClick={() => place(r, c)} aria-label={`Row ${r + 1}, column ${c + 1}`} className={["relative flex aspect-square items-center justify-center rounded-xl border-2 transition [&>span>svg]:h-[86%] [&>span>svg]:w-[86%]", item ? "border-transparent bg-white/5" : "border-white/10 bg-white/[0.03] hover:border-cyan-300/50"].join(" ")}>
+                {item ? <Svg svg={cubeStack(stackHeightOf(item.pieceId))} /> : null}
+                {/* The stack's height, so 1, 2 and 3 cubes high are told apart at a glance. */}
+                {item && task.viewLabels ? <span className="absolute right-1 top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-white px-1 text-sm font-black text-indigo-950 shadow">{stackHeightOf(item.pieceId)}</span> : null}
               </button>
             );
           })}
         </div>
+        {task.viewLabels ? (
+          <div className="mt-2 rounded-lg bg-amber-300 py-1 text-center text-xs font-black uppercase tracking-[0.2em] text-indigo-950">Front · the front camera looks from here</div>
+        ) : null}
       </div>
       <div className="flex justify-center gap-2.5">
         <button type="button" onClick={() => setPlacements(task.fixedCells ?? [])} disabled={settled} title="Reset" aria-label="Reset" className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white text-slate-600 disabled:opacity-40"><RotateCcw className="h-5 w-5" /></button>
         <button type="button" onClick={submit} disabled={settled || !placements.length} className="flex h-12 items-center gap-2 rounded-2xl bg-emerald-600 px-7 font-black text-white shadow-md hover:bg-emerald-700 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
+      </div>
+      </div>
       </div>
       {STYLE}
     </div>

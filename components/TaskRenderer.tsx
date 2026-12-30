@@ -784,7 +784,7 @@ function TaskRendererInner({
     case "starpathGridReference":
       return <StarpathGridReferenceCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathGridRoute":
-      return <StarpathGridRouteCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
+      return <StarpathGridRouteCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathComposite":
       return <StarpathCompositeCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathIndependentConstruction":

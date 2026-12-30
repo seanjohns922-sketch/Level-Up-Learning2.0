@@ -184,7 +184,7 @@ export function StarpathGridReferenceCard({
               autoComplete="off"
               inputMode="text"
               maxLength={4}
-              placeholder="B3"
+              placeholder="?"
               className="h-14 w-full border-2 border-indigo-300 bg-white px-4 text-center text-2xl font-black uppercase text-indigo-950 outline-none focus:border-cyan-500"
             />
           </div>

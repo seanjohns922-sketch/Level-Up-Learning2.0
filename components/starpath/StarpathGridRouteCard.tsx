@@ -54,15 +54,15 @@ function RouteStrip({ route }: { route: GridMove[] }) {
   return <div className="flex min-h-12 flex-wrap items-center justify-center gap-1.5">{route.map((move, index) => { const Icon = ICONS[move]; return <span key={`${move}-${index}`} className="flex h-10 w-10 items-center justify-center rounded-lg border border-violet-200 bg-white"><Icon className="h-5 w-5" /></span>; })}</div>;
 }
 
-export default function StarpathGridRouteCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void; assessmentMode?: boolean }) {
+export default function StarpathGridRouteCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const [moves, setMoves] = useState<GridMove[]>([]);
   const [answer, setAnswer] = useState("");
   const [settled, setSettled] = useState(false);
   const typedMode = task.mode === "trace" || task.mode === "missingReference";
-  // "Which reference does it reach?" is the question, so the destination is never named or marked.
-  // Lessons draw the travelled path as the teaching picture; quizzes and tests show only the start
-  // and the command strip.
-  const shownRoute = typedMode && assessmentMode ? [] : task.route ?? moves;
+  // "Which reference does it reach?" is the question, so the destination is never named or marked and
+  // the travelled path is never drawn (it would light the answer cell): lessons, quizzes and tests show
+  // only the start and the command strip, and the child tracks each move.
+  const shownRoute = typedMode ? [] : task.route ?? moves;
   function submitTyped() { if (!answer.trim() || settled) return; setSettled(true); if (normaliseGridReference(answer) === normaliseGridReference(task.expectedReference ?? "")) onCorrect(answer); else onWrong(answer); }
   function runAuthored() { if (!moves.length || settled) return; setSettled(true); if (runGridRoute(task, moves).valid) onCorrect(JSON.stringify(moves)); else onWrong(moves.join(",")); }
   function choose(id: string) { if (settled) return; setSettled(true); if (id === task.correctOptionId) onCorrect(id); else onWrong(id); }

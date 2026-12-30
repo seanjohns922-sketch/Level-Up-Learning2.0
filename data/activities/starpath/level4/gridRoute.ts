@@ -78,6 +78,47 @@ function lessonLayout(round: number): RouteLayout {
   return { start, checkpoint, goal, blockedFor };
 }
 
+/** A small seeded generator, so a round always draws the same map. */
+function seeded(seed: number) {
+  let state = (seed * 2654435761) >>> 0;
+  return (lo: number, hi: number) => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    const unit = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return lo + Math.floor(unit * (hi - lo + 1));
+  };
+}
+
+/**
+ * Lesson and quiz routes to trace: two or three legs that turn (right or left, then up or down, …),
+ * 4 to 9 moves in all, starting anywhere in columns A–D. The seed mixes in the mode, so a trace item
+ * and a missing-reference item never share a route.
+ */
+function turningRoute(round: number, mode: "trace" | "missingReference"): { start: Cell; route: GridMove[] } {
+  const draw = seeded(round * 2 + (mode === "trace" ? 0 : 1) + 1);
+  for (;;) {
+    const start = { r: draw(0, ROUTE_ROWS - 1), c: draw(0, 3) };
+    const legs = draw(2, 3);
+    let horizontal = draw(0, 1) === 0;
+    const route: GridMove[] = [];
+    const at = { ...start };
+    for (let leg = 0; leg < legs; leg += 1, horizontal = !horizontal) {
+      const options: Array<{ move: GridMove; room: number }> = horizontal
+        ? [{ move: "right", room: ROUTE_COLS - 1 - at.c }, { move: "left", room: at.c }]
+        : [{ move: "down", room: ROUTE_ROWS - 1 - at.r }, { move: "up", room: at.r }];
+      const open = options.filter((option) => option.room > 0);
+      if (!open.length) break;
+      const { move, room } = open[draw(0, open.length - 1)]!;
+      const length = draw(1, Math.min(room, horizontal ? 4 : 3));
+      for (let step = 0; step < length; step += 1) { route.push(move); at.r += DELTA[move].r; at.c += DELTA[move].c; }
+    }
+    const turns = route.filter((move, index) => index > 0 && move !== route[index - 1]).length;
+    if (route.length >= 4 && route.length <= 9 && turns >= 1) return { start, route };
+  }
+}
+
 function cellsOf(start: Cell, route: GridMove[]): Cell[] {
   const cells = [{ ...start }];
   for (const move of route) { const last = cells.at(-1)!; cells.push({ r: last.r + DELTA[move].r, c: last.c + DELTA[move].c }); }
@@ -101,6 +142,26 @@ function make(round: number, mode: GridRouteTask["mode"], target: number, layout
     rule: mode === "checkpoint" ? `Visit ${ref(rows, cols, checkpoint)} before ${expectedReference}.` : `Reach ${expectedReference}.`,
     feedback: { correct: "The route is precise and reaches every required sector.", wrong: "Replay the commands and check the first sector where the route breaks its rule." },
   };
+  if ((mode === "trace" || mode === "missingReference") && layoutFor !== testLayout) {
+    const traced = turningRoute(round, mode);
+    const end = cellsOf(traced.start, traced.route).at(-1)!;
+    const reached = ref(rows, cols, end);
+    return {
+      ...base,
+      start: traced.start,
+      goal: { ...end, label: "Research base" },
+      route: traced.route,
+      maxSteps: traced.route.length + 3,
+      expectedReference: reached,
+      rule: "",
+      feedback: {
+        correct: `Yes. The route ends at ${reached}.`,
+        wrong: `Start at ${ref(rows, cols, traced.start)} and move one cell for each arrow. The route ends at ${reached}.`,
+      },
+      prompt: mode === "trace" ? "Trace the dispatch. Which reference does it reach?" : "Complete the route log with the missing final reference.",
+      speakText: `Start at ${ref(rows, cols, traced.start)}. Follow every command, then type the final cell reference.`,
+    };
+  }
   if (mode === "trace" || mode === "missingReference") {
     return { ...base, route, expectedReference, prompt: mode === "trace" ? "Trace the dispatch. Which reference does it reach?" : "Complete the route log with the missing final reference.", speakText: `Start at ${ref(rows, cols, start)}. Follow every command, then type the final cell reference.` };
   }
