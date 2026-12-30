@@ -1281,7 +1281,11 @@
   },
   "space/w5l3/5": {
     "visualRequired": true,
-    "reviewedPrompt": "How many of these are parallelograms: square, rectangle, rhombus, kite, trapezium?"
+    "reviewedPrompt": "How many of these are rectangles: square, rectangle, rhombus, kite, trapezium?"
+  },
+  "space/w5l3/6": {
+    "visualRequired": true,
+    "reviewedPrompt": "Which property does every rhombus have that a parallelogram does not always have?"
   },
   "space/w6l1/1": {
     "visualRequired": true,

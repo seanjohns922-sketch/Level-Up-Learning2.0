@@ -138,6 +138,40 @@ export function SuperscriptText({ text }: { text: string }) {
   );
 }
 
+// The heading fonts have no ∥ glyph (a fallback draws a short single bar), so "AB ∥ DC" is kept on one line
+// and the sign is drawn as two upright strokes. Only text containing ∥ is affected.
+const PARALLEL_PAIR = /(\S+\s∥\s\S+)/;
+
+function ParallelSign() {
+  return (
+    <svg viewBox="0 0 10 20" className="mx-[0.1em] inline-block h-[0.85em] w-[0.42em] align-[-0.05em]" role="img" aria-label="is parallel to">
+      <path d="M3 2V18M7 2V18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ParallelText({ text }: { text: string }) {
+  if (!text.includes("∥")) return <SuperscriptText text={text} />;
+  return (
+    <>
+      {text.split(PARALLEL_PAIR).map((part, index) =>
+        index % 2 === 1 ? (
+          <span key={index} className="whitespace-nowrap">
+            {part.split("∥").map((side, j) => (
+              <Fragment key={j}>
+                {j > 0 && <ParallelSign />}
+                <SuperscriptText text={side} />
+              </Fragment>
+            ))}
+          </span>
+        ) : (
+          <SuperscriptText key={index} text={part} />
+        ),
+      )}
+    </>
+  );
+}
+
 export function MathFormattedText({
   text,
   compactFractions = false,
@@ -158,7 +192,7 @@ export function MathFormattedText({
             {isFractionToken(part) ? (
               <FractionToken token={part} compact={compactFractions} size={fractionSize} />
             ) : (
-              <span><SuperscriptText text={part} /></span>
+              <span><ParallelText text={part} /></span>
             )}
           </Fragment>
         );

@@ -1,5 +1,5 @@
 import { triangle8, type Polygon8 } from "@/data/assessments/revisions/level8StarpathFiveForms";
-import { aOrAn, fraction, random, rounded, table, type LessonFactory, type QuestionDraft } from "./shared";
+import { aOrAn, coordinateView3D, fraction, random, rounded, table, type LessonFactory, type QuestionDraft } from "./shared";
 
 // Level 8 Space (AC9M8SP01–SP04). Each lesson draws from several question forms covering
 // fluency, reasoning and problem-solving, modelled on the Year 8 Victorian Curriculum textbook
@@ -93,11 +93,25 @@ const w2l1: Form[] = [
   (r) => { const s = scalene(r), labels = ["x", "y", String(s[2])]; return { prompt: "△ABC ≡ △DEF by SSS. Find x and y.", answer: `${s[0]}, ${s[1]}`, input: "list", labels: ["x", "y"], steps: ["The congruence statement matches A with D, B with E and C with F.", `DE matches AB, so x = ${s[0]} cm. EF matches BC, so y = ${s[1]} cm.`], ...shapes(tri(s, "Triangle A"), transform(tri(s, "Triangle B", ["D", "E", "F"], labels), 2)) }; },
   (r) => {
     const s = scalene(r);
-    // With only two sides given, the angle between them can change, so the answer is not always No.
-    if (r(0, 1) === 1) return { ...shapes(sasTri(s[0],s[1],50,"Two given sides",["A","B","C"],0,[`${s[0]} cm`,"",`${s[1]} cm`]),sasTri(s[0],s[1],95,"Same two sides",["D","E","F"],0,[`${s[0]} cm`,"",`${s[1]} cm`])), prompt: `Can a triangle with two sides of ${s[0]} cm and ${s[1]} cm (and no other measurements) be drawn in more than one shape?`, answer: "Yes", steps: ["Two sides alone do not fix the angle between them.", "Opening the angle wider or narrower gives different triangles, so SSS needs all three sides."] };
-    return { ...shapes(tri(s,"Given side lengths")), prompt: `Can a triangle with sides ${s.join(" cm, ")} cm be drawn in more than one shape?`, answer: "No", steps: ["Three side lengths fix a triangle completely.", "Any two triangles with these sides are congruent (SSS), so there is only one shape."] };
+    // One triangle with only the given measurements labelled, in both cases: drawing two different
+    // triangles for the two-sides case would show the answer before the student decides.
+    const given = (labels: string[]) => shapes(tri(s, "Given measurements", ["A", "B", "C"], labels));
+    if (r(0, 1) === 1) return { ...given([`${s[0]} cm`, `${s[1]} cm`, ""]), prompt: `Can a triangle with two sides of ${s[0]} cm and ${s[1]} cm (and no other measurements) be drawn in more than one shape?`, answer: "Yes", steps: ["Two sides alone do not fix the angle between them.", `The angle between the ${s[0]} cm and ${s[1]} cm sides could be 50° or 95°, giving different triangles, so SSS needs all three sides.`] };
+    return { ...given(s.map((v) => `${v} cm`)), prompt: `Can a triangle with sides ${s.join(" cm, ")} cm be drawn in more than one shape?`, answer: "No", steps: ["Three side lengths fix a triangle completely.", "Any two triangles with these sides are congruent (SSS), so there is only one shape."] };
   },
-  (r) => { const k = r(2, 4); return { ...shapes(tri([3,4,5],"Triangle A"),tri([3*k,4*k,5*k],"Triangle B",["D","E","F"])), prompt: `Ben says triangles with sides 3, 4, 5 and ${3 * k}, ${4 * k}, ${5 * k} are congruent because their angles match. Is he correct?`, answer: "No", steps: ["Matching angles show the triangles have the same shape.", `But the sides are ${k} times as long, so they are similar, not congruent.`] }; },
+  (r) => {
+    // Ben's claim is "congruent" or "similar", and the second triangle is a reordering, an enlargement or a near
+    // miss, so neither the claim nor its wording gives the answer. Scale factors stay at 2 or 3 (the guide uses 4).
+    const base = choose(r, [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10]] as const), k = r(2, 3), kind = r(0, 3);
+    const big = base.map((v) => v * k), nearMiss = [big[0], big[1], big[2] + 1], reordered = [base[1], base[2], base[0]];
+    const other = kind === 2 ? reordered : kind === 3 ? nearMiss : big, claim = kind === 0 || kind === 2 ? "congruent" : "similar";
+    const pairs = `${base.map((v, i) => `${v} with ${[...other].sort((a, b) => a - b)[i]}`).join(", ")}`;
+    const steps = kind === 0 ? [`Match shortest to shortest: ${pairs}.`, `Each side is ${k} times as long, so the triangles are similar, not congruent.`]
+      : kind === 1 ? [`Match shortest to shortest: ${pairs}.`, `Every side is multiplied by ${k}, so the triangles are similar.`]
+      : kind === 2 ? [`Order both sets of sides: ${base.join(", ")} and ${base.join(", ")}.`, "All three pairs are equal, so the triangles are congruent (SSS)."]
+      : [`Divide matching sides: ${big[0]} ÷ ${base[0]} = ${k}, ${big[1]} ÷ ${base[1]} = ${k}, ${nearMiss[2]} ÷ ${base[2]} = ${fmt(nearMiss[2] / base[2])}.`, "The ratios are not all equal, so the triangles are not similar."];
+    return { ...shapes(tri([...base], "Triangle A"), tri(other, "Triangle B", ["D", "E", "F"])), prompt: `Ben says triangles with sides ${base.join(", ")} and ${other.join(", ")} are ${claim}. Is he correct?`, answer: kind === 1 || kind === 2 ? "Yes" : "No", steps };
+  },
 ];
 
 const w2l2: Form[] = [
@@ -106,7 +120,8 @@ const w2l2: Form[] = [
   (r) => { const a = r(4, 9), b = r(5, 10), ang = r(40, 110), c = rounded(Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(deg(ang))), 1); return { prompt: "These triangles are congruent by SAS. Find x.", answer: c, unit: "cm", steps: ["Congruent triangles have all corresponding sides equal, including the third side.", `x matches the third side of triangle A: ${c} cm.`], ...shapes(sasTri(a, b, ang, "Triangle A", ["A", "B", "C"], 0, [String(a), String(c), String(b)]), transform(sasTri(a, b, ang, "Triangle B", ["D", "E", "F"], 0, [String(a), "x", String(b)]), 1)) }; },
   (r) => {
     // The angle can be at any vertex, and the second triangle is turned or flipped, so neither the letter's place in the name nor its place on screen gives the answer.
-    const ang = r(40, 110), q = choose(r, VLETTERS.slice(1)), k = r(0, 2), s1 = r(4, 8), s2 = r(5, 9), p = ["A", "B", "C"];
+    // Similar side lengths and an angle up to 100° keep the triangle wide enough that side labels clear the vertex letters.
+    const ang = r(45, 100), q = choose(r, VLETTERS.slice(1)), k = r(0, 2), s1 = r(5, 8), s2 = s1 + r(1, 2), p = ["A", "B", "C"];
     const at = (v: readonly string[]) => [v[k], v[(k + 1) % 3], v[(k + 2) % 3]], side = (a: string, b: string) => [a, b].sort().join("");
     const [v, next, prev] = at(p), labels = [`${s1} cm`, "", `${s2} cm`];
     return { ...shapes(sasTri(s1,s2,ang,"Triangle ABC",at(p),0,labels),transform({...sasTri(s1,s2,ang,`Triangle ${q.join("")}`,at(q),0,labels),angles:[]},r(1,3),r(0,1)===1)), prompt: `In △ABC, ${side(v, next)} = ${s1} cm, ∠${v} = ${ang}° and ${side(prev, v)} = ${s2} cm. △${q.join("")} has the same two side lengths in matching positions. At which vertex of △${q.join("")} must the ${ang}° angle be for SAS?`, answer: q[k], input: "text", steps: ["For SAS the angle must be between the two sides.", `In △ABC it is at ${v}, where the two sides meet, so in △${q.join("")} it must be at the matching vertex, ${q[k]}.`] };
@@ -197,7 +212,15 @@ const w5l3: Form[] = [
   (r) => { const [claim, truth, why] = choose(r, [["A square is a type of rectangle.", "True", "A square has four right angles and two pairs of parallel sides, so it has every property of a rectangle."], ["A rectangle is a type of square.", "False", "A rectangle’s adjacent sides need not be equal, so not every rectangle is a square."], ["A square is a type of rhombus.", "True", "A square has four equal sides, so it has every property of a rhombus."], ["A rectangle is a type of parallelogram.", "True", "A rectangle has two pairs of parallel opposite sides, so it is a parallelogram."], ["A parallelogram is a type of square.", "False", "A parallelogram need not have right angles or equal sides, so not every parallelogram is a square."], ["A rhombus is a type of parallelogram.", "True", "A rhombus has two pairs of parallel opposite sides, so it is a parallelogram."], ["A kite is a type of parallelogram.", "False", "A kite’s opposite sides are not usually parallel, so a kite is not a parallelogram."]] as const); return { ...shapeChoices("Square","Rectangle","Rhombus","Parallelogram","Kite"), prompt: `True or false? ${claim}`, answer: truth, choices: ["True", "False"], steps: [why, `${truth}.`] }; },
   (r) => { const w = r(4, 9), kind = choose(r, ["Square", "Rhombus", "Rectangle", "Parallelogram"] as const), h = kind === "Square" || kind === "Rhombus" ? w : w - r(1, 3), slant = kind === "Rhombus" || kind === "Parallelogram" ? Math.min(r(2, 3),h/2) : 0, side = kind === "Rhombus" ? w : kind === "Parallelogram" ? h : h, rise = slant ? Math.sqrt(side * side - slant * slant) : h; const pts: [number, number][] = [[0, 0], [w, 0], [w + slant, rise], [slant, rise]], sideLen = slant ? side : h; return { prompt: "Name this quadrilateral using its most specific name.", answer: kind, input: "text", steps: [slant ? "No right angles, and opposite sides are parallel." : "It has four right angles.", w === sideLen ? `All four sides are ${w} cm, so it is a ${kind.toLowerCase()}.` : `Adjacent sides are ${w} cm and ${sideLen} cm, which are not equal, so it is a ${kind.toLowerCase()}.`], ...shapes(quad(pts, "Quadrilateral", { sideLabels: [String(w), String(sideLen), String(w), String(sideLen)], angles: slant ? ["", "", "", ""] : ["90°", "90°", "90°", "90°"] })) }; },
   () => ({ ...shapeChoices("Square","Rectangle","Rhombus","Parallelogram","Kite","Trapezium"), prompt: "Which special quadrilateral has exactly one pair of parallel sides?", answer: "Trapezium", input: "text", steps: ["Parallelograms have two pairs of parallel sides; kites have none.", "A trapezium has exactly one pair."] }),
-  () => ({ ...shapeChoices("Square","Rectangle","Rhombus","Kite","Trapezium"), prompt: "How many of these are parallelograms: square, rectangle, rhombus, kite, trapezium?", answer: 3, steps: ["A parallelogram has two pairs of parallel sides.", "Square, rectangle and rhombus do; kite and trapezium do not. So 3."] }),
+  (r) => {
+    const [family, plural, rule, members] = choose(r, [["parallelogram", "parallelograms", "two pairs of parallel sides", ["square", "rectangle", "rhombus"]], ["rectangle", "rectangles", "four right angles", ["square", "rectangle"]], ["rhombus", "rhombuses", "four equal sides", ["square", "rhombus"]]] as const);
+    const others = ["square", "rectangle", "rhombus", "kite", "trapezium"].filter((name) => !(members as readonly string[]).includes(name));
+    return { ...shapeChoices("Square","Rectangle","Rhombus","Kite","Trapezium"), prompt: `How many of these are ${plural}: square, rectangle, rhombus, kite, trapezium?`, answer: members.length, steps: [`${aOrAn(family, true)} has ${rule}.`, `${members.map((m, i) => (i ? m : m[0].toUpperCase() + m.slice(1))).join(" and ")} do; ${others.join(", ")} do not. So ${members.length}.`] };
+  },
+  (r) => {
+    const [shape, parent, extra] = choose(r, [["rhombus", "parallelogram", "Four equal sides"], ["rectangle", "parallelogram", "Four right angles"], ["square", "rectangle", "Four equal sides"], ["square", "rhombus", "Four right angles"]] as const);
+    return { ...shapeChoices(shape[0].toUpperCase() + shape.slice(1), parent[0].toUpperCase() + parent.slice(1)), prompt: `Which property does every ${shape} have that a ${parent} does not always have?`, answer: extra, choices: ["Four equal sides", "Four right angles", "Opposite sides parallel", "Diagonals bisect each other"], steps: [`Every ${parent} has opposite sides parallel and diagonals that bisect each other, so the ${shape} shares those.`, `A ${shape} also has ${extra.toLowerCase()}, which a ${parent} need not have.`] };
+  },
 ];
 
 const w6l1: Form[] = [
@@ -216,7 +239,12 @@ const w6l1: Form[] = [
     return { ...shapes(figure), prompt: `${facts} Which test uses exactly these facts to show that ${tris} are congruent?`, answer: ans, choices: TESTS, steps: [...why] };
   },
   () => ({ ...shapes(namedQuad("rhombus","Rhombus",{diagonals:true,centreLabel:"O"})), prompt: "The diagonals of a rhombus meet at O. What is the size of the angle between them at O?", answer: 90, unit: "°", steps: ["The four triangles formed are congruent (SSS), so the four angles at O are equal.", "360 ÷ 4 = 90°: the diagonals are perpendicular."] }),
-  (r) => { const axisAtA = r(0, 1) === 1; return axisAtA ? { ...shapes(namedQuad("kite","Kite ABCD",{diagonal:[0,2],sideLabels:["a","b","b","a"]})), prompt: "Kite ABCD has AB = AD and CB = CD. Which pair of angles is equal?", answer: "∠B and ∠D", choices: ["∠A and ∠C", "∠B and ∠D"], steps: ["Diagonal AC splits the kite into △ABC ≡ △ADC (SSS).", "So the matching angles ∠B and ∠D are equal."] } : { ...shapes(namedQuad("kite","Kite ABCD",{vertices:["B","C","D","A"],diagonal:[0,2],sideLabels:["a","b","b","a"]})), prompt: "Kite ABCD has BA = BC and DA = DC. Which pair of angles is equal?", answer: "∠A and ∠C", choices: ["∠A and ∠C", "∠B and ∠D"], steps: ["Diagonal BD splits the kite into △BAD ≡ △BCD (SSS).", "So the matching angles ∠A and ∠C are equal."] }; },
+  (r) => {
+    // Fresh vertex letters (the guide's worked example uses ABCD); the line of symmetry runs through the first or second vertex.
+    const L = choose(r, [["P", "Q", "R", "S"], ["K", "L", "M", "N"], ["W", "X", "Y", "Z"], ["E", "F", "G", "H"]] as const), first = r(0, 1) === 1;
+    const [a, b, c, d] = first ? L : [L[1], L[2], L[3], L[0]], name = L.join(""), equal = first ? `∠${L[1]} and ∠${L[3]}` : `∠${L[0]} and ∠${L[2]}`;
+    return { ...shapes(namedQuad("kite", `Kite ${name}`, { vertices: [a, b, c, d], diagonal: [0, 2], sideLabels: ["a", "b", "b", "a"] })), prompt: `Kite ${name} has ${a}${b} = ${a}${d} and ${c}${b} = ${c}${d}. Which pair of angles is equal?`, answer: equal, choices: [`∠${L[0]} and ∠${L[2]}`, `∠${L[1]} and ∠${L[3]}`], steps: [`Diagonal ${a}${c} splits the kite into △${a}${b}${c} ≡ △${a}${d}${c} (SSS).`, `So the matching angles ${equal} are equal.`] };
+  },
 ];
 
 const w6l2: Form[] = [
@@ -224,8 +252,8 @@ const w6l2: Form[] = [
   (r) => {
     // Each angle stays between 50° and 130°, so the parallelogram never draws as a flat sliver.
     const a = r(2, 4), b = a + r(2, 3), x = r(Math.ceil(50 / b), Math.floor(130 / b)), c = (b - a) * x, opp = a * x + c, d = b - a;
-    // A word joiner keeps "(3x + 66)" and "°" on one line.
-    return { ...shapes(angleQuad(opp,180-opp,opp,"Parallelogram",[`(${a}x + ${c})°`,"",`${b}x°`,""])), prompt: `Opposite angles of a parallelogram are (${a}x + ${c})\u2060° and ${b}x°. Find x.`, answer: x, steps: ["Opposite angles of a parallelogram are equal.", `${a}x + ${c} = ${b}x, so ${d === 1 ? "" : d}x = ${c} and x = ${x}. (Each angle is ${opp}°.)`] };
+    // No-break spaces and a word joiner keep "(3x + 66)°" on one line.
+    return { ...shapes(angleQuad(opp,180-opp,opp,"Parallelogram",[`(${a}x + ${c})°`,"",`${b}x°`,""])), prompt: `Opposite angles of a parallelogram are (${a}x\u00a0+\u00a0${c})\u2060° and ${b}x°. Find x.`, answer: x, steps: ["Opposite angles of a parallelogram are equal.", `${a}x + ${c} = ${b}x, so ${d === 1 ? "" : d}x = ${c} and x = ${x}. (Each angle is ${opp}°.)`] };
   },
   (r) => { const a = r(40, 140); return { ...shapes(quad([[0,0],[5,0],[5+5*Math.cos(deg(a)),5*Math.sin(deg(a))],[5*Math.cos(deg(a)),5*Math.sin(deg(a))]],"Rhombus",{diagonal:[0,2],angles:[`${a}°`,"","",""]})), prompt: `One angle of a rhombus is ${a}°. A diagonal is drawn from that corner. What angle does it make with each side at that corner?`, answer: a / 2, unit: "°", steps: ["The diagonals of a rhombus bisect its angles.", `${a} ÷ 2 = ${a / 2}°.`] }; },
   (r) => { const x = r(2, 9), a = r(2, 4), c = a + r(1, 3), b = r(1, 9), d = c * x - a * x - b; return d <= 0 ? { ...shapes(namedQuad("rectangle",`Diagonal expressions: ${a}x + ${b}, ${c}x${d>0?` − ${d}`:""}`,{diagonals:true})), prompt: `The diagonals of a rectangle are (${a}x + ${b}) cm and (${c}x) cm. Find x.`, answer: fraction(b, c - a), steps: ["The diagonals of a rectangle are equal.", `${c}x = ${a}x + ${b}, so ${c - a === 1 ? "" : c - a}x = ${b} and x = ${fraction(b, c - a)}.`] } : { ...shapes(namedQuad("rectangle",`Diagonal expressions: ${a}x + ${b}, ${c}x${d>0?` − ${d}`:""}`,{diagonals:true})), prompt: `The diagonals of a rectangle are (${a}x + ${b}) cm and (${c}x − ${d}) cm. Find x.`, answer: x, steps: ["The diagonals of a rectangle are equal, so the two expressions are equal.", `${c}x − ${d} = ${a}x + ${b}, so ${c - a === 1 ? "" : c - a}x = ${b + d} and x = ${x}.`] }; },
@@ -264,9 +292,22 @@ const triple = (p: { x: number; y: number; z: number }) => `${p.x}, ${p.y}, ${p.
 const XYZ = { input: "list" as const, labels: ["x", "y", "z"] };
 /** True when two floor positions are drawn well apart in the 3D grid (CoordinateDiagram's view: x − y across, x + y into the page). */
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs((a.x - a.y) - (b.x - b.y)) >= 2;
+type P3 = { x: number; y: number; z: number };
+/**
+ * In the coordinate diagram each floor step lifts a point about a third of a unit, so a raised point with
+ * x + y = 3 or 6 is drawn level with a lower z tick and reads as the wrong height.
+ */
+const p3Level = (r: R) => { let p = p3(r); for (let t = 0; t < 30 && (p.x + p.y) % 3 === 0; t++) p = p3(r); return p; };
+/** Redraws a pair until the two are drawn well apart (at least 40% of the largest coordinate), and neither raised point sits on the z-axis line. */
+function apartIn3D(make: () => [P3, P3]) {
+  let pair = make();
+  const far = ([a, b]: [P3, P3]) => { const u = coordinateView3D(a.x, a.y, a.z), v = coordinateView3D(b.x, b.y, b.z), reach = Math.max(4, ...[a, b].flatMap((p) => [Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)])); return Math.hypot(u.x - v.x, u.y - v.y) >= 0.4 * reach && [a, b].every((p) => p.z === 0 || p.x !== p.y); };
+  for (let t = 0; t < 40 && !far(pair); t++) pair = make();
+  return pair;
+}
 const w7l1: Form[] = [
   (r) => { const p = p3(r); return { prompt: "What are the coordinates of P? Enter x, then y, then z.", answer: triple(p), ...XYZ, steps: ["Follow the dashed lines from P to each axis.", `x = ${p.x}, y = ${p.y}, z = ${p.z}.`], ...space({ point: p, caption: "Each axis runs from 0 to 4. Read x, then y, then the height z.", readCoordinates: false }) }; },
-  (r) => { const p = p3(r); return { ...coordinates([{values:[p.x,p.y,p.z],label:"P"}],"x and y locate the point on the floor; z measures height."), prompt: `Point P is at (${triple(p)}). How many units is it above the floor (the x–y plane)?`, answer: p.z, steps: ["The third coordinate, z, is the height.", `P is ${p.z} unit${p.z === 1 ? "" : "s"} above the floor.`] }; },
+  (r) => { const p = p3Level(r); return { ...coordinates([{values:[p.x,p.y,p.z],label:"P"}],"x and y locate the point on the floor; z measures height."), prompt: `Point P is at (${triple(p)}). How many units is it above the floor (the x–y plane)?`, answer: p.z, steps: ["The third coordinate, z, is the height.", `P is ${p.z} unit${p.z === 1 ? "" : "s"} above the floor.`] }; },
   () => ({ ...coordinates([{values:[2,3,4],label:"Drone"}],"A position needs east–west, north–south and height."), prompt: "How many coordinates are needed to describe the position of a drone flying above a city?", answer: 3, steps: ["A map position needs two coordinates (east and north).", "The drone also has a height, so it needs a third coordinate: 3."] }),
   (r) => { const p = { x: r(1, 4), y: r(1, 4), z: 0 }; return { prompt: "Point P is on the floor. What are its coordinates? Enter x, then y, then z.", answer: triple(p), ...XYZ, steps: ["A point on the floor has height z = 0.", `P = (${triple(p)}).`], ...space({ point: p, caption: "Each axis runs from 0 to 4.", readCoordinates: false }) }; },
   (r) => { const axis = choose(r, ["x", "y", "z"] as const), n = r(1, 4), pt = { x: axis === "x" ? n : 0, y: axis === "y" ? n : 0, z: axis === "z" ? n : 0 }; return { ...coordinates([{values:[pt.x,pt.y,pt.z],label:"P"}],"Locate P relative to the axes."), prompt: `On which axis does the point (${triple(pt)}) lie? Type x, y or z.`, answer: axis, input: "text", steps: ["Two of its coordinates are zero.", `Only the ${axis}-coordinate is non-zero, so it lies on the ${axis}-axis.`] }; },
@@ -277,12 +318,12 @@ const w7l2: Form[] = [
   (r) => { const p = p3(r, 1, 1); return { prompt: `A box has one corner at the origin and the opposite corner at P(${triple(p)}). What is its volume?`, answer: p.x * p.y * p.z, unit: "cubic units", steps: [`The box is ${p.x} unit${p.x === 1 ? "" : "s"} long, ${p.y} unit${p.y === 1 ? "" : "s"} wide and ${p.z} unit${p.z === 1 ? "" : "s"} high.`, `${p.x} × ${p.y} × ${p.z} = ${p.x * p.y * p.z} cubic units.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max: p }, point: p, caption: "The box runs from the origin to P." }) }; },
   (r) => {
     // Either point can be the higher one, and the two markers are never drawn on top of each other.
-    const lo = r(0, 3), hi = r(lo + 1, 4), aHigher = r(0, 1) === 1; let a = p3(r), b = p3(r);
-    for (let t = 0; t < 30 && !apart(a, b); t++) b = p3(r);
+    const lo = r(0, 3), hi = r(lo + 1, 4), aHigher = r(0, 1) === 1; let a = p3Level(r), b = p3Level(r);
+    for (let t = 0; t < 30 && !apart(a, b); t++) b = p3Level(r);
     a = { ...a, z: aHigher ? hi : lo }; b = { ...b, z: aHigher ? lo : hi };
     return { ...coordinates([{values:[a.x,a.y,a.z],label:"A"},{values:[b.x,b.y,b.z],label:"B"}],"Compare the heights."), prompt: `Which point is higher: A(${triple(a)}) or B(${triple(b)})? Type A or B.`, answer: b.z > a.z ? "B" : "A", input: "text", steps: ["Compare the z-coordinates.", `A has z = ${a.z} and B has z = ${b.z}, so ${b.z > a.z ? "B" : "A"} is higher.`] }; },
-  (r) => { const p = { x: r(1, 9) * 2, y: r(1, 9) * 3, z: r(1, 9) * 2 }; return { ...coordinates([{values:[0,0,0],label:"Start"},{values:[p.x,p.y,p.z],label:"Finish"}],"Travel only along x, y and z directions."), prompt: `A drone can only fly east (x), north (y) or up (z). What is the shortest distance it can travel from the origin to (${triple(p)}) metres?`, answer: p.x + p.y + p.z, unit: "m", steps: ["Moving only along the axes, add the three distances.", `${p.x} + ${p.y} + ${p.z} = ${p.x + p.y + p.z} m.`] }; },
-  (r) => { const p = p3(r); return { ...coordinates([{values:[p.x,p.y,p.z],label:"P"}],"Find the floor point directly below P."), prompt: `What are the coordinates of the point on the floor directly below P(${triple(p)})?`, answer: `${p.x}, ${p.y}, 0`, ...XYZ, steps: ["Directly below keeps x and y the same.", `On the floor z = 0, so the point is (${p.x}, ${p.y}, 0).`] }; },
+  (r) => { const [, p] = apartIn3D(() => [{ x: 0, y: 0, z: 0 }, { x: r(1, 9) * 2, y: r(1, 9) * 3, z: r(1, 9) * 2 }]); return { ...coordinates([{values:[0,0,0],label:"Start"},{values:[p.x,p.y,p.z],label:"Finish"}],"Travel only along x, y and z directions."), prompt: `A drone can only fly east (x), north (y) or up (z). What is the shortest distance it can travel from the origin to (${triple(p)}) metres?`, answer: p.x + p.y + p.z, unit: "m", steps: ["Moving only along the axes, add the three distances.", `${p.x} + ${p.y} + ${p.z} = ${p.x + p.y + p.z} m.`] }; },
+  (r) => { const p = p3Level(r); return { ...coordinates([{values:[p.x,p.y,p.z],label:"P"}],"Find the floor point directly below P."), prompt: `What are the coordinates of the point on the floor directly below P(${triple(p)})?`, answer: `${p.x}, ${p.y}, 0`, ...XYZ, steps: ["Directly below keeps x and y the same.", `On the floor z = 0, so the point is (${p.x}, ${p.y}, 0).`] }; },
 ];
 
 const w7l3: Form[] = [
@@ -301,9 +342,9 @@ const w7l3: Form[] = [
 const w8l1: Form[] = [
   (r) => { const s = p3(r, 1), dx = nonZeroMove(r, -2, 2), dy = nonZeroMove(r, -2, 2), dz = nonZeroMove(r, -1, 2), e = { x: s.x + dx, y: s.y + dy, z: s.z + dz }; const moves = `${dx >= 0 ? "+" : "−"}${Math.abs(dx)} in x, ${dy >= 0 ? "+" : "−"}${Math.abs(dy)} in y and ${dz >= 0 ? "+" : "−"}${Math.abs(dz)} in z`; return r(0, 1) === 1 || s.z + 2 * dz < 0 ? { ...coordinates([{values:[e.x,e.y,e.z],label:"Finish"}],"Use the given moves to find the start."), prompt: `A drone moves ${moves}. It finishes at (${triple(e)}). Where did it start?`, answer: triple(s), ...XYZ, steps: ["Work backwards: undo each move by doing the opposite.", `(${e.x} − ${B(dx)}, ${e.y} − ${B(dy)}, ${e.z} − ${B(dz)}) = (${triple(s)}).`] } : { ...coordinates([{values:[s.x,s.y,s.z],label:"Start"}],"Apply the given move twice."), prompt: `A drone starts at (${triple(s)}), moves ${moves}, then moves the same again. Where does it finish?`, answer: triple({ x: s.x + 2 * dx, y: s.y + 2 * dy, z: s.z + 2 * dz }), ...XYZ, steps: [`Two equal moves: ${2 * dx} in x, ${2 * dy} in y and ${2 * dz} in z.`, `(${s.x} + ${B(2 * dx)}, ${s.y} + ${B(2 * dy)}, ${s.z} + ${B(2 * dz)}) = (${triple({ x: s.x + 2 * dx, y: s.y + 2 * dy, z: s.z + 2 * dz })}).`] }; },
   (r) => { const s = p3(r, 0), e = p3(r, 0); return { ...coordinates([{values:[s.x,s.y,s.z],label:"Start"},{values:[e.x,e.y,e.z],label:"Finish"}],"Compare the coordinates along each axis."), prompt: `A robot moves from (${triple(s)}) to (${triple(e)}). How far does it move in x, in y and in z? Use negative numbers for backwards or down.`, answer: `${e.x - s.x}, ${e.y - s.y}, ${e.z - s.z}`, input: "list", labels: ["x move", "y move", "z move"], steps: ["Subtract the start from the finish for each coordinate.", `(${e.x} − ${s.x}, ${e.y} − ${s.y}, ${e.z} − ${s.z}) = (${e.x - s.x}, ${e.y - s.y}, ${e.z - s.z}).`] }; },
-  (r) => { const a = { x: r(0, 30), y: r(0, 30), z: r(0, 20) }, b = { x: r(0, 30), y: r(0, 30), z: r(0, 20) }; const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z); return { ...coordinates([{values:[a.x,a.y,a.z],label:"A"},{values:[b.x,b.y,b.z],label:"B"}],"Travel along the axes, not a diagonal."), prompt: `A drone moves only east–west, north–south or up–down. What is the shortest distance from (${triple(a)}) to (${triple(b)}) metres?`, answer: d, unit: "m", steps: ["Find the change along each axis, ignoring direction.", `${Math.abs(a.x - b.x)} + ${Math.abs(a.y - b.y)} + ${Math.abs(a.z - b.z)} = ${d} m.`] }; },
+  (r) => { const [a, b] = apartIn3D(() => [{ x: r(0, 30), y: r(0, 30), z: r(0, 20) }, { x: r(0, 30), y: r(0, 30), z: r(0, 20) }]); const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z); return { ...coordinates([{values:[a.x,a.y,a.z],label:"A"},{values:[b.x,b.y,b.z],label:"B"}],"Travel along the axes, not a diagonal."), prompt: `A drone moves only east–west, north–south or up–down. What is the shortest distance from (${triple(a)}) to (${triple(b)}) metres?`, answer: d, unit: "m", steps: ["Find the change along each axis, ignoring direction.", `${Math.abs(a.x - b.x)} + ${Math.abs(a.y - b.y)} + ${Math.abs(a.z - b.z)} = ${d} m.`] }; },
   (r) => { const col = r(2, 4), row = r(2, 3), lev = r(2, 4), dc = nonZeroMove(r, -1, 1), dr = nonZeroMove(r, -1, 1), dl = nonZeroMove(r, -1, 1); return { ...coordinates([{values:[col,row,lev],label:"Start"}],"x: column; y: row; z: level."), prompt: `In a car park, a bay is given as (column, row, level). A car in bay (${col}, ${row}, ${lev}) moves ${Math.abs(dc)} column${Math.abs(dc) > 1 ? "s" : ""} ${dc > 0 ? "east" : "west"}, ${Math.abs(dr)} row${Math.abs(dr) > 1 ? "s" : ""} ${dr > 0 ? "north" : "south"} and ${Math.abs(dl)} level${Math.abs(dl) > 1 ? "s" : ""} ${dl > 0 ? "up" : "down"}. What are its new coordinates?`, answer: `${col + dc}, ${row + dr}, ${lev + dl}`, input: "list", labels: ["Column", "Row", "Level"], steps: ["East, north and up add; west, south and down subtract.", `(${col} ${dc > 0 ? "+" : "−"} ${Math.abs(dc)}, ${row} ${dr > 0 ? "+" : "−"} ${Math.abs(dr)}, ${lev} ${dl > 0 ? "+" : "−"} ${Math.abs(dl)}) = (${col + dc}, ${row + dr}, ${lev + dl}).`] }; },
-  (r) => { const a = { x: r(-5, 5), y: r(0, 20), z: r(0, 15) }, b = { x: r(-5, 5), y: r(0, 20), z: r(0, 15) }; const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z); return { ...coordinates([{values:[a.x,a.y,a.z],label:"Start"},{values:[b.x,b.y,b.z],label:"Finish"}],"Travel along the axes."), prompt: `A drone flies along the axes from (${triple(a)}) to (${triple(b)}) metres. What is the total distance flown?`, answer: d, unit: "m", steps: ["Find the distance along each axis; negative coordinates still count as positive distances.", `${Math.abs(a.x - b.x)} + ${Math.abs(a.y - b.y)} + ${Math.abs(a.z - b.z)} = ${d} m.`] }; },
+  (r) => { const [a, b] = apartIn3D(() => [{ x: r(-5, 5), y: r(0, 20), z: r(0, 15) }, { x: r(-5, 5), y: r(0, 20), z: r(0, 15) }]); const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z); return { ...coordinates([{values:[a.x,a.y,a.z],label:"Start"},{values:[b.x,b.y,b.z],label:"Finish"}],"Travel along the axes."), prompt: `A drone flies along the axes from (${triple(a)}) to (${triple(b)}) metres. What is the total distance flown?`, answer: d, unit: "m", steps: ["Find the distance along each axis; negative coordinates still count as positive distances.", `${Math.abs(a.x - b.x)} + ${Math.abs(a.y - b.y)} + ${Math.abs(a.z - b.z)} = ${d} m.`] }; },
 ];
 
 const w8l2: Form[] = [
@@ -389,7 +430,7 @@ function ssaExamples(): Partial<QuestionDraft> {
 }
 
 // Reuse controlled geometry for explicitly authored teaching examples.
-export const spaceTeachingDiagrams = {tri,aasTri,rect,namedQuad,shapes,coordinates};
+export const spaceTeachingDiagrams = {tri,aasTri,rect,namedQuad,shapes,coordinates,ssaExamples};
 
 function similarityExamples(claim:string): Partial<QuestionDraft> {
   if(claim.includes('squares'))return shapes(rect(3,3,'Square A'),rect(5,5,'Square B'));
@@ -413,6 +454,10 @@ export const spaceFormAliases: readonly (readonly [RegExp, string])[] = [
   // Whole-prompt forms come first, before the names inside them are blanked.
   [/^(?:In a car park|A car park uses)\b.*/, "car park"],
   [/^True or false\? .*/, "True or false? claim"],
+  [/^Can a triangle with .* be drawn in more than one shape\?$/, "Can a triangle be drawn in more than one shape?"],
+  // Naming a quadrilateral from listed properties, a drawing or one property is one form; from its symmetry, another.
+  [/^(?:A quadrilateral has .* What is its most specific name\?|Name this quadrilateral using its most specific name\.|Which special quadrilateral has .*\?)$/, "Name the quadrilateral"],
+  [/^A quadrilateral has .* Which special quadrilateral is it\?$/, "Name the quadrilateral from its symmetry"],
   // Reflecting, turning, sliding or enlarging a point or shape ("rotated 90° and then reflected") is one slot.
   [/\b(?:reflected|rotated|translated|enlarged)\b[^.?]*/g, "moved"],
   // Vertex and triangle names (△LMN, side QR, point A′) and the article "A" are one slot.
