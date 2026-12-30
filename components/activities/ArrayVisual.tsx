@@ -100,6 +100,7 @@ export default function ArrayVisual({
       ) : (
         <div
           key={`${displayRows}-${displayCols}`}
+          data-array-grid
           className="inline-flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm transition-all duration-300"
         >
           {Array.from({ length: displayRows }).map((_, r) => {

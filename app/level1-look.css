@@ -144,6 +144,9 @@
 [data-pattern-level="3"] button.rounded-xl.bg-teal-600:not(:disabled), [data-pattern-level="4"] button.rounded-xl.bg-teal-600:not(:disabled), [data-pattern-level="5"] button.rounded-xl.bg-teal-600:not(:disabled), [data-pattern-level="6"] button.rounded-xl.bg-teal-600:not(:disabled) { box-shadow: 0 4px 0 #0b6d64; }
 [data-pattern-level="3"] input.rounded-xl, [data-pattern-level="4"] input.rounded-xl, [data-pattern-level="5"] input.rounded-xl, [data-pattern-level="6"] input.rounded-xl { min-height: 56px; font-size: 1.25rem; }
 [data-pattern-level="3"] .h-5.w-5.rounded-full.bg-teal-600, [data-pattern-level="4"] .h-5.w-5.rounded-full.bg-teal-600, [data-pattern-level="5"] .h-5.w-5.rounded-full.bg-teal-600, [data-pattern-level="6"] .h-5.w-5.rounded-full.bg-teal-600 { height: 1.6rem; width: 1.6rem; background: var(--l3p-gloss); box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2); }
+/* Level 4 Pattern: rows of an array sit closer, so a 9-row array leaves its answer box and Check on an iPad screen */
+[data-pattern-level="4"] [data-array-grid] { gap: 0.4rem; padding: 0.75rem; }
+[data-pattern-level="4"] [data-array-grid] > div { padding-top: 0.15rem; padding-bottom: 0.15rem; }
 /* Sequences stay on one line, so the missing term sits in its place */
 [data-pattern-level="3"] [data-pattern-strip], [data-pattern-level="4"] [data-pattern-strip], [data-pattern-level="5"] [data-pattern-strip], [data-pattern-level="6"] [data-pattern-strip] { flex-wrap: nowrap; align-items: center; gap: 0.35rem; }
 [data-pattern-level="3"] [data-pattern-strip] .min-w-\[64px\], [data-pattern-level="4"] [data-pattern-strip] .min-w-\[64px\], [data-pattern-level="5"] [data-pattern-strip] .min-w-\[64px\], [data-pattern-level="6"] [data-pattern-strip] .min-w-\[64px\] { min-width: 52px; padding: 0.6rem 0.7rem; }
