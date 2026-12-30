@@ -121,6 +121,8 @@ for (const year of ["Year 3", "Year 4", "Year 5", "Year 6"]) {
 assert.ok(lengths > 20, `Only ${lengths} Measurelands ruler and perimeter quiz items were checked.`);
 assert.equal(typedQuantityWords("3", "cm"), "3 cm");
 assert.equal(typedQuantityWords("3 cm", "cm"), "3 cm");
+assert.equal(typedQuantityWords("30", "°"), "30°");
+assert.equal(typedQuantityWords("20", "°C"), "20 °C");
 for (const [file, report] of [
   ["components/measurelands/MeasureTypedNumber.tsx", "onWrong(typedQuantityWords(text, unit))"],
   ["components/measurelands/MeasurelandsRulerCard.tsx", 'onWrong(typedQuantityWords(typed ?? "", "cm"))'],
