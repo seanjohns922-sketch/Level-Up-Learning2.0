@@ -3573,6 +3573,11 @@
     "visualRequired": true,
     "reviewedPrompt": "Spinner A (1 to 5) and spinner B (1 to 5) are spun. What is P(at least one even number)?"
   },
+  "chance/atLeastOne/6": {
+    "visualRequired": false,
+    "reason": "Probability rule, stated-count calculation or evaluation of a simulation; no unshown outcome display is referenced.",
+    "reviewedPrompt": "A player takes two shots at goal. The probability of missing both is 0.24. What is the probability of scoring at least one goal?"
+  },
   "chance/designSimulation/1": {
     "visualRequired": false,
     "reason": "Probability rule, stated-count calculation or evaluation of a simulation; no unshown outcome display is referenced.",

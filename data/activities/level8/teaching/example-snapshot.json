@@ -141,8 +141,6 @@
  "chance W6L2": "How many students do not do Choir? → 18",
  "chance W6L3": "What percentage of students do Choir only? Round to one decimal place. → 34.5",
  "chance W7L1": "A card is drawn from cards numbered 1 to 20. What is P(an odd number and a prime number)? → 7/20",
- "chance W7L2": "Which regions of a Venn diagram make up “A or B” in the exclusive sense (but not both)? → A only and B only",
- "chance W7L3": "Spinner A (1 to 5) and spinner B (1 to 4) are spun. What is P(at least one even number)? → 7/10",
  "chance W8L1": "Each trial of a simulation uses 2 dice rolls. How many dice rolls are needed for 130 trials? → 260",
  "chance W8L2": "How many trials had a total less than 6? → 19",
  "chance W8L3": "What percentage of trials gave at least one head? Round to one decimal place. → 79.7",

@@ -1,3 +1,4 @@
+import type { Cave7Visual } from "@/data/activities/cave7/shared";
 import type { Chance8Visual, VennRegion } from "./chance-visual";
 import {
   aOrAn,
@@ -559,22 +560,31 @@ const mutuallyExclusive: Form[] = [
     return { ...venn("Regions of two events",["A","B"],["A only","Both","B only","Neither"]), prompt: `Which regions of a Venn diagram make up “A or B”${exclusive ? " in the exclusive sense (but not both)" : " in the inclusive sense (or both)"}?`, answer, choices: ["A only, both and B only", "A only and B only", "Only the overlap", "Everything outside the circles"], steps: ["Inclusive or keeps the overlap; exclusive or removes it.", answer + "."] };
   },
 ];
+/**
+ * "At least one" by counting outcomes or by the complement. Each two-event form asks either for the
+ * probability or for the number of outcomes, so a quiz does not ask "What is P(at least one …)?" over and over.
+ */
+const atLeastAsk = (r: R, setup: string, event: string, hits: number, total: number, noneSteps: string): Pick<QuestionDraft, "prompt" | "answer" | "steps"> =>
+  r(0, 1) === 0
+    ? { prompt: `${setup} What is P(at least one ${event})?`, answer: fraction(hits, total), steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits}, so P = ${pf(hits, total)}.`] }
+    : { prompt: `${setup} How many of the ${total} outcomes have at least one ${event}?`, answer: hits, steps: [noneSteps, `At least one ${event}: ${total} − ${total - hits} = ${hits} outcomes.`] };
 const atLeastOne: Form[] = [
   (r) => {
     const n = r(2, 3);
-    return { ...coinTree(n), prompt: `A fair coin is tossed ${n === 2 ? "twice" : "three times"}. What is P(at least one head)?`, answer: fraction(2 ** n - 1, 2 ** n), steps: [`The complement is “no heads”: only ${"T".repeat(n)}, so P = 1/${2 ** n}.`, `1 − 1/${2 ** n} = ${fraction(2 ** n - 1, 2 ** n)}.`] };
+    return { ...coinTree(n), ...atLeastAsk(r, `A fair coin is tossed ${n === 2 ? "twice" : "three times"}.`, "head", 2 ** n - 1, 2 ** n, `The complement is “no heads”: only ${"T".repeat(n)}, 1 of the ${2 ** n} outcomes.`) };
   },
   (r) => {
+    const dice = grid("Two dice", "First die", "Second die", DICE, DICE, "pair");
     if (r(0, 1) === 0) {
       const k = r(1, 6);
-      return { prompt: `Two dice are rolled. What is the probability of at least one ${k}?`, answer: "11/36", steps: [`No ${k} on either die: 5 × 5 = 25 outcomes.`, "At least one: 36 − 25 = 11, so P = 11/36."], ...grid("Two dice", "First die", "Second die", DICE, DICE, "pair") };
+      return { ...dice, ...atLeastAsk(r, "Two dice are rolled.", String(k), 11, 36, `No ${k} on either die: 5 × 5 = 25 of the 36 outcomes.`) };
     }
     const k = r(2, 5), none = k * k;
-    return { prompt: `Two dice are rolled. What is the probability that at least one die shows a number greater than ${k}?`, answer: fraction(36 - none, 36), steps: [`The complement is “both dice show ${k} or less”: ${k} × ${k} = ${none} outcomes.`, `At least one greater than ${k}: 36 − ${none} = ${36 - none}, so P = ${pf(36 - none, 36)}.`], ...grid("Two dice", "First die", "Second die", DICE, DICE, "pair") };
+    return { ...dice, ...atLeastAsk(r, "Two dice are rolled.", `die showing more than ${k}`, 36 - none, 36, `The complement is “both dice show ${k} or less”: ${k} × ${k} = ${none} outcomes.`) };
   },
   (r) => {
-    const a = r(3, 6), b = r(3, 6);
-    return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), prompt: `${a === b ? `Two fair spinners each have ${a} equal sections.` : `Two fair spinners have ${a} and ${b} equal sections.`} Each has one red section. What is P(at least one red)?`, answer: fraction(a * b - (a - 1) * (b - 1), a * b), steps: [`No red: ${a - 1} × ${b - 1} = ${(a - 1) * (b - 1)} of the ${a * b} outcomes.`, `At least one red: ${pf(a * b - (a - 1) * (b - 1), a * b)}.`] };
+    const a = r(3, 6), b = r(3, 6), none = (a - 1) * (b - 1);
+    return { ...grid("Two spinners","Spinner A","Spinner B",range(1,a).map(i=>i===1?"Red":String(i)),range(1,b).map(i=>i===1?"Red":String(i)),"pair"), ...atLeastAsk(r, `${a === b ? `Two fair spinners each have ${a} equal sections.` : `Two fair spinners have ${a} and ${b} equal sections.`} Each has one red section.`, "red", a * b - none, a * b, `No red: ${a - 1} × ${b - 1} = ${none} of the ${a * b} outcomes.`) };
   },
   (r) => {
     const [one, many] = pick(r, [["head", "heads"], ["six", "sixes"], ["red", "reds"]] as const), atLeast = `At least one ${one}`, none = `No ${many}`;
@@ -583,7 +593,16 @@ const atLeastOne: Form[] = [
   },
   (r) => {
     const a = r(3, 5), b = r(3, 5), noEven = Math.ceil(a / 2) * Math.ceil(b / 2);
-    return { prompt: `Spinner A (1 to ${a}) and spinner B (1 to ${b}) are spun. What is P(at least one even number)?`, answer: fraction(a * b - noEven, a * b), steps: [`No even means both odd: ${Math.ceil(a / 2)} × ${Math.ceil(b / 2)} = ${noEven} outcomes.`, `P = 1 − ${noEven}/${a * b} = ${fraction(a * b - noEven, a * b)}.`], ...grid("Two spinners", "Spinner A", "Spinner B", range(1, a), range(1, b), "pair") };
+    return { ...grid("Two spinners", "Spinner A", "Spinner B", range(1, a), range(1, b), "pair"), ...atLeastAsk(r, `Spinner A (1 to ${a}) and spinner B (1 to ${b}) are spun.`, "even number", a * b - noEven, a * b, `No even means both odd: ${Math.ceil(a / 2)} × ${Math.ceil(b / 2)} = ${noEven} of the ${a * b} outcomes.`) };
+  },
+  (r) => {
+    // The complement is given, so "at least one" is one subtraction from 1.
+    const none = r(12, 88) / 100, [setup, event] = pick(r, [
+      [`The probability of no rain on either day of a weekend is ${none}.`, "rain on at least one day"],
+      [`A player takes two shots at goal. The probability of missing both is ${none}.`, "scoring at least one goal"],
+      [`Two lights are tested. The probability that neither works is ${none}.`, "at least one light working"],
+    ] as const);
+    return { prompt: `${setup} What is the probability of ${event}?`, answer: dec(1 - none), steps: [`“${cap(event)}” is the complement of the given event.`, `1 − ${none} = ${dec(1 - none)}.`] };
   },
 ];
 
@@ -628,9 +647,11 @@ function coinFreq(r: R, total?: number) {
   const hh = r(5, 30), ht = r(5, 30), th = r(5, 30), tt = total ? total - hh - ht - th : r(5, 30);
   return { hh, ht, th, tt, total: hh + ht + th + tt, visual: table("Two-coin experiment", ["Outcome", "HH", "HT", "TH", "TT"], [["Frequency", hh, ht, th, tt]]) };
 }
+/** Totals 2 to 12 in one row: compact cells keep all eleven columns on screen. */
+const sumTable = (sums: number[], counts: (number | string)[]): Cave7Visual => ({ kind: "table", title: "Totals of two dice", headers: ["Total", ...sums.map(String)], rows: [["Frequency", ...counts.map(String)]], compact: true });
 function sumFreq(r: R) {
   const sums = range(2, 12), counts = sums.map((s) => Math.max(0, (6 - Math.abs(7 - s)) * 2 + r(-2, 2)));
-  return { sums, counts, total: sum(counts), visual: table("Totals of two dice", ["Total", ...sums.map(String)], [["Frequency", ...counts]]) };
+  return { sums, counts, total: sum(counts), visual: sumTable(sums, counts) };
 }
 const recordTrials: Form[] = [
   (r) => { const f = coinFreq(r); return { prompt: "How many trials were recorded?", answer: f.total, steps: ["Each trial is one toss of both coins.", `${f.hh} + ${f.ht} + ${f.th} + ${f.tt} = ${f.total}.`], visual: f.visual }; },
@@ -649,8 +670,7 @@ const recordTrials: Form[] = [
     const f = sumFreq(r), once = (i: number) => f.counts.filter((c) => c === f.counts[i]).length === 1;
     if (!f.sums.some((_, i) => once(i))) f.counts[5] = Math.max(...f.counts) + 1;
     const total = pick(r, f.sums.filter((_, i) => once(i))), times = f.counts[total - 2];
-    const visual = table("Totals of two dice", ["Total", ...f.sums.map(String)], [["Frequency", ...f.counts]]);
-    return { prompt: `In this two-dice experiment, which total was recorded exactly ${times} ${times === 1 ? "time" : "times"}?`, answer: total, steps: [`Find ${times} in the frequency row.`, `It is under the total ${total}.`], visual };
+    return { prompt: `In this two-dice experiment, which total was recorded exactly ${times} ${times === 1 ? "time" : "times"}?`, answer: total, steps: [`Find ${times} in the frequency row.`, `It is under the total ${total}.`], visual: sumTable(f.sums, f.counts) };
   },
   // Keep this form last: the Week 8 Lesson 2 guide example (seed 7007) uses it.
   (r) => { const f = sumFreq(r), k = r(4, 6), hits = sum(f.counts.slice(0, k - 1)); return { prompt: `How many trials had a total less than ${k + 1}?`, answer: hits, steps: [`Less than ${k + 1}: totals ${range(2, k).join(", ")}.`, `${f.counts.slice(0, k - 1).join(" + ")} = ${hits}.`], visual: f.visual }; },
@@ -816,5 +836,9 @@ export const chanceFormAliases: readonly (readonly [RegExp, string])[] = [
   [/^Mia lists the outcomes of .*$/, "Find the missing outcome in a list"],
   [/^Two dice are rolled\. How many outcomes .*\?$/, "Count two-dice outcomes that meet a condition"],
   [/^Two trials are done\. What is the complement of .*\?$/, "Complement of at least one"],
+  // "At least one" items are one form per ask, whatever the coins, dice or spinners.
+  [/^.* What is P\(at least one [^)]*\)\?$/, "Probability of at least one"],
+  [/^.* How many of the \d+ outcomes have at least one .*\?$/, "Count outcomes with at least one"],
+  [/^.* What is the probability of (?:rain on at least one day|scoring at least one goal|at least one light working)\?$/, "At least one from the complement"],
   [/^Which regions of the Venn diagram show the students who .*\?$/, "Shade the Venn regions for an event"],
 ];
