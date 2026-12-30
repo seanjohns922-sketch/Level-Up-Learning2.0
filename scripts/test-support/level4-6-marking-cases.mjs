@@ -683,6 +683,22 @@ export function starpathCases() {
     assert.deepEqual([t.marks.correct.length, t.marks.wrong.length], right ? [1, 0] : [0, 1], `rotate ${task.rotation} with ${presses.join(', ')}`);
     checks++;
   }
+  // A half turn about a centre near the edge: a clockwise quarter turn would leave the grid, so the press
+  // says so (naming the other button, as a half turn is the same both ways) instead of doing nothing.
+  const halfAtEdge = { ...anticlockwise, centre: { x: 1, y: 4 }, rotation: 180, markStart: { x: 1, y: 1 }, answer: { x: 1, y: 7 }, prompt: 'Turn the shape a half turn about the centre. Tap where the marked corner lands.' };
+  const stuck = harness(TRANSFORM, halfAtEdge, 5);
+  const note = () => stuck.find((props) => 'data-off-grid-note' in props).props.children;
+  assert.equal(note(), '', 'no off-grid note before a press');
+  stuck.ui.click('Turn ¼');
+  assert.match(note(), /off the grid\. A half turn is the same both ways round: try Turn ¼ back\./, 'a blocked turn tells the child why');
+  stuck.ui.click('Turn ¼ back'); stuck.ui.click('Turn ¼ back');
+  assert.equal(note(), '', 'the note clears once the copy turns');
+  stuck.ui.click('Check');
+  assert.equal(stuck.marks.correct.length, 1, 'a half turn made with Turn ¼ back twice is right');
+  const quarterStuck = harness(TRANSFORM, { ...halfAtEdge, rotation: 270, answer: { x: 4, y: 4 } }, 5);
+  quarterStuck.ui.click('Turn ¼');
+  assert.equal(quarterStuck.find((props) => 'data-off-grid-note' in props).props.children, 'That turn would take the copy off the grid.', 'a quarter turn names no direction');
+  checks += 2;
   const keyed = harness(TRANSFORM, anticlockwise, 5);
   keyed.find((props) => props.role === 'slider').props.onKeyDown({ key: 'T', shiftKey: true, preventDefault() {} });
   keyed.ui.click('Check');

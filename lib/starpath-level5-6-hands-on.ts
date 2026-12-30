@@ -76,6 +76,17 @@ export function copyIsRight(task: TransformLike, copy: Point[]): boolean {
 /** True when every point is on the grid. */
 export const onGrid = (points: Point[], bounds: { x: number; y: number }) => points.every((p) => p.x >= 0 && p.y >= 0 && p.x <= bounds.x && p.y <= bounds.y);
 
+/**
+ * What the child reads when a flip or turn would take the copy off the grid, so a press is never silently
+ * ignored. A half turn is the same both ways round, so there the other button is named; for a quarter turn
+ * the direction is the skill, so no button is named.
+ */
+export function offGridWords(task: TransformLike, press: "flip" | "turn" | "turnBack"): string {
+  if (press === "flip") return "That flip would take the copy off the grid.";
+  if (task.rotation === 180) return `That turn would take the copy off the grid. A half turn is the same both ways round: try ${press === "turn" ? "Turn ¼ back" : "Turn ¼"}.`;
+  return "That turn would take the copy off the grid.";
+}
+
 /** The prompt as the child now works it: the copy is moved, not a point tapped. The task's own words are kept otherwise. */
 export function moveCopyPrompt(prompt: string): string {
   return prompt

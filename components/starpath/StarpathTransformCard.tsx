@@ -8,7 +8,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { samePoint, type Point } from "@/data/activities/starpath/level5/coordinates";
 import { useLessonLevel } from "@/lib/level1-look";
 import { choiceWords, pointsWords, pointWords } from "@/lib/starpath-answer-words";
-import { copyIsRight, flipCopy, markIndex, moveCopyPrompt, moveCopyTask, onGrid, slideCopy, STARPATH_TRANSFORM_LEVEL, turnCopy, turnCopyBack } from "@/lib/starpath-level5-6-hands-on";
+import { copyIsRight, flipCopy, markIndex, moveCopyPrompt, moveCopyTask, offGridWords, onGrid, slideCopy, STARPATH_TRANSFORM_LEVEL, turnCopy, turnCopyBack } from "@/lib/starpath-level5-6-hands-on";
 
 type Task = Extract<PracticeTask, { kind: "starpathTransform" }>;
 const STEP = 38, PAD_L = 26, PAD_T = 14, PAD_R = 14, PAD_B = 26;
@@ -38,11 +38,20 @@ function MoveCopyBoard({ task, onCorrect, onWrong }: Props) {
   const [copy, setCopy] = useState<Point[]>(task.shape);
   const [moved, setMoved] = useState(false);
   const [settled, setSettled] = useState(false);
+  // Said when a flip or turn would take the copy off the grid, so a press is never silently ignored.
+  const [offGridNote, setOffGridNote] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; from: Point[]; moved: boolean } | null>(null);
   const mark = markIndex(task);
   const whole = !!task.expectedShape;
-  const change = (next: Point[]) => { if (settled || !onGrid(next, bounds)) return; setCopy(next); setMoved(true); };
+  const change = (next: Point[], blockedNote?: string) => {
+    if (settled) return;
+    if (!onGrid(next, bounds)) { if (blockedNote) setOffGridNote(blockedNote); return; }
+    setCopy(next); setMoved(true); setOffGridNote(null);
+  };
+  const flip = () => change(flipCopy(copy, task.line), offGridWords(task, "flip"));
+  const turn = () => change(turnCopy(copy, task.centre), offGridWords(task, "turn"));
+  const turnBack = () => change(turnCopyBack(copy, task.centre), offGridWords(task, "turnBack"));
   const perStep = () => { const r = svgRef.current?.getBoundingClientRect(); return r && r.width ? (STEP * r.width) / W : STEP; };
 
   const onPointerDown = (event: PointerEvent<SVGGElement>) => {
@@ -71,8 +80,8 @@ function MoveCopyBoard({ task, onCorrect, onWrong }: Props) {
     const keys: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
     const step = keys[event.key];
     if (step) { event.preventDefault(); change(slideCopy(copy, step[0], step[1], bounds)); }
-    else if (event.key === "f" || event.key === "F") { event.preventDefault(); change(flipCopy(copy, task.line)); }
-    else if (event.key === "t" || event.key === "T") { event.preventDefault(); change((event.shiftKey ? turnCopyBack : turnCopy)(copy, task.centre)); }
+    else if (event.key === "f" || event.key === "F") { event.preventDefault(); flip(); }
+    else if (event.key === "t" || event.key === "T") { event.preventDefault(); (event.shiftKey ? turnBack : turn)(); }
   };
   // A tap on a grid point moves the copy there by its marked corner.
   const tapPoint = (x: number, y: number) => change(slideCopy(copy, x - copy[mark]!.x, y - copy[mark]!.y, bounds));
@@ -127,10 +136,11 @@ function MoveCopyBoard({ task, onCorrect, onWrong }: Props) {
         </div>
         <div className="flex flex-col gap-2">
           <p className="m-0 text-[14px] font-bold leading-snug text-indigo-950">Drag the purple copy to slide it. Flip or turn it with the buttons. A slide or a turn alone will not always fit: try it.</p>
-          <button type="button" onClick={() => change(flipCopy(copy, task.line))} disabled={settled} className={button}>Flip</button>
-          <button type="button" onClick={() => change(turnCopy(copy, task.centre))} disabled={settled} className={turnButton}><RotateCw className="h-4 w-4 shrink-0" aria-hidden />Turn ¼</button>
-          <button type="button" onClick={() => change(turnCopyBack(copy, task.centre))} disabled={settled} className={turnButton}><RotateCcw className="h-4 w-4 shrink-0" aria-hidden />Turn ¼ back</button>
-          <button type="button" onClick={() => { if (!settled) { setCopy(task.shape); setMoved(false); } }} disabled={settled || !moved} className={button}>Start again</button>
+          <button type="button" onClick={flip} disabled={settled} className={button}>Flip</button>
+          <button type="button" onClick={turn} disabled={settled} className={turnButton}><RotateCw className="h-4 w-4 shrink-0" aria-hidden />Turn ¼</button>
+          <button type="button" onClick={turnBack} disabled={settled} className={turnButton}><RotateCcw className="h-4 w-4 shrink-0" aria-hidden />Turn ¼ back</button>
+          <p role="status" aria-live="polite" data-off-grid-note className={offGridNote ? "m-0 rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-[14px] font-bold leading-snug text-amber-950" : "sr-only"}>{offGridNote ?? ""}</p>
+          <button type="button" onClick={() => { if (!settled) { setCopy(task.shape); setMoved(false); setOffGridNote(null); } }} disabled={settled || !moved} className={button}>Start again</button>
           <div className="flex justify-center pt-1"><SubmitButton disabled={settled || !moved} onClick={check} /></div>
         </div>
       </div>
