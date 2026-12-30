@@ -11,6 +11,7 @@ import {
 import { LEVEL8_WEEK_COUNTS } from "../lib/level8-config.ts";
 import { getLessonQuestionFingerprint } from "../data/activities/year2/lessonEngine.ts";
 import { LEVEL8_TEACHING, level8TeachingGuide } from "../data/activities/level8/teaching/index.ts";
+import { generateLevel8Question, isLevel8GuideExample } from "../data/activities/level8/practice.ts";
 import { branchTreeLayout } from "../data/activities/level8/chance-visual.ts";
 import { aOrAn, joinWorking, markRoundedResults } from "../data/activities/level8/shared.ts";
 import { stripAnswerUnit } from "../lib/level7-answer.ts";
@@ -381,3 +382,17 @@ for (let week = 1; week <= LEVEL8_WEEK_COUNTS.space; week++)
         assert(!(p.z > 0 && p.x > 0 && p.x === p.y), `space w${week} l${lesson}: (${p.x}, ${p.y}, ${p.z}) is drawn on the z-axis: ${q.prompt}`);
     }
 console.log("PASS: raised 3D points are never drawn on the z-axis line.");
+// A student has just read the skill guide's worked example, so practice never serves it again.
+{
+  let state = 20261230;
+  const realRandom = Math.random;
+  Math.random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  for (const weeks of Object.values(LEVEL8_PROGRAMS))
+    for (const { lessons } of weeks)
+      for (const lesson of lessons) {
+        const { example } = level8TeachingGuide(lesson.id.split("-")[1], lesson.week, lesson.lesson);
+        for (let i = 0; i < 300; i++) assert(!isLevel8GuideExample(generateLevel8Question(null, lesson), example), `${lesson.id} practice repeated its guide example`);
+      }
+  Math.random = realRandom;
+}
+console.log("PASS: practice never repeats a skill guide's worked example.");

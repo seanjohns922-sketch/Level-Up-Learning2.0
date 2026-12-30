@@ -20,7 +20,8 @@ const h = domHarness(mocks);
 const { chooseNextLessonTurn } = h.load("components/lesson/Year2LessonEngine.tsx", ["chooseNextLessonTurn"]);
 const { getLevelForLesson } = h.load("data/activities/year2/lessonEngine.ts");
 const { LEVEL8_PROGRAMS } = h.load("data/activities/level8/program.ts");
-const { generateLevel8Question, level8Question } = h.load("data/activities/level8/questions.ts");
+const { level8Question } = h.load("data/activities/level8/questions.ts");
+const { generateLevel8Question } = h.load("data/activities/level8/practice.ts");
 
 // Seeded Math.random, so every run checks the same lessons.
 let state = 20261217;

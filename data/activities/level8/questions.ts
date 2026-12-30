@@ -1,7 +1,5 @@
-import type { Lesson } from "@/data/programs/year1";
 import {
   LEVEL8_WEEK_COUNTS,
-  isLevel8Realm,
   type Level8Realm,
 } from "@/lib/level8-config";
 import { pickLevel7LessonQuiz, promptTemplate } from "@/lib/level7-quiz";
@@ -39,16 +37,6 @@ export function level8Question(
   if (!factory)
     throw new Error(`Missing Level 8 lesson ${realm}/${week}/${lesson}`);
   return question(realm, week, lesson, seed, factory(seed >>> 0));
-}
-export function generateLevel8Question(_level: unknown, lesson: Lesson) {
-  const realm = lesson.id.split("-")[1];
-  if (!isLevel8Realm(realm)) throw new Error("Invalid Level 8 realm");
-  return level8Question(
-    realm,
-    lesson.week,
-    lesson.lesson,
-    Math.floor(Math.random() * 0x7fffffff),
-  );
 }
 const LEVEL8_FORM_ALIASES: Record<Level8Realm, readonly (readonly [RegExp, string])[]> = {
   number: numberFormAliases,

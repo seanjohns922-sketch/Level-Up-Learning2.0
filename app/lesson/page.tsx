@@ -115,7 +115,7 @@ import { getWorld3DReturnPathForLesson } from "@/lib/world3d/return-context";
 import {cave7Realm,type Cave7Realm} from "@/lib/cave7-config";
 import Level8SkillGuide from "@/components/lesson/level8/SkillGuide";
 import { LEVEL8_CONTENT_REVISION } from "@/data/activities/level8/shared";
-import { generateLevel8Question } from "@/data/activities/level8/questions";
+import { generateLevel8Question } from "@/data/activities/level8/practice";
 import { isLevel8Realm, type Level8Realm } from "@/lib/level8-config";
 import { level8DemoHref } from "@/lib/level8-routes";
 import { LEVEL8_LIVE, level8LiveHref } from "@/lib/level8-release";
