@@ -60,7 +60,8 @@ export default function ChanceCompareToolsCard({ task, onCorrect, onWrong }: { t
           <div className="rounded-xl border border-[#e4d8f5] bg-white p-3" data-chance-compare-line>
             <ChanceShareLine locked={settled} step={1 / CHANCE_LINE_STEPS} settle={settleOnLine}
               ticks={Array.from({ length: CHANCE_LINE_STEPS + 1 }, (_, k) => k / CHANCE_LINE_STEPS)}
-              marks={[{ at: 0, label: "0", word: "Impossible" }, { at: 0.25, label: "1/4" }, { at: 0.5, label: "1/2", word: "Even" }, { at: 0.75, label: "3/4" }, { at: 1, label: "1", word: "Certain" }]}
+              // Year 4 compares chances in words (AC9M4P01); fractions on a 0-1 scale come in Year 6.
+              marks={[{ at: 0, label: "Impossible" }, { at: 0.5, label: "Even chance" }, { at: 1, label: "Certain" }]}
               placed={placed} right={(id) => onTarget(Number(id))}
               where={(share) => `${Math.round(share * CHANCE_LINE_STEPS)} of ${CHANCE_LINE_STEPS} steps along`}
               onPlace={(id, share) => setPlaced((current) => (current[id] === share ? current : { ...current, [id]: share }))}
