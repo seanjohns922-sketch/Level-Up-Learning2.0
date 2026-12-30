@@ -284,7 +284,9 @@ export default function NumberLinePlace({
               data-drop-target={dragCard && !isPointPick ? "fraction-line" : undefined}
               data-fraction-line
               className={[
-                "relative mx-4 h-24 data-[drag-over]:rounded-xl data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300",
+                // A start label sits under the whole numbers, so that line is taller.
+                questionData.startFraction ? "relative mx-4 h-32" : "relative mx-4 h-24",
+                "data-[drag-over]:rounded-xl data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300",
                 isPointPick ? "" : "cursor-pointer",
               ].join(" ")}
               onClick={(event) => {
@@ -339,8 +341,9 @@ export default function NumberLinePlace({
                   style={{ left: `${(parseFraction(questionData.startFraction).value / maxWhole) * 100}%` }}
                 >
                   <span className="h-8 w-8 rounded-full border-4 border-white bg-sky-600 shadow" aria-hidden />
-                  <span className="mt-6 rounded-md bg-sky-600 px-2 py-0.5 text-xs font-black text-white">
-                    Start <FractionText value={questionData.startFraction} compact />
+                  {/* Under the row of whole numbers; the fraction is full size, so it can be read (it was about 8px). */}
+                  <span className="mt-7 inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2 py-0.5 text-base font-black text-white">
+                    Start <FractionText value={questionData.startFraction} />
                   </span>
                 </div>
               ) : null}
