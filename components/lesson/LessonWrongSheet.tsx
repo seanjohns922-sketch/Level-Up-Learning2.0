@@ -61,7 +61,7 @@ export function LessonWrongSheet({
       {studentAnswer != null ? (
         <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-orange-400/50 bg-orange-500/10 px-4 py-3">
           <span className="text-base font-bold text-orange-200">{answerLabel}</span>
-          <span className={`min-w-0 text-right font-[family-name:var(--font-display)] font-black text-orange-300${strikeStudentAnswer ? " line-through decoration-[3px]" : ""} ${answerSize(studentAnswer)}`}>{studentAnswer}</span>
+          <span className={`min-w-0 text-right font-[family-name:var(--font-display)] font-black text-orange-300 ${strikeStudentAnswer ? "line-through decoration-[3px]" : ""} ${answerSize(studentAnswer)}`}>{studentAnswer}</span>
         </div>
       ) : null}
       {correctAnswer != null ? (
