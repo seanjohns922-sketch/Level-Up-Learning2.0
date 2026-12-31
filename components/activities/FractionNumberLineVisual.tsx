@@ -45,6 +45,7 @@ export default function FractionNumberLineVisual({
   successLabel,
   wrongLabel,
   labelsAbove = false,
+  shownLabels,
 }: {
   visual: FractionNumberLineVisualData;
   interactive?: boolean;
@@ -55,6 +56,8 @@ export default function FractionNumberLineVisual({
   /** A narrow line (a worked example beside the guide): each point's label sits above its dot, joined by a
    *  leader, so a label a quarter-step from a whole number is not read with that number ("3 P"). */
   labelsAbove?: boolean;
+  /** Draw only these points (a Level 6 ordering line shows each fraction once it is placed). */
+  shownLabels?: readonly string[];
 }) {
   const { min, max } = fractionLineRange(visual);
   const subdivisions = visual.subdivisions;
@@ -92,7 +95,7 @@ export default function FractionNumberLineVisual({
 
   const previewMarker = markers.find((marker) => marker.label === previewLabel) ?? null;
 
-  const sortedMarkers = [...markers].sort((left, right) => left.left - right.left);
+  const sortedMarkers = markers.filter((marker) => !shownLabels || shownLabels.includes(marker.label)).sort((left, right) => left.left - right.left);
   const closeTo = (a?: { left: number }, b?: { left: number }) => !!a && !!b && Math.abs(a.left - b.left) < 8;
   // Exactly two marks close together (3/5 and 7/12) sit side by side on one row: smaller dots, the left
   // one's label to its left and the right one's to its right, so neither label covers the other.

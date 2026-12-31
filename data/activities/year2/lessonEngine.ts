@@ -178,6 +178,8 @@ export type FractionNumberLineVisualData = {
     position: number;
     tone?: "sky" | "emerald" | "violet";
   }>;
+  /** Level 6 multiple choice: the line sits beside the choices, so they stay on an iPad screen. */
+  besideChoices?: boolean;
 };
 
 export type IntegerNumberLineVisualData = {
@@ -263,6 +265,9 @@ export type NumberOrderQuestion = {
   helper?: string;
   correctOrder?: string[];
   visual?: IntegerNumberLineVisualData | FractionNumberLineVisualData;
+  /** Level 6 fraction ordering: a fraction appears on the line, labelled, only once it is placed, so the
+   *  line never shows unlabelled dots or gives the order away; the cards' fractions are drawn large. */
+  placedMarksOnly?: boolean;
 };
 
 /** The cards in the right order: the given order if there is one, otherwise sorted by value. */
@@ -3775,6 +3780,8 @@ export type MultiStepMethodVisualData = {
     suffix?: string;
   }>;
   supportVisual?: DiscountPriceVisualData;
+  /** Level 6: the steps sit side by side, so Check stays on an iPad screen. */
+  stepsInRow?: boolean;
 };
 
 export type StrategyOwnershipVisualData = {
@@ -7949,6 +7956,7 @@ function generateInteractiveQuestion(
         helper: chosen.helper,
         correctOrder,
         visual: makeFractionNumberLineVisual(correctOrder, "Mixed and improper fractions"),
+        placedMarksOnly: true,
       };
     }
 
@@ -8070,6 +8078,7 @@ function generateInteractiveQuestion(
         helper: chosen.helper,
         correctOrder,
         visual: makeFractionNumberLineVisual(correctOrder, "Order the fractions on the line"),
+        placedMarksOnly: true,
       };
     }
 
@@ -10805,15 +10814,14 @@ function generateGenericQuestion(
         // Names the method, not the benchmark: "near the halfway point" gave the answer away.
         helper: "Find the benchmark both fractions are closest to.",
         explanation: "7/12 is just past 6/12, and 3/5 is 6/10, just past 5/10. Both are just past one half, so 1/2 is the best benchmark.",
-        // The line shows where the two fractions sit; marking or naming 1/2 would give the answer.
-        visual: makeFractionNumberLineVisual(["7/12", "3/5"], "Compare the positions"),
+        // No line: 3/5 and 7/12 are too close to tell apart on a 0-to-1 line beside the choices.
       },
       {
         prompt: "Which is greater: 3/5 or 7/12?",
         answer: "3/5",
         options: ["3/5", "7/12", "They are equal"],
-        helper: "The number line can help when both are close together.",
-        visual: makeFractionNumberLineVisual(["7/12", "3/5"], "Compare the positions"),
+        helper: "Find a benchmark both sit near, then compare how far past it each one is.",
+        explanation: "3/5 = 6/10, which is 1/10 past 1/2. 7/12 is 1/12 past 6/12. 1/10 is more than 1/12, so 3/5 is greater.",
       },
       {
         prompt: "Which is greater: 4/7 or 5/9?",
@@ -10858,11 +10866,13 @@ function generateGenericQuestion(
         helper: "One fraction can be quickly renamed to tenths.",
       },
       {
-        prompt: "Which fraction is larger?",
-        answer: "11/12",
-        options: ["9/10", "11/12", "They are equal"],
+        // The line marks the two fractions far enough apart to read (9/10 and 11/12 sat on top of each other).
+        prompt: "Which fraction is larger: 3/4 or 5/6?",
+        answer: "5/6",
+        options: ["3/4", "5/6", "They are equal"],
         helper: "Think about each fraction's distance from 1.",
-        visual: makeFractionNumberLineVisual(["9/10", "11/12"], "Which is furthest right?"),
+        explanation: "3/4 is 1/4 away from 1 and 5/6 is only 1/6 away, so 5/6 is larger. It sits further right on the line.",
+        visual: { ...makeFractionNumberLineVisual(["3/4", "5/6"], "Which one sits further right?"), besideChoices: true },
       },
       {
         prompt: "Which is the best reason 17/18 is greater than 11/12?",
@@ -12269,6 +12279,7 @@ function generateGenericQuestion(
         prompt: "A student completes 40% of a 50-question test, then another 20% of the full test. How many questions have they completed in total?",
         answer: "30",
         helper: "Find each percentage of the full test, then combine them.",
+        explanation: "40% of 50 is 20 and 20% of 50 is 10. 20 + 10 = 30 questions.",
         placeholder: "Type the answer",
         inputType: "integer",
         visual: {
@@ -12278,8 +12289,9 @@ function generateGenericQuestion(
           steps: [
             { prompt: "What is 40% of 50?", answer: "20" },
             { prompt: "What is 20% of 50?", answer: "10" },
-            { prompt: "Add them. How many questions are completed?", answer: "30" },
+            { prompt: "Add them. How many in total?", answer: "30" },
           ],
+          stepsInRow: true,
         },
       },
       {

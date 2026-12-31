@@ -107,8 +107,12 @@ export default function NumberOrder({
     setSubmittedCorrect(null);
   }
 
+  const placedMarksOnly = questionData.placedMarksOnly === true;
+  // A weekly-quiz fraction order (only Level 6 quizzes have one) is not marked on the spot, and its cards are drawn large.
+  const quizFractionOrder = renderMode === "quiz" && isUnsupportedFractionOrder;
+
   function renderValue(value: string) {
-    return isFractionOrder ? <FractionText value={value} size="md" /> : value;
+    return isFractionOrder ? <FractionText value={value} size={placedMarksOnly || quizFractionOrder ? "lg" : "md"} /> : value;
   }
 
   function cardTone(value: string) {
@@ -187,7 +191,8 @@ export default function NumberOrder({
             </p>
           ) : null}
         </div>
-        <div className="flex gap-2">
+        {/* A weekly-quiz fraction order (only Level 6 quizzes have one) keeps the Undo and Reset beside Check. */}
+        {quizFractionOrder ? null : <div className="flex gap-2">
           <button
             type="button"
             onClick={removeLast}
@@ -202,7 +207,7 @@ export default function NumberOrder({
           >
             Reset
           </button>
-        </div>
+        </div>}
       </div>
 
       {questionData.visual?.type === "integer_number_line" ? (
@@ -212,7 +217,8 @@ export default function NumberOrder({
         <FractionNumberLineVisual
           visual={questionData.visual}
           interactive
-          previewLabel={hoveredValue}
+          shownLabels={placedMarksOnly ? selected : undefined}
+          previewLabel={placedMarksOnly ? null : hoveredValue}
           lockedLabels={selected}
           successLabel={successValue}
           wrongLabel={wrongValue}
@@ -229,7 +235,7 @@ export default function NumberOrder({
                 onDrop={() => placeDraggedIntoSlot(index)}
                 className={[
                   "flex min-h-[96px] items-center justify-center rounded-2xl border-2 border-dashed bg-slate-50 px-4 py-5 transition-all",
-                  submitted && submittedCorrect === false
+                  submitted && submittedCorrect === false && !quizFractionOrder
                     ? "animate-[pulse_0.28s_ease-in-out_1] border-rose-300"
                     : "border-slate-200",
                 ].join(" ")}
@@ -238,7 +244,10 @@ export default function NumberOrder({
                   <div
                     draggable
                     onDragStart={() => setDraggedValue(value)}
-                    className="flex w-full cursor-move items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-4 text-2xl font-black text-slate-900 shadow-sm"
+                    className={[
+                      "flex w-full cursor-move items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 font-black text-slate-900 shadow-sm",
+                      quizFractionOrder ? "py-2 text-3xl" : "py-4 text-2xl",
+                    ].join(" ")}
                   >
                     {renderValue(value)}
                   </div>
@@ -259,7 +268,10 @@ export default function NumberOrder({
                 draggable
                 onDragStart={() => setDraggedValue(value)}
                 onClick={() => selectValue(value)}
-                className="rounded-2xl border border-slate-200 bg-white p-6 text-xl font-black text-slate-900 shadow-sm transition-all duration-150 hover:-translate-y-[1px] hover:border-emerald-300 hover:bg-emerald-50"
+                className={[
+                  "rounded-2xl border border-slate-200 bg-white font-black text-slate-900 shadow-sm transition-all duration-150 hover:-translate-y-[1px] hover:border-emerald-300 hover:bg-emerald-50",
+                  quizFractionOrder ? "px-6 py-3 text-3xl" : "p-6 text-xl",
+                ].join(" ")}
               >
                 <div className="flex justify-center">{renderValue(value)}</div>
               </button>
@@ -290,7 +302,13 @@ export default function NumberOrder({
             </button>
           </div>
 
-          {submitted ? (
+          {submitted && quizFractionOrder ? (
+            <p role="status" className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
+              {selected.some((value) => !value)
+                ? "Place every card, then check."
+                : "✓ Order recorded. You can change it before you submit."}
+            </p>
+          ) : submitted ? (
             <div
               className={[
                 "mt-5 rounded-2xl border px-4 py-3 text-sm font-bold",
@@ -319,7 +337,8 @@ export default function NumberOrder({
                 onBlur={() => setHoveredValue((current) => (current === value ? null : current))}
                 disabled={selected.includes(value)}
                 className={[
-                  "rounded-2xl border p-6 text-xl font-black transition-all duration-150",
+                  "rounded-2xl border font-black transition-all duration-150",
+                  placedMarksOnly ? "px-6 py-3 text-3xl" : "p-6 text-xl",
                   wrongValue === value ? "animate-[pulse_0.28s_ease-in-out_1]" : "",
                   selected.includes(value) ? "cursor-default opacity-70" : "",
                   cardTone(value),
