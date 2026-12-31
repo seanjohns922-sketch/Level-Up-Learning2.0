@@ -458,7 +458,8 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     // Debug the Gate: a multiple of d went down the No exit; the right output is typed.
     const multiple = d * (6 + variant);
     if (variant === 3) return choice(`The gate output ${multiple - 1} for ${multiple}. What went wrong?`, "It took the No exit by mistake", ["It took the Yes exit by mistake", "Nothing went wrong at all"], gate(multiple, { title: "Gate malfunction", failOutput: String(multiple - 1), activeBranch: "fail" }), variant);
-    return typed(`The gate sent ${multiple} down the wrong exit. What number should come out?`, multiple / d, gate(multiple, { title: "Gate malfunction", failOutput: String(multiple - 1), activeBranch: "fail" }));
+    // The wrong output shows on the No exit; the child decides which exit was right.
+    return typed(`The gate sent ${multiple} down the wrong exit. What number should come out?`, multiple / d, gate(multiple, { title: "Gate malfunction", failOutput: String(multiple - 1) }));
   }
   // Program the Gate: pick the rule that lets only the right numbers through, then use it.
   if (variant % 2 === 1) return choice(`The gate must let through only numbers in the ${d} times table. Which question should it ask?`, `Multiple of ${d}?`, [`Factor of ${d}?`, `Bigger than ${d}?`], gate("?", { title: "Program the gate", decision: "? ? ?", passLabel: "let through", failLabel: "block" }), variant);

@@ -197,8 +197,12 @@ export function recomputeTypedAnswer(prompt: string, visual: unknown, answer: st
     case "function_machine_card":
       return applyRule(Number(card.input), card.rule ?? "");
     case "decision_path_card": {
-      // A quiz card may leave the path unlit (deciding is the skill): the audit decides "even?" itself.
-      const branch = card.activeBranch ?? (/\beven\?$/i.test(card.decision ?? "") ? (Number(card.input) % 2 === 0 ? "pass" : "fail") : null);
+      // A quiz card may leave the path unlit (deciding is the skill): the audit decides "even?" and
+      // "Multiple of n?" itself.
+      const multipleOf = /^Multiple of (\d+)\?$/i.exec(card.decision ?? "");
+      const branch = card.activeBranch
+        ?? (/\beven\?$/i.test(card.decision ?? "") ? (Number(card.input) % 2 === 0 ? "pass" : "fail")
+        : multipleOf ? (Number(card.input) % Number(multipleOf[1]) === 0 ? "pass" : "fail") : null);
       if (!branch) return null;
       return applyStep(Number(card.input), (branch === "pass" ? card.passLabel : card.failLabel) ?? "");
     }
