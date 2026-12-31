@@ -16893,10 +16893,11 @@ function generateGenericQuestion(
       () => {
         const step = randInt(6, 12);
         const position = randInt(3, 9);
-        return typed(`What is the ${ordinals[position]} positive multiple of ${step}?`, step * position, `Count ${position} equal jumps of ${step}.`, "Type the number", {
+        // The rule box and the helper both start at 0, so following them lands on the multiple, not one jump past it.
+        return typed(`What is the ${ordinals[position]} positive multiple of ${step}?`, step * position, `Start at 0 and make ${position} equal jumps of ${step}.`, "Type the number", {
           type: "rule_box",
           title: "Build a Pattern",
-          steps: [`Start with ${step}.`, `Keep adding ${step} each time.`],
+          steps: ["Start at 0.", `Keep adding ${step}: each jump lands on the next multiple.`],
         });
       },
       () => {
