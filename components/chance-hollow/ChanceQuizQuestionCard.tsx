@@ -32,6 +32,8 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
   const typedKind = diceTap ? null : chanceQuizCountTyped(level, task) ? "count" : chanceQuizFractionTyped(level, task) ? "fraction" : null;
   // A typed Level 5 answer is read without the choices, which would give it away.
   const readText = level === 5 && (diceTap || typedKind) ? task.prompt : task.speakText;
+  // Level 5: four short choices under a picture sit two by two, so Next stays on screen after answering.
+  const twoByTwo = level === 5 && !!task.visual && task.options.length === 4 && task.options.every((option) => option.length <= 56);
 
   function choose(option: string) {
     setPicked(option);
@@ -55,7 +57,7 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
       ) : typedKind ? (
         <ChanceTypedAnswer kind={typedKind} options={task.options} locked={false} onAnswer={choose} />
       ) : (
-      <div className="grid gap-3">
+      <div className={`grid gap-3 ${twoByTwo ? "sm:grid-cols-2" : ""}`}>
         {task.options.map((option) => (
           <button
             key={option}

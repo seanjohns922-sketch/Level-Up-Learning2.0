@@ -591,13 +591,19 @@ export function PracticeRunner({
     return isPracticeTaskSafe(emergency) ? emergency : null;
   }, [getTask]);
 
+  // React's development checks run this initializer twice; the first task is kept, so the second call
+  // must not draw again, or a lesson told in steps (decide, then solve; verdict, evidence, fraction)
+  // would lose its second step before it is shown. Production calls it once either way.
+  const firstTaskRef = useRef<PracticeTask | null>(null);
   // The initializer intentionally seeds the repetition refs before first paint.
   // eslint-disable-next-line react-hooks/refs
   const [task, setTask] = useState<PracticeTask>(() => {
+    if (firstTaskRef.current) return firstTaskRef.current;
     const ctx = { secondsLeft: totalSeconds, totalSeconds, elapsedSeconds: 0, difficulty: "easy" as Difficulty };
     const initialTask = generateLessonTask(ctx);
     const safeTask = initialTask ?? getTask(ctx);
     safeTask.difficulty = ctx.difficulty;
+    firstTaskRef.current = safeTask;
     return safeTask;
   });
   // Ground runs on levelNumber 1, but Level 1's guides are far too hard for it.
@@ -651,6 +657,8 @@ export function PracticeRunner({
   const chanceLine = isChance && task.kind === "mcq" ? chanceLinePlan(liveContext?.lessonId, task) : null;
   // Level 4 Chance: a big chance tool (bag, spinner, die, coin) leaves room for its answers only in two columns.
   const chanceToolBeside = isChance && levelNumber === 4 && task.kind === "mcq" && ["bag", "spinner", "die", "coin"].includes((task as McqTask).visual?.type ?? "");
+  // Level 5 results charts are tall: their four sentence choices sit two by two, so Next stays on screen.
+  const chanceChartPairs = isChance && levelNumber === 5 && task.kind === "mcq" && (task as McqTask).visual?.type === "frequency" && (task as McqTask).options.length === 4;
   const [chanceLineReady, setChanceLineReady] = useState(-1);
   const chanceAsleep = chanceLine?.mode === "place" && chanceLineReady !== taskNonce;
   // Level 5 Week 3 Lesson 1: tap the dice-grid cells that make the total, then type how many.
@@ -1649,7 +1657,7 @@ export function PracticeRunner({
             onAnswer={(response) => (response === (task as McqTask).answer ? markCorrect() : markWrong(response))} />
         ) : null}
         {task.kind === "mcq" && !skipJump && !diceTap && !chanceTyped && (!chanceLine || chanceLine.mode === "place") && (
-          <div className={`grid gap-3 ${(task as McqTask).optionIcons || chanceToolBeside ? "sm:grid-cols-2" : ""}`}>
+          <div className={`grid gap-3 ${(task as McqTask).optionIcons || chanceToolBeside || chanceChartPairs ? "sm:grid-cols-2" : ""}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
               <button
                 key={`${opt}-${idx}`}
@@ -1764,7 +1772,10 @@ export function PracticeRunner({
           <LessonWrongSheet
             realmId={realmId}
             answerLabel="Your answer"
-            studentAnswer={currentWrongFeedback.studentAnswer && currentWrongFeedback.studentAnswer !== "Incorrect attempt" ? currentWrongFeedback.studentAnswer : undefined}
+            studentAnswer={currentWrongFeedback.studentAnswer && currentWrongFeedback.studentAnswer !== "Incorrect attempt"
+              // A typed fraction (Level 5 Chance) reads as a fraction, as the correct answer beside it does.
+              ? (chanceTyped === "fraction" ? <MathFormattedText text={currentWrongFeedback.studentAnswer} /> : currentWrongFeedback.studentAnswer)
+              : undefined}
             correctAnswer={currentCorrectAnswer ? (typeof currentCorrectAnswer === "string" ? <MathFormattedText text={currentCorrectAnswer} /> : currentCorrectAnswer) : undefined}
             explanation={notQuiteSheet ? level1WrongText ?? undefined : level2WrongLine && currentWrongExplanation === GENERIC_WRONG_EXPLANATION ? undefined : currentWrongExplanation}
             speech={{ text: level1WrongLine ?? incorrectFeedbackSpeech, speechKey: `incorrect-feedback:${currentWrongFeedback.id}` }}
