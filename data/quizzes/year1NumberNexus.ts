@@ -99,18 +99,16 @@ function rows(groupCount: number, groupSize: number): Year1NumberNexusQuizQuesti
   return { type: "rows", rows: Array.from({ length: groupCount }, () => groupSize), dotSize: 20, gap: 7, rowGap: 10 };
 }
 
-/** The fewest Australian notes and coins for each amount, one amount after another. */
-function money(...amounts: number[]): Year1NumberNexusQuizQuestion["visual"] {
+/** The fewest Australian notes and coins for an amount. */
+function money(amount: number): Year1NumberNexusQuizQuestion["visual"] {
   const denominations = [20, 10, 5, 2, 1] as const;
   const items: Array<{ value: number; label: string; image: string; kind: "coin" | "note" }> = [];
-  for (const amount of amounts) {
-    let remaining = amount;
-    for (const value of denominations) {
-      while (remaining >= value) {
-        const kind = value >= 5 ? "note" : "coin";
-        items.push({ value, label: `$${value}`, image: kind === "note" ? `/coins/note-${value}.png` : `/coins/coin-${value}.png`, kind });
-        remaining -= value;
-      }
+  let remaining = amount;
+  for (const value of denominations) {
+    while (remaining >= value) {
+      const kind = value >= 5 ? "note" : "coin";
+      items.push({ value, label: `$${value}`, image: kind === "note" ? `/coins/note-${value}.png` : `/coins/coin-${value}.png`, kind });
+      remaining -= value;
     }
   }
   return { type: "money", items };
@@ -279,8 +277,9 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     if (week === 7 && lesson === 3) {
       const first = 4 + offset;
       const second = 2 + (index % 4);
-      // The money for each price, not the total (which is the answer).
-      return typed(questionId, lesson, `A badge costs $${first} and a map costs $${second}. What is the total cost?`, first + second, money(first, second));
+      // No money picture: coins for both prices add up to the total, so counting them gives the
+      // answer away. The prices are in the question; the child adds them.
+      return typed(questionId, lesson, `A badge costs $${first} and a map costs $${second}. What is the total cost?`, first + second);
     }
 
     if (week === 8 && lesson === 1) {

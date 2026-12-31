@@ -287,7 +287,8 @@ for (let week = 1; week <= 12; week += 1) {
     assert(lessonItems(2).every((item) => visualType(item) === "part_whole"), "Week 6 Lesson 2 must use part-whole models.");
   }
   if (week === 7) {
-    assert(lessonItems(3).every((item) => visualType(item) === "money"), "Week 7 Lesson 3 must retain the taught money representation.");
+    // Money for both prices adds up to the total, so the quiz shows no money: the child adds the prices.
+    assert(lessonItems(3).every((item) => visualType(item) === undefined && /costs \$\d+ and .* costs \$\d+/.test(item.prompt)), "Week 7 Lesson 3 must ask for a total from two prices with no money picture.");
   }
   if (week === 8) {
     assert(lessonItems(1).every((item) => visualType(item) === "collection_change"), "Week 8 Lesson 1 must assess additive situation models.");

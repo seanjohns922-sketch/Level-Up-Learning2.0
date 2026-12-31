@@ -202,12 +202,8 @@ let checks = 0;
   assert(story.some((question) => /\b(more|wins)\b/.test(question.prompt)) && story.some((question) => /\b(used|taken|away)\b/.test(question.prompt)), "Week 7 Lesson 2 'Apply addition and subtraction' is one operation.");
   const answers = story.map((question) => Number(question.correctValue));
   assert(answers.some((answer, index) => index > 0 && answer < answers[index - 1]!), "Week 7 Lesson 2 answers count up in order.");
-  // Money pictures show each price, never one note or coin worth the answer.
-  for (const question of lessonOf(7, 3)) {
-    if (question.visual?.type !== "money") continue;
-    const answer = Number(question.correctValue);
-    assert(question.visual.items.every((item) => item.value !== answer), `${question.id} shows a $${answer} note or coin, the answer.`);
-  }
+  // Money for both prices would add up to the total, so totals questions show no money at all.
+  for (const question of lessonOf(7, 3)) assert(!question.visual, `${question.id} shows money worth the total, the answer.`);
   checks += 9;
 }
 
