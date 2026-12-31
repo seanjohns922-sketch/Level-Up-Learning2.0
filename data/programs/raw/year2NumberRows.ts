@@ -403,11 +403,13 @@ export const year2NumberRows: ProgramRow[] = [
         count: 6,
         mode: "odd_even_sums",
       }),
+      // Addition facts within 20, so the AC9M2A02 label is true (L2-NN-03, L2-NN-04). The lesson's
+      // odd-or-even sums stay in the sort and the multiple-choice item.
       makeActivity("typed_response", 1, {
         min: 0,
-        max: 50,
-        mode: "odd_even_sums",
-        sourceActivityType: "odd_even_sort",
+        max: 20,
+        mode: "facts_within_20",
+        sourceActivityType: "addition_strategy",
       }),
       makeActivity("multiple_choice", 1, {
         min: 0,
@@ -893,11 +895,13 @@ export const year2NumberRows: ProgramRow[] = [
         allowedGroupSizes: [2, 5, 10],
         mode: "grouping",
       }),
+      // A story that is not about money: children making teams (L2-NN-04).
       makeActivity("division_groups", 1, {
         minTotal: 6,
         maxTotal: 30,
         allowedGroupSizes: [2, 5, 10],
         mode: "grouping",
+        story: "teams",
       }),
     ],
     curriculum: ["AC9M2N05"],
@@ -1050,9 +1054,14 @@ export const year2NumberRows: ProgramRow[] = [
         mode: "shade_fraction",
         denominators: [2, 4],
       }),
-      makeActivity("area_model_select", 1, {
-        mode: "match_model",
-        denominators: [2, 4],
+      // Half of a collection, not only of a shape (L2-NN-04). It takes the place of "Match 1/2 to the
+      // picture", which asked the same as "Which shows 1/2?" above.
+      makeActivity("division_groups", 1, {
+        minTotal: 4,
+        maxTotal: 20,
+        allowedGroupSizes: [2, 3, 4, 5, 6, 7, 8, 9, 10],
+        mode: "sharing",
+        story: "half",
       }),
     ],
     curriculum: ["AC9M2N03"],

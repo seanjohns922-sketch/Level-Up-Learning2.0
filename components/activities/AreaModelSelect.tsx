@@ -19,7 +19,8 @@ function FractionGrid({
 }) {
   const active = interactive ? selectedParts ?? [] : shadedParts;
   return (
-    <div data-fraction-grid data-parts={denominator} className={`grid gap-2 rounded-lg bg-white p-3 shadow-sm ${denominator === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+    // Thirds are three equal strips side by side; a 2 by 2 grid with a gap made one third look like a quarter (L2-NN-J03).
+    <div data-fraction-grid data-parts={denominator} className={`grid gap-2 rounded-lg bg-white p-3 shadow-sm ${denominator === 1 ? "grid-cols-1" : denominator === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
       {Array.from({ length: denominator }).map((_, index) => {
         const filled = active.includes(index);
         const cellClass = [

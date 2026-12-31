@@ -78,7 +78,7 @@ function PlaceValueBuilderInner({
         ) : null}
       </div>
 
-      <PlaceValueMABVisual questionData={mabVisualData} title="MAB model" />
+      <PlaceValueMABVisual questionData={mabVisualData} title="MAB model" hideCounts={questionData.hideCounts} />
 
       {questionData.mode === "identify_number" ? (
         <div className="mt-4 rounded-2xl border border-teal-100 bg-teal-50 p-3">

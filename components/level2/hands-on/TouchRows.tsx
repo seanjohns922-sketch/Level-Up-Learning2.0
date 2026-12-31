@@ -6,6 +6,7 @@ import ArrayRows, { countRow, sayRowTotal } from "@/components/level1/hands-on/A
 /**
  * Equal groups drawn as rows (Level 1's array rows): touching each row counts on aloud (10, 20,
  * 30) and shows the running total beside it, so a 10 by 10 array is ten touches, not 100 dots.
+ * The last total is the answer, so it shows as "?" and is not said (L2-NN-02).
  */
 export default function TouchRows({ rows, perRow, label, onReady }: { rows: number; perRow: number; label: "Group" | "Row"; onReady: (ready: boolean) => void }) {
   const size = Array<number>(rows).fill(perRow);
@@ -15,7 +16,7 @@ export default function TouchRows({ rows, perRow, label, onReady }: { rows: numb
   function touch(row: number) {
     const next = countRow(counted, row);
     setCounted(next);
-    sayRowTotal(size, next, row);
+    sayRowTotal(size, next, row, true);
   }
-  return <ArrayRows size={size} filled={size} counted={counted} pile={null} label={label} onTouch={touch} />;
+  return <ArrayRows size={size} filled={size} counted={counted} pile={null} label={label} hideFinalTotal finalMark="?" onTouch={touch} />;
 }

@@ -212,6 +212,7 @@ const approvedHandsOn: Record<Level2HandsOn["kind"], string[]> = {
   friendlyTen: ["5.3"],
   purse: ["11.2"],
   hoops: ["4.1", "4.2", "4.3"],
+  missingNumber: ["7.1", "7.2", "7.3"],
 };
 const handsOnReached = new Map<string, Set<string>>();
 let handsOnChecks = 0;

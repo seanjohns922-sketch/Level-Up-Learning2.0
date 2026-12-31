@@ -22,7 +22,7 @@ export const countRow = (counted: number[], row: number) => (counted[row] ? coun
  * tapped to fill the next space), and each row that fills glows and counts on aloud (2, 4, 6).
  * Touch: the rows are already full, and touching each one in turn counts on the same way.
  */
-export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, showPileCount = true, hideFinalTotal = false, assessmentMode = false, onAdd, onTake, onTouch }: {
+export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, showPileCount = true, hideFinalTotal = false, finalMark = "", assessmentMode = false, onAdd, onTake, onTouch }: {
   /** Spaces in each row. */
   size: number[];
   /** Counters in each row. */
@@ -38,6 +38,8 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
   showPileCount?: boolean;
   /** Leaves the last running total unwritten once every row is counted, when that total is the answer. */
   hideFinalTotal?: boolean;
+  /** What stands in the hidden last total's place ("?" at Level 2, L2-NN-02); blank by default. */
+  finalMark?: string;
   /** A weekly quiz: no pile count, no running totals and no numbered row names, which count for the child. */
   assessmentMode?: boolean;
   onAdd?: () => void;
@@ -45,7 +47,8 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
   onTouch?: (row: number) => void;
 }) {
   const lastTurn = counted.every(Boolean) ? Math.max(...counted) : 0;
-  const totals = countedOn(size, counted).map((total, row) => (assessmentMode || (hideFinalTotal && counted[row] === lastTurn) ? null : total));
+  const hiddenFinal = (row: number) => hideFinalTotal && counted[row] === lastTurn;
+  const totals = countedOn(size, counted).map((total, row) => (assessmentMode || hiddenFinal(row) ? null : total));
   // Rows fill in order, so the running totals read 2, 4, 6 down the page.
   const nextRow = filled.findIndex((count, row) => count < size[row]!);
   const lastFilled = filled.reduce((last, count, row) => (count ? row : last), -1);
@@ -88,7 +91,7 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
               ) : (
                 <button type="button" data-count-row={row} aria-label={`Count ${label.toLowerCase()} ${row + 1}`} disabled={Boolean(counted[row])} onClick={() => onTouch?.(row)} className={`${rowBox} transition active:scale-95 disabled:cursor-default`}>{cells}</button>
               )}
-              {assessmentMode ? null : <span aria-live="polite" className="w-12 font-[family-name:var(--font-display)] text-[30px] font-black text-[#0f766e]">{totals[row] ?? ""}</span>}
+              {assessmentMode ? null : <span aria-live="polite" className="w-12 font-[family-name:var(--font-display)] text-[30px] font-black text-[#0f766e]">{totals[row] ?? (hiddenFinal(row) ? finalMark : "")}</span>}
             </div>
           );
         })}
@@ -97,9 +100,10 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
   );
 }
 
-/** Says the running total for a row once it is counted. */
-export function sayRowTotal(size: number[], counted: number[], row: number) {
+/** Says the running total for a row once it is counted; `keepFinal` leaves the last one (the answer) unsaid. */
+export function sayRowTotal(size: number[], counted: number[], row: number, keepFinal = false) {
   const total = countedOn(size, counted)[row];
+  if (keepFinal && counted.every(Boolean)) return;
   if (total) void speak(String(total));
 }
 

@@ -49,7 +49,9 @@ export type Level2HandsOn =
   /** W11 L2: pay each price into the purse with real notes and coins. */
   | { kind: "purse"; prices: Array<{ item: string; price: number }> }
   /** W4: drag the number cards into the Odd and Even hoops. */
-  | { kind: "hoops" };
+  | { kind: "hoops" }
+  /** W7: "If 15 + ? = 18, what is the missing number?" is typed, not picked (L2-NN-J06). */
+  | { kind: "missingNumber"; a: number; total: number };
 
 /** How the task is answered once the hands-on part is done. */
 export type Level2Answer =
@@ -101,6 +103,12 @@ export function roundingValue(prompt: string): number | null {
 export function oddEvenValue(prompt: string): number | null {
   const match = /^Is (\d+) odd or even\?$/.exec(prompt) ?? /^Type "odd" or "even" for (\d+)\.$/.exec(prompt);
   return match ? Number(match[1]) : null;
+}
+
+/** "If 15 + ? = 18, what is the missing number?" */
+export function missingAddend(prompt: string): { a: number; total: number } | null {
+  const match = /^If (\d+) \+ \? = (\d+), what is the missing number\?$/.exec(prompt);
+  return match ? { a: Number(match[1]), total: Number(match[2]) } : null;
 }
 
 /** "Regroup 1 hundred as 10 tens in 877. How many tens now?" */
@@ -211,6 +219,11 @@ export function level2HandsOn(lessonId: string, question: Year2QuestionData): Le
 
   if (["4.1", "4.2", "4.3"].includes(lesson) && q.kind === "odd_even_sort" && (q.mode === "identify" || q.mode === "odd_even_sums")) return { kind: "hoops" };
 
+  if (["7.1", "7.2", "7.3"].includes(lesson) && q.kind === "multiple_choice") {
+    const missing = missingAddend(q.prompt);
+    if (missing && missing.total > missing.a) return { kind: "missingNumber", ...missing };
+  }
+
   if (lesson === "7.2" && q.kind === "fact_family" && q.mode === "write_sentences" && (q.familyType ?? "add_sub") === "add_sub") {
     const [a, b, total] = q.family as [number, number, number];
     if (a + b !== total) return null;
@@ -250,13 +263,16 @@ export function pricesOf(prompt: string): Array<{ item: string; price: number }>
   return null;
 }
 
+const TYPED_KINDS = new Set<Level2HandsOn["kind"]>(["jumps", "roll", "takeAway", "friendlyTen", "rows", "missingNumber"]);
+
 /** How a hands-on task is answered: the task's own choices or answer, never a new one. */
 export function level2Answer(plan: Level2HandsOn, question: Year2QuestionData): Level2Answer {
   if (["build", "trade", "factFamily", "order", "flag", "skipJump", "patternTiles", "hoops"].includes(plan.kind)) return { type: "board" };
   const q = question as Year2QuestionData & { answer?: unknown; options?: unknown[]; expected?: number };
   const answer = q.kind === "number_line" ? String(q.expected) : String(q.answer);
-  // The approved designs type the jump sum and the nearest ten; money, odd/even and join keep their choices.
-  if ((plan.kind === "jumps" || plan.kind === "roll") && /^\d+$/.test(answer)) return { type: "number", answer: Number(answer) };
+  // Numbers worked out are typed: the jump sum, the nearest ten, the take-away, the friendly ten, the count
+  // on the rows and the missing number (L2-NN-J06). Money, odd/even and join keep their approved choices.
+  if (TYPED_KINDS.has(plan.kind) && /^\d+$/.test(answer)) return { type: "number", answer: Number(answer) };
   if (q.kind === "typed_response" || q.kind === "place_value_builder") return /^\d+$/.test(answer) ? { type: "number", answer: Number(answer) } : { type: "word", answer };
   const options = (q.options ?? []).map(String);
   const prefix = q.kind === "mixed_word_problem" ? q.optionPrefix : undefined;
@@ -389,7 +405,45 @@ export function level2Explanation(plan: Level2HandsOn, question: Year2QuestionDa
     }
     case "hoops":
       return "Even numbers end in 0, 2, 4, 6 or 8: every counter has a partner. Odd numbers end in 1, 3, 5, 7 or 9: one is left over.";
+    case "missingNumber":
+      return `Count on from ${plan.a} to ${plan.total}: that is ${plan.total - plan.a}. So ${plan.a} + ${plan.total - plan.a} = ${plan.total}.`;
     case "factFamily":
       return question.kind === "fact_family" ? `The family ${plan.family.join(", ")} makes: ${question.answers.join(", ")}.` : null;
+  }
+}
+
+/** "1 of 4 parts shaded": a Level 2 fraction picture named in words, never by its letter (L2-NN-J03). */
+export function fractionPictureWords(question: Year2QuestionData | null, modelId: string): string {
+  if (question?.kind !== "area_model_select") return modelId;
+  const model = question.models?.find((entry) => entry.id === modelId);
+  if (!model) return modelId;
+  const shaded = model.shadedParts?.length ?? model.numerator;
+  return `${shaded} of ${model.denominator} ${model.denominator === 1 ? "part" : "parts"} shaded`;
+}
+
+/**
+ * The right answer as the Level 2 wrong sheet shows it, for the tasks whose answer is built or picked
+ * rather than one stored value (L2-NN-J02, J03, J05). Null keeps the task's own answer.
+ */
+export function level2CorrectAnswer(question: Year2QuestionData | null): string | null {
+  if (!question) return null;
+  switch (question.kind) {
+    case "arrays":
+      return question.mode === "repeated_addition" && question.repeatedAddition ? question.repeatedAddition : null;
+    case "area_model_select":
+      if (question.mode === "shade_fraction") return `${question.numerator} of ${question.denominator} parts shaded`;
+      if (question.mode === "repeated_halving") return question.connectionAnswer ?? null;
+      return question.correctModelId ? fractionPictureWords(question, question.correctModelId) : null;
+    case "partition_expand": {
+      if (question.standard.thousands || question.target >= 1000) return null;
+      const standard = { hundreds: question.standard.hundreds / 100, tens: question.standard.tens / 10, ones: question.standard.ones };
+      if (question.mode === "expand") return PLACES.map((place) => String(standard[place] * PLACE_VALUE[place])).join(" + ");
+      if (question.mode === "partition") return quantityExpression(standard);
+      // Any other way is right; one trade shows a way that works.
+      const traded = standard.hundreds ? { ...standard, hundreds: standard.hundreds - 1, tens: standard.tens + 10 } : standard.tens ? { ...standard, tens: standard.tens - 1, ones: standard.ones + 10 } : null;
+      return traded ? `Another way, such as ${quantityExpression(traded)}` : null;
+    }
+    default:
+      return null;
   }
 }

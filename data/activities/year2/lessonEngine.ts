@@ -247,6 +247,8 @@ export type PlaceValueBuilderQuestion = {
   place?: PlaceValueName;
   visualMode: "mab";
   placeValues: PlaceValueName[];
+  /** Level 2 "How many tens?" and "What number is shown?": the blocks are counted, never labelled (L2-NN-J01). */
+  hideCounts?: true;
 };
 
 export type NumberOrderQuestion = {
@@ -285,6 +287,8 @@ export type PartitionExpandQuestion = {
     tens: number;
     ones: number;
   };
+  /** Level 2 expanded form: the child writes each place's value (900 + 70 + 4), not its digit (L2-NN-J07). */
+  valueBoxes?: true;
 };
 
 export type NumberLineQuestion = {
@@ -597,6 +601,8 @@ export type DivisionGroupsQuestion = {
   inverseFact?: string;
   /** Levels 2 and 3 share or group real counters by dragging before typing the answer. */
   handsOn?: boolean;
+  /** Level 2 stories that are not about money (L2-NN-04): children making teams, or half of a group. */
+  story?: "teams" | "half";
   explanation?: string;
 };
 
@@ -4013,6 +4019,8 @@ type GenericConfig = Record<string, unknown> & {
   allowGenericFallback?: boolean;
   allowedGroupSizes?: number[];
   boardIndex?: number;
+  /** Level 2 division stories (L2-NN-04): "teams" groups children into teams; "half" shares a group between 2. */
+  story?: "teams" | "half";
 };
 
 type ValidationReason = "alignment" | "difficulty" | "visual_missing" | "mode_blocked";
@@ -6921,11 +6929,43 @@ function randomFromList<T>(items: T[]): T {
   return items[randInt(0, items.length - 1)] ?? items[0];
 }
 
+/**
+ * Level 2 Week 4 addition facts within 20 (AC9M2A02, L2-NN-03/04): a double, a near double or a sum
+ * that bridges ten, with a hint that names the strategy, never the answer.
+ */
+function year2FactWithin20(): AdditionStrategyQuestion {
+  const kind = randInt(0, 2);
+  let a: number;
+  let b: number;
+  let hint: string;
+  let mode: AdditionStrategyQuestion["mode"];
+  if (kind === 0) {
+    a = randInt(3, 10);
+    b = a;
+    hint = "Use a doubles fact you know.";
+    mode = "doubles";
+  } else if (kind === 1) {
+    const base = randInt(3, 9);
+    [a, b] = randInt(0, 1) ? [base, base + 1] : [base + 1, base];
+    hint = `Use a near double: think of double ${Math.min(a, b)}, then add 1.`;
+    mode = "near_doubles";
+  } else {
+    a = randInt(6, 9);
+    b = randInt(11 - a, 9);
+    hint = `Bridge ten: make 10 from ${a} first, then add the rest.`;
+    mode = "friendly_numbers";
+  }
+  const answer = a + b;
+  return { kind: "addition_strategy", prompt: `What is ${a} + ${b}?`, hint, a, b, answer, options: uniqueNumberOptions(answer).map(Number), mode };
+}
+
 function generateAdditionStrategyQuestion(
   config: GenericConfig,
   level: SupportedMathLevel,
   lesson: Lesson
 ): AdditionStrategyQuestion {
+  if (lesson.id.startsWith("y2-") && config.mode === "facts_within_20") return year2FactWithin20();
+
   if (isYear3Week5Lesson(level, lesson) && lesson.lesson === 1) {
     return buildYear3Week5AdditionQuestion(config);
   }
@@ -7633,6 +7673,8 @@ function generateInteractiveQuestion(
       mode === "missing_mab_part"
         ? missingMabPlace(activePlaces, target)
         : activePlaces[randInt(0, activePlaces.length - 1)] ?? "ones";
+    // Level 2: when the count or the number is the question, the blocks carry no count labels (L2-NN-J01).
+    const countsHidden = lesson.id.startsWith("y2-") ? ({ hideCounts: true } as const) : {};
 
     if (mode === "identify_place") {
       return {
@@ -7660,6 +7702,7 @@ function generateInteractiveQuestion(
         place,
         visualMode: "mab",
         placeValues: activePlaces,
+        ...countsHidden,
       };
     }
 
@@ -7715,6 +7758,7 @@ function generateInteractiveQuestion(
       mode: "identify_number",
       visualMode: "mab",
       placeValues: activePlaces,
+      ...countsHidden,
     };
   }
 
@@ -8129,6 +8173,7 @@ function generateInteractiveQuestion(
       target,
       mode,
       standard: partitionNumber(target),
+      ...(mode === "expand" && lesson.id.startsWith("y2-") ? { valueBoxes: true as const } : {}),
     };
   }
 
@@ -8153,6 +8198,8 @@ function generateInteractiveQuestion(
       // Level 4 also never asks for a number exactly halfway between the multiples.
       const halfway = (n: number) => lesson.id.startsWith("y4-") && n % targetUnit === targetUnit / 2;
       while (fitsUnit && (value % targetUnit === 0 || roundToNearest(value, targetUnit) === 0 || halfway(value))) value = randInt(min, max);
+      // Level 2 keeps its whole 0-100 hill, but never a number that is already a ten (L2-NN-01, as Level 3).
+      while (lesson.id.startsWith("y2-") && value % targetUnit === 0) value = randInt(min, max);
       const rounded = roundToNearest(value, targetUnit);
       const { prompt, helper, money } = roundingWordProblem(value, targetUnit);
       return {
@@ -9167,7 +9214,9 @@ function generateInteractiveQuestion(
           ? config.allowedGroupSizes
           : [2, 3, 4, 5, 6, 8, 10]);
     // Levels 2 and 3 move every counter by hand, so totals stay small enough to share in a minute.
-    const handsOn = (level === 2 || level === 3) && mode !== "inverse_link";
+    // Level 2's inverse link groups loose counters too, so the fact is found, not read (L2-NN-J02).
+    const handsOn = level === 2 || (level === 3 && mode !== "inverse_link");
+    const story = level === 2 && (config.story === "teams" || config.story === "half") ? config.story : undefined;
     const candidateMax = handsOn ? Math.min(maxTotal, HANDS_ON_DIVISION_MAX_TOTAL) : maxTotal;
     const candidatePairs: Array<{ groups: number; groupSize: number; total: number }> = [];
     for (const groups of allowedSizes) {
@@ -9178,15 +9227,21 @@ function generateInteractiveQuestion(
         }
       }
     }
+    // Half of a group is sharing between 2.
+    const pairs = story === "half" ? candidatePairs.filter((candidate) => candidate.groups === 2) : candidatePairs;
     const pair =
-      candidatePairs[randInt(0, candidatePairs.length - 1)] ??
+      pairs[randInt(0, pairs.length - 1)] ??
       { groups: 2, groupSize: 2, total: 4 };
     const { groups, groupSize, total } = pair;
 
     return {
       kind: "division_groups",
       prompt:
-        mode === "grouping"
+        story === "teams"
+          ? `${total} children make teams of ${groupSize}. How many teams are there?`
+          : story === "half"
+          ? `What is half of ${total}?`
+          : mode === "grouping"
           ? `${total} objects are put into groups of ${groupSize}. How many groups are there?`
           : mode === "inverse_link"
           ? `How many groups of ${groupSize} can be made from ${total} objects?`
@@ -9199,8 +9254,13 @@ function generateInteractiveQuestion(
       mode,
       inverseFact: `${groups} × ${groupSize} = ${total}`,
       ...(handsOn ? { handsOn } : {}),
+      ...(story ? { story } : {}),
       explanation:
-        mode === "sharing"
+        story === "teams"
+          ? `${total} children in teams of ${groupSize} make ${groups} teams, because ${groups} × ${groupSize} = ${total}.`
+          : story === "half"
+          ? `Share ${total} into 2 equal groups: ${groupSize} in each. Half of ${total} is ${groupSize}.`
+          : mode === "sharing"
           ? `${total} shared equally into ${groups} groups gives ${groupSize} in each group, because ${groups} × ${groupSize} = ${total}.`
           : `${total} in groups of ${groupSize} makes ${groups} groups, because ${groups} × ${groupSize} = ${total}.`,
     };
@@ -26338,8 +26398,8 @@ function generateGenericQuestion(
       const targets =
         config.targets?.filter((target): target is number => typeof target === "number") ?? [10];
       const targetUnit = targets[randInt(0, targets.length - 1)];
-      // Levels 3 and 4: never a number that is already rounded ("What is 1,190 rounded to the nearest 10?").
-      const fitsUnit = lesson.id.startsWith("y3-") || lesson.id.startsWith("y4-");
+      // Levels 2, 3 and 4: never a number that is already rounded ("What is 1,190 rounded to the nearest 10?").
+      const fitsUnit = lesson.id.startsWith("y2-") || lesson.id.startsWith("y3-") || lesson.id.startsWith("y4-");
       while (fitsUnit && value % targetUnit === 0) value = randomStepValue(min, Math.max(min + step, max), step);
       const rounded = roundToNearest(value, targetUnit);
       const answer = String(rounded);

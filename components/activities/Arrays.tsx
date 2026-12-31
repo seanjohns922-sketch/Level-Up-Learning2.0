@@ -60,11 +60,7 @@ export default function Arrays({
             ? `${questionData.rows} rows of ${questionData.columns}`
             : `${questionData.rows} rows × ${questionData.columns} columns`}
         </div>
-        {questionData.mode === "repeated_addition" && questionData.repeatedAddition ? (
-          <div className="mt-2 text-sm text-teal-900">
-            Think: {questionData.columns} added {questionData.rows} times.
-          </div>
-        ) : null}
+        {/* No "Think: 5 added 10 times" line: it said the sentence the child is asked to find (L2-NN-J02). */}
       </div>
 
       <div className="mt-6 grid gap-3">

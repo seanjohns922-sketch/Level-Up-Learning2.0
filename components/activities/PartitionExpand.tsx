@@ -75,7 +75,17 @@ export default function PartitionExpand({
     return Number(values[key] || "0");
   }
 
+  // Level 2 expanded form (L2-NN-J07): each box takes the place's value, 900 + 70 + 4.
+  const valueBoxes = questionData.valueBoxes === true;
+
   function check() {
+    if (valueBoxes) {
+      const right = places.every((place) => numericValue(place.key) === (questionData.standard[place.key] ?? 0));
+      const written = places.map((place) => values[place.key] || "0").join(" + ");
+      if (right) onCorrect?.();
+      else onWrong?.(written);
+      return;
+    }
     const thousands = numericValue("thousands");
     const hundreds = numericValue("hundreds");
     const tens = numericValue("tens");
@@ -109,7 +119,7 @@ export default function PartitionExpand({
   }
 
   const total = places.reduce((sum, place) => {
-    return sum + placeValueFromQuantity(place.key, numericValue(place.key));
+    return sum + (valueBoxes ? numericValue(place.key) : placeValueFromQuantity(place.key, numericValue(place.key)));
   }, 0);
   const quantityExpression = places
     .map((place) => formatPlaceQuantity(place.key, numericValue(place.key)))
@@ -205,7 +215,7 @@ export default function PartitionExpand({
               {item.label}
             </div>
             <div className="mt-1 text-sm text-gray-500">
-              How many {item.label.toLowerCase()}?
+              {valueBoxes ? `What are the ${item.label.toLowerCase()} worth?` : `How many ${item.label.toLowerCase()}?`}
             </div>
             <input
               value={values[item.key]}
@@ -218,6 +228,14 @@ export default function PartitionExpand({
         ))}
       </div>
 
+      {valueBoxes ? (
+        <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
+          <div className="text-xs font-bold uppercase tracking-wide text-teal-700">Expanded form</div>
+          <div className="mt-2 text-3xl font-black text-teal-900">
+            {places.map((place) => values[place.key] || "?").join(" + ")}
+          </div>
+        </div>
+      ) : (
       <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
         <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
           Place value quantities
@@ -258,6 +276,7 @@ export default function PartitionExpand({
           </div>
         ) : null}
       </div>
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button

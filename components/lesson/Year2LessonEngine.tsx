@@ -19,7 +19,7 @@ import { LessonRenderer } from "@/components/lesson/LessonRenderer";
 import type { WrongStep } from "@/components/activities/TypedResponseActivity";
 import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
 import Level2HandsOnTask from "@/components/level2/hands-on/Level2HandsOnTask";
-import { level2ActivityLabel, level2Answer, level2HandsOn, level2Prompt } from "@/lib/level2-hands-on";
+import { fractionPictureWords, level2ActivityLabel, level2Answer, level2CorrectAnswer, level2HandsOn, level2Prompt } from "@/lib/level2-hands-on";
 import Level3HandsOnTask from "@/components/level3/hands-on/Level3HandsOnTask";
 import { level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
 import PatternHandsOnTask from "@/components/pattern-peaks/PatternHandsOnTask";
@@ -1207,11 +1207,12 @@ export function Year2LessonEngine({
       "practice";
     const topicLabel = formatLessonTopicLabel(mode);
     const questionNumber = questionsAnsweredRef.current + 1;
-    // Level 4 Number names a fraction-model choice by its fraction, not its internal id.
-    const answerText = (answer: string) => (isLevelFourNumber ? fractionModelChoiceText(currentQuestion, answer) : answer);
+    // Level 4 Number names a fraction-model choice by its fraction, Level 2 in words ("1 of 4 parts shaded"), never by its internal id.
+    const answerText = (answer: string) => (isLevelFourNumber ? fractionModelChoiceText(currentQuestion, answer) : isLevelTwoNumber ? fractionPictureWords(currentQuestion, answer) : answer);
     const shownStep = isLevelFourNumber ? step : undefined;
     const submittedAnswer = shownStep?.entered ?? answerText(studentAnswer?.trim() || "Submitted response");
-    const correctAnswer = answerText(getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction");
+    // Level 2 built, shaded and picked answers show the real answer, never "See the worked correction" (L2-NN-J05).
+    const correctAnswer = answerText((isLevelTwoNumber ? level2CorrectAnswer(currentQuestion) : null) ?? getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction");
     const shownCorrect = shownStep?.correct ?? correctAnswer;
     // Levels 2 and 3 Number and Pattern Peaks Level 3: "Show me why" plans the replay and the method line read with it.
     const why = currentQuestion ? whyFor(currentQuestion, { picked: submittedAnswer, correctAnswer }) : null;

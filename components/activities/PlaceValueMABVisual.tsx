@@ -31,17 +31,35 @@ function placeCount(questionData: MABVisualData, place: PlaceValueName) {
   return questionData.ones;
 }
 
+/** A hundred drawn as a flat: a 10 by 10 square of ones, like the blocks on the hands-on boards. */
+const FLAT_GRID = {
+  backgroundImage: "linear-gradient(to right, rgba(13,148,136,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(13,148,136,0.35) 1px, transparent 1px)",
+  backgroundSize: "10% 10%",
+};
+
 function MABChipVisual({
   place,
   count,
+  flats = false,
 }: {
   place: PlaceValueName;
   count: number | null;
+  flats?: boolean;
 }) {
   if (count === null) {
     return (
       <div className="flex min-h-20 items-center justify-center rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 text-3xl font-black text-amber-700">
         ?
+      </div>
+    );
+  }
+
+  if (place === "hundreds" && flats) {
+    return (
+      <div className="grid grid-cols-3 gap-1.5">
+        {Array.from({ length: count }).map((_, index) => (
+          <div key={index} data-mab-flat className="h-12 w-12 border-2 border-teal-500 bg-teal-100 shadow-sm" style={FLAT_GRID} />
+        ))}
       </div>
     );
   }
@@ -114,15 +132,20 @@ function MABChipVisual({
 export default function PlaceValueMABVisual({
   questionData,
   title = "MAB model",
+  hideCounts = false,
 }: {
   questionData: MABVisualData;
   title?: string;
+  /** The counts are the question (Level 2, L2-NN-J01): no count under a column, none read aloud, hundreds as flats. */
+  hideCounts?: boolean;
 }) {
   const visiblePlaces = questionData.placeValues;
-  const diagramSpeech = visiblePlaces.map(place => {
-    const count = placeCount(questionData, place);
-    return count === null ? `${placeLabel(place)}: missing part.` : `${count} ${countLabel(place, count)}.`;
-  }).join(" ");
+  const diagramSpeech = hideCounts
+    ? `${visiblePlaces.map((place) => placeLabel(place).toLowerCase()).join(", ")} blocks. Count each kind.`
+    : visiblePlaces.map(place => {
+      const count = placeCount(questionData, place);
+      return count === null ? `${placeLabel(place)}: missing part.` : `${count} ${countLabel(place, count)}.`;
+    }).join(" ");
 
   return (
     <div className="mt-4 rounded-2xl border border-teal-100 bg-teal-50 p-4">
@@ -137,11 +160,13 @@ export default function PlaceValueMABVisual({
                 {placeLabel(place)}
               </div>
               <div className="mt-3">
-                <MABChipVisual place={place} count={count} />
+                <MABChipVisual place={place} count={count} flats={hideCounts} />
               </div>
-              <div className="mt-2 text-sm text-gray-600">
-                {count === null ? "Missing part" : `${count} ${countLabel(place, count)}`}
-              </div>
+              {hideCounts ? null : (
+                <div className="mt-2 text-sm text-gray-600">
+                  {count === null ? "Missing part" : `${count} ${countLabel(place, count)}`}
+                </div>
+              )}
             </div>
           );
         })}

@@ -250,6 +250,8 @@ const LEVEL2: ByKind<Level2HandsOn> = {
   friendlyTen: (p) => show(jumps(p.a, [p.a + p.fill, ...(p.b > p.fill ? [p.a + p.b] : [])])),
   purse: (p) => show(jumps(0, p.prices.map((_, i) => p.prices.slice(0, i + 1).reduce((n, entry) => n + entry.price, 0)), { money: "dollars" })),
   hoops: (_p, q) => oddEvenSort(q),
+  // Count on from the part to the whole, the tens then the ones: the answer is the distance jumped.
+  missingNumber: (p) => { const tens = Math.floor((p.total - p.a) / 10); return show(jumps(p.a, [...Array.from({ length: tens }, (_, i) => p.a + 10 * (i + 1)), ...((p.total - p.a) % 10 ? [p.total] : [])], { answer: "gap" })); },
 };
 
 /** Level 3 boards. */

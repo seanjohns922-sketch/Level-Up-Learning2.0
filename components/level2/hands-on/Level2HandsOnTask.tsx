@@ -58,6 +58,7 @@ const BADGE: Record<Level2HandsOn["kind"], string> = {
   friendlyTen: "Friendly ten",
   purse: "Pay the prices",
   hoops: "Odd and even",
+  missingNumber: "Missing number",
 };
 
 function hintFor(plan: Level2HandsOn): string {
@@ -85,6 +86,7 @@ function hintFor(plan: Level2HandsOn): string {
     case "friendlyTen": return `Drag counters into the frame to make ${plan.a + plan.fill}, then add the rest.`;
     case "purse": return "Pay each price into the purse with notes and coins. Drag them or tap them.";
     case "hoops": return "Drag each card into the Odd or Even hoop. Or tap a card, then tap a hoop.";
+    case "missingNumber": return `Count on from ${plan.a} to ${plan.total}, or use the fact family.`;
   }
 }
 
@@ -114,6 +116,9 @@ function answerLabel(plan: Level2HandsOn, question: Year2QuestionData) {
     case "regroup": return "Tens now:";
     case "pairs": return `${plan.value} is`;
     case "missingPart": return plan.missing === "ones" ? "Missing ones:" : `Value of the missing ${plan.missing}:`;
+    case "friendlyTen": return `${plan.a} + ${plan.b} =`;
+    case "rows": return "How many altogether?";
+    case "missingNumber": return "Missing number:";
     default: return "placeholder" in question && typeof question.placeholder === "string" ? question.placeholder : "Your answer";
   }
 }
@@ -287,7 +292,8 @@ export default function Level2HandsOnTask({ plan, question, onCorrect, onWrong }
 }
 
 function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2HandsOn; question: Year2QuestionData } & Mark) {
-  const [ready, setReady] = useState(false);
+  // A missing number has no board to work first: its answer box is open at once.
+  const [ready, setReady] = useState(plan.kind === "missingNumber");
   const answer = level2Answer(plan, question);
   const hint = hintFor(plan);
   const waiting = WAITING[plan.kind] ?? "";
@@ -321,6 +327,7 @@ function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2Hands
       case "friendlyTen": return <FriendlyTen a={plan.a} b={plan.b} fill={plan.fill} onReady={setReady} />;
       case "purse": return <PricePurse prices={plan.prices} onReady={setReady} />;
       case "hoops": return question.kind === "odd_even_sort" ? <OddEvenHoops question={question} onCorrect={onCorrect} onWrong={onWrong} /> : null;
+      case "missingNumber": return null;
       case "factFamily": return (
         <FactFamilyBuild
           family={plan.family}

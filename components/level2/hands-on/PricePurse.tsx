@@ -13,7 +13,8 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 /**
  * Pay into the purse (the Level 1 purse, with real Australian money): each price gets its own
  * pocket, filled in turn by dragging notes and coins from the tray (or tapping them). A pocket
- * takes no more than its price, and the purse total counts on as each one is paid.
+ * takes no more than its price, and the purse total counts on as each one is paid. The final
+ * total is the answer, so once every price is paid it shows as "$?" and is not said (L2-NN-02).
  */
 export default function PricePurse({ prices, onReady }: { prices: Array<{ item: string; price: number }>; onReady: (ready: boolean) => void }) {
   const [paid, setPaid] = useState<number[][]>(() => prices.map(() => []));
@@ -31,7 +32,8 @@ export default function PricePurse({ prices, onReady }: { prices: Array<{ item: 
     setNote("");
     const next = paid.map((coins, index) => (index === active ? [...coins, value] : coins));
     setPaid(next);
-    if (sum(next[active]!) === price) void speak(`${sum(next.flat())} dollars`);
+    const allPaid = next.every((coins, index) => sum(coins) === prices[index]!.price);
+    if (sum(next[active]!) === price && !allPaid) void speak(`${sum(next.flat())} dollars`);
   }
 
   return (
@@ -72,7 +74,7 @@ export default function PricePurse({ prices, onReady }: { prices: Array<{ item: 
               );
             })}
           </div>
-          <div className="self-start rounded-xl bg-[#0d2b27] px-4 py-1.5 text-[22px] font-extrabold text-white">Purse: ${total}</div>
+          <div className="self-start rounded-xl bg-[#0d2b27] px-4 py-1.5 text-[22px] font-extrabold text-white">Purse: ${ready ? "?" : total}</div>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f0fbf8] px-4 py-2.5">

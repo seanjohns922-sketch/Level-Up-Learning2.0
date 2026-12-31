@@ -10309,7 +10309,10 @@ function SessionPage({
                         : "w-full rounded-xl border px-4 py-4 text-xl font-bold"}
                       placeholder={
                         currentQuiz.placeholder ??
-                        (quizQuestionExpectsNumeric(currentQuiz)
+                        // Level 2's box is narrow for its big digits: "Type the number" was cut to "Type the numb" (L2-NN-J04).
+                        (isLevelTwoNumberQuiz
+                          ? "Answer"
+                          : quizQuestionExpectsNumeric(currentQuiz)
                           ? "Type the number"
                           : "Type your answer")
                       }
@@ -10352,6 +10355,8 @@ function SessionPage({
                                   <MathFormattedText text={opt} compactFractions />
                                 )}
                               </button>
+                              {/* A Level 2 listening question tests reading the numeral, so its choices are never read aloud (L2-NN-J04). */}
+                              {isLevelTwoNumberQuiz && currentQuiz.kind === "audio" ? null : (
                               <button
                                 type="button"
                                 onClick={() => speak(String(opt))}
@@ -10360,6 +10365,7 @@ function SessionPage({
                               >
                                 <Volume2 className="h-5 w-5" />
                               </button>
+                              )}
                             </div>
                           );
                         }
