@@ -460,8 +460,9 @@ const verify: Form[] = [
     return { ...geometry("rectangle",["l",String(w),"l",String(w)],`Perimeter: ${2*(l+w)}. Diagram not to scale.`), prompt: `Use P = 2l + 2w to find l when P = ${2 * (l + w)} and w = ${w}.`, answer: l, steps: [`${2 * (l + w)} = 2l + ${2 * w}.`, `Subtract ${2 * w}: 2l = ${2 * l}, so l = ${l}.`] };
   },
   (r) => {
-    const a = r(2, 9), b = r(1, 9);
-    const other = b + r(1, 6); return { prompt: `Solve ${a}x + ${b} = ${a}x + ${other}. How many solutions does it have?`, answer: 0, steps: [`Subtract ${a}x from both sides: ${b} = ${other}.`, "That is never true, so there are 0 solutions."] };
+    // A bracket equation, so this check differs from the first form; the tried value is the solution about half the time.
+    const a = r(2, 6), b = r(1, 5), x = b + r(3, 9), c = a * (x - b), tried = r(0, 1) ? x : x + pick(r, [-2, -1, 1, 2]);
+    return yesNo(`Is x = ${tried} a solution of ${a}(x − ${b}) = ${c}?`, tried === x, [`Substitute x = ${tried}: ${a}(${tried} − ${b}) = ${a} × ${tried - b} = ${a * (tried - b)}.`, tried === x ? `That equals ${c}, so x = ${tried} is a solution.` : `That is not ${c}, so x = ${tried} is not a solution.`]);
   },
 ];
 
@@ -826,14 +827,14 @@ const conjecture: Form[] = [
     return { ...lessonPlot(ms.map(m=>({m,c,label:rule(m,c)}))), prompt: `The lines ${ms.map((m) => rule(m, c)).join(", ")} all pass through one point. What point is it?`, answer: `0, ${c}`, input: "list", labels: ["x", "y"], steps: [c === 0 ? "None of the rules has a constant term." : `Every rule has the same constant term, ${n(c)}.`, `When x = 0, every rule gives y = ${n(c)}, so all pass through (0, ${n(c)}).`] };
   },
   (r) => {
-    const a = pick(r, [2, 3, 4]), b = pick(r, [3, 5]), y = r(1, 10), x = r(1, 10);
-    return { prompt: `Find the whole-number solution of ${a}x + ${b}y = ${a * x + b * y} when x = ${x}. What is y?`, answer: y, steps: [`${a} × ${x} + ${b}y = ${a * x + b * y}, so ${b}y = ${b * y}.`, `y = ${y}.`] };
+    // The curriculum's comparison: −y = mx is y = −mx, not y = mx. Either sign of m, so the answer's sign must be worked out.
+    const m = pick(r, [2, 3, 4, -2, -3, -4]), x = r(1, 3), y = -m * x;
+    return { ...lessonPlot([{m,c:0,label:rule(m,0)},{m:-m,c:0,label:rule(-m,0)}]), prompt: `Mia's conjecture: the graph of −y = ${poly([m, "x"])} is the same line as ${rule(-m, 0)}. Test it at x = ${x}: what is y on −y = ${poly([m, "x"])}?`, answer: y, steps: [`−y = ${m} × ${x} = ${n(m * x)}, so y = ${n(y)}.`, `On ${rule(-m, 0)}, x = ${x} also gives y = ${n(y)}, which supports Mia's conjecture: −y = ${poly([m, "x"])} is the line ${rule(-m, 0)}.`] };
   },
   (r) => {
-    const a = pick(r, [2, 3]), b = pick(r, [3, 4, 5]), total = a * b * r(1, 3);
-    let count = 0;
-    for (let x = 0; a * x <= total; x++) if ((total - a * x) % b === 0) count++;
-    return { ...lessonPlot([{m:-a/b,c:total/b,label:`${a}x + ${b}y = ${total}`}],[],{xMin:0,xMax:total/a+1,yMin:0,yMax:total/b+1}), prompt: `How many pairs of whole numbers (x, y), with x ≥ 0 and y ≥ 0, satisfy ${a}x + ${b}y = ${total}?`, answer: count, steps: [`Try x = 0, 1, 2, … while ${a}x ≤ ${total}.`, `Keep the cases where ${total} − ${a}x divides exactly by ${b}: ${count} pairs.`] };
+    // y = mx and y = −mx are mirror images in the y-axis: (k, mk) on one matches (−k, mk) on the other.
+    const m = pick(r, [1, 2, 3, 4, -1, -2, -3]), k = r(1, 3);
+    return { ...lessonPlot([{m,c:0,label:rule(m,0)},{m:-m,c:0,label:rule(-m,0)}],[{x:k,y:m*k,label:`(${k}, ${n(m*k)})`}]), prompt: `Kai's conjecture: ${rule(-m, 0)} is the reflection of ${rule(m, 0)} in the y-axis. The point (${k}, ${n(m * k)}) is on ${rule(m, 0)}. Test it: on ${rule(-m, 0)}, what is y when x = −${k}?`, answer: m * k, steps: [`y = ${n(-m)} × (−${k}) = ${n(m * k)}.`, `(−${k}, ${n(m * k)}) is the mirror image of (${k}, ${n(m * k)}) in the y-axis, which supports Kai's conjecture.`] };
   },
   (r) => {
     const m = pick(r, [2, 3, 4, -2, -3]), x = r(1, 3);
