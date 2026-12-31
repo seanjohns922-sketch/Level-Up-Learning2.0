@@ -2322,7 +2322,8 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
-      scene: "intro" | "find" | "which" | "mistake";
+      /** "cross": two crossing lines; the missing angle is typed (answerDeg) or, with options, chosen (correctNumber). */
+      scene: "intro" | "find" | "which" | "mistake" | "cross";
       /** The angle diagram: sectors that sum to 180 (line) or 360 (point); "cross" is two straight lines crossing (four sectors, a blank label is left unnamed). */
       diagram?: { type: "line" | "point" | "cross"; sectors: Array<{ deg: number; label: string; unknown?: boolean }> };
       /** "find": the unknown angle (degrees) + the total (180 / 360). */

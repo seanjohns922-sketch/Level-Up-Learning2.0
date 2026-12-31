@@ -289,6 +289,7 @@ export function MeasurelandsAngleReasonCard({ task, onCorrect, onWrong }: { task
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "find": return <FindScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "which": return <WhichScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "cross": return task.options?.length ? <WhichScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <FindScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     default: return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   }
 }

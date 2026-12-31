@@ -75,7 +75,7 @@ const crossWhy = (g: { answer: number; opposite: boolean; known: number }) =>
 function crossFind(context?: { label: string; emoji: string }): AngleTask {
   const g = genCross();
   return {
-    kind: "angleReason", scene: "find", diagram: { type: "cross", sectors: g.sectors },
+    kind: "angleReason", scene: "cross", diagram: { type: "cross", sectors: g.sectors },
     answerDeg: g.answer, total: 360, allowCheck: false, context: context?.label, emoji: context?.emoji,
     prompt: "Two straight lines cross. What is the missing angle?",
     speakText: "Two straight lines cross. One angle is shown. What is the missing angle?",
@@ -89,7 +89,7 @@ function crossWhich(): AngleTask {
   const near = g.answer + (g.answer + 10 === 180 - g.answer ? 20 : 10);
   const opts = shuffle([g.answer, 180 - g.answer, near]);
   return {
-    kind: "angleReason", scene: "which", diagram: { type: "cross", sectors: g.sectors },
+    kind: "angleReason", scene: "cross", diagram: { type: "cross", sectors: g.sectors },
     options: opts, correctNumber: g.answer, total: 360,
     prompt: "Two straight lines cross. What is the missing angle?",
     speakText: "Two straight lines cross. What is the missing angle?",
