@@ -9597,8 +9597,10 @@ function SessionPage({
                   isDone={(index) => isQuestionAnswered(quizQuestions[index])}
                   // Only answered questions (or the current one) can be revisited; no skipping ahead.
                   onJump={(index) => { if (index === quizIndex || isQuestionAnswered(quizQuestions[index])) setQuizIndex(index); }}
+                  // Ground and Level 1: closer diamonds, so progress and badges stay on one row on an iPad.
+                  compact={quizLevelNumber <= 1}
                 />
-                <div className={`flex items-center gap-2 ${quizLevelNumber <= 1 ? "ml-auto shrink-0" : "mt-3 flex-wrap"}`}>
+                <div className={`flex items-center gap-2 ${quizLevelNumber <= 1 ? "ml-auto shrink-0 whitespace-nowrap" : "mt-3 flex-wrap"}`}>
                   {currentQuiz?.lessonTag ? (
                     <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.1em] text-white">
                       Lesson {currentQuiz.lessonTag}

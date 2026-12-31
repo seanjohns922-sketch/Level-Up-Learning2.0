@@ -37,17 +37,20 @@ const RUNE: CSSProperties = { transform: "rotate(45deg)" };
 /**
  * "Question 4 of 15" with a row of diamonds: lit once answered, glowing on the
  * current question. With onJump, answered questions (and the current one) can
- * be tapped to go back to them.
+ * be tapped to go back to them. `compact` packs the diamonds closer, for a header that keeps
+ * the progress and its badges on one row.
  */
-export function QuizRuneProgress({ total, current, isDone, onJump }: {
+export function QuizRuneProgress({ total, current, isDone, onJump, compact = false }: {
   total: number;
   current: number;
   isDone: (index: number) => boolean;
   onJump?: (index: number) => void;
+  compact?: boolean;
 }) {
+  const slot = compact ? "h-8 w-6" : "h-8 w-8";
   const answered = Array.from({ length: total }, (_, index) => isDone(index)).filter(Boolean).length;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div className={`flex flex-wrap items-center justify-between gap-y-3 ${compact ? "gap-x-4" : "gap-x-6"}`}>
       <p className="font-[family-name:var(--font-display)] text-lg font-black text-white">
         Question {current + 1} <span className="font-bold text-white/60">of {total}</span>
         <span className="sr-only">, {answered} answered</span>
@@ -73,11 +76,11 @@ export function QuizRuneProgress({ total, current, isDone, onJump }: {
           return (
             <li key={index}>
               {onJump && (done || now) ? (
-                <button type="button" onClick={() => onJump(index)} aria-label={name} aria-current={now ? "step" : undefined} className="grid h-8 w-8 place-items-center rounded-lg transition hover:bg-white/10">
+                <button type="button" onClick={() => onJump(index)} aria-label={name} aria-current={now ? "step" : undefined} className={`grid ${slot} place-items-center rounded-lg transition hover:bg-white/10`}>
                   {rune}
                 </button>
               ) : (
-                <span className="grid h-8 w-8 place-items-center" aria-label={name} role="img">{rune}</span>
+                <span className={`grid ${slot} place-items-center`} aria-label={name} role="img">{rune}</span>
               )}
             </li>
           );
