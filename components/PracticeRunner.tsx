@@ -1567,7 +1567,7 @@ export function PracticeRunner({
         </aside>
 
         <div data-premium-task style={getWeeklyQuizTheme(realmId ?? "number") as CSSProperties} className="min-w-0 space-y-3">
-          {statusPill && !statusInBar ? statusPill : null}
+          {statusInBar ? null : statusPill}
 
           {(isGroundLesson || /^ground-space-/.test(liveContext?.lessonId ?? "")) && status === "correct" ? <GroundCheer key={questionsAnswered} kind={task.kind} seed={questionsAnswered} /> : null}
 
