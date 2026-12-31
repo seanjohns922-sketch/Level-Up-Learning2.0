@@ -1,9 +1,10 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 6 · Week 7 — "Measurement Mastery" ───────────────────
-// Choose the right strategy (no new concept). L1/L2 reuse the toolChoice card for
-// strategy/tool/efficiency selection; L3 is a bespoke multi-part investigation
-// combining strands. Analyse → Choose → Justify.
+// Choose the right strategy, then solve (no new concept). L1/L2 are Year 6 problems on the
+// investigation card: choose area or perimeter, the right unit, a conversion or the smartest
+// first step, then work out the answer. L3 is a bespoke multi-part investigation combining
+// strands. Analyse → Choose → Solve.
 
 type ToolTask = Extract<PracticeTask, { kind: "toolChoice" }>;
 type InvestigationTask = Extract<PracticeTask, { kind: "investigation" }>;
@@ -18,92 +19,98 @@ export function shuffle<T>(items: T[]): T[] {
 function fmt12(min: number): string { const h24 = Math.floor(min / 60) % 24, m = ((min % 60) + 60) % 60, ap = h24 < 12 ? "am" : "pm"; let h = h24 % 12; if (h === 0) h = 12; return `${h}:${String(m).padStart(2, "0")} ${ap}`; }
 function fmtDur(min: number): string { const h = Math.floor(min / 60), m = min % 60; if (h && m) return `${h} h ${m} min`; if (h) return `${h} h`; return `${m} min`; }
 
-type Opt = { id: string; label: string; iconKey: string; imageSrc?: string; focus?: string };
-const S: Record<string, Opt> = {
-  perimeter: { id: "perimeter", label: "Perimeter", iconKey: "m-perimeter", focus: "distance around" },
-  area: { id: "area", label: "Area", iconKey: "m-area", focus: "surface inside" },
-  length: { id: "length", label: "Length", iconKey: "m-length", focus: "how long" },
-  mass: { id: "mass", label: "Mass", iconKey: "m-mass", focus: "how heavy" },
-  capacity: { id: "capacity", label: "Capacity", iconKey: "m-capacity", focus: "how much it holds" },
-  time: { id: "time", label: "Time", iconKey: "m-time", focus: "how long it takes" },
-  angle: { id: "angle", label: "Angle", iconKey: "m-angle", focus: "the turn" },
-  convert: { id: "convert", label: "Convert", iconKey: "m-convert", focus: "change units" },
-};
-const TOOL: Record<string, Opt> = {
-  tape: { id: "tape", label: "Tape Measure", iconKey: "m-tape", focus: "lengths" },
-  protractor: { id: "protractor", label: "Protractor", iconKey: "m-protractor", focus: "angles" },
-  scale: { id: "scale", label: "Scales", iconKey: "m-mass", focus: "mass" },
-  jug: { id: "jug", label: "Measuring Jug", iconKey: "m-capacity", focus: "capacity" },
-};
+// ── L1/L2 Year 6 problems: choose the maths, then solve it ──────────────────────
+// Each task is two parts on the investigation card: first the strategy (or unit, or first step),
+// then the answer. Every answer choice carries the same unit, so the unit never gives it away; the
+// wrong values are what the other strategy, or a common slip, would give.
 
-const STRAT_SCENARIOS = [
-  { p: "A gardener wants to fence around a rectangular garden. What should they work out?", c: "perimeter", d: ["area", "length"], why: "Fencing goes around the edge, so the complete perimeter is required." },
-  { p: "You want new carpet to cover the classroom floor. What should you work out?", c: "area", d: ["perimeter", "length"], why: "Carpet covers a surface — that's area, not the distance around." },
-  { p: "A garden plan gives lengths in metres but the supplier quotes centimetres. What should you do first?", c: "convert", d: ["area", "perimeter"], why: "The measurements need compatible metric units before they can be compared." },
-  { p: "How much water does the fish tank hold?", c: "capacity", d: ["mass", "area"], why: "How much liquid a container holds is capacity, not weight." },
-  { p: "You're planning a bus trip. When will you arrive?", c: "time", d: ["length", "angle"], why: "Arrival is a time calculation, not a length." },
-  { p: "What is the slope (pitch) of the roof?", c: "angle", d: ["length", "area"], why: "A slope is an angle, not a length." },
-  { p: "The plan is in metres but your ruler shows centimetres. What must you do first?", c: "convert", d: ["area", "time"], why: "Different units must be converted before you calculate." },
-  { p: "How heavy is the bag of soil?", c: "mass", d: ["capacity", "length"], why: "Heaviness is mass, measured in kilograms." },
-];
-const TOOL_SCENARIOS = [
-  { p: "You need to measure the length of the playground.", c: "tape", d: ["protractor", "jug"] },
-  { p: "You need to measure the angle of a skate ramp.", c: "protractor", d: ["tape", "scale"] },
-  { p: "You need to weigh a parcel.", c: "scale", d: ["jug", "protractor"] },
-  { p: "You need to measure how much water fills a bucket.", c: "jug", d: ["scale", "tape"] },
-];
-const EFFICIENCY: Array<{ p: string; opts: Opt[]; c: string; why: string }> = [
-  { p: "To find the area of a 12 m × 8 m hall, what's the smartest way?", opts: [{ id: "formula", label: "Length × width", iconKey: "m-area", focus: "12 × 8" }, { id: "count", label: "Count every square", iconKey: "m-volume", focus: "one by one" }, { id: "tape", label: "Re-measure each tile", iconKey: "m-tape", focus: "tile by tile" }], c: "formula", why: "Length × width gives it instantly — counting 96 squares is slow." },
-  { p: "To find a missing angle on a straight line, what's smartest?", opts: [{ id: "reason", label: "Use 180°", iconKey: "m-angle", focus: "180° − known angle" }, { id: "protractor", label: "Measure it", iconKey: "m-protractor", focus: "with a protractor" }, { id: "guess", label: "Estimate it", iconKey: "m-length", focus: "by eye" }], c: "reason", why: "Know 180° and one angle? Just subtract — no measuring needed." },
-  { p: "To find the perimeter of a square with side 9 m, what's smartest?", opts: [{ id: "mult", label: "4 × side", iconKey: "m-perimeter", focus: "4 × 9" }, { id: "add", label: "Add all four sides", iconKey: "m-length", focus: "9 + 9 + 9 + 9" }, { id: "wheel", label: "Roll a trundle wheel", iconKey: "m-length", focus: "walk the edge" }], c: "mult", why: "For a square, 4 × side is quickest." },
-];
+/** The answer and the first two different wrong values from the list. */
+const distinctValues = (answer: number, wrongs: number[]) => [answer, ...wrongs.filter((v, i) => v !== answer && wrongs.indexOf(v) === i)].slice(0, 3);
 
-// ── L1/L2 strategy selection (toolChoice) ─────────────────────────────────────
-function bestFrom(prompt: string, opts: Opt[], correctId: string, badge: string, speak: string): ToolTask {
+const two = (title: string, emoji: string, badge: string, facts: string[], first: { q: string; strategy: string; options: string[]; answer: string }, solve: { q: string; strategy: string; options: string[]; answer: string }, why: string): InvestigationTask => ({
+  kind: "investigation", title, emoji, badgeLabel: badge, prompt: title, facts,
+  parts: [{ ...first, options: shuffle(first.options) }, { ...solve, options: shuffle(solve.options) }],
+  feedback: { correct: "Solved — right maths, right answer.", wrong: why },
+});
+
+/** Lesson 1: area or perimeter of a rectangle, chosen from the story, then worked out. */
+export function areaOrPerimeterSolve(): InvestigationTask {
+  const L = choose([6, 8, 9, 12, 15]), W = choose([3, 4, 5, 7]), area = L * W, per = 2 * (L + W);
+  const job = choose([
+    { title: "Fence the Veggie Patch", emoji: "🥕", need: "Perimeter", what: "How much fencing goes all the way around?", unit: "m" },
+    { title: "Turf the Backyard", emoji: "🌱", need: "Area", what: "How much turf covers the whole yard?", unit: "m²" },
+    { title: "Edge the Pool", emoji: "🏊", need: "Perimeter", what: "How long is the edging that goes around the pool?", unit: "m" },
+    { title: "Carpet the Library", emoji: "📚", need: "Area", what: "How much carpet covers the library floor?", unit: "m²" },
+  ]);
+  const answer = job.need === "Area" ? area : per;
+  const other = job.need === "Area" ? per : area;
+  return two(job.title, job.emoji, "Choose, Then Solve", [`The space is a rectangle ${L} m long and ${W} m wide.`],
+    { q: "What do you need to work out?", strategy: "Plan", options: ["Area", "Perimeter", "Length of one side"], answer: job.need },
+    { q: job.what, strategy: job.need, options: [`${answer} ${job.unit}`, `${other} ${job.unit}`, `${L + W} ${job.unit}`], answer: `${answer} ${job.unit}` },
+    job.need === "Area" ? `Covering a surface is area: ${L} × ${W} = ${area} m².` : `Going around the edge is perimeter: ${L} + ${W} + ${L} + ${W} = ${per} m.`);
+}
+
+/** Lesson 1: two measurements in different units; convert first, then solve. */
+export function convertThenSolve(): InvestigationTask {
+  const job = choose([
+    { title: "Cut the Ribbon", emoji: "🎀", fact: (n: number, k: number) => `A ribbon is ${n / 100} m long. Each bow needs ${k} cm.`, total: [150, 200, 240, 300], piece: [20, 25, 30, 50], from: "m", to: "cm", f: 100, ask: "How many bows can be made?", unit: "bows" },
+    { title: "Fill the Cups", emoji: "🥤", fact: (n: number, k: number) => `A jug holds ${n / 1000} L. Each cup holds ${k} mL.`, total: [1500, 2000, 3000], piece: [250, 300, 500], from: "L", to: "mL", f: 1000, ask: "How many cups can be filled?", unit: "cups" },
+    { title: "Pack the Flour", emoji: "🧁", fact: (n: number, k: number) => `A sack holds ${n / 1000} kg of flour. Each bag holds ${k} g.`, total: [2000, 3000, 4000], piece: [250, 500], from: "kg", to: "g", f: 1000, ask: "How many bags can be filled?", unit: "bags" },
+  ]);
+  let total = choose(job.total), piece = choose(job.piece), guard = 0;
+  while (total % piece !== 0 && guard < 30) { total = choose(job.total); piece = choose(job.piece); guard += 1; }
+  if (total % piece !== 0) { total = job.total[0]!; piece = job.piece.find((k) => job.total[0]! % k === 0) ?? job.piece[0]!; }
+  // Wrong values: ten times too many (a power-of-10 slip in the conversion) and two out.
+  const answer = total / piece, near = answer + (answer > 2 ? -2 : 2);
+  return two(job.title, job.emoji, "Convert, Then Solve", [job.fact(total, piece)],
+    { q: "What should you do first?", strategy: "Plan", options: [`Change ${job.from} to ${job.to}`, `Add the two numbers`, `Divide ${piece} by ${total / job.f}`], answer: `Change ${job.from} to ${job.to}` },
+    { q: job.ask, strategy: "Convert", options: [`${answer} ${job.unit}`, `${answer * 10} ${job.unit}`, `${near} ${job.unit}`], answer: `${answer} ${job.unit}` },
+    `${total / job.f} ${job.from} = ${total} ${job.to}, then ${total} ÷ ${piece} = ${answer}.`);
+}
+
+/** Lesson 1: Professor Gauge used the wrong maths; name the mistake. */
+export function gaugeStrategy(): ToolTask {
+  const L = choose([8, 9, 12]), W = choose([4, 5, 6]), area = L * W, per = 2 * (L + W);
+  const fence = randInt(2) === 0;
+  const label = fence ? `${area} m of fence` : `${per} m² of turf`;
+  const right = fence ? "He found the area, not the perimeter" : "He found the perimeter, not the area";
   return {
-    kind: "toolChoice", scene: "best", tools: shuffle(opts), correctToolId: correctId,
-    prompt, speakText: speak, badgeLabel: badge,
-    feedback: { correct: "Yes — that's the right strategy.", wrong: "Think about what's being measured." },
-  };
-}
-export function strategyBest(): ToolTask {
-  const s = choose(STRAT_SCENARIOS);
-  return bestFrom(s.p, [S[s.c]!, S[s.d[0]!]!, S[s.d[1]!]!], s.c, "What Do You Need?", "Master mathematicians think before they calculate. What should you work out?");
-}
-export function toolBest(): ToolTask {
-  const s = choose(TOOL_SCENARIOS);
-  return bestFrom(s.p, [TOOL[s.c]!, TOOL[s.d[0]!]!, TOOL[s.d[1]!]!], s.c, "Choose the Tool", "Which is the right tool for the job?");
-}
-export function optimiseBest(): ToolTask {
-  const e = choose(EFFICIENCY);
-  return bestFrom(e.p, e.opts, e.c, "Most Efficient Method", "There is often more than one way. Which is the smartest?");
-}
-export function strategyWhyBad(): ToolTask {
-  const s = choose(STRAT_SCENARIOS);
-  // Each scenario's reason names its first distractor ("…not a length"), so Gauge picks that one.
-  const wrong = S[s.d[0]!]!;
-  return {
-    kind: "toolChoice", scene: "whyBad", wrongTool: { label: wrong.label, iconKey: wrong.iconKey, imageSrc: wrong.imageSrc },
-    reasonOptions: shuffle([s.why, "It is actually the correct choice", "You can't decide without measuring"]),
-    correctReason: s.why,
-    prompt: `${s.p} Professor Gauge chose ${wrong.label}. Why is that wrong?`,
-    speakText: `Professor Gauge chose ${wrong.label}. Why is that the wrong strategy?`,
+    kind: "toolChoice", scene: "whyBad", wrongTool: { label, iconKey: fence ? "m-perimeter" : "m-area" },
+    reasonOptions: shuffle([right, fence ? "He added only two of the sides" : "He multiplied the wrong two sides", "He worked it out correctly"]),
+    correctReason: right,
+    prompt: `${fence ? "A fence goes around" : "Turf covers"} a ${L} m × ${W} m yard. Professor Gauge says ${label}. What went wrong?`,
+    speakText: `Professor Gauge says ${label}. What went wrong?`,
     badgeLabel: "Professor Gauge's Choice",
-    feedback: { correct: "Right — he measured the wrong thing.", wrong: "Think about what the problem actually needs." },
+    feedback: { correct: "Right — he used the wrong maths.", wrong: fence ? `Fencing goes around: ${L} + ${W} + ${L} + ${W} = ${per} m.` : `Turf covers the surface: ${L} × ${W} = ${area} m².` },
   };
 }
-export function optimiseWhyBad(): ToolTask {
-  const e = choose(EFFICIENCY);
-  const wrong = choose(e.opts.filter((o) => o.id !== e.c));
-  return {
-    kind: "toolChoice", scene: "whyBad", wrongTool: { label: wrong.label, iconKey: wrong.iconKey, imageSrc: wrong.imageSrc },
-    reasonOptions: shuffle([e.why, "It is the fastest method", "Both methods take the same time"]),
-    correctReason: e.why,
-    prompt: `${e.p} Gauge chose "${wrong.label}". Why is that not the smartest way?`,
-    speakText: `Gauge chose ${wrong.label}. Why is that not the most efficient method?`,
-    badgeLabel: "Which Is Better?",
-    feedback: { correct: "Right — there's a faster way.", wrong: "There's a quicker, simpler method." },
-  };
+
+/** Lesson 2: choose the unit the answer should be in, then solve. */
+export function unitThenSolve(): InvestigationTask {
+  const job = choose([
+    { title: "The Class Rug", emoji: "🟫", fact: (a: number, b: number) => `A rug is ${a} m long and ${b} m wide.`, ask: "How much floor does the rug cover?", unit: "m²", units: ["m²", "m", "kg"], calc: (a: number, b: number) => a * b, wrong: (a: number, b: number) => 2 * (a + b), why: (a: number, b: number) => `A surface is measured in square metres: ${a} × ${b} = ${a * b} m².` },
+    { title: "The Running Track", emoji: "🏃", fact: (a: number, b: number) => `A track is ${a} m long and ${b} m wide. You run once around the edge.`, ask: "How far do you run?", unit: "m", units: ["m", "m²", "L"], calc: (a: number, b: number) => 2 * (a + b), wrong: (a: number, b: number) => a * b, why: (a: number, b: number) => `A distance is in metres: ${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m.` },
+    { title: "The Fish Tank", emoji: "🐠", fact: (a: number, b: number) => `${a} buckets each pour ${b} L into a tank.`, ask: "How much water is in the tank?", unit: "L", units: ["L", "kg", "m²"], calc: (a: number, b: number) => a * b, wrong: (a: number, b: number) => a + b, why: (a: number, b: number) => `Water is a capacity, in litres: ${a} × ${b} = ${a * b} L.` },
+  ]);
+  const a = choose([6, 8, 9, 12]), b = choose([3, 4, 5]);
+  const answer = job.calc(a, b), other = job.wrong(a, b);
+  return two(job.title, job.emoji, "Right Unit, Right Answer", [job.fact(a, b)],
+    { q: "Which unit should the answer be in?", strategy: "Plan", options: job.units, answer: job.unit },
+    { q: job.ask, strategy: job.unit === "m²" ? "Area" : job.unit === "m" ? "Perimeter" : "Capacity", options: distinctValues(answer, [other, a + b, answer + 2]).map((v) => `${v} ${job.unit}`), answer: `${answer} ${job.unit}` },
+    job.why(a, b));
+}
+
+/** Lesson 2: the smartest first step for a two-step problem, then the answer. */
+export function efficientSolve(): InvestigationTask {
+  const job = choose([
+    () => { const side = choose([7, 9, 12, 15]); return { title: "The Square Garden", emoji: "🌻", facts: [`A square garden has sides of ${side} m.`], first: ["4 × the side", "Add the side 4 times one by one", "Measure each side again"], best: "4 × the side", ask: "How much edging goes around it?", strat: "Perimeter", ans: `${4 * side} m`, wrongs: [`${side * side} m`, `${2 * side} m`], why: `A square has 4 equal sides: 4 × ${side} = ${4 * side} m.` }; },
+    () => { const known = choose([35, 50, 65, 110, 125]); return { title: "The Ramp Angle", emoji: "🛹", facts: [`A ramp meets the flat ground on a straight line. One angle is ${known}°.`], first: ["Subtract from 180°", "Measure it with a protractor", "Subtract from 360°"], best: "Subtract from 180°", ask: "What is the other angle on the line?", strat: "Angle", ans: `${180 - known}°`, wrongs: [`${360 - known}°`, `${known}°`], why: `Angles on a straight line add to 180°: 180 − ${known} = ${180 - known}°.` }; },
+    () => { const L = choose([12, 15, 20]), W = choose([8, 10]); return { title: "The Hall Floor", emoji: "🏫", facts: [`A hall floor is ${L} m by ${W} m.`], first: ["Length × width", "Count every floor tile", "Add the length and width"], best: "Length × width", ask: "What is the area of the floor?", strat: "Area", ans: `${L * W} m²`, wrongs: [`${2 * (L + W)} m²`, `${L + W} m²`], why: `Length × width: ${L} × ${W} = ${L * W} m².` }; },
+  ])();
+  return two(job.title, job.emoji, "Most Efficient Method", job.facts,
+    { q: "What is the smartest first step?", strategy: "Plan", options: job.first, answer: job.best },
+    { q: job.ask, strategy: job.strat, options: [job.ans, ...job.wrongs], answer: job.ans },
+    job.why);
 }
 
 // ── L3 bespoke investigations ─────────────────────────────────────────────────

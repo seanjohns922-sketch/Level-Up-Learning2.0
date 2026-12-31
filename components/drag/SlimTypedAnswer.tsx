@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { useLessonLevel } from "@/lib/level1-look";
 
 /** Each realm's colours for the box: border, focus, button and text. */
 const TONES = {
@@ -47,10 +48,12 @@ export function SlimTypedAnswer({
     if (ready && filled) onSubmit(values.map((value) => value.trim()));
   };
   const t = TONES[tone];
+  // Level 6 labels keep their case: capitals would turn "mL" into "ML" (megalitres) and "t" into "T".
+  const labelCase = useLessonLevel() === 6 ? "tracking-[0.04em]" : "uppercase tracking-[0.12em]";
   return (
     <div className={`flex flex-col gap-2 ${t.card} px-4 py-3 shadow-sm transition-opacity ${ready ? "" : "opacity-60"}`} data-typed-answer={ready ? "ready" : "waiting"}>
       <div className="flex items-start gap-2">
-        <span className={`flex-1 text-[13px] font-black uppercase tracking-[0.12em] ${t.label}`}>{label}</span>
+        <span className={`flex-1 text-[13px] font-black ${labelCase} ${t.label}`}>{label}</span>
         <ReadAloudBtn text={label} size="sm" className="shrink-0" />
       </div>
       <div className="flex flex-wrap items-center gap-2">

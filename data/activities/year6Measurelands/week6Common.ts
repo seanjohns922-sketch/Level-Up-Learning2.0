@@ -1,8 +1,9 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
-// ── Measurelands · Level 6 · Week 6 — "Angle Reasoning" (enrichment / Year 7 AC9M7SP03) ──
-// Find unknown angles using angles on a straight line (180°) and around a point
-// (360°). Reason first; the protractor is a check tool. Whole-number angles.
+// ── Measurelands · Level 6 · Week 6 — "Angle Reasoning" (AC9M6M04; foundation for Year 7 AC9M7SP03) ──
+// Find unknown angles using angles on a straight line (180°), around a point (360°)
+// and vertically opposite angles where two lines cross (Lesson 3). Reason first; the
+// protractor is a check tool. Whole-number angles.
 
 type AngleTask = Extract<PracticeTask, { kind: "angleReason" }>;
 type Sector = { deg: number; label: string; unknown?: boolean };
@@ -53,6 +54,67 @@ function genPoint(): { knowns: number[]; missing: number } {
   return { knowns, missing };
 }
 
+// Two straight lines crossing: the four angles are a, 180 − a, a, 180 − a going round. One is named,
+// one is asked for; the asked one is either opposite the named one (equal) or next to it (they make 180°).
+function genCross(): { sectors: Sector[]; answer: number; opposite: boolean; known: number } {
+  let known = nice(35, 145);
+  if (known === 90) known = 70;
+  const opposite = randInt(2) === 0;
+  const answer = opposite ? known : 180 - known;
+  const sectors: Sector[] = [
+    { deg: known, label: `${known}°` },
+    { deg: 180 - known, label: opposite ? "" : "?", unknown: !opposite || undefined },
+    { deg: known, label: opposite ? "?" : "", unknown: opposite || undefined },
+    { deg: 180 - known, label: "" },
+  ].map((sector) => (sector.unknown ? sector : { deg: sector.deg, label: sector.label }));
+  return { sectors, answer, opposite, known };
+}
+const crossWhy = (g: { answer: number; opposite: boolean; known: number }) =>
+  g.opposite ? `Vertically opposite angles are equal, so the missing angle is ${g.answer}°.` : `The two angles side by side make a straight line: 180 − ${g.known} = ${g.answer}°.`;
+
+function crossFind(context?: { label: string; emoji: string }): AngleTask {
+  const g = genCross();
+  return {
+    kind: "angleReason", scene: "find", diagram: { type: "cross", sectors: g.sectors },
+    answerDeg: g.answer, total: 360, allowCheck: false, context: context?.label, emoji: context?.emoji,
+    prompt: "Two straight lines cross. What is the missing angle?",
+    speakText: "Two straight lines cross. One angle is shown. What is the missing angle?",
+    badgeLabel: "Crossing Lines",
+    feedback: { correct: `Yes — ${crossWhy(g)}`, wrong: crossWhy(g) },
+  };
+}
+function crossWhich(): AngleTask {
+  const g = genCross();
+  // The cross's other angle size is the tempting wrong choice; 90° is never used, so it never equals the answer.
+  const near = g.answer + (g.answer + 10 === 180 - g.answer ? 20 : 10);
+  const opts = shuffle([g.answer, 180 - g.answer, near]);
+  return {
+    kind: "angleReason", scene: "which", diagram: { type: "cross", sectors: g.sectors },
+    options: opts, correctNumber: g.answer, total: 360,
+    prompt: "Two straight lines cross. What is the missing angle?",
+    speakText: "Two straight lines cross. What is the missing angle?",
+    badgeLabel: "Crossing Lines",
+    feedback: { correct: `Yes — ${crossWhy(g)}`, wrong: crossWhy(g) },
+  };
+}
+function crossMistake(): AngleTask {
+  const g = genCross();
+  const wrong = g.opposite ? 180 - g.answer : g.known;
+  return {
+    kind: "angleReason", scene: "mistake", diagram: { type: "cross", sectors: g.sectors },
+    statement: `Gauge says the missing angle is ${wrong}°.`,
+    reasonOptions: shuffle(g.opposite
+      ? ["Vertically opposite angles are equal", "His answer is correct", "You must measure to know for sure"]
+      : ["Angles side by side on a line make 180°", "His answer is correct", "You must measure to know for sure"]),
+    correctReason: g.opposite ? "Vertically opposite angles are equal" : "Angles side by side on a line make 180°",
+    total: 360,
+    prompt: "What is wrong with Professor Gauge's answer?",
+    speakText: `Gauge says the missing angle is ${wrong} degrees. What is wrong with that?`,
+    badgeLabel: "Professor Gauge's Mistake",
+    feedback: { correct: `Right — ${crossWhy(g)}`, wrong: crossWhy(g) },
+  };
+}
+
 // ── Intro ─────────────────────────────────────────────────────────────────────
 export function introTask(): AngleTask {
   return {
@@ -79,9 +141,10 @@ function findTask(type: "line" | "point", context?: { label: string; emoji: stri
 }
 export function lineFind(): AngleTask { return findTask("line"); }
 export function pointFind(): AngleTask { return findTask("point"); }
+const CROSS_CTX = [{ label: "scissors", emoji: "✂️" }, { label: "crossing roads", emoji: "🛣️" }, { label: "kite frame", emoji: "🪁" }];
 export function investigateTask(): AngleTask {
-  const type = choose(["line", "point"] as const);
-  return findTask(type, choose(type === "line" ? LINE_CTX : POINT_CTX));
+  const type = choose(["line", "point", "cross"] as const);
+  return type === "cross" ? crossFind(choose(CROSS_CTX)) : findTask(type, choose(type === "line" ? LINE_CTX : POINT_CTX));
 }
 
 // ── Which is correct (MCQ) ────────────────────────────────────────────────────
@@ -104,7 +167,7 @@ function whichTask(type: "line" | "point"): AngleTask {
 }
 export function lineWhich(): AngleTask { return whichTask("line"); }
 export function pointWhich(): AngleTask { return whichTask("point"); }
-export function anyWhich(): AngleTask { return whichTask(choose(["line", "point"] as const)); }
+export function anyWhich(): AngleTask { const type = choose(["line", "point", "cross"] as const); return type === "cross" ? crossWhich() : whichTask(type); }
 
 // ── Spot the mistake ──────────────────────────────────────────────────────────
 function mistakeTask(type: "line" | "point"): AngleTask {
@@ -125,4 +188,4 @@ function mistakeTask(type: "line" | "point"): AngleTask {
 }
 export function lineMistake(): AngleTask { return mistakeTask("line"); }
 export function pointMistake(): AngleTask { return mistakeTask("point"); }
-export function anyMistake(): AngleTask { return mistakeTask(choose(["line", "point"] as const)); }
+export function anyMistake(): AngleTask { const type = choose(["line", "point", "cross"] as const); return type === "cross" ? crossMistake() : mistakeTask(type); }

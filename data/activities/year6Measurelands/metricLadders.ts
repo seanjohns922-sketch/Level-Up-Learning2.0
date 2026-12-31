@@ -7,8 +7,8 @@ export type Rung = { u: string; f: number }; // f = multiply to step DOWN to the
 // Largest unit at the top (index 0) → smallest at the bottom.
 export const LADDERS: Record<Measure, Rung[]> = {
   length: [{ u: "km", f: 1000 }, { u: "m", f: 100 }, { u: "cm", f: 10 }, { u: "mm", f: 0 }],
-  mass: [{ u: "t", f: 1000 }, { u: "kg", f: 1000 }, { u: "g", f: 0 }],
-  capacity: [{ u: "L", f: 1000 }, { u: "mL", f: 0 }],
+  mass: [{ u: "t", f: 1000 }, { u: "kg", f: 1000 }, { u: "g", f: 1000 }, { u: "mg", f: 0 }],
+  capacity: [{ u: "ML", f: 1000 }, { u: "kL", f: 1000 }, { u: "L", f: 1000 }, { u: "mL", f: 0 }],
 };
 
 export function unitIndex(m: Measure, u: string): number {

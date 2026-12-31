@@ -1,16 +1,16 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { strategyBest, toolBest, strategyWhyBad } from "@/data/activities/year6Measurelands/week7Common";
+import { areaOrPerimeterSolve, convertThenSolve, gaugeStrategy } from "@/data/activities/year6Measurelands/week7Common";
 import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 1 — "Choose the Strategy" ─────────
-// Analyse a scenario and pick the right strategy/tool before calculating.
-//   A. what do you need? — pick the strategy (perimeter/area/volume/time…).
-//   B. choose the tool   — pick the right instrument.
-//   C. Gauge's choice    — explain why his strategy is wrong.
+// Read a Year 6 problem, choose the maths, then solve it.
+//   A. area or perimeter   — choose which, then work it out.
+//   B. convert, then solve — change to one unit first, then divide.
+//   C. Gauge's choice      — name the maths he got wrong.
 
 type LessonMemory = { cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<() => PracticeTask> = [strategyBest, toolBest, strategyWhyBad];
+const ROTATION: Array<() => PracticeTask> = [areaOrPerimeterSolve, convertThenSolve, gaugeStrategy];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -33,10 +33,10 @@ export function resetY6MeasurelandsWeek7Lesson1TaskSessionState() {
 
 export function buildY6MeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
   return distinctQuizTasks([
-    () => strategyBest(),
-    () => toolBest(),
-    () => strategyWhyBad(),
-    () => strategyBest(),
-    () => toolBest(),
+    () => areaOrPerimeterSolve(),
+    () => convertThenSolve(),
+    () => gaugeStrategy(),
+    () => areaOrPerimeterSolve(),
+    () => convertThenSolve(),
   ]);
 }

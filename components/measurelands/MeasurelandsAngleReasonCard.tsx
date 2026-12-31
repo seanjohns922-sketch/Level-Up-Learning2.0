@@ -29,12 +29,18 @@ function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: 
 const panel = "rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3";
 function ctxLine(t: AngleTask) { return t.context ? <div className="text-center text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{t.emoji} {t.context}</div> : null; }
 
-/* The angle-reasoning diagram — sectors summing to 180 (line) or 360 (point). */
-export function AngleDiagram({ type, sectors, revealDeg }: { type: "line" | "point"; sectors: Sector[]; revealDeg?: number }) {
+type DiagramType = "line" | "point" | "cross";
+/** The line under a diagram: the fact the angles use. Two crossing lines name no rule, so it is not given away. */
+const diagramFact = (type: DiagramType, short = false) =>
+  type === "line" ? (short ? "Total = 180°." : "Angles on a straight line add to 180°.") : type === "point" ? (short ? "Total = 360°." : "Angles around a point add to 360°.") : "Two straight lines cross.";
+
+/* The angle-reasoning diagram — sectors summing to 180 (line) or 360 (point), or two straight lines crossing. */
+export function AngleDiagram({ type, sectors, revealDeg }: { type: DiagramType; sectors: Sector[]; revealDeg?: number }) {
   const isLine = type === "line";
   const W = isLine ? 360 : 300, H = isLine ? 208 : 300;
   const vx = W / 2, vy = isLine ? H - 22 : H / 2, R = isLine ? 152 : 120;
-  const startA = isLine ? 0 : -90;
+  // A cross is tilted so neither line is level and the angles are drawn true to size.
+  const startA = isLine ? 0 : type === "cross" ? 15 : -90;
   const P = (deg: number, rr: number): [number, number] => [vx + rr * Math.cos((deg * Math.PI) / 180), vy - rr * Math.sin((deg * Math.PI) / 180)];
   const bounds: number[] = [startA];
   let cum = startA;
@@ -54,14 +60,15 @@ export function AngleDiagram({ type, sectors, revealDeg }: { type: "line" | "poi
           const stroke = s.unknown ? "#b45309" : "#7c3aed";
           const [lx, ly] = P(mid, R * 0.62);
           const shown = s.unknown ? (revealDeg != null ? `${revealDeg}°` : "?") : s.label;
+          const named = Boolean(shown);
           return (
             <g key={i}>
-              <path d={wedge(a1, a2, R)} fill={fill} stroke={stroke} strokeWidth={1.5} />
-              <text x={lx} y={ly + 5} textAnchor="middle" fontSize={s.unknown ? 22 : 17} fontWeight={900} fill={s.unknown ? (revealDeg != null ? "#16a34a" : "#b45309") : "#5b21b6"}>{shown}</text>
+              <path d={wedge(a1, a2, type === "cross" && !named ? R * 0.3 : R)} fill={type === "cross" && !named ? "rgba(124,58,237,0.06)" : fill} stroke={stroke} strokeWidth={1.5} />
+              {named ? <text x={lx} y={ly + 5} textAnchor="middle" fontSize={s.unknown ? 22 : 17} fontWeight={900} fill={s.unknown ? (revealDeg != null ? "#16a34a" : "#b45309") : "#5b21b6"}>{shown}</text> : null}
             </g>
           );
         })}
-        {bounds.map((b, i) => { const [x, y] = P(b, R); return <line key={`r${i}`} x1={vx} y1={vy} x2={x} y2={y} stroke="#2c1c07" strokeWidth={i === 0 || i === bounds.length - 1 ? 4 : 3} strokeLinecap="round" />; })}
+        {bounds.map((b, i) => { const [x, y] = P(b, R); return <line key={`r${i}`} x1={vx} y1={vy} x2={x} y2={y} stroke="#2c1c07" strokeWidth={type === "cross" || i === 0 || i === bounds.length - 1 ? 4 : 3} strokeLinecap="round" />; })}
         <circle cx={vx} cy={vy} r={6} fill="#2c1c07" />
       </svg>
     </div>
@@ -179,7 +186,7 @@ function TurnRayScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
         <div className={panel}>
           {ctxLine(task)}
-          <TurnRay type={d.type} value={deg} onChange={setDeg} />
+          <TurnRay type={d.type === "point" ? "point" : "line"} value={deg} onChange={setDeg} />
           <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{d.type === "line" ? "Angles on a straight line add to 180°." : "Angles around a point add to 360°."}</p>
         </div>
         <div className="grid gap-3">
@@ -210,13 +217,13 @@ function FindScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: (
         ) : (
           <AngleDiagram type={d.type} sectors={d.sectors} revealDeg={solved ? answer : undefined} />
         )}
-        <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{d.type === "line" ? "Angles on a straight line add to 180°." : "Angles around a point add to 360°."}</p>
+        <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{diagramFact(d.type)}</p>
       </div>
       {!solved ? (
         <Keypad answer={answer} onCorrect={() => setSolved(true)} onWrong={onWrong} />
       ) : (
         <>
-          <p className="text-center text-base font-black text-[#16a34a]">✓ {total} − {total - answer} = {answer}° — you reasoned it out!</p>
+          <p className="text-center text-base font-black text-[#16a34a]">✓ {d.type === "cross" ? `${answer}°` : `${total} − ${total - answer} = ${answer}°`} — you reasoned it out!</p>
           <div className="flex flex-wrap justify-center gap-3">
             {task.allowCheck && answer <= 180 ? <button type="button" onClick={() => setCheck((v) => !v)} className="min-h-[52px] rounded-[22px] border-2 border-[rgba(214,184,108,0.6)] bg-white px-6 text-base font-black text-[#7c4a12] shadow-sm transition hover:-translate-y-0.5">{check ? "Back to diagram" : "Check with protractor"}</button> : null}
             <button type="button" onClick={onCorrect} className="min-h-[52px] rounded-[22px] border-2 border-[#16a34a] bg-[#16a34a] px-8 text-lg font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5">Next →</button>
@@ -232,7 +239,7 @@ function WhichScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
   const [wrong, setWrong] = useState<number | null>(null);
   return (
     <Shell badge={task.badgeLabel ?? "Which Answer Is Correct?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className={panel}>{ctxLine(task)}<AngleDiagram type={d.type} sectors={d.sectors} /><p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{d.type === "line" ? "Total = 180°." : "Total = 360°."}</p></div>
+      <div className={panel}>{ctxLine(task)}<AngleDiagram type={d.type} sectors={d.sectors} /><p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{diagramFact(d.type, true)}</p></div>
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((n) => (
           <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : (setWrong(n), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === n ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
@@ -264,9 +271,10 @@ function MistakeScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect
 function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Meazurex Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-3">
         <div className={panel}><AngleDiagram type="line" sectors={[{ deg: 120, label: "120°" }, { deg: 60, label: "60°" }]} /><p className="text-center text-sm font-black text-[#5b21b6]">Straight line = 180°</p></div>
         <div className={panel}><AngleDiagram type="point" sectors={[{ deg: 120, label: "120°" }, { deg: 90, label: "90°" }, { deg: 150, label: "150°" }]} /><p className="text-center text-sm font-black text-[#5b21b6]">Around a point = 360°</p></div>
+        <div className={panel}><AngleDiagram type="cross" sectors={[{ deg: 50, label: "50°" }, { deg: 130, label: "130°" }, { deg: 50, label: "50°" }, { deg: 130, label: "130°" }]} /><p className="text-center text-sm font-black text-[#5b21b6]">Crossing lines: opposite angles are equal</p></div>
       </div>
       <p className="text-center text-[15px] font-bold text-[#2c1c07]">Engineers don&apos;t always measure — they <span className="font-black text-[#5b21b6]">reason</span>. If you know the total and all-but-one angle, you can work out the last one.</p>
       <button type="button" onClick={onCorrect} className="mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 border-[rgba(180,120,20,0.55)] bg-[#fffaf0] px-8 text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">Let&apos;s reason! →</button>

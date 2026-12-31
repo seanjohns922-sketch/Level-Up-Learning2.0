@@ -1,16 +1,16 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { optimiseBest, optimiseWhyBad, strategyBest } from "@/data/activities/year6Measurelands/week7Common";
+import { unitThenSolve, efficientSolve, areaOrPerimeterSolve } from "@/data/activities/year6Measurelands/week7Common";
 import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 2 — "Optimise the Solution" ───────
-// Compare approaches; choose the most efficient. Justify.
-//   A. most efficient — pick the smartest method.
-//   B. which is better — why a slower method isn't best.
-//   C. strategy check  — pick the right strategy for a fresh scenario.
+// Choose the right unit or the smartest first step, then solve.
+//   A. right unit     — choose the unit the answer is in, then work it out.
+//   B. most efficient — choose the smartest first step, then work it out.
+//   C. strategy check — area or perimeter for a fresh problem.
 
 type LessonMemory = { cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<() => PracticeTask> = [optimiseBest, optimiseWhyBad, strategyBest];
+const ROTATION: Array<() => PracticeTask> = [unitThenSolve, efficientSolve, areaOrPerimeterSolve];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -33,10 +33,10 @@ export function resetY6MeasurelandsWeek7Lesson2TaskSessionState() {
 
 export function buildY6MeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
   return distinctQuizTasks([
-    () => optimiseBest(),
-    () => optimiseWhyBad(),
-    () => optimiseBest(),
-    () => strategyBest(),
-    () => optimiseWhyBad(),
+    () => unitThenSolve(),
+    () => efficientSolve(),
+    () => unitThenSolve(),
+    () => efficientSolve(),
+    () => areaOrPerimeterSolve(),
   ]);
 }

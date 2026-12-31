@@ -47,25 +47,31 @@ function OptionRow({ options, correct, unit, onCorrect, onWrong }: { options: nu
 }
 
 /* ── Lab Set — drag the instrument to hit a target given in the other unit ── */
-function LabSetScene({ task, onCorrect }: { task: ConvertTask; onCorrect: () => void }) {
+function LabSetScene({ task, onCorrect, onWrong }: { task: ConvertTask; onCorrect: () => void; onWrong: () => void }) {
   const measure = task.measure ?? "capacity";
   const smallU = task.scaleUnit ?? "mL";
   const bigU = task.fromUnit ?? "L";
   const factor = convert(measure, 1, bigU, smallU);
   const target = task.targetOnScale ?? 0;
   const [val, setVal] = useState(0);
-  const done = val === target;
+  // Right or wrong shows only after Check, so reaching the amount does not give it away.
+  const [checked, setChecked] = useState(false);
+  const done = checked && val === target;
+  const check = () => (val === target ? setChecked(true) : onWrong());
   return (
     <Shell badge={task.badgeLabel ?? "Measurement Lab"} prompt={`${VERB[measure]} ${fmt(task.fromValue ?? 0)} ${bigU}.`} speakText={task.speakText ?? `${VERB[measure]} ${fmt(task.fromValue ?? 0)} ${bigU}. Drag to the right amount on the ${smallU} scale.`}>
       <div className={panel}>
         {ctxLine(task)}
-        <MeasurelandsLabInstrument kind={KIND[measure]} value={val} onChange={setVal} max={task.scaleMax ?? 2000} step={task.scaleStep ?? 50} smallUnit={smallU} target={done ? target : null} />
+        <MeasurelandsLabInstrument kind={KIND[measure]} value={val} onChange={done ? undefined : setVal} max={task.scaleMax ?? 2000} step={task.scaleStep ?? 50} smallUnit={smallU} target={done ? target : null} />
         <div className={`mx-auto mt-1 w-fit rounded-full px-4 py-1.5 text-lg font-black ${done ? "bg-[rgba(22,163,74,0.14)] text-[#16a34a]" : "bg-[rgba(124,58,237,0.1)] text-[#5b21b6]"}`}>{fmt(val)} {smallU}{done ? ` = ${fmt(val / factor)} ${bigU}` : ""}</div>
       </div>
       {done ? (
-        <button type="button" onClick={onCorrect} className="mx-auto flex min-h-[58px] items-center justify-center rounded-[24px] border-2 border-[#16a34a] bg-[#16a34a] px-10 text-lg font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5">Done — {fmt(task.fromValue ?? 0)} {bigU} ✓</button>
+        <button type="button" onClick={onCorrect} className="mx-auto flex min-h-[58px] items-center justify-center rounded-[24px] border-2 border-[#16a34a] bg-[#16a34a] px-10 text-lg font-black text-white shadow-sm transition hover:-translate-y-0.5">Done — {fmt(task.fromValue ?? 0)} {bigU} ✓</button>
       ) : (
-        <p className="text-center text-[13px] font-black text-[#a98b52]">Drag the handle. {fmt(task.fromValue ?? 0)} {bigU} = ? {smallU}</p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <p className="text-center text-[13px] font-black text-[#a98b52]">Drag the handle. {fmt(task.fromValue ?? 0)} {bigU} = ? {smallU}</p>
+          <button type="button" onClick={check} disabled={val === 0} className="flex min-h-[52px] items-center justify-center rounded-[22px] border-2 border-[#8a6420] bg-[#8a6420] px-8 text-lg font-black text-white shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">Check</button>
+        </div>
       )}
     </Shell>
   );
@@ -146,7 +152,11 @@ function IntroScene({ task, onCorrect }: { task: ConvertTask; onCorrect: () => v
           <div className="mb-2 text-[12px] font-black uppercase tracking-[0.16em] text-[#a98b52]">Welcome to the Lab</div>
           <p className="text-[17px] font-bold leading-snug text-[#2c1c07]">The same amount can be read in <span className="font-black text-[#5b21b6]">two units</span>.</p>
           <p className="mt-2 text-[15px] font-semibold leading-snug text-[#5a4423]">This jug reads <span className="font-black">1500 mL</span> — that&apos;s the same as <span className="font-black text-[#7c3aed]">1.5 L</span>. A smaller unit means a bigger number (×), a larger unit means a smaller number (÷).</p>
-          <p className="mt-2 text-[14px] font-semibold leading-snug text-[#5a4423]">Length ×100 (cm↔m), mass &amp; capacity ×1000.</p>
+          <div className="mt-2 grid gap-0.5 text-[14px] font-semibold leading-snug text-[#5a4423]">
+            <span><span className="font-black">Length:</span> 1 km = 1000 m · 1 m = 100 cm · 1 cm = 10 mm</span>
+            <span><span className="font-black">Mass:</span> 1 t = 1000 kg · 1 kg = 1000 g · 1 g = 1000 mg</span>
+            <span><span className="font-black">Capacity:</span> 1 ML = 1000 kL · 1 kL = 1000 L · 1 L = 1000 mL</span>
+          </div>
         </div>
       </div>
       <button type="button" onClick={onCorrect} className="mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 border-[rgba(180,120,20,0.55)] bg-[#fffaf0] px-8 text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">Enter the Lab! →</button>
@@ -157,7 +167,7 @@ function IntroScene({ task, onCorrect }: { task: ConvertTask; onCorrect: () => v
 export function MeasurelandsMetricConvertCard({ task, onCorrect, onWrong }: { task: ConvertTask; onCorrect: () => void; onWrong: () => void }) {
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
-    case "labSet": return <LabSetScene task={task} onCorrect={onCorrect} />;
+    case "labSet": return <LabSetScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "labRead": return <LabReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "compare": return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     default: return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

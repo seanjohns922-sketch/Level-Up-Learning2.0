@@ -139,7 +139,7 @@ export const TURN_RAY_LEVEL = 6;
 
 /** Angles on a line (180°) or around a point (360°) with one unknown: turn the ray, then type the orange angle. */
 export function turnRayTask(level: number | null, task: PracticeTask): task is AngleReasonTask & { diagram: NonNullable<AngleReasonTask["diagram"]> } {
-  if (level !== TURN_RAY_LEVEL || task.kind !== "angleReason" || (task.scene !== "find" && task.scene !== "which") || !task.diagram) return false;
+  if (level !== TURN_RAY_LEVEL || task.kind !== "angleReason" || (task.scene !== "find" && task.scene !== "which") || !task.diagram || task.diagram.type === "cross") return false;
   const total = task.diagram.type === "line" ? 180 : 360;
   const unknown = task.diagram.sectors.filter((sector) => sector.unknown);
   const answer = task.scene === "find" ? task.answerDeg : task.correctNumber;

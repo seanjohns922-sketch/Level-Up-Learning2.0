@@ -80,8 +80,64 @@ export function labReadTask(measure: Measure, decimals = false, context?: { labe
   };
 }
 
-// ── Compare — which is greater ──
+// The units the instruments do not show (AC9M6M01 names them all): km and mm, tonnes and mg, kL and ML.
+// Each pair is one step on the metric ladder; these are compared and checked, not measured.
+type Wide = { big: string; small: string; factor: number; bigValues: number[]; smallValues: number[] };
+const WIDE: Record<Measure, Wide[]> = {
+  length: [
+    { big: "km", small: "m", factor: 1000, bigValues: [1.2, 2.5, 0.8, 3.4, 1.05], smallValues: [900, 1300, 2400, 3500, 1100, 750] },
+    { big: "cm", small: "mm", factor: 10, bigValues: [4.5, 6.2, 8, 12.5, 3.8], smallValues: [42, 58, 75, 120, 130, 36] },
+  ],
+  mass: [
+    { big: "t", small: "kg", factor: 1000, bigValues: [1.2, 2.5, 0.75, 3.1], smallValues: [1100, 2600, 800, 1350, 3000] },
+    { big: "g", small: "mg", factor: 1000, bigValues: [0.5, 1.2, 2.5, 0.25], smallValues: [450, 1300, 2400, 300, 600] },
+  ],
+  capacity: [
+    { big: "kL", small: "L", factor: 1000, bigValues: [1.5, 2.4, 0.6, 3.2], smallValues: [1400, 2500, 550, 3100, 700] },
+    { big: "ML", small: "kL", factor: 1000, bigValues: [1.2, 2.5, 0.8], smallValues: [1100, 2600, 900, 750] },
+  ],
+};
+
+function wideCompareTask(measure: Measure, context?: { label: string; emoji: string }): ConvertTask {
+  const w = choose(WIDE[measure]);
+  let a: { value: number; unit: string }, b: { value: number; unit: string }, guard = 0;
+  do {
+    a = { value: choose(w.bigValues), unit: w.big };
+    b = { value: choose(w.smallValues), unit: w.small };
+    guard += 1;
+  } while (r5(a.value * w.factor) === b.value && guard < 20);
+  const aSmall = r5(a.value * w.factor);
+  return {
+    kind: "metricConvert", scene: "compare", measure, pairA: a, pairB: b, context: context?.label, emoji: context?.emoji,
+    prompt: "Which is greater?",
+    speakText: `Which is greater: ${fmt(a.value)} ${a.unit} or ${fmt(b.value)} ${b.unit}? Convert to the same unit first.`,
+    badgeLabel: "Which Is Greater?",
+    feedback: {
+      correct: "Yes — convert to the same unit to compare.",
+      wrong: `1 ${w.big} = ${fmt(w.factor)} ${w.small}, so ${fmt(a.value)} ${a.unit} = ${fmt(aSmall)} ${w.small}. ${aSmall > b.value ? `${fmt(a.value)} ${a.unit}` : `${fmt(b.value)} ${b.unit}`} is greater.`,
+    },
+  };
+}
+
+function wideMistakeTask(measure: Measure): ConvertTask {
+  const w = choose(WIDE[measure]);
+  const v = choose(w.bigValues);
+  const correct = r5(v * w.factor), wrong = r5(v * (w.factor / 10));
+  return {
+    kind: "metricConvert", scene: "mistake", measure,
+    statement: `Gauge says ${fmt(v)} ${w.big} = ${fmt(wrong)} ${w.small}.`,
+    reasonOptions: shuffle(["He used the wrong power of 10", "He converted correctly", "He rounded the wrong way"]),
+    correctReason: "He used the wrong power of 10",
+    prompt: "What did Professor Gauge do wrong?",
+    speakText: `Gauge says ${fmt(v)} ${w.big} equals ${fmt(wrong)} ${w.small}. What did he do wrong?`,
+    badgeLabel: "Professor Gauge's Mistake",
+    feedback: { correct: `Right — 1 ${w.big} = ${fmt(w.factor)} ${w.small}, so ${fmt(v)} ${w.big} = ${fmt(correct)} ${w.small}.`, wrong: `1 ${w.big} = ${fmt(w.factor)} ${w.small}, so it's ${fmt(correct)} ${w.small}.` },
+  };
+}
+
+// ── Compare — which is greater (every other one uses a unit the instruments do not show) ──
 export function compareTask(measure: Measure, context?: { label: string; emoji: string }): ConvertTask {
+  if (randInt(2) === 0) return wideCompareTask(measure, context);
   const c = CFG[measure];
   let a: { value: number; unit: string }, b: { value: number; unit: string }, guard = 0;
   do {
@@ -104,6 +160,7 @@ export function compareTask(measure: Measure, context?: { label: string; emoji: 
 // ── Spot the mistake ──
 export function mistakeTask(measure: Measure): ConvertTask {
   const c = CFG[measure];
+  if (randInt(3) === 0) return wideMistakeTask(measure);
   if (randInt(2) === 0) {
     // Wrong power of 10 (used ÷10 of the real factor).
     const v = choose(c.setBig.filter((x) => x >= 0.5));
