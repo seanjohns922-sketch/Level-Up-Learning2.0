@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQuizPicks } from "@/lib/quiz-picks";
 import { Check } from "lucide-react";
 import SortHoops from "@/components/drag/SortHoops";
 import { movePlacement } from "@/lib/sort-placement";
@@ -21,17 +22,24 @@ type Task = Extract<PracticeTask, { kind: "starpathHoopSort" }>;
 export default function StarpathHoopSortCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const [ruleIndex, setRuleIndex] = useState<number | null>(task.mode === "choose" ? null : 0);
   const level2 = task.art === "level2";
+  const quiz = useQuizPicks();
   const [placement, setPlacement] = useState<Record<string, string>>({});
   const [settled, setSettled] = useState(false);
   const rule = ruleIndex === null ? null : task.rules[ruleIndex]!;
   const items = task.shapes.map((shape) => ({ ...shape, label: level2 ? getL2Shape(shape.shape).label : sortShapeName(shape.shape as StarpathSortShape) }));
   const left = task.shapes.length - Object.keys(placement).length;
+  // Level 2 lesson (L2-SP-01): after a wrong Check each misplaced shape is marked with a cross. A
+  // weekly quiz never marks: it records the sort as the child's answer.
+  const [wrongSort, setWrongSort] = useState(false);
+  const statusOf = level2 && wrongSort && !quiz && rule ? (item: { id: string }) => (placement[item.id] === rule.groupOf[item.id] ? null : ("wrong" as const)) : undefined;
 
   function check() {
     if (!rule || settled || left) return;
     if (!task.shapes.every((shape) => placement[shape.id] === rule.groupOf[shape.id])) {
       setSettled(true);
-      onWrong(rule.hoops.map((hoop) => `${hoop.label}: ${items.filter((item) => placement[item.id] === hoop.id).map((item) => item.label).join(", ")}`).join(". "));
+      setWrongSort(true);
+      // An empty hoop reads "3 sides: none", never a bare "3 sides: ." (L2-SP-01).
+      onWrong(rule.hoops.map((hoop) => `${hoop.label}: ${items.filter((item) => placement[item.id] === hoop.id).map((item) => item.label).join(", ") || "none"}`).join(". "));
       return;
     }
     if (task.mode === "resort" && ruleIndex === 0) {
@@ -60,7 +68,7 @@ export default function StarpathHoopSortCard({ task, onCorrect, onWrong }: { tas
           <p className="text-center text-lg font-black text-[#312e81]">
             {task.mode === "sort" ? rule.label : <>{task.mode === "resort" && ruleIndex === 1 ? "Now sort the same shapes another way: " : "Sort "}{rule.label.toLowerCase()}</>}
           </p>
-          <SortHoops key={rule.id} items={items} hoops={rule.hoops} placement={placement} locked={settled} trayLabel="Shapes"
+          <SortHoops key={rule.id} items={items} hoops={rule.hoops} placement={placement} locked={settled} statusOf={statusOf} trayLabel="Shapes"
             onPlace={(id, hoop) => setPlacement((current) => movePlacement(current, id, hoop))}
             renderItem={(item) => <>{level2 ? <L2Shape id={item.shape} colour={item.colour} className="h-16 w-16" /> : <ShapeVisual shape={item.shape as StarpathSortShape} colour={item.colour} className="h-14 w-14" />}<span className="text-sm font-black capitalize text-[#312e81]">{item.label}</span></>} />
           <div className="flex flex-wrap items-center justify-center gap-3">

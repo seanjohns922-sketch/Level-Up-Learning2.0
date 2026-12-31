@@ -493,7 +493,15 @@ const starpathShapes: Builder = (t, ctx) => {
       const id = t.kind === "starpathShapeBuilder" ? t.objectId : option?.objectId;
       return id ? shapesPlan(getBuildObject(id).pieces.map((p) => p.shape)) : null;
     }
-    case "starpathHoopSort": return show(null, "A rule must fit every shape. Count each shape's straight sides, or look for corners, then put it in the hoop that matches.");
+    case "starpathHoopSort": {
+      // Level 2 (L2-SP-01): each shape drops into its own hoop; the task's tip says how, once.
+      if (t.art === "level2") {
+        const rule = t.rules[t.rules.length - 1];
+        const name = (shape: string) => { const label = shape === "trapezoid" ? "trapezium" : shape; return label.charAt(0).toUpperCase() + label.slice(1); };
+        return show({ kind: "sort", bins: rule.hoops.map((hoop: { id: string; label: string }) => ({ label: hoop.label, items: t.shapes.filter((shape: { id: string }) => rule.groupOf[shape.id] === hoop.id).map((shape: { shape: string }) => name(shape.shape)) })) }, null);
+      }
+      return show(null, "A rule must fit every shape. Count each shape's straight sides, or look for corners, then put it in the hoop that matches.");
+    }
     case "starpathOppositeSide": return show(null, `Opposite sides are straight across from each other. The ${t.sideNames[t.oppositeSide]} side faces the orange ${t.sideNames[t.markedSide]} side.`);
     case "starpathShapeHunt": case "starpathObjectSpotter": return shapesPlan((t.hunts ?? []).map((h: { shape: string }) => h.shape));
     // Label repair: the right card is the picture with the wrong label, so the replay draws its real shape.
