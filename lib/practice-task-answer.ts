@@ -50,6 +50,13 @@ export function chosenOptionLabel(task: PracticeTask, answer: string): string {
   return readableOptionLabel(task, answer) ?? answer;
 }
 
+/** A missing-angle task's right answer with its degree sign tight to the number ("100°"), or Gauge's mistake named. */
+function angleReasonCorrectAnswer(task: Extract<PracticeTask, { kind: "angleReason" }>): string | null {
+  if (task.scene === "mistake") return task.correctReason ?? null;
+  const degrees = task.scene === "which" ? task.correctNumber : task.answerDeg;
+  return typeof degrees === "number" ? `${degrees}°` : null;
+}
+
 /** [response]: the child's answer, for the few tasks whose right answer depends on it (a chosen sorting rule). */
 export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: string | null): string | null {
   const level1 = level1Answer(task, response);
@@ -57,6 +64,7 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
   if (isStarpathGridTask(task)) return starpathGridAnswer(task);
   if (task.kind === "starpathComposite") return compositeAnswerWords(task);
   if (task.kind === "mcq") return task.answer ?? null;
+  if (task.kind === "angleReason") return angleReasonCorrectAnswer(task);
   if (task.kind === "count") return String(task.count);
   if (task.kind === "order3") return task.direction === "ASC"
     ? [...task.numbers].sort((a, b) => a - b).join(", ")
