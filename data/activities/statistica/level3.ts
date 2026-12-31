@@ -416,25 +416,33 @@ export function missingCellTask(round: number, target: number): PracticeTask {
   };
 }
 
-// W4 L1 "Choose a Graph": which display does the job? The other two do not show the class's data at all.
-const DISPLAY_JOBS = [
-  { job: "See at a glance which lunch the class ordered most.", right: { id: "graph", label: "A column graph of every answer" }, why: "the tallest column shows the most at a glance" },
-  { job: "Look up exactly how many students walk to school.", right: { id: "table", label: "A frequency table of the answers" }, why: "each row of a frequency table gives the exact count" },
-  { job: "Keep every student's own answer, one by one.", right: { id: "list", label: "A list of each student's answer" }, why: "a list keeps each person's answer" },
-  { job: "Compare kinds of music by the height of their bars.", right: { id: "graph", label: "A column graph of every answer" }, why: "a column graph shows each count as the height of a bar" },
+// W4 L1 "Choose a Graph": four real displays, and a job that only one of them does well. The job never
+// names its display; the reason is in what the job needs (names kept, quick marks, pictures to count,
+// a glance at a big survey).
+const DISPLAYS = [
+  { id: "list", label: "A list of names and answers" },
+  { id: "tally", label: "A tally table" },
+  { id: "picture", label: "A picture graph (one picture for each answer)" },
+  { id: "column", label: "A column graph" },
 ] as const;
-const NOT_DISPLAYS = [{ id: "w1", label: "A drawing of the classroom" }, { id: "w2", label: "One student's answer only" }];
+const DISPLAY_JOBS: ReadonlyArray<{ job: string; right: (typeof DISPLAYS)[number]["id"]; why: string }> = [
+  { job: "Remember which pet each student chose, with their name.", right: "list", why: "only a list keeps each student's name beside their answer" },
+  { job: "Keep count of the colours of cars as they drive past the school gate.", right: "tally", why: "a tally mark is quick to make as each car goes past, and the marks give each count" },
+  { job: "Show how many chose each fruit, for Prep children who cannot read numbers yet.", right: "picture", why: "Prep children can count the pictures; the other displays need numbers" },
+  { job: "Show which sport the whole school likes most, at a glance. Over 100 students answered.", right: "column", why: "one picture for each of over 100 answers is too many, and the tallest column shows the most at a glance" },
+];
 export function chooseDisplayTask(round: number, target: number): PracticeTask {
   const item = pick([...DISPLAY_JOBS], round);
+  const why = item.why.charAt(0).toUpperCase() + item.why.slice(1);
   return {
     kind: "statisticaClassify", target,
     prompt: "Which display should we use?",
-    speakText: "Read what the display must do, then choose the one that does it.",
-    variable: item.job, examples: "The class survey answers",
+    speakText: "Read what the display must do, then choose the one that does it best.",
+    variable: item.job, examples: "The survey answers",
     variableLabel: "What it must do", examplesLabel: "The data",
-    options: rotated([item.right, ...NOT_DISPLAYS], round, 6),
-    correctOptionIds: [item.right.id],
-    feedback: { correct: `Yes — ${item.why}.`, wrong: `Choose a display of the whole class's data: ${item.why}.` },
+    options: DISPLAYS.map((display) => ({ ...display })),
+    correctOptionIds: [item.right],
+    feedback: { correct: `Yes — ${item.why}.`, wrong: `${why}.` },
   };
 }
 
