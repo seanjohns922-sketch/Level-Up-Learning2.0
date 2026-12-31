@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import { Check, Play, RotateCcw, Sparkles, X } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
@@ -48,10 +48,17 @@ function MapCompass() {
 
 const cellKey = (c: { r: number; c: number }) => `${c.r}:${c.c}`;
 
-/** Levels 2 and 3 draw the wide map: the controls sit beside it, so the whole task fits an iPad screen. */
+/** True while the card is in a weekly quiz or a test rather than a lesson. */
+const MapInAssessmentContext = createContext(false);
+
+/**
+ * Level 2 (lessons and quizzes) and Level 3 lessons draw the wide map: the controls sit beside it, so the
+ * whole task fits an iPad screen. Level 3 quizzes keep their own layout, where the names fit their cells.
+ */
 function useWideMap() {
   const level = useLessonLevel();
-  return level === 2 || level === 3;
+  const inAssessment = useContext(MapInAssessmentContext);
+  return level === 2 || (level === 3 && !inAssessment);
 }
 
 /** Level 2 and 3 map labels are big enough to read on an iPad and wrap onto two lines rather than cut off (L2-SP-J02). */
@@ -210,7 +217,17 @@ function DebugRoute({ task, onCorrect, onWrong, editableAssessmentMode = false, 
   );
 }
 
-export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (response?: string) => void; onWrong: (studentAnswer?: string) => void; onComplete: () => void; editableAssessmentMode?: boolean; assessmentAnswer?: string; onAssessmentAnswer?: (correct: boolean, response: string) => void }) {
+type MapRouteCardProps = { task: MapRouteTask; onCorrect: (response?: string) => void; onWrong: (studentAnswer?: string) => void; onComplete: () => void; editableAssessmentMode?: boolean; assessmentAnswer?: string; onAssessmentAnswer?: (correct: boolean, response: string) => void };
+
+export function StarpathMapRouteCard({ assessmentMode = false, ...props }: MapRouteCardProps & { assessmentMode?: boolean }) {
+  return (
+    <MapInAssessmentContext.Provider value={assessmentMode}>
+      <MapRouteCard {...props} />
+    </MapInAssessmentContext.Provider>
+  );
+}
+
+function MapRouteCard(props: MapRouteCardProps) {
   const { task } = props;
   const [rover, setRover] = useState<Cell>(task.start);
   const [stepIndex, setStepIndex] = useState(0);
