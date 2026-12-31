@@ -63,12 +63,12 @@ function PodiumOrder({ task, ...callbacks }: Props) {
 
 /**
  * Correct when every item sits in its own category. A mistake records where each item went, written
- * like the correct answer ("Land: Car, Bus. Water: Boat") so the review can show them side by side.
+ * like the correct answer ("Land: Car, Bus. Water: Boat"; an empty group says "none") so the review can show them side by side.
  */
 function markSort(task: Task, placement: Record<string, string>, { onCorrect, onWrong }: Omit<Props, "task">) {
   const ok = task.items.every((it) => placement[it.id] === it.category);
   if (ok) onCorrect(JSON.stringify(placement));
-  else onWrong(task.categories.map((cat) => `${cat.label}: ${task.items.filter((it) => placement[it.id] === cat.id).map((it) => it.label).join(", ")}`).join(". "));
+  else onWrong(task.categories.map((cat) => `${cat.label}: ${task.items.filter((it) => placement[it.id] === cat.id).map((it) => it.label).join(", ") || "none"}`).join(". "));
 }
 
 // Levels 1 and 2: drag each card into its labelled hoop (or tap the card, then the hoop), then Check.

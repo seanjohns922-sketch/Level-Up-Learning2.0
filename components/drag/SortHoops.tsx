@@ -63,7 +63,7 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
     const look = slim
       ? `flex min-h-[44px] items-center rounded-lg border-2 py-1.5 pl-3 pr-8 text-left shadow-sm ${inHoop ? "w-full justify-start" : "justify-center"} ${ring}`
       : compact && inHoop
-      ? `flex min-h-[56px] items-center gap-2 rounded-2xl border-[3px] py-1.5 pl-2 pr-7 text-left shadow-[0_4px_10px_rgba(60,42,20,0.1)] ${ring}`
+      ? `flex min-h-[64px] items-center gap-2 rounded-2xl border-[3px] py-1.5 pl-2 pr-7 text-left shadow-[0_4px_10px_rgba(60,42,20,0.1)] ${ring}`
       : `flex min-h-[92px] w-[112px] flex-col items-center justify-center gap-1 rounded-2xl border-[3px] px-1.5 py-2 text-center shadow-[0_6px_14px_rgba(60,42,20,0.12)] ${ring}`;
     return <div key={item.id} className="relative" data-hoop-card={item.id} data-hoop-status={status ?? undefined}>
       {inHoop
