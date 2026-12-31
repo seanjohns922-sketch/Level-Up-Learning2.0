@@ -29,7 +29,7 @@ import { balanceTilt } from "@/lib/pattern-level3-hands-on";
 import { moveRoverTask, optionForTyped as starpathOptionForTyped, typedPointTask, typedReferenceTask } from "@/lib/starpath-level4-6-hands-on";
 import { bracketed, bracketValue, patternLevel46HandsOn, stageGrowth } from "@/lib/pattern-level4-6-hands-on";
 import { diceCount, diceTapPlan } from "@/lib/chance-level5-hands-on";
-import { chanceLineCompareTask, chanceTypedKind, chanceTypedResponse, lineOrderRight, optionAtShare, probabilityPlaceTask, redShare, settleOnLine } from "@/lib/chance-level4-6-hands-on";
+import { SPINNER_RED, chanceLineCompareTask, chanceTypedKind, chanceTypedResponse, lineOrderRight, optionAtShare, probabilityPlaceTask, redShare, settleOnLine } from "@/lib/chance-level4-6-hands-on";
 import { copyIsRight, flipCopy, markIndex, moveCopyTask, onGrid, patchTask, slideCopy, turnCopy } from "@/lib/starpath-level5-6-hands-on";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
@@ -383,7 +383,9 @@ for (const { level, source, id, task } of realmRows("pattern")) {
   const plan = patternLevel4HandsOn(id, q);
   const week = Number(/-w(\d+)-/.exec(id)![1]);
   const unknown = q.kind === "typed_response" && /(Type the unknown\.|^Use the inverse to find the unknown in .*)$/.test(q.prompt);
-  if (level !== 4 || week > 2 || !unknown) { assert.equal(plan, null, `${id}: "${q.prompt}" keeps its card`); continue; }
+  // Week 3 (L4-PP-03): every typed subtraction unknown fills the bar; "A student says …" keeps its card.
+  const week3 = level === 4 && week === 3 && q.kind === "typed_response" && /^(\d+ − □ = \d+(\. Type the (missing part|unknown)| can be written as \d+ \+ □ = \d+\. Type the unknown)|□ − \d+ = \d+\. Type the missing whole)\.$/.test(q.prompt);
+  if (level !== 4 || (week > 2 && !week3) || (week <= 2 && !unknown)) { assert.equal(plan, null, `${id}: "${q.prompt}" keeps its card`); continue; }
   assert(plan, `${id}: "${q.prompt}" must go on the balance or the bar`);
   const answer = Number(q.answer);
   if (plan.kind === "balance") {
@@ -442,6 +444,19 @@ for (const { source, id, task } of realmRows("chance")) {
 for (const key of ["L5 dice tap sum", "L5 dice tap difference"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 // Round 2: spinners on the chance line, a probability placed on the scale, counts and fractions typed.
 for (const { level, source, id, task } of realmRows("chance")) {
+  // Level 4 bags (L4-CH-02: order three bags, bags with different totals) keep their card; the answer
+  // must follow the share of red in each bag, never the number of red counters.
+  if (task.kind === "chanceCompare" && level === 4 && /\bred\b/i.test(task.prompt) && task.tools.every((tool) => tool.visual.type === "bag")) {
+    assert(!chanceLineCompareTask(level, task), `${id}: "${task.prompt}" is a bag task, not a spinner line`);
+    const share = (visual: (typeof task.tools)[number]["visual"]) => (visual.type === "bag" ? visual.counters.filter((c) => c === SPINNER_RED).length / visual.counters.length : NaN);
+    const shares = task.tools.map((tool) => share(tool.visual));
+    const right = task.tools.length === 3
+      ? [...task.tools].sort((a, b) => share(a.visual) - share(b.visual)).map((tool) => tool.label).join(", ")
+      : shares[0] === shares[1] ? "They are the same" : shares[0]! > shares[1]! ? task.tools[0]!.label : task.tools[1]!.label;
+    assert.equal(task.answer, right, `${id}: "${task.prompt}" answer follows the share of red`);
+    count("L4 bag compare");
+    continue;
+  }
   if (task.kind === "chanceCompare" && level === 4 && /\bred\b/i.test(task.prompt)) {
     assert(chanceLineCompareTask(level, task), `${id}: "${task.prompt}" puts the spinners on the chance line`);
     const shares = task.tools.map((tool) => redShare(tool.visual));

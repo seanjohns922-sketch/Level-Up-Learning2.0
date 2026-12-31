@@ -661,7 +661,7 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
 const TITLED_KINDS = new Set<PracticeTask["kind"]>(["statisticaPictograph", "statisticaGraph", "statisticaInference", "statisticaShape"]);
 function titled(task: PracticeTask): PracticeTask {
   if (!TITLED_KINDS.has(task.kind) || ("title" in task && task.title)) return task;
-  const title = /^(.+?)[.:]\s/.exec(task.prompt)?.[1];
+  const title = /^(.+?)[.:]\s/.exec("prompt" in task ? task.prompt : "")?.[1];
   return title && title !== "Your data" ? ({ ...task, title } as PracticeTask) : task;
 }
 

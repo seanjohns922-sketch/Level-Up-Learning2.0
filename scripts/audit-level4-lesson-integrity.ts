@@ -441,7 +441,7 @@ for (let run = 0; run < RUNS; run += 1) {
       for (let draw = 0; draw < 30; draw += 1) set.activities.forEach((make) => lessonBoards.add(boardLayout(make({ round: draw } as never))));
     }
     const quiz = week === 6 ? buildLevelFourWeek6VoyageQuiz() : buildLevelFourWeek7VoyageQuiz();
-    for (const task of quiz) assert(!lessonBoards.has(boardLayout(task)), `Starpath Level 4 Week ${week} quiz repeats a lesson board: ${task.prompt}`);
+    for (const task of quiz) assert(!lessonBoards.has(boardLayout(task)), `Starpath Level 4 Week ${week} quiz repeats a lesson board: ${"prompt" in task ? task.prompt : boardLayout(task)}`);
   }
 }
 

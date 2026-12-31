@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickTemp, pickReadTemp, readOptions, matchSet, shuffle } from "@/data/activities/year4Measurelands/week3Common";
+import { pickReadTemp, readOptions, matchSet, shuffle } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 2 — "Read the Temperature" (AC9M4M01) ──
 // Read carefully between the major markings (still whole degrees).
