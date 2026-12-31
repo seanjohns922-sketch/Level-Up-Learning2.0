@@ -2676,6 +2676,50 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
     const b = rand(4, 12);
     const c = rand(3, 8);
     const bracketed = (a + b) * c;
+    // Half the bracket questions divide instead of multiply (AC9M6A02 uses all four operations):
+    // the bracketed sum is a whole multiple of the divisor, so every answer is a whole number.
+    const divide = lessonNumber <= 2 && rand(0, 1) === 1;
+    const divisor = rand(2, 6);
+    const sum = divisor * rand(3, 9);
+    const p = rand(Math.max(2, sum - 12), sum - 1);
+    const q = sum - p;
+
+    if (lessonNumber === 1 && divide) {
+      if (role === "apply_create") {
+        return typed(
+          `Work out (${p} + ${q}) ÷ ${divisor}.`,
+          sum / divisor,
+          "Do the brackets first.",
+          { type: "bracket_equation_card", title: "Brackets first", left: `(${p} + ${q}) ÷ ${divisor}`, right: "?", bracketGroup: `${p} + ${q}`, outsideFactor: `÷ ${divisor}` },
+          undefined,
+          `Brackets first: ${p} + ${q} = ${sum}, then ${sum} ÷ ${divisor} = ${sum / divisor}.`,
+        );
+      }
+      if (role === "fast_thinking") {
+        return mcq(
+          `In (${p} + ${q}) ÷ ${divisor}, what do you do first?`,
+          `${p} + ${q}`,
+          [`${q} ÷ ${divisor}`, `${p} ÷ ${divisor}`],
+          "Whatever is inside the brackets.",
+          promptVisual("Brackets first", [{ tokens: ["(", `${p}`, "+", `${q}`, ")", "÷", `${divisor}`] }]),
+        );
+      }
+    }
+
+    if (lessonNumber === 2 && divide && role === "fast_thinking") {
+      // Without brackets, division comes before subtraction: pick a q the divisor goes into.
+      const big = divisor * rand(3, 8), start = big + rand(4, 20);
+      const right = start - big / divisor;
+      const leftFirst = (start - big) / divisor;
+      return mcq(
+        `Without brackets, ${start} − ${big} ÷ ${divisor} = ?`,
+        right,
+        [Number.isInteger(leftFirst) && leftFirst !== right ? `${leftFirst}` : `${right + divisor}`, `${big / divisor}`].filter((value) => value !== `${right}`),
+        `Do ${big} ÷ ${divisor} first, then subtract it from ${start}.`,
+        promptVisual("Follow the operation order", [{ tokens: [`${start}`, "−", `${big}`, "÷", `${divisor}`, "=", "?"] }]),
+        `${big} ÷ ${divisor} = ${big / divisor}, then ${start} − ${big / divisor} = ${right}.`,
+      );
+    }
 
     if (lessonNumber === 1) {
       // Why Brackets Matter.

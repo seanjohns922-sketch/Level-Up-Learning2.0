@@ -442,9 +442,28 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     if (v%2) return typed(`A is ${av}. What is B?`, bv, expression(`3 × A + B = ${target}`));
     return four("Which pair makes the equation true?", `A = ${av}, B = ${bv}`, [`A = ${av+1}, B = ${bv}`, `A = ${av}, B = ${bv+3}`, `A = ${av-1}, B = ${bv-3}`], `3 × A + B = ${target}`);
   }
-  const input = 2 + (seed % 8);
-  const gate = 3 + (lesson % 4);
-  return typed("Follow the gate algorithm and record the final output.", (input + gate) * 2 - 1, { type: "expression_flow", title: "Number gatekeeper", cards: [{ label: "Start", tokens: [String(input)] }, { label: "Gate 1", tokens: [String(input), "+", String(gate)], result: String(input + gate) }, { label: "Gate 2", tokens: [String(input + gate), "×", "2", "−", "1"], result: "?" }] });
+  // Week 7 — The Number Gatekeeper: every question is a real yes/no gate, as in the lessons. The gate
+  // shows its question and both exits but never which exit a number takes.
+  const d = [3, 4, 6, 9, 4][variant]!;
+  const gate = (input: string | number, extra: Partial<Extract<NonNullable<TypedResponseQuestion["visual"]>, { type: "decision_path_card" }>> = {}) =>
+    ({ type: "decision_path_card" as const, title: "The Gatekeeper", input: String(input), decision: `Multiple of ${d}?`, passLabel: `÷ ${d}`, failLabel: "− 1", ...extra });
+  if (lesson === 1) {
+    // Follow the Gate: multiples and non-multiples in turn, so the exit has to be decided each time.
+    const input = variant % 2 === 0 ? d * (5 + variant) : d * (4 + variant) + 1 + (variant % 3);
+    const output = input % d === 0 ? input / d : input - 1;
+    if (variant === 4) return choice(`Which exit does ${input} take at the gate?`, input % d === 0 ? `Yes exit: ÷ ${d}` : "No exit: − 1", [input % d === 0 ? "No exit: − 1" : `Yes exit: ÷ ${d}`, "It stays at the gate"], gate(input), variant);
+    return typed(`Trace ${input} through the gate. What number comes out?`, output, gate(input));
+  }
+  if (lesson === 2) {
+    // Debug the Gate: a multiple of d went down the No exit; the right output is typed.
+    const multiple = d * (6 + variant);
+    if (variant === 3) return choice(`The gate output ${multiple - 1} for ${multiple}. What went wrong?`, "It took the No exit by mistake", ["It took the Yes exit by mistake", "Nothing went wrong at all"], gate(multiple, { title: "Gate malfunction", failOutput: String(multiple - 1), activeBranch: "fail" }), variant);
+    return typed(`The gate sent ${multiple} down the wrong exit. What number should come out?`, multiple / d, gate(multiple, { title: "Gate malfunction", failOutput: String(multiple - 1), activeBranch: "fail" }));
+  }
+  // Program the Gate: pick the rule that lets only the right numbers through, then use it.
+  if (variant % 2 === 1) return choice(`The gate must let through only numbers in the ${d} times table. Which question should it ask?`, `Multiple of ${d}?`, [`Factor of ${d}?`, `Bigger than ${d}?`], gate("?", { title: "Program the gate", decision: "? ? ?", passLabel: "let through", failLabel: "block" }), variant);
+  const sample = d * (7 + variant);
+  return typed(`The gate lets multiples of ${d} through and divides them by ${d}. ${sample} arrives. What comes out?`, sample / d, gate(sample, { title: "Your gate", failLabel: "block" }));
 }
 
 // Level 4 weeks are about equations and facts, not rules, so each week gets its own next step (PP4-24).
