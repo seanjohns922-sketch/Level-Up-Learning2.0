@@ -394,7 +394,7 @@ export function createGroundQuantityMatchTask(lessonId: string): GroundMatchTask
       options,
       correctOptionId: options.find((option) => option.numeral === target)!.id,
       feedback: {
-        correct: `Correct — there are ${target}.`,
+        correct: `Correct — there ${target === 1 ? "is" : "are"} ${target}.`,
         wrong: "Count each object carefully.",
       },
     };
@@ -419,7 +419,7 @@ export function createGroundQuantityMatchTask(lessonId: string): GroundMatchTask
     options,
     correctOptionId: options.find((option) => option.quantity === target)!.id,
     feedback: {
-      correct: `Correct — there are ${target}.`,
+      correct: `Correct — there ${target === 1 ? "is" : "are"} ${target}.`,
       wrong: "Count each object carefully.",
     },
   };
@@ -626,7 +626,7 @@ export function createGroundCountAndChooseTask(lessonId: string): GroundMatchTas
     options,
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
-      correct: `Yes — there are ${target}.`,
+      correct: `Yes — there ${target === 1 ? "is" : "are"} ${target}.`,
       wrong: "Count slowly.",
     },
   };

@@ -536,7 +536,7 @@ function createHowManyTask(lessonId: string): GroundMatchTask {
     options,
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
-      correct: `Yes — there are ${target}.`,
+      correct: `Yes — there ${target === 1 ? "is" : "are"} ${target}.`,
       wrong: "Count each object once.",
     },
   };
