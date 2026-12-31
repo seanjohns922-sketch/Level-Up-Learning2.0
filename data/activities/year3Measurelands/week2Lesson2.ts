@@ -16,8 +16,8 @@ type UnitTask = Extract<PracticeTask, { kind: "unitChoice" }>;
 // realistic whole-number size range in that unit and a natural verb — so every
 // "spot the mistake" statement matches real life (a key is 6 cm, not 23). Emoji
 // MATCHES the label. ~half cm, ~half m for a balanced mix.
-type ObjectSpec = { label: string; icon: string; unit: "cm" | "m"; size: [number, number]; verb: "long" | "tall" };
-const OBJECTS: ObjectSpec[] = [
+export type Y3LengthUnitObject = { label: string; icon: string; unit: "cm" | "m"; size: [number, number]; verb: "long" | "tall" };
+const OBJECTS: Y3LengthUnitObject[] = [
   // small → centimetres (real cm sizes)
   { label: "pencil", icon: "✏️", unit: "cm", size: [14, 18], verb: "long" },
   { label: "crayon", icon: "🖍️", unit: "cm", size: [8, 11], verb: "long" },
@@ -41,6 +41,9 @@ const OBJECTS: ObjectSpec[] = [
   { label: "bed", icon: "🛏️", unit: "m", size: [2, 2], verb: "long" },
   { label: "sofa", icon: "🛋️", unit: "m", size: [2, 2], verb: "long" },
 ];
+
+/** The objects and their real sizes, so a review can say how big the object really is. */
+export const Y3_LENGTH_UNIT_OBJECTS: readonly Y3LengthUnitObject[] = OBJECTS;
 
 const CM_OBJECTS = OBJECTS.filter((o) => o.unit === "cm");
 const M_OBJECTS = OBJECTS.filter((o) => o.unit === "m");
@@ -74,7 +77,7 @@ function shuffle<T>(items: T[]): T[] {
   return next;
 }
 
-function pickObject(memory: LessonMemory, pool = OBJECTS): ObjectSpec {
+function pickObject(memory: LessonMemory, pool = OBJECTS): Y3LengthUnitObject {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     const obj = pool[randInt(pool.length)]!;
     if (!memory.recent.includes(obj.label)) {

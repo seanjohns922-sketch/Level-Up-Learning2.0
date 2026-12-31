@@ -216,6 +216,9 @@ function measurementLevel3Answer(task: PracticeTask): string | null {
     return scale ? `Scale ${String.fromCharCode(65 + index)} (${scale.mass} ${scale.unit})` : null;
   }
   if (task.kind === "massScale" && task.scene === "order" && task.orderedLabels?.length) return `Lightest first: ${task.orderedLabels.join(", then ")}`;
+  // Level 3 "What's wrong?" with Professor Gauge's reading: the right choice ("Started at the wrong mark.").
+  // Level 4's precision checks are left as they are.
+  if (task.kind === "rulerMeasure" && task.correctDetectiveAnswer && !task.precision) return task.correctDetectiveAnswer;
   if (task.kind === "massUnit" && task.scene === "sort" && task.items?.length) {
     const sorted = (unit: "g" | "kg") => task.items!.filter((item) => item.unit === unit).map((item) => item.label).join(", ");
     return `Grams: ${sorted("g")}. Kilograms: ${sorted("kg")}.`;

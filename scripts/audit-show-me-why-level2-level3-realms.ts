@@ -7,6 +7,7 @@
 import { getQuestionCorrectAnswer } from "@/lib/lesson-answer";
 import { patternWrongLine, realmWrongSheetText, showMeWhyPattern, showMeWhyRealmReview, showMeWhyRealmTask } from "@/lib/show-me-why-realms";
 import { authoredTip, joinLines } from "@/lib/show-me-why";
+import { practiceTaskReview } from "@/lib/practice-task-answer";
 import { ALL_ACTIVITIES } from "@/data/activities/year3Measurelands/durationActivities";
 import type { ReplayPlan } from "@/lib/show-me-why";
 import { RETRY, saysCyan } from "./show-me-why-audit-rules";
@@ -131,10 +132,22 @@ for (const it of items) {
     if (!once) fail(`${key}: say-once review has no line`);
     if (/…|___|\.\.\.?/.test(once) || /\.\s+\./.test(once)) fail(`${key}: say-once review has a gap or a doubled stop: "${once}"`);
     if (once && !/[.!?]["”]?$/.test(once)) fail(`${key}: say-once review does not end as a sentence: "${once}"`);
+    // An answer choice is not pasted on after a colon ("…really is: no — use centimetres.").
+    if (/:\s*(?:no|yes)\b/i.test(once)) fail(`${key}: say-once review pastes an answer choice after a colon: "${once}"`);
+    // Every review names the right answer itself, never the "See the worked example" stand-in.
+    if (!practiceTaskReview(t, null).correctAnswer?.trim()) fail(`${key}: review has no correct answer, so it shows "See the worked example"`);
     const verbLabel = ALL_ACTIVITIES.find((a) => a.label !== a.event && new RegExp(`\\bthe ${a.label}\\b`, "i").test(once));
     if (verbLabel) fail(`${key}: say-once review says "the ${verbLabel.label}": "${once}"`);
     // When the task's tip already says all the replay says, the review keeps the tip, so the method is not cut short.
     if (why.say && tip && joinLines([why.say, tip]) === tip && once !== tip) fail(`${key}: say-once review drops the fuller method line: "${once}"`);
+  }
+  // Level 3 Measurelands lesson sheets say the replay's own line alone (PracticeRunner sayMethodOnce): it pastes no
+  // answer choice, and it does not lose what the task's own tip adds (the turn's "from the gold start to the purple finish").
+  if (it.realm === "measurement" && it.level === 3 && !it.quiz && !t.__question) {
+    const said = showMeWhyRealmTask(t, {}, it.where).say?.trim() ?? "";
+    const tip = authoredTip(t);
+    if (/:\s*(?:no|yes)\b/i.test(said)) fail(`${key}: lesson sheet pastes an answer choice after a colon: "${said}"`);
+    if (said && tip && joinLines([said, tip]) === tip && said !== tip) fail(`${key}: lesson sheet drops the fuller method line: "${said}"`);
   }
 }
 // Interactive experiments (chance tallies) and free building (star map creator, rocket build) have no single right picture.

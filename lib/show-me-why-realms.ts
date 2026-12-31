@@ -3,6 +3,8 @@ import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { clockReading } from "@/lib/measurelands-level2-hands-on";
 import { ALL_ACTIVITIES, durationAmount, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 import { ALL_CAP_OBJECTS } from "@/data/activities/year3Measurelands/capacityObjects";
+import { Y3_MASS_OBJECTS } from "@/data/activities/year3Measurelands/massObjects";
+import { Y3_LENGTH_UNIT_OBJECTS } from "@/data/activities/year3Measurelands/week2Lesson2";
 import { benchResult, benchSentence, rampTestTask } from "@/lib/starpath-level3-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { getQuestionExplanation } from "@/lib/lesson-answer";
@@ -74,7 +76,9 @@ const DIRECTION: Record<string, ReplayDirection> = { up: "up", right: "right", d
 const fractionTurn: Builder = (t) => {
   if (t.scene === "turn") {
     const quarters = TURN[t.turnFraction];
-    return quarters ? show({ kind: "turn", quarters, clockwise: t.clockwise !== false, start: DIRECTION[t.startDirection] ?? "up" }, `Count the quarter turns: ${quarters} ${quarters === 1 ? "quarter" : "quarters"} is a ${["", "quarter", "half", "three-quarter", "full"][quarters]} turn.`) : null;
+    // Level 3 turns are drawn from a gold start to a purple finish, and its tip says so; the line keeps it.
+    const span = /^Count the quarter turns from the gold start to the purple finish/.test(t.feedback?.wrong ?? "") ? " from the gold start to the purple finish" : "";
+    return quarters ? show({ kind: "turn", quarters, clockwise: t.clockwise !== false, start: DIRECTION[t.startDirection] ?? "up" }, `Count the quarter turns${span}: ${quarters} ${quarters === 1 ? "quarter" : "quarters"} is a ${["", "quarter", "half", "three-quarter", "full"][quarters]} turn.`) : null;
   }
   // The whole is drawn as it was in the question, a circle or a pizza, not a strip (L2-ML-01).
   const round = t.picture === "pizza" ? "pizza" as const : "circle" as const;
@@ -162,23 +166,50 @@ const sortBins = (items: { label: string; unit: string }[], units: string[]): Sh
   show({ kind: "sort", bins: units.map((unit) => ({ label: UNIT_WORD[unit] ?? unit, items: items.filter((i) => i.unit === unit).map((i) => i.label) })) }, `Think how big each one is: small things in ${UNIT_WORD[units[0]]}, big things in ${UNIT_WORD[units.at(-1)!]}.`);
 
 const rulerMeasure: Builder = (t, ctx) => {
-  if (t.scene === "measure" && t.object) return show({ kind: "ruler", rulerCm: t.rulerCm, things: [{ label: t.object.label, icon: t.object.icon, lengthCm: t.object.lengthCm, tone: "right" }] }, `Line the end up with the 0 mark and read where it stops: ${t.object.lengthCm} cm.`);
+  if (t.scene === "measure" && t.object) {
+    const o = t.object, thing = { label: o.label, icon: o.icon, lengthCm: o.lengthCm, tone: "right" as const };
+    // "What's wrong?": Professor Gauge started on a later mark, or wrote the wrong number.
+    const claimed = !t.precision && typeof t.displayedMeasurement === "number" ? t.displayedMeasurement : null;
+    if (claimed != null && o.startCm) return show({ kind: "ruler", rulerCm: t.rulerCm, things: [thing], wrongStart: o.startCm }, `Professor Gauge started at the wrong mark: the ${o.label} starts at ${o.startCm}, not 0, so it is ${o.lengthCm} cm long, not ${claimed} cm.`);
+    if (claimed != null && claimed !== o.lengthCm) return show({ kind: "ruler", rulerCm: t.rulerCm, things: [thing] }, `Line the end up with the 0 mark and read where it stops: the ${o.label} is ${o.lengthCm} cm, not ${claimed} cm.`);
+    return show({ kind: "ruler", rulerCm: t.rulerCm, things: [thing] }, `Line the end up with the 0 mark and read where it stops: ${o.lengthCm} cm.`);
+  }
   if (t.scene === "startZero" && t.object) return show({ kind: "ruler", rulerCm: t.rulerCm, things: [{ label: t.object.label, icon: t.object.icon, lengthCm: t.object.lengthCm, tone: "right" }], ...(typeof numberIn(ctx.picked) === "number" && numberIn(ctx.picked)! > 0 ? { wrongStart: numberIn(ctx.picked)! } : {}) }, `Start at the 0 mark, not the edge of the ruler: the ${t.object.label} is ${t.object.lengthCm} cm.`);
-  if (t.scene === "compare" && t.compareObjects) return show({ kind: "ruler", rulerCm: t.rulerCm, things: t.compareObjects.map((o: { label: string; icon?: string; lengthCm: number }) => ({ label: o.label, icon: o.icon, lengthCm: o.lengthCm, tone: tone(o.label === t.correctLabel, isPick(ctx, o.label)) })) }, `Both start at 0: ${listAnd(t.compareObjects.map((o: { label: string; lengthCm: number }) => `the ${o.label} is ${o.lengthCm} cm`))}. The ${t.correctLabel} is ${t.compareMode === "shorter" ? "shorter" : "longer"}.`);
+  if (t.scene === "compare" && t.compareObjects) {
+    const objects: { label: string; icon?: string; lengthCm: number }[] = t.compareObjects;
+    const lengths = `Both start at 0: ${listAnd(objects.map((o) => `the ${o.label} is ${o.lengthCm} cm`))}`;
+    const other = objects.find((o) => o.label !== t.correctLabel);
+    // "How many centimetres longer?" names the difference, not only which is longer.
+    const line = typeof t.correctDifference === "number" && other
+      ? `${lengths}, so the ${t.correctLabel} is ${t.correctDifference} cm longer than the ${other.label}.`
+      : `${lengths}. The ${t.correctLabel} is ${t.compareMode === "shorter" ? "shorter" : "longer"}.`;
+    return show({ kind: "ruler", rulerCm: t.rulerCm, things: objects.map((o) => ({ label: o.label, icon: o.icon, lengthCm: o.lengthCm, tone: tone(o.label === t.correctLabel, isPick(ctx, o.label)) })) }, line);
+  }
   return null;
 };
 const estimateMeasure: Builder = (t) => (t.scene === "estimate" && t.object?.length ? show({ kind: "ruler", rulerCm: Math.max(10, Math.ceil(t.object.length * 1.3)), things: [{ label: t.object.label, icon: t.object.icon, lengthCm: t.object.length, tone: "right" }] }, `Picture it beside a ruler from 0: the ${t.object.label} is about ${t.object.length} ${t.unit ?? "cm"}.`) : null);
+
+/** "Is Professor Gauge's measurement sensible?": how long the object really is, then the claim judged, in one sentence. */
+function lengthClaimLine(t: T): string {
+  const real = Y3_LENGTH_UNIT_OBJECTS.find((o) => o.label === t.object?.label);
+  const claimed = /is (\d+ (?:centimetres?|metres?)) (?:long|tall)\.$/.exec(t.statement ?? "")?.[1];
+  if (!real || !claimed) return `${t.statement ?? ""} Think about how big ${withA(t.object?.label ?? "thing")} really is.`.trim();
+  const [lo, hi] = real.size;
+  const unit = real.unit === "cm" ? "centimetre" : "metre";
+  const really = `${upper(withA(real.label))} is about ${lo === hi ? lo : `${lo} to ${hi}`} ${hi === 1 ? unit : `${unit}s`} ${real.verb}`;
+  return /^yes/i.test(t.correctOption ?? "") ? `${really}, so ${claimed} makes sense.` : `${really}, so ${claimed} is not sensible: use ${unit}s.`;
+}
 
 const unitChoice: Builder = (t, ctx) => {
   if (t.scene === "sort" && t.items) return sortBins(t.items, ["cm", "m"]);
   if (t.scene === "intro") return null;
   const word = t.object?.label ?? "it";
   const why: Record<string, string> = {
-    aboutMetre: `A metre is about one big step. Picture a metre stick beside the ${word}: ${lower(t.correctOption)}.`,
+    aboutMetre: `A metre is about one big step. Picture a metre stick beside the ${word}: it is ${/^yes/i.test(t.correctOption ?? "") ? "" : "not "}about 1 metre long.`,
     whichTool: `Short things fit a ruler in centimetres; long things need a metre stick.`,
     compareMetre: `Picture a metre stick beside the ${word}: it is ${lower(t.correctOption)}.`,
     whichUnit: `Something you can hold is measured in centimetres; a room or a tree in metres.`,
-    spotMistake: `${t.statement ?? ""} Think about how big a ${word} really is: ${lower(t.correctOption)}.`.trim(),
+    spotMistake: lengthClaimLine(t),
     bestEstimate: `Picture the ${word} beside a metre stick or a ruler: ${t.correctOption} makes sense.`,
   };
   return sensible(t, ctx, why[t.scene] ?? `Think about how big the ${word} is: ${t.correctOption}.`);
@@ -187,8 +218,21 @@ const unitChoice: Builder = (t, ctx) => {
 const massUnit: Builder = (t, ctx) => {
   if (t.scene === "sort" && t.items) return sortBins(t.items, ["g", "kg"]);
   if (t.scene === "intro") return null;
-  return sensible(t, ctx, t.scene === "mistakeCheck" ? `${t.statement} Light things are measured in grams, heavy things in kilograms: ${lower(t.correctOption)}` : `Light things you hold in one hand are measured in grams; heavy things in kilograms. A ${t.object?.label} is ${UNIT_WORD[t.object?.unit] ?? t.object?.unit}.`);
+  return sensible(t, ctx, massUnitLine(t));
 };
+
+/** A grams-or-kilograms card's one sentence: how heavy this object really is, then the unit or the claim judged. */
+function massUnitLine(t: T): string {
+  const label: string = t.object?.label ?? "object";
+  const real = Y3_MASS_OBJECTS.find((o) => o.label === label);
+  const unitWord = UNIT_WORD[real?.unit ?? t.object?.unit] ?? "grams";
+  const weighs = real ? `${upper(withA(label))} weighs about ${real.sensibleMass}` : null;
+  if (t.scene !== "mistakeCheck") return `Light things are measured in grams and heavy things in kilograms: ${weighs ? lower(weighs) : `${withA(label)} is measured in ${unitWord}`}, so use ${unitWord}.`;
+  const claimed = /weighs (.+?)\.?$/.exec(t.statement ?? "")?.[1];
+  if (!real || !weighs || !claimed) return `${t.statement ?? ""} Light things are measured in grams and heavy things in kilograms.`.trim();
+  if (/^yes/i.test(t.correctOption ?? "")) return `${weighs}, so ${claimed} makes sense.`;
+  return `${weighs}, so ${claimed} is far too ${real.unit === "kg" ? "light" : "heavy"}: use ${unitWord}.`;
+}
 
 type MassItem = { label?: string; emoji?: string; mass: number; unit: "g" | "kg" };
 /** A Level 3 mass dial: whole numbers every `majorStep`, a mark every `minorStep` (five spaces between numbers unless set), and a long mark every `midStep` when set. */
@@ -214,7 +258,7 @@ const massScale: Builder = (t, ctx) => {
     const scales: (MassItem & { id: string })[] = t.scales.map((s: { id: string; mass: number; unit: MassItem["unit"] }, i: number) => ({ ...s, label: `Scale ${String.fromCharCode(65 + i)}` }));
     return show({ kind: "dial", dials: dialsOf(scales, massScaleConfig(o.unit, t.dialMass ?? o.mass), (s) => tone(s.id === t.correctOptionId, isPick(ctx, s.id))) }, `Read each needle. Only one stops at ${withUnit(o.mass, o.unit)}.`);
   }
-  if (t.scene === "realistic" && o) return sensible(t, ctx, `Think how heavy a ${o.label} feels in your hands: about ${withUnit(o.mass, o.unit)}.`);
+  if (t.scene === "realistic" && o) return sensible(t, ctx, `Think how heavy ${withA(o.label ?? "thing")} feels in your hands: about ${withUnit(o.mass, o.unit)}.`);
   const items: (MassItem & { label: string })[] = t.items ?? [];
   if (!items.length) return null;
   if (t.scene === "compare") {
@@ -240,7 +284,8 @@ function capacitySenseLine(t: T): string {
   const realAmount = real ? withUnit(real.capacity, real.unit) : null;
   if (t.scene === "chooseUnit") {
     const litres = /^litres/i.test(t.correctOption ?? "");
-    return `${upper(withA(label))} holds ${litres ? "a lot, so litres are" : "a little, so millilitres are"} the sensible unit.`;
+    // Each container names its own amount, so a 1 L water bottle is not said to hold "a lot".
+    return `${upper(withA(label))} holds ${realAmount ? `about ${realAmount}` : litres ? "a lot" : "a little"}, so ${litres ? "litres are" : "millilitres are"} the sensible unit.`;
   }
   if (t.scene === "whichJug") return `Picture ${withA(label)}: it holds about ${lower(t.correctOption ?? "")}.`;
   if (/^yes/i.test(t.correctOption ?? "")) return `${t.statement ?? ""} Yes, that makes sense.`.trim();
