@@ -108,13 +108,13 @@ export default function CartesianGridVisual({
   const lettered = visual.points.some((point) => Boolean(point.label));
 
   return (
-    <div className="mt-5 rounded-2xl border border-cyan-100 bg-cyan-50 px-4 py-5 sm:px-5 sm:py-6">
-      <div className="flex min-h-[3.75rem] flex-wrap items-start justify-between gap-3">
+    <div className={`rounded-2xl border border-cyan-100 bg-cyan-50 px-4 sm:px-5 ${interactive ? "mt-3 py-3" : "mt-5 py-5 sm:py-6"}`}>
+      <div className={`flex flex-wrap items-start justify-between gap-3 ${interactive ? "" : "min-h-[3.75rem]"}`}>
         <div className="min-w-0 flex-1">
           <div className="text-xs font-black uppercase tracking-[0.18em] text-cyan-800">
             {visual.title}
           </div>
-          {visual.subtitle ? (
+          {visual.subtitle && !interactive ? (
             <div className="mt-1 pr-2 text-sm font-semibold leading-relaxed text-slate-600">
               {visual.subtitle}
             </div>
@@ -127,8 +127,10 @@ export default function CartesianGridVisual({
         ) : null}
       </div>
 
-      <div className="mt-5 flex justify-center">
-        <div className={`w-full min-w-0 ${interactive ? "max-w-[30rem]" : "max-w-[25rem]"}`}>
+      <div className={`${interactive ? "mt-2" : "mt-5"} flex justify-center`}>
+        {/* A plotting grid is as big as the screen allows: wider than a picture grid on a tall iPad, and
+            still short enough on a 1180x820 screen for the answer and Check to stay in view. */}
+        <div className={`w-full min-w-0 ${interactive ? "" : "max-w-[25rem]"}`} style={interactive ? { maxWidth: "min(30rem, calc(100vh - 390px))" } : undefined}>
           <div className="rounded-[28px] border border-cyan-300 bg-slate-950 p-3 sm:p-4 shadow-[0_0_30px_rgba(34,211,238,0.12)]">
             <div className="aspect-square w-full">
               <svg

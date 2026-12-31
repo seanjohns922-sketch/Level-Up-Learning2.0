@@ -390,9 +390,7 @@ export default function MultipleChoiceActivity({
       {questionData.visual?.type === "fraction_context" ? (
         <FractionContextVisual visual={questionData.visual} />
       ) : null}
-      {questionData.visual?.type === "integer_context" ? (
-        <IntegerContextVisual visual={questionData.visual} />
-      ) : null}
+      {/* A Level 6 integer context sits beside its choices (VisualAnswerLayout below), so they fit an iPad screen. */}
       {questionData.visual?.type === "integer_number_line" ? (
         <IntegerNumberLineVisual visual={questionData.visual} />
       ) : null}
@@ -458,9 +456,7 @@ export default function MultipleChoiceActivity({
       {questionData.visual?.type === "mini_coordinate_preview" ? (
         <MiniCoordinatePreviewVisual visual={questionData.visual} />
       ) : null}
-      {questionData.visual?.type === "cartesian_grid" ? (
-        <CartesianGridVisual visual={questionData.visual} />
-      ) : null}
+      {/* Level 6 coordinate grids also sit beside their choices (VisualAnswerLayout below). */}
       {questionData.visual?.type === "expression_flow" ? (
         <ExpressionFlowVisual visual={questionData.visual} />
       ) : null}
@@ -499,7 +495,7 @@ export default function MultipleChoiceActivity({
       ) : null}
 
       {number7Pic&&!constructed&&<div className="mt-4"><Number7Picture picture={number7Pic}/></div>}
-      <VisualAnswerLayout visual={number7Pic&&constructed?<Number7Picture picture={number7Pic}/>:questionData.chance8Visual?<Chance8Visual visual={questionData.chance8Visual}/>:questionData.algebra8Visual?<Algebra8Visual visual={questionData.algebra8Visual}/>:questionData.number8Visual?<Number8Visual visual={questionData.number8Visual}/>:questionData.space8Visual?<Space8Visual visual={questionData.space8Visual}/>:questionData.measurement8Visual?<Year8MeasurementAssessmentVisual visual={questionData.measurement8Visual}/>:questionData.measurementVisual?<Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/>:questionData.cave7Visual?<Cave7Visual visual={questionData.cave7Visual} realm={realmId??"number"}/>:questionData.spaceVisual?<Space7LessonVisual visual={questionData.spaceVisual}/>:undefined}>
+      <VisualAnswerLayout visual={questionData.visual?.type === "integer_context"?<IntegerContextVisual visual={questionData.visual} />:questionData.visual?.type === "cartesian_grid"?<CartesianGridVisual visual={questionData.visual} />:number7Pic&&constructed?<Number7Picture picture={number7Pic}/>:questionData.chance8Visual?<Chance8Visual visual={questionData.chance8Visual}/>:questionData.algebra8Visual?<Algebra8Visual visual={questionData.algebra8Visual}/>:questionData.number8Visual?<Number8Visual visual={questionData.number8Visual}/>:questionData.space8Visual?<Space8Visual visual={questionData.space8Visual}/>:questionData.measurement8Visual?<Year8MeasurementAssessmentVisual visual={questionData.measurement8Visual}/>:questionData.measurementVisual?<Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/>:questionData.cave7Visual?<Cave7Visual visual={questionData.cave7Visual} realm={realmId??"number"}/>:questionData.spaceVisual?<Space7LessonVisual visual={questionData.spaceVisual}/>:undefined}>
       {constructed?<><Level7AnswerInput key={questionData.prompt+questionData.answer} spec={constructed} initialValue={initialResponse} onEditing={renderMode==='quiz'?()=>{setQuizRecorded(false);onWrong?.('');}:undefined} realm={realmId} disabled={answerLocked||(renderMode==='lesson'&&submitted)} onAnswer={(correct,response)=>{setPicked(response);if(renderMode==='lesson')setSubmitted(true);else setQuizRecorded(true);if(correct)onCorrect?.(response);else onWrong?.(response);}}/>{renderMode==='quiz'&&quizRecorded&&<p role="status" className="mt-3 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-4 py-2 font-bold text-emerald-900">✓ Answer recorded. You can change it before you submit.</p>}</>:<div data-lesson-answer-options className={["mt-6 grid gap-2.5", (questionData.measurementVisual||questionData.cave7Visual||questionData.spaceVisual) && longestOptionLength <= 12 ? "grid-cols-2" : compactOptionColumns].join(" ")}>
         {questionData.options.map((option, index) => {
           const isPicked = isMultiSelect
