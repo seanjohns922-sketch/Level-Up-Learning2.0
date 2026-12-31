@@ -177,7 +177,8 @@ const MEASURELANDS: Rule[] = [
   { realm: "measurement", levels: [5, 6], kind: "time24", scenes: ["convert"], tag: "answer shown", where: "MeasurelandsTime24Card placeholder", text: "the box says \"e.g. 19:45\"", when: (t) => answerOf(t) === "19:45" || t.correctDisplay === "19:45" },
   { realm: "measurement", levels: [6], kind: "angleReason", scenes: ["find", "which"], tag: "strategy note", where: "MeasurelandsAngleReasonCard turn ray", text: "\"Angles on a straight line add to 180°\"; \"Known angles: a + b\"", when: (t, d) => turnRayTask(d.level, asTask(t)) },
   { realm: "measurement", levels: [6], kind: "metricConvert", scenes: ["compare"], tag: "strategy note", where: "MeasurelandsMetricConvertCard", text: "\"Convert to the same unit, then compare.\"" },
-  { realm: "measurement", levels: [6], kind: "investigation", tag: "strategy note", where: "MeasurelandsInvestigationCard", text: "a strategy chip per part (Area, Perimeter…) and part notes" },
+  // In a weekly quiz the card hides each part's strategy chip ("Part 1 of 3" instead), but still prints a part's note.
+  { realm: "measurement", levels: [6], kind: "investigation", tag: "strategy note", where: "MeasurelandsInvestigationCard", text: "part notes", when: (t) => Array.isArray(t.parts) && t.parts.some((part) => isItem(part) && Boolean(text(part.note))) },
 ];
 
 function isDigitalKg(task: Item): boolean {
