@@ -47,7 +47,26 @@ export function readableOptionLabel(task: PracticeTask, id: string): string | nu
 }
 
 export function chosenOptionLabel(task: PracticeTask, answer: string): string {
-  return readableOptionLabel(task, answer) ?? answer;
+  return readableOptionLabel(task, answer) ?? protractorAnswerWords(task).get(answer) ?? answer;
+}
+
+/** Protractor (Measurelands angles) answers in the card's own words: a degree choice "45" is "45°", and Professor Gauge's estimate is "Sensible" or "Not sensible". */
+const SENSIBLE_WORDS = (sensible: boolean) => (sensible ? "Sensible" : "Not sensible");
+function protractorAnswerWords(task: PracticeTask | undefined): Map<string, string> {
+  const words = new Map<string, string>();
+  if (task?.kind !== "protractor") return words;
+  for (const option of task.options ?? []) words.set(String(option), `${option}°`);
+  if (task.scene === "guess") { words.set("true", SENSIBLE_WORDS(true)); words.set("false", SENSIBLE_WORDS(false)); }
+  return words;
+}
+
+/** A protractor task's right answer: always with its degree sign (ML5-J01), or Gauge's estimate judged. */
+function protractorCorrectAnswer(task: Extract<PracticeTask, { kind: "protractor" }>): string | null {
+  if (task.scene === "guess" && typeof task.sensible === "boolean") return SENSIBLE_WORDS(task.sensible);
+  if (task.scene === "mistake" && task.correctReason) return task.correctReason;
+  if (typeof task.correctOption === "number") return `${task.correctOption}°`;
+  if (typeof task.targetDeg === "number") return `${task.targetDeg}°`;
+  return null;
 }
 
 /** A missing-angle task's right answer with its degree sign tight to the number ("100°"), or Gauge's mistake named. */
@@ -67,6 +86,7 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
   if (task.kind === "angleReason") return angleReasonCorrectAnswer(task);
   // Level 6 cross-sections: the right choice by name ("Circle"), not its option id.
   if (task.kind === "starpathCrossSection") return task.correctOptionIds.map((id) => readableOptionLabel(task, id) ?? id).join(", ") || null;
+  if (task.kind === "protractor") return protractorCorrectAnswer(task);
   if (task.kind === "count") return String(task.count);
   if (task.kind === "order3") return task.direction === "ASC"
     ? [...task.numbers].sort((a, b) => a - b).join(", ")
@@ -374,7 +394,7 @@ export function reviewAnswerText(value: unknown, task?: PracticeTask): string | 
   }
   const labels = taskLabels(task);
   if (text.includes(" | ")) return joinReviewParts(text.split(" | "), task);
-  const label = labels.get(text);
+  const label = labels.get(text) ?? protractorAnswerWords(task).get(text);
   if (label) return label;
   // Already one of the task's own labels ("False" on a True/False card): shown as written, not as Yes/No.
   if ([...labels.values()].includes(text)) return text;

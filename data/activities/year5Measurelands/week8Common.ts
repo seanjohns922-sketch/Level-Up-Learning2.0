@@ -13,6 +13,7 @@ import { buildY5MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year
 import { buildY5MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week7Lesson2";
 // The Week 5 "Measurement Choice" decision (area / perimeter / both).
 import { BINARY, BOTH, decisionTask } from "@/data/activities/year5Measurelands/week5Common";
+import { regularShape } from "@/data/activities/year5Measurelands/week3Common";
 
 // ── Measurelands · Level 5 · Week 8 — shared helpers (Master Measurement Missions) ──
 // The Level 5 capstone. NO new mechanics — every activity either poses a "which
@@ -54,6 +55,71 @@ export const TIME = [buildY5MeasurelandsWeek6Lesson2QuizTasks, buildY5Measurelan
 export const ANGLE = [buildY5MeasurelandsWeek7Lesson1QuizTasks, buildY5MeasurelandsWeek7Lesson2QuizTasks];
 /** Week 2 precision challenges: boards, containers and bottles measured in mixed units. */
 export const PRECISION_PROBLEMS = [buildY5MeasurelandsWeek2Lesson3QuizTasks];
+
+// ── Two-step park missions (ML5-13): find the perimeter, then use it ──────────
+type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
+const PARK_PLACES = [
+  { theme: "playground", name: "playground" },
+  { theme: "park", name: "dog park" },
+  { theme: "garden", name: "vegetable garden" },
+  { theme: "park", name: "school field" },
+] as const;
+
+/** Three different numbers with the answer among them (typed at Level 5, matched to a choice). */
+function missionChoices(correct: number, wrongs: number[]): number[] {
+  const distinct = [...new Set(wrongs.filter((n) => n > 0 && n !== correct))].slice(0, 2);
+  while (distinct.length < 2) distinct.push(correct + (distinct.length + 1) * 3);
+  return shuffle([correct, ...distinct]);
+}
+
+/**
+ * A two-step park mission on a rectangle or square with every side labelled: the perimeter first,
+ * then a gate left open, fencing left over from a roll, or two pens the same size.
+ */
+export function parkMission(): SurveyorTask {
+  const place = choose([...PARK_PLACES]);
+  const s = { ...regularShape(6, 14), theme: place.theme, shapeName: place.name };
+  const p = s.perimeter;
+  const sides = s.sideLabels.join(" + ");
+  const kind = choose(["gate", "roll", "twoPens"] as const);
+  const base = { kind: "perimeterCalc" as const, scene: "problem" as const, badgeLabel: "Park Mission", poly: s.poly, sideLabels: s.sideLabels, perimeter: p, unit: s.unit, theme: s.theme, shapeName: s.shapeName, answerUnit: s.unit };
+  if (kind === "gate") {
+    const gate = choose([2, 3, 4]);
+    const answer = p - gate;
+    return {
+      ...base,
+      prompt: `Fence the ${s.shapeName}, but leave a ${gate} m gap for the gate. How much fencing is needed?`,
+      speakText: `Two steps. Fence all the way around the ${s.shapeName}, but leave a ${gate} metre gap for the gate. How much fencing is needed?`,
+      options: missionChoices(answer, [p, p + gate, answer - gate]),
+      correctNumber: answer,
+      answerLabel: "How much fencing is needed?",
+      feedback: { correct: `Yes — the perimeter is ${p} m, and ${p} − ${gate} = ${answer} m.`, wrong: `First find the perimeter: ${sides} = ${p} m. Then leave out the ${gate} m gate: ${p} − ${gate} = ${answer} m.` },
+    };
+  }
+  if (kind === "roll") {
+    const roll = (Math.floor(p / 10) + choose([1, 2])) * 10;
+    const answer = roll - p;
+    return {
+      ...base,
+      prompt: `A roll holds ${roll} m of fencing. After fencing all the way around the ${s.shapeName}, how much is left on the roll?`,
+      speakText: `Two steps. A roll holds ${roll} metres of fencing. After fencing all the way around the ${s.shapeName}, how much fencing is left on the roll?`,
+      options: missionChoices(answer, [p, roll - p / 2, answer + 10]),
+      correctNumber: answer,
+      answerLabel: "How much is left on the roll?",
+      feedback: { correct: `Yes — the perimeter is ${p} m, and ${roll} − ${p} = ${answer} m left.`, wrong: `First find the perimeter: ${sides} = ${p} m. Then take it from the roll: ${roll} − ${p} = ${answer} m.` },
+    };
+  }
+  const answer = p * 2;
+  return {
+    ...base,
+    prompt: `The park needs two pens, each the same size as this ${s.shapeName}. How much fencing goes around both pens?`,
+    speakText: `Two steps. The park needs two pens, each the same size as this ${s.shapeName}. How much fencing goes all the way around both pens?`,
+    options: missionChoices(answer, [p, p + 2, answer + s.sideLabels[0]!]),
+    correctNumber: answer,
+    answerLabel: "How much fencing for both pens?",
+    feedback: { correct: `Yes — one pen takes ${p} m, so two pens take ${p} × 2 = ${answer} m.`, wrong: `First find one pen's perimeter: ${sides} = ${p} m. Then double it for two pens: ${p} × 2 = ${answer} m.` },
+  };
+}
 
 /** A "Measurement Choice" decision (area / perimeter / both). */
 export function measurementDecision(): PracticeTask {

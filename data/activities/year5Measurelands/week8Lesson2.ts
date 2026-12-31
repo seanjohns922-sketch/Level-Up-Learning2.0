@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { pullFrom, briefingIntro, UNITS, PRECISION, PRECISION_PROBLEMS, PERIMETER, AREA, ANGLE } from "@/data/activities/year5Measurelands/week8Common";
+import { pullFrom, briefingIntro, parkMission, UNITS, PRECISION, PRECISION_PROBLEMS, PERIMETER, AREA, ANGLE } from "@/data/activities/year5Measurelands/week8Common";
 
 // ── Measurelands · Level 5 · Week 8 · Lesson 2 — "Engineering Challenge" ──────
 //   A. material — measure materials: choose the unit / read precisely.
@@ -8,7 +8,8 @@ import { pullFrom, briefingIntro, UNITS, PRECISION, PRECISION_PROBLEMS, PERIMETE
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"material" | "plan" | "mission"> = ["material", "plan", "mission", "material", "plan", "mission"];
+// Every fourth task is a two-step park mission (ML5-13).
+const ROTATION: Array<"material" | "plan" | "mission" | "park"> = ["material", "plan", "mission", "park"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -33,6 +34,7 @@ export function generateY5MeasurelandsWeek8Lesson2Task(lessonId: string, _diffic
   }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
+  if (activity === "park") return parkMission();
   if (activity === "plan") return pullFrom(PLAN_SOURCES);
   if (activity === "mission") return pullFrom(MISSION_SOURCES);
   return pullFrom([...UNITS, ...PRECISION]);

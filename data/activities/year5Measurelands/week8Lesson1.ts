@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { toolDecision, measurementDecision, pullFrom, briefingIntro, PERIMETER, AREA, AREA_OR_PERIM } from "@/data/activities/year5Measurelands/week8Common";
+import { toolDecision, measurementDecision, pullFrom, briefingIntro, parkMission, PERIMETER, AREA, AREA_OR_PERIM } from "@/data/activities/year5Measurelands/week8Common";
 
 // ── Measurelands · Level 5 · Week 8 · Lesson 1 — "Design the Adventure Park" ──
 // Capstone: choose the mathematics, then solve. No new mechanics.
@@ -9,7 +9,8 @@ import { toolDecision, measurementDecision, pullFrom, briefingIntro, PERIMETER, 
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"tool" | "decide" | "solve"> = ["tool", "decide", "solve", "tool", "decide", "solve"];
+// Every fourth task is a two-step park mission (ML5-13).
+const ROTATION: Array<"tool" | "decide" | "solve" | "park"> = ["tool", "decide", "solve", "park"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -30,9 +31,12 @@ export function generateY5MeasurelandsWeek8Lesson1Task(lessonId: string, _diffic
     );
   }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
+  // Each pass through the rotation swaps which kind of decide and solve task comes up.
+  const firstKind = Math.floor(memory.cursor / ROTATION.length) % 2 === 0;
   memory.cursor += 1;
-  if (activity === "decide") return memory.cursor % 2 === 0 ? measurementDecision() : pullFrom(AREA_OR_PERIM);
-  if (activity === "solve") return memory.cursor % 2 === 0 ? pullFrom(PERIMETER) : pullFrom(AREA);
+  if (activity === "park") return parkMission();
+  if (activity === "decide") return firstKind ? measurementDecision() : pullFrom(AREA_OR_PERIM);
+  if (activity === "solve") return firstKind ? pullFrom(PERIMETER) : pullFrom(AREA);
   return toolDecision();
 }
 
