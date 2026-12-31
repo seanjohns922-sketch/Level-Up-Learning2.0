@@ -1203,19 +1203,22 @@ function year5RelatedDenominatorDraw(): RelatedDenominatorTemplate {
   }
 }
 
-type RemainderStory = { ask: (total: number, size: number) => string; unit: string };
+type RemainderStory = { ask: (total: number, size: number) => string; unit: string; one: string };
+/** "1 box", "6 boxes": a count with the story's unit, singular for 1. */
+const remainderCount = (count: number, story: Pick<RemainderStory, "unit" | "one">) => `${count} ${count === 1 ? story.one : story.unit}`;
+const REMAINDER_GROUPS = { unit: "groups", one: "group" } as const;
 const ROUND_UP_STORIES: RemainderStory[] = [
-  { ask: (total, size) => `How many buses are needed for ${total} students if each bus holds ${size}?`, unit: "buses" },
-  { ask: (total, size) => `How many teams are needed if ${total} players are put into teams of ${size}?`, unit: "teams" },
-  { ask: (total, size) => `How many rows are needed for ${total} students if each row seats ${size}?`, unit: "rows" },
-  { ask: (total, size) => `How many boxes are needed for ${total} books if each box holds ${size} books?`, unit: "boxes" },
-  { ask: (total, size) => `How many cars are needed for ${total} people if each car takes ${size}?`, unit: "cars" },
+  { ask: (total, size) => `How many buses are needed for ${total} students if each bus holds ${size}?`, unit: "buses", one: "bus" },
+  { ask: (total, size) => `How many teams are needed if ${total} players are put into teams of ${size}?`, unit: "teams", one: "team" },
+  { ask: (total, size) => `How many rows are needed for ${total} students if each row seats ${size}?`, unit: "rows", one: "row" },
+  { ask: (total, size) => `How many boxes are needed for ${total} books if each box holds ${size} books?`, unit: "boxes", one: "box" },
+  { ask: (total, size) => `How many cars are needed for ${total} people if each car takes ${size}?`, unit: "cars", one: "car" },
 ];
 const FULL_GROUP_STORIES: RemainderStory[] = [
-  { ask: (total, size) => `${total} apples are packed into bags of ${size}. How many full bags, and how many are left over?`, unit: "bags" },
-  { ask: (total, size) => `${total} cupcakes are packed into boxes of ${size}. How many full boxes, and how many are left over?`, unit: "boxes" },
-  { ask: (total, size) => `${total} oranges are packed into crates of ${size}. How many full crates, and how many are left over?`, unit: "crates" },
-  { ask: (total, size) => `${total} pencils are packed into packs of ${size}. How many full packs, and how many are left over?`, unit: "packs" },
+  { ask: (total, size) => `${total} apples are packed into bags of ${size}. How many full bags, and how many are left over?`, unit: "bags", one: "bag" },
+  { ask: (total, size) => `${total} cupcakes are packed into boxes of ${size}. How many full boxes, and how many are left over?`, unit: "boxes", one: "box" },
+  { ask: (total, size) => `${total} oranges are packed into crates of ${size}. How many full crates, and how many are left over?`, unit: "crates", one: "crate" },
+  { ask: (total, size) => `${total} pencils are packed into packs of ${size}. How many full packs, and how many are left over?`, unit: "packs", one: "pack" },
 ];
 const SHARE_STORIES = ["lollies", "stickers", "marbles", "cards"] as const;
 
@@ -1233,29 +1236,29 @@ function year5RemainderStory(draw: ReturnType<typeof year5RemainderDraw>, withAr
   const kind = randInt(0, 2);
   if (kind === 0) {
     const story = pickOne(ROUND_UP_STORIES);
-    const answer = `${groups + 1} ${story.unit}`;
+    const answer = remainderCount(groups + 1, story);
     return {
       kind: "multiple_choice",
       prompt: story.ask(total, size),
       answer,
-      options: shuffle([answer, `${groups} ${story.unit}`, `${groups} r${left} ${story.unit}`, `${groups - 1} ${story.unit}`]),
+      options: shuffle([answer, remainderCount(groups, story), `${groups} r${left} ${story.unit}`, remainderCount(groups - 1, story)]),
       helper: "Use the wording to decide what to do with the remainder.",
-      explanation: `${total} ÷ ${size} = ${groups} r${left}. The ${left} left over ${left === 1 ? "still needs" : "still need"} a place, so ${groups + 1} ${story.unit}.`,
+      explanation: `${total} ÷ ${size} = ${groups} r${left}. The ${left} left over ${left === 1 ? "still needs" : "still need"} a place, so ${remainderCount(groups + 1, story)}.`,
       ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left, hideCount: true, title: "Array" } }),
     };
   }
   if (kind === 1) {
     const story = pickOne(FULL_GROUP_STORIES);
-    const answer = `${groups} ${story.unit}, ${left} left over`;
+    const answer = `${remainderCount(groups, story)}, ${left} left over`;
     const otherLeft = left + 1 < size ? left + 1 : left - 1;
     return {
       kind: "multiple_choice",
       prompt: story.ask(total, size),
       answer,
       // The swapped reading would repeat the answer when the two numbers are the same.
-      options: shuffle([answer, `${groups} ${story.unit}, ${otherLeft} left over`, `${groups + 1} ${story.unit}, 0 left over`, left === groups ? `${groups - 1} ${story.unit}, ${left + size} left over` : `${left} ${story.unit}, ${groups} left over`]),
+      options: shuffle([answer, `${remainderCount(groups, story)}, ${otherLeft} left over`, `${remainderCount(groups + 1, story)}, 0 left over`, left === groups ? `${remainderCount(groups - 1, story)}, ${left + size} left over` : `${remainderCount(left, story)}, ${groups} left over`]),
       helper: "Use the wording to decide what to do with the remainder.",
-      explanation: `${total} ÷ ${size} = ${groups} r${left}: ${groups} full ${story.unit} and ${left} left over.`,
+      explanation: `${total} ÷ ${size} = ${groups} r${left}: ${groups} full ${groups === 1 ? story.one : story.unit} and ${left} left over.`,
       ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left, hideCount: true, title: "Array" } }),
     };
   }
@@ -1279,22 +1282,22 @@ function year5RemainderMeaning(): MultipleChoiceQuestion {
   const left = randInt(0, 5) === 0 ? 0 : randInt(1, size - 1);
   const total = size * groups + left;
   if (left === 0) {
-    const answer = `${groups} groups exactly`;
+    const answer = `${remainderCount(groups, REMAINDER_GROUPS)} exactly`;
     return {
       kind: "multiple_choice",
       prompt: `${total} ÷ ${size} = ${groups}. What does this mean?`,
       answer,
-      options: shuffle([answer, `${groups} groups, 1 left over`, `${groups + 1} groups`, `${groups - 1} groups, ${size} left over`]),
+      options: shuffle([answer, `${remainderCount(groups, REMAINDER_GROUPS)}, 1 left over`, remainderCount(groups + 1, REMAINDER_GROUPS), `${remainderCount(groups - 1, REMAINDER_GROUPS)}, ${size} left over`]),
       helper: "The quotient tells how many full groups there are. The remainder tells what is left over.",
     };
   }
-  const answer = `${groups} groups, ${left} left over`;
-  const swapped = left === groups ? `${groups - 1} groups, ${left + size} left over` : `${left} groups, ${groups} left over`;
+  const answer = `${remainderCount(groups, REMAINDER_GROUPS)}, ${left} left over`;
+  const swapped = left === groups ? `${remainderCount(groups - 1, REMAINDER_GROUPS)}, ${left + size} left over` : `${remainderCount(left, REMAINDER_GROUPS)}, ${groups} left over`;
   return {
     kind: "multiple_choice",
     prompt: `${total} ÷ ${size} = ${groups} r${left}. What does this mean?`,
     answer,
-    options: shuffle([answer, `${groups + 1} groups`, `${groups} groups exactly`, swapped]),
+    options: shuffle([answer, remainderCount(groups + 1, REMAINDER_GROUPS), `${remainderCount(groups, REMAINDER_GROUPS)} exactly`, swapped]),
     helper: "The quotient tells how many full groups there are. The remainder tells what is left over.",
   };
 }
@@ -16879,7 +16882,8 @@ function generateGenericQuestion(
       () => {
         const step = randInt(3, 12);
         const terms = arithmeticTerms(step * randInt(1, 6), step, 3);
-        return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[2]! + step, `The pattern increases by ${step} each time.`, "Type the next number", {
+        // Week 4 Lesson 3 asks children to identify the pattern, so the helper is the method, not the step.
+        return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[2]! + step, "Find the difference between the terms, then add it to the last term.", "Type the next number", {
           type: "rule_box",
           title: "Create the Pattern",
           steps: ["Find the constant increase.", "Keep the rule going for 3 more terms."],
@@ -17056,7 +17060,8 @@ function generateGenericQuestion(
         return typed(
           `Type the next number in this pattern: ${terms.join(", ")}, __.`,
           terms[3]! + step,
-          `The pattern increases by ${step} each time.`,
+          // Week 4 Lesson 1 (Spot the Pattern) asks children to find the step, so the helper is the method, not the step.
+          "Find the difference between the terms, then add it to the last term.",
           "Type the next number",
           strip("Complete the sequence", [...terms, "?"])
         );
@@ -20877,7 +20882,8 @@ function generateGenericQuestion(
         kind: "typed_response",
         prompt: `100% is split into ${parts} equal parts. How many parts make ${count * each}%?`,
         answer: String(count),
-        helper: `Each part is ${each}%.`,
+        // The method, never one part's size: with the size given, the count is a single division (L5 round 4).
+        helper: "Share 100% equally between the parts to find one part, then count how many parts make the percentage.",
         placeholder: "Type the number of parts",
       };
     }

@@ -34,7 +34,21 @@ export function hintGivesAnswer(hint: string, answer: string) {
   return new RegExp(`(?<![\\w./%$])${escape(value)}(?![\\w/%]|\\.\\d)`).test(norm(hint));
 }
 
+/**
+ * Whether the hint hands over the unit size when the question asks how many units: "Each part is 25%."
+ * for "100% is split into 4 equal parts. How many parts make 25%?" leaves one division, and when the
+ * target is one part it is the answer (Level 5 round 4, Number Week 10 Lesson 3).
+ */
+export function hintGivesUnitSize(prompt: string, hint: string) {
+  if (!/\bhow many\b/i.test(prompt)) return false;
+  return /\b(?:each|one|every|a single)\s+[a-z]+\s+(?:is|are|has|holds|makes|shows|is worth|equals|=)\s*\$?\d/i.test(norm(hint));
+}
+
 // The check itself must catch the failure it guards.
+assert(hintGivesUnitSize("100% is split into 4 equal parts. How many parts make 25%?", "Each part is 25%."));
+assert(hintGivesUnitSize("100% is split into 5 equal parts. How many parts make 60%?", "Each part is 20%."));
+assert(!hintGivesUnitSize("100% is split into 4 equal parts. How many parts make 25%?", "Share 100% equally between the parts to find one part, then count how many parts make the percentage."));
+assert(!hintGivesUnitSize("A pizza is cut into 4 equal slices. What percentage did Sam eat?", "Each slice is 25%."));
 assert(hintGivesAnswer("Gold came up 20 times out of all 36 results: 20/36.", "20/36"));
 assert(hintGivesAnswer("The 3 came up most often in this investigation, so…", "The 3 came up most often in this investigation"));
 assert(!hintGivesAnswer("Use 6 × 6 to count every ordered pair.", "36"));
@@ -42,10 +56,11 @@ assert(!hintGivesAnswer("Count the 36 results.", "3"));
 
 let checked = 0;
 const failures: string[] = [];
-const check = (where: string, hint: string | undefined | null, answers: Array<string | undefined>) => {
+const check = (where: string, hint: string | undefined | null, answers: Array<string | undefined>, prompt?: string) => {
   if (!hint) return;
   checked += 1;
   for (const answer of answers) if (answer && hintGivesAnswer(hint, answer)) failures.push(`${where}: hint "${hint}" gives the answer "${answer}"`);
+  if (prompt && hintGivesUnitSize(prompt, hint)) failures.push(`${where}: hint "${hint}" gives the unit size for "${prompt}"`);
 };
 
 // The lesson bar (PracticeRunner) in Chance Hollow, Statistica, Measurelands and Starpath: the hint is
@@ -59,9 +74,11 @@ function checkTask(where: string, task: PracticeTask | null) {
   // The method line is its own field: a worked explanation on the wrong sheet is never the hint.
   if (feedback?.wrong && feedback.wrong !== hint) assert.notEqual(hint, feedback.wrong);
   assert.notEqual(hint, feedback?.correct, `${where}: the hint is the "Correct" line`);
-  if (task.kind === "mcq") check(where, hint, [task.answer]);
-  else if (task.kind === "statisticaGraph" || task.kind === "statisticaTally") check(where, hint, optionLabels(task));
-  else if (task.kind === "statisticaSort") check(where, hint, []);
+  const prompt = (task as { prompt?: string }).prompt;
+  if (task.kind === "mcq") check(where, hint, [task.answer], prompt);
+  else if (task.kind === "statisticaGraph" || task.kind === "statisticaTally") check(where, hint, optionLabels(task), prompt);
+  else if (task.kind === "statisticaSort") check(where, hint, [], prompt);
+  else check(where, hint, [], prompt);
 }
 for (let week = 1; week <= 8; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
   const id = `y5-chance-w${week}-l${lesson}`;
@@ -104,13 +121,13 @@ for (const lesson of YEAR5_PROGRAM.flatMap((week) => week.lessons)) for (const a
     // (qa:level5-lesson-integrity). When one of the two values is written 1/2 it can be the answer:
     // that is the benchmark the method names, not a giveaway, so it alone is not counted.
     const answers = lesson.id === "y5-w9-l2" && /^Which is larger:/.test(question.prompt) ? questionAnswers(question).filter((answer) => answer !== "1/2") : questionAnswers(question);
-    check(`Number ${lesson.id}`, question.helper, answers);
+    check(`Number ${lesson.id}`, question.helper, answers, question.prompt);
   }
 }
 for (const lesson of PATTERN_PEAKS_PROGRAMS["Year 5"].flatMap((week) => week.lessons)) for (const activity of lesson.activities ?? []) {
   for (let run = 0; run < 40; run += 1) {
     const question = generatePatternPeaksQuestion(5, lesson, activity) as Question | null;
-    if (question) check(`Pattern Peaks ${lesson.id}`, question.helper, questionAnswers(question));
+    if (question) check(`Pattern Peaks ${lesson.id}`, question.helper, questionAnswers(question), question.prompt);
   }
 }
 

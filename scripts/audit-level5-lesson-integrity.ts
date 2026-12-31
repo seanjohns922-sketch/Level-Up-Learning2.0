@@ -182,6 +182,25 @@ for (const lessonId of ["y5-w1-l2", "y5-w2-l1", "y5-w4-l1", "y5-w4-l2", "y5-w4-l
   assert(seen.size >= 40, `${lessonId} has only ${seen.size} different questions`);
 }
 
+// Number Week 6 Lesson 2 (remainders): a count of 1 takes the singular. "1 groups, 9 left over" and
+// "1 boxes, 6 left over" once came up whenever the remainder was 1 and fed the swapped choice.
+{
+  const lesson = lessonById.get("y5-w6-l2")!;
+  const plurals = /(?<![\d.r])1 (groups|bags|boxes|crates|packs|buses|teams|rows|cars|lollies|stickers|marbles|cards|people|students|players|books|apples|cupcakes|oranges|pencils|children|parts|slices)\b/;
+  assert(plurals.test("46 ÷ 5 = 9 r1: 1 groups, 9 left over"), "The singular check must catch \"1 groups\"");
+  assert(!plurals.test("9 groups, 1 left over") && !plurals.test("21 boxes, 2 left over"), "The singular check must not flag 21 or a remainder of 1");
+  let ones = 0;
+  for (const activity of lesson.activities ?? []) {
+    for (let run = 0; run < 2000; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as NumberQuestion & { explanation?: string; helper?: string };
+      const texts = [question.prompt, String(question.answer ?? ""), ...(question.options ?? []), question.explanation ?? "", question.helper ?? ""];
+      if (texts.some((text) => /\b1 [a-z]/.test(text))) ones += 1;
+      for (const text of texts) assert(!plurals.test(text), `y5-w6-l2 says "1" with a plural: "${text}" in ${question.prompt}`);
+    }
+  }
+  assert(ones > 50, `y5-w6-l2 rarely drew a count of 1 (${ones}), so the singular check proved nothing`);
+}
+
 // Number: a question shown as choices never tells the child to type ("Type Yes or No" once sat
 // on the Week 2 Lesson 3 pick-one reasonableness question).
 for (const week of YEAR5_PROGRAM) for (const lesson of week.lessons) {
