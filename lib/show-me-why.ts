@@ -798,6 +798,8 @@ export function showMeWhyForQuizVisual(visual: QuizVisual | null | undefined, co
   switch (visual.type) {
     case "ground_quiz_collection": case "dots": {
       const groups: number[] = visual.groups ?? [visual.count];
+      // "Ten and how many more make 17?": a full ten-frame, then the ones after it.
+      if (groups.length === 2 && visual.labels?.[0] === "Ten" && groups[0] === 10) return show({ kind: "tenFrame", start: 10, add: groups[1] }, `Fill a full ten, then ${groups[1]} more. 10 and ${groups[1]} make ${10 + groups[1]}.`);
       if (groups.length === 2 && visual.labels) return show({ kind: "compareGroups", groups: groups.map((n, i) => ({ label: visual.labels[i], value: n, token: "gems" })) }, groups[0] === groups[1] ? "Every one has a partner. They are the same." : `${Math.abs(groups[0] - groups[1])} ${Math.abs(groups[0] - groups[1]) === 1 ? "has" : "have"} no partner. ${visual.labels[groups[0] > groups[1] ? 0 : 1]} has more.`);
       const total = groups.reduce((n, g) => n + g, 0);
       // Past 30, the counters sit in rows of ten: count the full tens, then the ones.
