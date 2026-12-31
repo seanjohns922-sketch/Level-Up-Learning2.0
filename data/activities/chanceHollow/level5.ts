@@ -409,39 +409,54 @@ const mostLikelyDifference = fresh(() => {
     `Correct. Difference ${chosen} appears in ${differenceCounts[chosen]} of the 36 ordered pairs.`, "Count the ordered pairs for each listed difference.", { type: "diceGrid", mode: "difference", highlight: -1 });
 });
 
-// Roller claims each difference 0-5 is a 1-out-of-6 chance (6 of 36 pairs). Differences 0 and 3
+// Chanzia claims each difference 0-5 is a 1-out-of-6 chance (6 of 36 pairs). Differences 0 and 3
 // really are 6 pairs; the others are not, so the verdict changes with the difference checked.
 const explainDifferenceOdds = fresh(() => {
   const difference = randInt(0, 5);
   const count = differenceCounts[difference]!;
   const sixPairs = count === 6;
-  const answer = sixPairs ? `Difference ${difference} is 6 of 36 pairs, but other differences are not` : `Roller is wrong: difference ${difference} is ${count} of 36 pairs, not 6`;
+  const answer = sixPairs ? `Difference ${difference} is 6 of 36 pairs, but other differences are not` : `Chanzia is wrong: difference ${difference} is ${count} of 36 pairs, not 6`;
   const nearCount = count === 10 ? 8 : count + 2;
   const wrongCount = pick([2, 4, 8, 10].filter((n) => n !== count && n !== nearCount));
-  return mcq(`Roller says every difference from 0 to 5 has a 1-out-of-6 chance. Check difference ${difference}.`, answer,
-    [sixPairs ? `Roller is wrong: difference ${difference} is ${wrongCount} of 36 pairs, not 6` : `Difference ${difference} is 6 of 36 pairs, but other differences are not`,
-      "Roller is right: every difference is 6 of 36 pairs", `Roller is wrong: difference ${difference} is ${nearCount} of 36 pairs, not 6`],
+  return mcq(`Chanzia says every difference from 0 to 5 has a 1-out-of-6 chance. Check difference ${difference}.`, answer,
+    [sixPairs ? `Chanzia is wrong: difference ${difference} is ${wrongCount} of 36 pairs, not 6` : `Difference ${difference} is 6 of 36 pairs, but other differences are not`,
+      "Chanzia is right: every difference is 6 of 36 pairs", `Chanzia is wrong: difference ${difference} is ${nearCount} of 36 pairs, not 6`],
     `Correct. Difference ${difference} appears in ${count} of the 36 ordered pairs.`, "Count the ordered pairs that make the difference, and compare with 6 of 36.", { type: "diceGrid", mode: "difference", highlight: -1 });
 });
 
+// The race splits the six differences between the racers. Fair splits give each racer 18 of the
+// 36 ordered pairs; the unfair ones are random splits that do not. No counts are printed on the
+// rules (CH5-02): the child types each racer's pairs, so the counting is the task.
+const FAIR_SPLITS = [[0, 2, 4], [0, 1, 5], [1, 2]] as const;
+const pairTotal = (differences: readonly number[]) => differences.reduce((total, difference) => total + differenceCounts[difference]!, 0);
+const otherDifferences = (differences: readonly number[]) => [0, 1, 2, 3, 4, 5].filter((difference) => !differences.includes(difference));
+const raceLabel = (player: readonly number[], chanzia: readonly number[]) => `You: ${player.join(", ")} · Chanzia: ${chanzia.join(", ")}`;
+
+function unfairSplit(taken: readonly string[]): { player: number[]; chanzia: number[] } {
+  for (;;) {
+    const player = shuffle([0, 1, 2, 3, 4, 5]).slice(0, randInt(2, 4)).sort((a, b) => a - b);
+    const chanzia = otherDifferences(player);
+    if (pairTotal(player) !== 18 && !taken.includes(raceLabel(player, chanzia))) return { player, chanzia };
+  }
+}
+
 function raceTask(): PracticeTask {
-  const fairA = pick([
-    { player: [0, 2, 4], chanzia: [1, 3, 5] },
-    { player: [0, 1, 5], chanzia: [2, 3, 4] },
-  ] as const);
-  const choices = shuffle([
-    { id: "fair", label: `You: ${fairA.player.join(", ")} · Roller: ${fairA.chanzia.join(", ")}`, playerDifferences: [...fairA.player], chanziaDifferences: [...fairA.chanzia] },
-    { id: "loaded-a", label: "You: 0, 3, 4 · Roller: 1, 2, 5", playerDifferences: [0, 3, 4], chanziaDifferences: [1, 2, 5] },
-    { id: "loaded-b", label: "You: 4, 5 · Roller: 0, 1, 2, 3", playerDifferences: [4, 5], chanziaDifferences: [0, 1, 2, 3] },
-  ]);
+  const split = pick(FAIR_SPLITS);
+  const [fairPlayer, fairChanzia] = Math.random() < 0.5 ? [[...split], otherDifferences(split)] : [otherDifferences(split), [...split]];
+  const fair = { id: "fair", label: raceLabel(fairPlayer, fairChanzia), playerDifferences: fairPlayer, chanziaDifferences: fairChanzia };
+  const first = unfairSplit([fair.label]);
+  const unfairA = { id: "unfair-a", label: raceLabel(first.player, first.chanzia), playerDifferences: first.player, chanziaDifferences: first.chanzia };
+  const second = unfairSplit([fair.label, unfairA.label]);
+  const unfairB = { id: "unfair-b", label: raceLabel(second.player, second.chanzia), playerDifferences: second.player, chanziaDifferences: second.chanzia };
   return {
     kind: "chanceDiceRace",
-    prompt: pick(["Repair the two-dice race, then test it against Chanzia Roller.", "Choose equal-chance rules, then race Chanzia Roller.", "Balance the 36 dice pairs before Roller starts the race."]),
-    choices,
+    prompt: pick(["Repair the two-dice race, then test it against Chanzia.", "Find equal-chance rules, then race Chanzia.", "Balance the 36 dice pairs before Chanzia starts the race."]),
+    choices: shuffle([fair, unfairA, unfairB]),
     answerId: "fair",
-    opponentName: "Roller",
+    opponentName: "Chanzia",
     opponentImage: "/images/chanzia-roller-cutout.png",
     winningScore: 3,
+    countPairs: true,
   };
 }
 const repairRaceA = fresh(raceTask);
@@ -568,7 +583,7 @@ const predictBagDesign = fresh(compareBagDesign);
 const predictCount = fresh(() => {
   const total = pick([5, 6, 8] as const);
   const red = randInt(1, total - 1);
-  return { kind: "chancePredictCount", prompt: `Predict how often red will appear in ${total * 3} spins, then test your estimate against Roller.`, wedges: (spinner(red, total) as Extract<ChanceVisual, { type: "spinner" }>).wedges, targetKey: RED, targetName: "red", spins: total * 3 };
+  return { kind: "chancePredictCount", prompt: `Predict how often red will appear in ${total * 3} spins, then test your estimate against Chanzia.`, wedges: (spinner(red, total) as Extract<ChanceVisual, { type: "spinner" }>).wedges, targetKey: RED, targetName: "red", spins: total * 3 };
 });
 
 const estimateFromFrequency = fresh(() => {
@@ -596,7 +611,9 @@ const compareFrequencyEvidence = fresh(() => {
 const estimateSpinnerRun = fresh(() => {
   const [major, minorA, minorB] = shuffle(COLOURS).slice(0, 3) as [string, string, string];
   const majorCount = randInt(3, 5);
-  return { kind: "chanceAutoTally", prompt: "Run the uneven spinner and use its recorded frequencies to estimate the most likely outcome.", tool: "spinner", draw: shuffle([...Array(majorCount).fill(major), minorA, minorB] as string[]), spins: randInt(18, 32), labels: [{ key: major, name: cap(NAMES[major]!), colour: major }, { key: minorA, name: cap(NAMES[minorA]!), colour: minorA }, { key: minorB, name: cap(NAMES[minorB]!), colour: minorB }], mode: "most" };
+  return { kind: "chanceAutoTally", prompt: "Run the uneven spinner and use its recorded frequencies to estimate the most likely outcome.", tool: "spinner", draw: shuffle([...Array(majorCount).fill(major), minorA, minorB] as string[]), spins: randInt(18, 32), labels: [{ key: major, name: cap(NAMES[major]!), colour: major }, { key: minorA, name: cap(NAMES[minorA]!), colour: minorA }, { key: minorB, name: cap(NAMES[minorB]!), colour: minorB }], mode: "most",
+    question: "Which colour is most likely on this spinner? Use the results.",
+    feedback: { correct: `Yes. The colour that came up most is the best estimate. The spinner agrees when ${NAMES[major]}, with ${majorCount} of the ${majorCount + 2} parts, comes up most.`, wrong: `Use the results: the colour that came up most is the best estimate. Check it against the spinner: ${NAMES[major]} has ${majorCount} of the ${majorCount + 2} parts.` } };
 });
 
 // Judge a die-results chart: the correct verdict depends on the data, so the

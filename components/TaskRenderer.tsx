@@ -806,7 +806,7 @@ function TaskRendererInner({
     case "chanceSpinTally":
       return <ChanceSpinTallyCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "chanceAutoTally":
-      return <ChanceAutoTallyCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+      return <ChanceAutoTallyCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "chanceBuildFair":
       return <ChanceBuildFairCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "chanceDependentDraw":

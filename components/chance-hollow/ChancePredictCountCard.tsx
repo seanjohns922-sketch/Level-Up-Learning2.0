@@ -5,6 +5,7 @@ import { Check, Minus, Plus, RotateCw, Swords } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type Task = Extract<PracticeTask, { kind: "chancePredictCount" }>;
 
@@ -18,6 +19,7 @@ function pt(cx: number, cy: number, r: number, deg: number): [number, number] {
 
 export default function ChancePredictCountCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; assessmentMode?: boolean; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const { wedges, targetKey, targetName, spins } = task;
+  const markDesign = useLessonLevel() === 5;
   const total = Math.max(wedges.length, 1);
   const redCount = wedges.filter((w) => w === targetKey).length;
   const expected = Math.round((spins * redCount) / total);
@@ -63,11 +65,17 @@ export default function ChancePredictCountCard({ task, onCorrect, onWrong, asses
   const kidDist = Math.abs(guess - actual);
   const chanziaDist = Math.abs(chanzia - actual);
   const kidWon = kidDist <= 2 || kidDist <= chanziaDist;
+  // Level 5 (CH5-05) marks the prediction against the spinner's parts, not the luck of the spins;
+  // beating Chanzia is a bonus. Other levels win the round by beating Chanzia.
+  const exactExpected = (spins * redCount) / total;
+  const sensible = Math.abs(guess - exactExpected) <= 1;
+  const passed = markDesign ? sensible : kidWon;
 
   function finish() {
     if (settled) return;
     setSettled(true);
-    if (kidWon) onCorrect(JSON.stringify({ prediction: guess, actual })); else onWrong(JSON.stringify({ prediction: guess, actual }));
+    const response = JSON.stringify({ prediction: guess, actual });
+    if (passed) onCorrect(response); else onWrong(markDesign ? `You said ${guess}` : response);
   }
 
   return (
@@ -122,7 +130,14 @@ export default function ChancePredictCountCard({ task, onCorrect, onWrong, asses
                 <div className="space-y-2">
                   <p className="text-lg font-black text-[#2c2140]">It landed on {targetName} <span className="text-[#6d3f9c]">{actual}</span> time{actual === 1 ? "" : "s"}.</p>
                   <p className="text-sm font-bold text-[#3a2f52]">You were off by {kidDist}. Chanzia was off by {chanziaDist}.</p>
-                  <p className={`text-base font-black ${kidWon ? "text-emerald-700" : "text-rose-700"}`}>{kidWon ? (kidDist <= chanziaDist ? "You beat Chanzia!" : "Close enough — you win the round!") : "Chanzia was closer this time."}</p>
+                  {markDesign ? (
+                    <>
+                      <p className={`text-base font-black ${sensible ? "text-emerald-700" : "text-rose-700"}`}>{sensible ? `Sensible prediction: ${redCount} of ${total} parts are ${targetName}, so about ${expected} of ${spins} spins.` : `Check the parts: ${redCount} of ${total} are ${targetName}.`}</p>
+                      {kidDist < chanziaDist ? <p className="text-sm font-black text-emerald-700">Bonus: you beat Chanzia!</p> : null}
+                    </>
+                  ) : (
+                    <p className={`text-base font-black ${kidWon ? "text-emerald-700" : "text-rose-700"}`}>{kidWon ? (kidDist <= chanziaDist ? "You beat Chanzia!" : "Close enough — you win the round!") : "Chanzia was closer this time."}</p>
+                  )}
                   <button type="button" disabled={settled} onClick={finish} className="flex h-11 items-center gap-2 rounded-lg bg-[#6d3f9c] px-6 font-black text-white shadow-md transition hover:bg-[#5a3183] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Finish round</button>
                 </div>
               ) : (

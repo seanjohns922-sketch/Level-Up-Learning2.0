@@ -142,14 +142,16 @@ function runTopLine(labels: Task["labels"], tally: Tally): string {
   return top.length === 1 ? `In this run, ${top[0]} came up most.` : `In this run, ${top.join(" and ")} tied for most.`;
 }
 
-export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string) => void }) {
+export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string) => void; assessmentMode?: boolean }) {
   const { tool, draw, labels, spins, mode } = task;
   const trials = mode === "compareTrials" || mode === "compareFrequencies" || mode === "predictMatch" ? 2 : 1;
 
   const isPredict = mode === "predictMatch" || mode === "predictMost";
   // Level 4 marks "which colour will come up most?" against the spinner's parts, not the luck of
   // one run: the best prediction is the colour with the most parts, even when a run misses it.
-  const markDesign = useLessonLevel() === 4 && mode === "predictMost";
+  // Level 5 does the same (CH5-05).
+  const lessonLevel = useLessonLevel();
+  const markDesign = (lessonLevel === 4 || lessonLevel === 5) && mode === "predictMost";
   const [phase, setPhase] = useState<"ready" | "predict" | "running" | "answer" | "interpret" | "reveal">(isPredict ? "predict" : "ready");
   const [tallies, setTallies] = useState<Tally[]>(() => Array.from({ length: trials }, () => ({})));
   const [current, setCurrent] = useState<string | null>(null);
@@ -282,7 +284,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
       ? "Did the two trials come out exactly the same?"
       : mode === "compareFrequencies"
         ? `Which statement correctly compares the relative frequency of ${comparisonOutcome.name.toLowerCase()}?`
-        : "Which came up the most often?";
+        : task.question ?? "Which came up the most often?";
 
   return (
     <div className="space-y-4">

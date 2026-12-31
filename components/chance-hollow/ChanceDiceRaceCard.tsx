@@ -15,6 +15,25 @@ function chanceCount(differences: number[]) {
   return differences.reduce((total, difference) => total + (DIFFERENCE_COUNTS[difference] ?? 0), 0);
 }
 
+/** The 36 ordered pairs of two dice, coloured by the racer each difference belongs to. */
+function PairGrid({ player, chanzia }: { player: readonly number[]; chanzia: readonly number[] }) {
+  return (
+    <div className="grid grid-cols-6 gap-1" role="img" aria-label="All 36 ordered pairs of two dice, coloured by racer">
+      {Array.from({ length: 36 }, (_, index) => {
+        const a = Math.floor(index / 6) + 1;
+        const b = (index % 6) + 1;
+        const difference = Math.abs(a - b);
+        const tone = player.includes(difference)
+          ? "border-sky-400 bg-sky-100 text-sky-900"
+          : chanzia.includes(difference) ? "border-fuchsia-400 bg-fuchsia-100 text-fuchsia-900" : "border-violet-200 bg-white text-violet-950";
+        return <div key={`${a}-${b}`} className={`grid h-8 w-11 place-items-center rounded-md border text-xs font-black ${tone}`}>{a},{b}</div>;
+      })}
+    </div>
+  );
+}
+
+const countBoxClass = "h-11 w-20 rounded-lg border-2 border-violet-200 bg-white px-2 text-center font-mono text-xl font-black text-violet-950 outline-none focus:border-fuchsia-500 disabled:opacity-60";
+
 function rollDie() {
   const value = new Uint32Array(1);
   window.crypto.getRandomValues(value);
@@ -29,13 +48,17 @@ function DieFace({ value, tone }: { value: number; tone: "cyan" | "pink" }) {
   );
 }
 
-export default function ChanceDiceRaceCard({ task, onCorrect, onWrong, assessmentMode = false, onAssessmentAnswer }: { task: Task; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean; onAssessmentAnswer?: (correct: boolean, response: string) => void }) {
+export default function ChanceDiceRaceCard({ task, onCorrect, onWrong, assessmentMode = false, onAssessmentAnswer }: { task: Task; onCorrect: () => void; onWrong: (answer?: string, correctAnswer?: string) => void; assessmentMode?: boolean; onAssessmentAnswer?: (correct: boolean, response: string) => void }) {
   const [phase, setPhase] = useState<"repair" | "race" | "finished">("repair");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dice, setDice] = useState<[number, number]>([1, 1]);
   const [score, setScore] = useState<[number, number]>([0, 0]);
   const [rolling, setRolling] = useState(false);
   const [message, setMessage] = useState("Repair the rules before the race begins.");
+  const [playerTyped, setPlayerTyped] = useState("");
+  const [chanziaTyped, setChanziaTyped] = useState("");
+  const [unfairChecked, setUnfairChecked] = useState<string[]>([]);
+  const countMode = Boolean(task.countPairs) && !assessmentMode;
   const timerRef = useRef<number | null>(null);
   const selected = task.choices.find((choice) => choice.id === selectedId) ?? null;
 
@@ -50,11 +73,39 @@ export default function ChanceDiceRaceCard({ task, onCorrect, onWrong, assessmen
       onAssessmentAnswer(id === task.answerId, JSON.stringify({ selectedRuleId: id }));
       return;
     }
+    if (countMode) {
+      setPlayerTyped("");
+      setChanziaTyped("");
+      setMessage("Count the coloured pairs for each racer.");
+      return;
+    }
     if (id !== task.answerId) {
       onWrong(task.choices.find((choice) => choice.id === id)?.label ?? id);
       return;
     }
     setMessage("Fair rules locked in. First to the finish wins.");
+    setPhase("race");
+  }
+
+  // Count mode: the typed counts are the task. A miscount is wrong; a right count on unfair
+  // rules shows the counts are unequal and the child picks other rules.
+  function checkCounts() {
+    if (phase !== "repair" || !selected) return;
+    const player = chanceCount(selected.playerDifferences);
+    const chanzia = chanceCount(selected.chanziaDifferences);
+    const typedPlayer = Number(playerTyped.trim());
+    const typedChanzia = Number(chanziaTyped.trim());
+    if (typedPlayer !== player || typedChanzia !== chanzia) {
+      onWrong(`You: ${playerTyped.trim() || "?"} pairs · ${task.opponentName}: ${chanziaTyped.trim() || "?"} pairs`, `You: ${player} pairs · ${task.opponentName}: ${chanzia} pairs`);
+      return;
+    }
+    if (player !== chanzia) {
+      setUnfairChecked((ids) => [...ids, selected.id]);
+      setSelectedId(null);
+      setMessage(`Right count: ${player} and ${chanzia} are not equal, so those rules are not fair. Pick other rules.`);
+      return;
+    }
+    setMessage(`${player} and ${chanzia}: fair rules locked in. First to the finish wins.`);
     setPhase("race");
   }
 
@@ -70,7 +121,7 @@ export default function ChanceDiceRaceCard({ task, onCorrect, onWrong, assessmen
       const playerWon = selected.playerDifferences.includes(difference);
       const next: [number, number] = [score[0] + (playerWon ? 1 : 0), score[1] + (playerWon ? 0 : 1)];
       setScore(next);
-      setMessage(`The difference is ${difference}. ${playerWon ? "You" : task.opponentName} win this roll.`);
+      setMessage(`The difference is ${difference}. ${playerWon ? "You win" : `${task.opponentName} wins`} this roll.`);
       setRolling(false);
       if (next[0] >= task.winningScore || next[1] >= task.winningScore) {
         setPhase("finished");
@@ -86,7 +137,42 @@ export default function ChanceDiceRaceCard({ task, onCorrect, onWrong, assessmen
         <ReadAloudBtn text={task.prompt} />
       </div>
 
-      {phase === "repair" ? (
+      {phase === "repair" && countMode ? (
+        <div className="grid items-start gap-4 md:grid-cols-[1fr_auto]">
+          <div className="space-y-3 rounded-lg border border-violet-200 bg-[linear-gradient(135deg,#f8f5ff,#e8fbff)] p-4">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-fuchsia-700"><Swords className="h-4 w-4" /> Repair {task.opponentName}&apos;s race</div>
+            <p className="font-bold text-violet-950">Pick rules, then count each racer&apos;s dice pairs. Fair rules give both racers the same number.</p>
+            <div className="grid gap-2">
+              {task.choices.map((choice) => {
+                const checked = unfairChecked.includes(choice.id);
+                const active = choice.id === selectedId;
+                const detail = checked ? `Not fair: ${chanceCount(choice.playerDifferences)} and ${chanceCount(choice.chanziaDifferences)} pairs` : null;
+                return (
+                  <button key={choice.id} type="button" disabled={checked} onClick={() => choose(choice.id)} className={`grid gap-1 rounded-lg border-2 px-4 py-2.5 text-left font-bold text-violet-950 transition disabled:opacity-55 ${active ? "border-fuchsia-500 bg-fuchsia-50" : "border-violet-200 bg-white hover:border-fuchsia-400 hover:bg-fuchsia-50"}`}>
+                    <span className="flex items-center justify-between gap-3"><span>{choice.label}</span><OptionReadAloudButton text={detail ? `${choice.label}. ${detail}` : choice.label} /></span>
+                    {detail ? <span className="font-mono text-xs text-violet-500">{detail}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+            {selected ? (
+              <form className="flex flex-wrap items-end gap-3 rounded-lg border border-violet-200 bg-white p-3" onSubmit={(event) => { event.preventDefault(); checkCounts(); }}>
+                <label className="grid gap-1 text-sm font-black text-sky-900">Your pairs<input value={playerTyped} onChange={(event) => setPlayerTyped(event.target.value)} inputMode="numeric" autoComplete="off" aria-label="Your number of dice pairs" className={countBoxClass} /></label>
+                <label className="grid gap-1 text-sm font-black text-fuchsia-900">{task.opponentName}&apos;s pairs<input value={chanziaTyped} onChange={(event) => setChanziaTyped(event.target.value)} inputMode="numeric" autoComplete="off" aria-label={`${task.opponentName}'s number of dice pairs`} className={countBoxClass} /></label>
+                <button type="submit" disabled={!playerTyped.trim() || !chanziaTyped.trim()} className="h-11 rounded-lg bg-gradient-to-r from-fuchsia-600 to-cyan-500 px-6 font-black text-white shadow-md transition hover:brightness-110 active:scale-95 disabled:opacity-40">Check</button>
+              </form>
+            ) : null}
+            <p className="min-h-5 text-sm font-black text-violet-800" role="status">{message}</p>
+          </div>
+          <div className="space-y-2 rounded-lg border border-violet-200 bg-white p-3">
+            <div className="flex items-center justify-between gap-2 text-xs font-black uppercase tracking-[0.12em] text-violet-700">
+              <span>36 dice pairs</span>
+              <span className="flex gap-2"><span className="text-sky-700">■ You</span><span className="text-fuchsia-700">■ {task.opponentName}</span></span>
+            </div>
+            <PairGrid player={selected?.playerDifferences ?? []} chanzia={selected?.chanziaDifferences ?? []} />
+          </div>
+        </div>
+      ) : phase === "repair" ? (
         <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
           <div className="rounded-lg border border-violet-200 bg-[linear-gradient(135deg,#f8f5ff,#e8fbff)] p-4">
             <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-fuchsia-700"><Swords className="h-4 w-4" /> Repair Roller&apos;s race</div>

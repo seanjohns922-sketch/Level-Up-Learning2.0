@@ -286,6 +286,8 @@ export type PracticeTask = (
       // before running them; `predictMost` asks them to predict the most likely
       // outcome first. Both reveal and grade the prediction after running.
       mode: "most" | "least" | "compareTrials" | "compareFrequencies" | "predictMatch" | "predictMost";
+      // Level 5 (CH5-27): the question asked after a "most" run, in place of "Which came up the most often?".
+      question?: string;
       /** What the child is told after answering, when the card's own default does not fit. */
       feedback?: { correct: string; wrong: string };
     }
@@ -349,6 +351,9 @@ export type PracticeTask = (
       opponentName: string;
       opponentImage: string;
       winningScore: number;
+      // Level 5 (CH5-02): no pair counts are printed on the rules. The child picks rules, types
+      // how many of the 36 dice pairs each racer gets, and only fair rules start the race.
+      countPairs?: boolean;
     }
   | {
       kind: "chanceScalePortal";
