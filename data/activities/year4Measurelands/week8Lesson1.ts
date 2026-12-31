@@ -1,29 +1,41 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { choose, shuffle, pull } from "@/data/activities/year4Measurelands/week8Common";
-import { buildY4MeasurelandsWeek4Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week4Lesson3";
-import { buildY4MeasurelandsWeek5Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week5Lesson3";
+import { choose, shuffle } from "@/data/activities/year4Measurelands/week8Common";
+import { makeRect as perimeterRect } from "@/data/activities/year4Measurelands/week4Common";
+import { makeRect as areaRect, countOptions } from "@/data/activities/year4Measurelands/week5Common";
 
 // ── Measurelands · Level 4 · Week 8 · Lesson 1 — "Design the Park" ────────────
 // Capstone application (AC9M4M01/M02). Students design a Measurelands park:
-// FIRST decide what to measure and which instrument to use, THEN solve perimeter
-// (fencing) and area (grass) problems. No new mechanics — reuses the toolChoice
-// card plus the Perimeter (Week 4) and Area (Week 5) solve tasks.
-//   A. tool   — choose the right measurement / instrument for a park job.
-//   B. fence  — perimeter problem (how much fencing goes around).
-//   C. grass  — area problem (how much grass/turf covers the space).
+// FIRST decide what to measure and which instrument to use, THEN work out the fence
+// (perimeter) and grass (area) of this visit's own park design, and compare it with a
+// second design (L4-ML-04). Each visit draws one park: Design A and Design B use the same
+// length of fence but cover different areas. No new mechanics — the toolChoice card, the
+// Week 4 perimeter card and the Week 5 area card.
+//   A. tool    — choose the right measurement / instrument for a park job.
+//   B. fence   — how much fencing goes around Design A (then Design B)? (typed)
+//   C. grass   — how much grass covers Design A (then Design B)? (typed)
+//   D. compare — both designs use the same fence: which gives more grass?
 
 type ToolTask = Extract<PracticeTask, { kind: "toolChoice" }>;
 
-type LessonMemory = { introShown: boolean; cursor: number; toolCursor: number; toolOrder: ToolSpec[] };
+type ParkDesign = { name: "Design A" | "Design B"; w: number; h: number };
+type LessonMemory = { introShown: boolean; cursor: number; toolCursor: number; toolOrder: ToolSpec[]; designs: [ParkDesign, ParkDesign] };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"tool" | "fence" | "grass"> = ["tool", "fence", "grass", "tool", "fence", "grass"];
+const ROTATION: Array<"tool" | "fenceA" | "grassA" | "compare" | "fenceB" | "grassB"> = ["tool", "fenceA", "grassA", "compare", "tool", "fenceB", "grassB", "compare"];
+
+/** Two park designs with the same fence (perimeter) and different grass (area), sides 2-6 m so the grid fits. */
+function drawDesigns(): [ParkDesign, ParkDesign] {
+  const half = choose([7, 8, 9, 10]);
+  const splits = shuffle(Array.from({ length: 5 }, (_, i) => i + 2).filter((w) => half - w >= 2 && half - w <= 5 && w >= half - w));
+  const [first, second] = splits.length >= 2 ? splits : [half - 2, half - 3];
+  return [{ name: "Design A", w: first!, h: half - first! }, { name: "Design B", w: second!, h: half - second! }];
+}
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
   if (existing) return existing;
-  // Each visit asks the park jobs in a new order.
-  const created: LessonMemory = { introShown: false, cursor: 0, toolCursor: 0, toolOrder: shuffle(TOOL_SPECS) };
+  // Each visit asks the park jobs in a new order, and draws its own park.
+  const created: LessonMemory = { introShown: false, cursor: 0, toolCursor: 0, toolOrder: shuffle(TOOL_SPECS), designs: drawDesigns() };
   lessonMemory.set(lessonId, created);
   return created;
 }
@@ -155,14 +167,65 @@ function buildToolTask(memory: LessonMemory): ToolTask {
   };
 }
 
-// Activity B — Fence it (perimeter solve, reused from Week 4).
-function buildFenceTask(): PracticeTask {
-  return pull(buildY4MeasurelandsWeek4Lesson3QuizTasks);
+// Activity B — Fence your design (perimeter, typed).
+function buildFenceTask(design: ParkDesign): PracticeTask {
+  const shape = perimeterRect(design.w, design.h, "m");
+  return {
+    kind: "perimeterCalc",
+    scene: "problem",
+    prompt: `${design.name} for the park is ${design.w} m by ${design.h} m. How much fencing goes all the way around it?`,
+    speakText: `${design.name} for the new park is ${design.w} metres long and ${design.h} metres wide. How much fencing goes all the way around it? Add every side.`,
+    badgeLabel: `Fence ${design.name}`,
+    poly: shape.poly,
+    sideLabels: shape.sideLabels,
+    perimeter: shape.perimeter,
+    unit: "m",
+    theme: "park",
+    shapeName: `park (${design.name})`,
+    answerValue: shape.perimeter,
+    answerUnit: "m",
+    answerLabel: "How much fencing?",
+    feedback: {
+      correct: `Yes — ${design.name} needs ${shape.perimeter} m of fencing.`,
+      wrong: `Add all four sides: ${design.w} + ${design.h} + ${design.w} + ${design.h} = ${shape.perimeter} m.`,
+    },
+  };
 }
 
-// Activity C — Grass it (area solve, reused from Week 5).
-function buildGrassTask(): PracticeTask {
-  return pull(buildY4MeasurelandsWeek5Lesson3QuizTasks);
+// Activity C — Grass your design (area, counted in square metres, typed).
+function buildGrassTask(design: ParkDesign): PracticeTask {
+  const shape = areaRect(design.w, design.h, { label: design.name, emoji: "🌳" });
+  const { options, correct } = countOptions(shape);
+  return {
+    kind: "area",
+    scene: "countSquares",
+    prompt: `How much grass covers ${design.name}?`,
+    speakText: `Each square is one square metre of grass. How much grass covers ${design.name} of the park?`,
+    badgeLabel: `Grass for ${design.name}`,
+    cells: shape.cells, gridW: shape.gridW, gridH: shape.gridH, label: shape.label, emoji: shape.emoji, areaUnit: "m²",
+    options, correctNumber: correct,
+    feedback: { correct: `Yes — ${design.name} has ${correct} m² of grass.`, wrong: `Count every square metre once — ${design.name} has ${correct} m² of grass.` },
+  };
+}
+
+// Activity D — Compare the two designs: the same fence, which gives more grass?
+function buildCompareTask([a, b]: [ParkDesign, ParkDesign]): PracticeTask {
+  const [shapeA, shapeB] = [areaRect(a.w, a.h, { label: a.name, emoji: "🌳" }), areaRect(b.w, b.h, { label: b.name, emoji: "🌳" })];
+  const bigger = shapeA.area > shapeB.area ? shapeA : shapeB;
+  const fence = 2 * (a.w + a.h);
+  const asShape = (s: typeof shapeA) => ({ cells: s.cells, label: s.label, emoji: s.emoji, gridW: s.gridW, gridH: s.gridH });
+  return {
+    kind: "area",
+    scene: "compareArea",
+    prompt: `Both designs use ${fence} m of fence. Which design gives the park more grass?`,
+    speakText: `Design A and Design B both use ${fence} metres of fence. Count the square metres. Which design gives the park more grass?`,
+    badgeLabel: "Compare the Designs",
+    compareShapes: { a: asShape(shapeA), b: asShape(shapeB) },
+    feedback: {
+      correct: `Yes — ${bigger.label} has ${bigger.area} m² of grass with the same fence.`,
+      wrong: `Count the squares: ${shapeA.label} has ${shapeA.area} m² and ${shapeB.label} has ${shapeB.area} m². The same fence can hold different areas.`,
+    },
+  };
 }
 
 export function generateY4MeasurelandsWeek8Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
@@ -173,8 +236,12 @@ export function generateY4MeasurelandsWeek8Lesson1Task(lessonId: string, _diffic
   }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
-  if (activity === "fence") return buildFenceTask();
-  if (activity === "grass") return buildGrassTask();
+  const [designA, designB] = memory.designs;
+  if (activity === "fenceA") return buildFenceTask(designA);
+  if (activity === "grassA") return buildGrassTask(designA);
+  if (activity === "fenceB") return buildFenceTask(designB);
+  if (activity === "grassB") return buildGrassTask(designB);
+  if (activity === "compare") return buildCompareTask(memory.designs);
   return buildToolTask(memory);
 }
 

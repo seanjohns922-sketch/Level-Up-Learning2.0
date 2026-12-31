@@ -32,6 +32,16 @@ function sharedTileSizes(a: GridShape, b: GridShape): [number, number] {
   return [Math.round(scale * width(a)), Math.round(scale * width(b))];
 }
 
+/**
+ * Display widths for a row of shapes drawn at one tile size (ML4-08), so a shape with more squares never
+ * looks smaller: each shape's own fit in a [maxW] x [maxH] box, scaled down to the smallest tile.
+ */
+function commonTileSizes(shapes: GridShape[], maxW: number, maxH: number): number[] {
+  const width = (s: GridShape) => s.gridW * U + PAD * 2;
+  const scale = Math.min(...shapes.map((s) => fitSize(s.gridW, s.gridH, maxW, maxH) / width(s)));
+  return shapes.map((s) => Math.round(scale * width(s)));
+}
+
 function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: string; speakText?: string; children: React.ReactNode }) {
   return (
     <div className="measurelands-shell space-y-4">
@@ -57,19 +67,31 @@ function edgeLine(c: number, r: number, side: Side): [number, number, number, nu
 
 /** Renders a set of cells; `filled` cells show a tile, others show an empty slot.
  *  If onTap given, cells are tappable. `outline` draws the shape boundary. */
-export function Tiles({ cells, gridW, gridH, filled, onTap, outline, glow, size }: { cells: Array<[number, number]>; gridW: number; gridH: number; filled: Set<string>; onTap?: (k: string) => void; outline?: boolean; glow?: boolean; size?: number }) {
+export function Tiles({ cells, halves = [], gridW, gridH, filled, onTap, outline, glow, size }: { cells: Array<[number, number]>; halves?: Array<[number, number]>; gridW: number; gridH: number; filled: Set<string>; onTap?: (k: string) => void; outline?: boolean; glow?: boolean; size?: number }) {
   const w = gridW * U + PAD * 2, h = gridH * U + PAD * 2;
   return (
     <div className="mx-auto" style={{ maxWidth: size ?? Math.min(w, 400) }}>
-      <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label="A shape made of square units">
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" role={onTap ? "group" : "img"} aria-label="A shape made of square units">
         <style>{"@keyframes mlGlow{0%,100%{opacity:0.55}50%{opacity:1}}"}</style>
         {cells.map(([c, r]) => {
           const k = cellKey(c, r);
           const on = filled.has(k);
           return (
-            <g key={k} onClick={onTap ? () => onTap(k) : undefined} style={{ cursor: onTap ? "pointer" : "default" }}>
+            <g key={k} onClick={onTap ? () => onTap(k) : undefined} style={{ cursor: onTap ? "pointer" : "default" }}
+              {...(onTap ? { role: "button", tabIndex: 0, "aria-label": `Square ${c + 1} across, ${r + 1} down${on ? ", covered" : ""}`, className: "outline-none focus-visible:[&>rect:first-child]:stroke-[#f59e0b]", onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onTap(k); } } } : {})}>
               <rect x={PAD + c * U} y={PAD + r * U} width={U} height={U} rx={5} fill={on ? TILE_BG : "rgba(255,255,255,0.7)"} stroke={on ? TILE : "rgba(124,58,237,0.35)"} strokeWidth={on ? 2 : 1.4} strokeDasharray={on ? undefined : "4 4"} />
               {on ? <rect x={PAD + c * U + 5} y={PAD + r * U + 5} width={U - 10} height={U - 10} rx={4} fill={TILE} opacity={0.55} /> : null}
+            </g>
+          );
+        })}
+        {/* Half squares (Level 4 part units): the lower-left half of the cell, cut corner to corner, with the empty half dashed. */}
+        {halves.map(([c, r]) => {
+          const x = PAD + c * U, y = PAD + r * U;
+          return (
+            <g key={`half-${c}-${r}`} data-half-square>
+              <rect x={x} y={y} width={U} height={U} rx={5} fill="rgba(255,255,255,0.7)" stroke="rgba(124,58,237,0.35)" strokeWidth={1.4} strokeDasharray="4 4" />
+              <polygon points={`${x},${y} ${x},${y + U} ${x + U},${y + U}`} fill={TILE_BG} stroke={TILE} strokeWidth={2} strokeLinejoin="round" />
+              <polygon points={`${x + 5},${y + 12} ${x + 5},${y + U - 5} ${x + U - 12},${y + U - 5}`} fill={TILE} opacity={0.55} />
             </g>
           );
         })}
@@ -132,27 +154,33 @@ function areaUnitSpoken(task: AreaTask): string {
   return task.areaUnit === "cm²" ? "square centimetres" : task.areaUnit === "m²" ? "square metres" : "square units";
 }
 
-function CountScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+/** [testMode]: a pre-test or post-test, which keeps its layout as it is. */
+function CountScene({ task, onCorrect, onWrong, testMode = false }: { task: AreaTask; onCorrect: () => void; onWrong: () => void; testMode?: boolean }) {
   const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const cells = task.cells ?? [];
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
+  const grid = (
+    <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+      <Tiles cells={cells} halves={task.halfCells} gridW={task.gridW ?? 4} gridH={task.gridH ?? 3} filled={new Set(cells.map(([c, r]) => cellKey(c, r)))} outline size={330} />
+      {task.halfCells?.length ? <p className="mt-2 text-center text-sm font-black text-[#7c5a20]">Two half squares make one whole square.</p> : null}
+    </div>
+  );
+  const answer = typedAnswer ? (
+    <MeasureTypedNumber label={task.halfCells?.length ? "What is the area?" : "How many squares?"} unit={areaUnitLabel(task)} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
+  ) : (
+    <div className="grid grid-cols-3 gap-3">
+      {(task.options ?? []).map((n) => (
+        <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : onWrong())} className="relative flex min-h-[66px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] sm:text-2xl">
+          <span className="absolute right-1 top-1 z-10"><OptionReadAloudButton text={`${n} ${spoken}`} /></span>{n} {unit}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <Shell badge={task.badgeLabel ?? "Count the Squares"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-        <Tiles cells={cells} gridW={task.gridW ?? 4} gridH={task.gridH ?? 3} filled={new Set(cells.map(([c, r]) => cellKey(c, r)))} outline size={330} />
-      </div>
-      {typedAnswer ? (
-        <MeasureTypedNumber label="How many squares?" unit={areaUnitLabel(task)} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
-      ) : (
-      <div className="grid grid-cols-3 gap-3">
-        {(task.options ?? []).map((n) => (
-          <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : onWrong())} className="relative flex min-h-[66px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] sm:text-2xl">
-            <span className="absolute right-1 top-1 z-10"><OptionReadAloudButton text={`${n} ${spoken}`} /></span>{n} {unit}
-          </button>
-        ))}
-      </div>
-      )}
+      {/* Typed (Levels 4-6 lessons and quizzes): the box sits beside the grid, so Check stays on an iPad screen (ML4-19). */}
+      {typedAnswer && !testMode ? <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">{grid}{answer}</div> : <>{grid}{answer}</>}
     </Shell>
   );
 }
@@ -187,6 +215,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
   const [tapped, setTapped] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
   const remaining = shapes.filter((s) => !tapped.includes(s.label));
+  const sizes = commonTileSizes(shapes, 150, 150);
   const tap = (label: string) => {
     const s = shapes.find((x) => x.label === label)!;
     const smallest = remaining.reduce((a, b) => (a.cells.length <= b.cells.length ? a : b));
@@ -197,11 +226,11 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
     <Shell badge={task.badgeLabel ?? "Order by Area"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <p className="text-center text-base font-black text-[#5b21b6]">Tap from smallest → largest area</p>
       <div className="grid grid-cols-3 gap-2">
-        {shapes.map((s) => { const order = tapped.indexOf(s.label); return (
+        {shapes.map((s, index) => { const order = tapped.indexOf(s.label); return (
           <button key={s.label} type="button" disabled={order >= 0} onClick={() => tap(s.label)} className={`relative flex flex-col items-center gap-1 rounded-[20px] border-2 p-2 transition ${wrong === s.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`}>
             {order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}
             <span className="text-lg">{s.emoji}</span>
-            <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} size={150} />
+            <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} size={sizes[index]} />
           </button>
         ); })}
       </div>
@@ -233,6 +262,7 @@ function WhichPartScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrec
 function SameAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const cells = task.cells ?? [];
+  const optionSizes = commonTileSizes(task.sameOptions ?? [], 180, 160);
   return (
     <Shell badge={task.badgeLabel ?? "Same Area, Different Shape"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex flex-col items-center gap-1 rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
@@ -241,9 +271,9 @@ function SameAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
       </div>
       <p className="text-center text-base font-black text-[#5b21b6]">Which one has the same area?</p>
       <div className="grid grid-cols-3 gap-3">
-        {(task.sameOptions ?? []).map((o) => (
+        {(task.sameOptions ?? []).map((o, index) => (
           <button key={o.id} type="button" onClick={() => (o.id === task.correctSameId ? onCorrect() : (setWrong(o.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === o.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
-            <Tiles cells={o.cells} gridW={o.gridW} gridH={o.gridH} filled={new Set(o.cells.map(([c, r]) => cellKey(c, r)))} />
+            <Tiles cells={o.cells} gridW={o.gridW} gridH={o.gridH} filled={new Set(o.cells.map(([c, r]) => cellKey(c, r)))} size={optionSizes[index]} />
           </button>
         ))}
       </div>
@@ -1174,7 +1204,7 @@ function BreakIntroScene({ task, onCorrect }: { task: AreaTask; onCorrect: () =>
   );
 }
 
-export function MeasurelandsAreaCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: AreaTask; onCorrect: () => void; onWrong: (response?: string, correctAnswer?: string) => void; assessmentMode?: boolean }) {
+export function MeasurelandsAreaCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: AreaTask; onCorrect: () => void; onWrong: (response?: string, correctAnswer?: string) => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
   switch (task.scene) {
     case "breakIntro": return <BreakIntroScene task={task} onCorrect={onCorrect} />;
     case "splitChoose": return <SplitChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
@@ -1199,7 +1229,7 @@ export function MeasurelandsAreaCard({ task, onCorrect, onWrong, assessmentMode 
     case "sameDiff": return <SameDiffScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "whichPart": return <WhichPartScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "cover": return <CoverScene task={task} onCorrect={onCorrect} />;
-    case "countSquares": return <CountScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "countSquares": return <CountScene task={task} onCorrect={onCorrect} onWrong={onWrong} testMode={assessmentMode && !weeklyQuiz} />;
     case "compareArea": return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "orderArea": return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "sameArea": return <SameAreaScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

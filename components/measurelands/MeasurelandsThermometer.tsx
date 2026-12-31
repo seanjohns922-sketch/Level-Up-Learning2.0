@@ -37,7 +37,10 @@ export function MeasurelandsThermometer({
   rise = false,
   marker,
   grip,
+  clearMarks = false,
 }: {
+  /** Lessons and weekly quizzes: longer, darker 1° and 5° marks, readable on old iPads (ML4-21). Tests keep the original marks. */
+  clearMarks?: boolean;
   value: number;
   /** Bottom of the scale: 0, or below zero for Level 6 temperatures (−10). */
   min?: number;
@@ -70,7 +73,7 @@ export function MeasurelandsThermometer({
     const y = yFor(v);
     const isMajor = v % labelEvery === 0;
     const isFive = !isMajor && v % 5 === 0;
-    const len = isMajor ? 15 : isFive ? 9 : 5;
+    const len = isMajor ? 15 : isFive ? (clearMarks ? 12 : 9) : clearMarks ? 8 : 5;
     ticks.push(
       <line
         key={`t${v}`}
@@ -79,9 +82,9 @@ export function MeasurelandsThermometer({
         y1={y}
         y2={y}
         stroke={MARK}
-        strokeWidth={isMajor ? 1.8 : 1}
+        strokeWidth={isMajor ? 1.8 : clearMarks ? (isFive ? 1.6 : 1.3) : 1}
         strokeLinecap="round"
-        opacity={isMajor ? 0.95 : 0.6}
+        opacity={isMajor ? 0.95 : clearMarks ? 0.9 : 0.6}
       />,
     );
     if (isMajor) {

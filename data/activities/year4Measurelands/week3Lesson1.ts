@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickTemp, readOptions, matchSet, shuffle, randInt, cityFor } from "@/data/activities/year4Measurelands/week3Common";
+import { pickTemp, pickReadTemp, readOptions, matchSet, shuffle, randInt, cityFor } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 1 — "Meet the Thermometer" (AC9M4M01) ──
 // Recognise °C and build temperature intuition (hotter = higher). New reusable
@@ -12,14 +12,15 @@ import { pickTemp, readOptions, matchSet, shuffle, randInt, cityFor } from "@/da
 
 type TempTask = Extract<PracticeTask, { kind: "temperature" }>;
 
-type LessonMemory = { introShown: boolean; cursor: number };
+/** [warmedUp]: the lesson's first reading (on a numbered mark) is done; later readings sit between the numbers. */
+type LessonMemory = { introShown: boolean; cursor: number; warmedUp: boolean };
 const lessonMemory = new Map<string, LessonMemory>();
 const ROTATION: Array<"read" | "match" | "warmer"> = ["read", "match", "warmer", "read", "match", "warmer"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
   if (existing) return existing;
-  const created: LessonMemory = { introShown: false, cursor: 0 };
+  const created: LessonMemory = { introShown: false, cursor: 0, warmedUp: false };
   lessonMemory.set(lessonId, created);
   return created;
 }
@@ -38,8 +39,8 @@ function buildIntroTask(): TempTask {
 }
 
 // Activity A — Read the Thermometer.
-function buildReadTask(): TempTask {
-  const value = pickTemp(5, 35);
+function buildReadTask(numbered = false): TempTask {
+  const value = pickReadTemp(5, 35, numbered);
   const { options, correct } = readOptions(value);
   return {
     kind: "temperature",
@@ -59,8 +60,8 @@ function buildReadTask(): TempTask {
 }
 
 // Activity B — Which Thermometer Matches?
-function buildMatchTask(): TempTask {
-  const value = pickTemp(5, 35);
+function buildMatchTask(numbered = false): TempTask {
+  const value = pickReadTemp(5, 35, numbered);
   const { thermometers, correctId } = matchSet(value);
   return {
     kind: "temperature",
@@ -114,9 +115,11 @@ export function generateY4MeasurelandsWeek3Lesson1Task(lessonId: string, _diffic
   }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
-  if (activity === "match") return buildMatchTask();
+  const numbered = !memory.warmedUp;
+  memory.warmedUp = true;
+  if (activity === "match") return buildMatchTask(numbered);
   if (activity === "warmer") return buildWarmerTask();
-  return buildReadTask();
+  return buildReadTask(numbered);
 }
 
 export function resetY4MeasurelandsWeek3Lesson1TaskSessionState() {

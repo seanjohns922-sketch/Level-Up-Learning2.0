@@ -14,6 +14,7 @@ import DragPiece from "@/components/drag/DragPiece";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, readingOf, weighTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import { massScaleConfig, massScaleDisplay, readsToMinorMarks } from "@/lib/measuring-scales";
+import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 
 type MassScaleTask = Extract<PracticeTask, { kind: "massScale" }>;
 type MassItem = NonNullable<MassScaleTask["object"]>;
@@ -82,9 +83,12 @@ function ScaleView({
   weighing = false,
   dialMass,
   frame,
+  dial,
 }: {
   item: MassItem;
   size?: number;
+  /** Level 4 W2: the task's own dial (20 g, 0.25 kg marks); otherwise the precision default. */
+  dial?: { max: number; majorStep: number; minorStep: number };
   precision?: boolean;
   display?: "dial" | "digital";
   /** Choose the dial for this mass instead of the item's own, so scales side by side share one dial. */
@@ -95,7 +99,7 @@ function ScaleView({
   weighing?: boolean;
   frame?: "whole" | "face";
 }) {
-  const config = massScaleConfig(item.unit, dialMass ?? item.mass, precision);
+  const config = dial ?? massScaleConfig(item.unit, dialMass ?? item.mass, precision);
   // The 0-20 kg dial is read to its 1 kg marks (17, 18 or 19 kg): bigger, with clear minor marks.
   const readToTheKilogram = readsToMinorMarks(item.unit, config.max, precision);
   // Level 4 reads the analog dial by default (the interpreting skill); a digital
@@ -353,7 +357,7 @@ function TypedWeighScene({ task, onCorrect, onWrong }: { task: MassScaleTask; on
             )}
           </div>
           <div data-drop-target="scale-pan" className="rounded-[22px] data-[drag-over]:bg-[rgba(214,184,108,0.18)]">
-            <ScaleView item={item} precision={task.precision} display={task.scaleType} empty={!onPan} weighing size={270} />
+            <ScaleView item={item} precision={task.precision} dial={task.dial} display={task.scaleType} empty={!onPan} weighing size={270} />
           </div>
         </div>
         <div className="flex flex-col gap-3">
@@ -407,7 +411,7 @@ function ReadScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrec
   return (
     <Shell badge={task.badgeLabel ?? "Read the Scale"} prompt={task.prompt} speakText={task.speakText}>
       <div className="rounded-[28px] border border-[rgba(214,184,108,0.45)] bg-white p-4 shadow-sm">
-        <ScaleView item={item} precision={task.precision} display={task.scaleType} />
+        <ScaleView item={item} precision={task.precision} dial={task.dial} display={task.scaleType} />
       </div>
       {task.statement ? (
         <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
@@ -456,6 +460,7 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
               item={candidate}
               size={260}
               precision={task.precision}
+              dial={task.dial}
               display={scale.scaleType}
               dialMass={task.dialMass ?? item.mass}
               frame={faces ? "face" : "whole"}
@@ -477,6 +482,22 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
       ) : (
         scaleButtons
       )}
+    </Shell>
+  );
+}
+
+/** Level 4 W2: "What is each small mark worth?" on the dial with the object on it, typed with its unit. */
+function MarkWorthScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const item = task.object;
+  if (!item || typeof task.answerValue !== "number") return null;
+  return (
+    <Shell badge={task.badgeLabel ?? "What Is Each Mark Worth?"} prompt={task.prompt} speakText={task.speakText}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+        <div className="rounded-[28px] border border-[rgba(214,184,108,0.45)] bg-white p-4 shadow-sm">
+          <ScaleView item={item} precision={task.precision} dial={task.dial} display="dial" size={270} />
+        </div>
+        <MeasureTypedNumber label="Each small mark is worth" unit={task.answerUnit ?? item.unit} answer={task.answerValue} onCorrect={() => onCorrect()} onWrong={onWrong} />
+      </div>
     </Shell>
   );
 }
@@ -588,6 +609,7 @@ export function MeasurelandsMassScaleCard({
   onWrong: (answer?: string) => void;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
+  if (task.scene === "markWorth") return <MarkWorthScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "read") return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "match") return <MatchScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <MultiObjectScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

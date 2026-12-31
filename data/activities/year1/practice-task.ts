@@ -1205,8 +1205,11 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
-      scene: "intro" | "read" | "match" | "realistic" | "compare" | "order" | "difference";
+      /** "markWorth" (Level 4 W2): what is each small mark on this dial worth? Typed, with its unit. */
+      scene: "intro" | "read" | "match" | "realistic" | "compare" | "order" | "difference" | "markWorth";
       scaleType?: "dial" | "digital";
+      /** Level 4 W2: the dial this task is read on (20 g, 50 g, 0.25 kg marks); the precision default otherwise. */
+      dial?: { max: number; majorStep: number; minorStep: number };
       /** Level 4: read partial graduations (0.5 kg, 50 g) with a coarser minor
        *  step and an analog dial by default. */
       precision?: boolean;
@@ -1634,6 +1637,8 @@ export type PracticeTask = (
       rulerCm: number;
       /** Single-object scenes: the object measured on the ruler. Defaults to starting at 0. */
       object?: { label: string; icon: string; lengthCm: number; startCm?: number };
+      /** L4 W4 L1: the curved edge the string went around (drawn above the ruler), so the string's length is its perimeter. */
+      boundary?: { shape: "leaf" | "pond"; name: string };
       /** "startZero": the cm marks offered as taps (correct = 0). */
       tickOptions?: number[];
       correctTick?: number;
@@ -1901,7 +1906,9 @@ export type PracticeTask = (
         | "whichJug"
         | "compareMore"
         | "order"
-        | "howMuchMore";
+        | "howMuchMore"
+        /** Level 4 W2: what is each small mark on this jug worth? Typed, with its unit. */
+        | "markWorth";
       /** Level 4: read partial jug graduations (0.5 L, 250 mL) — minors unlabelled. */
       precision?: boolean;
       /** The familiar container being judged (emoji MATCHES the label; `image` is shown instead when there is one). */
@@ -1914,7 +1921,7 @@ export type PracticeTask = (
       /** "spotMistake": Professor Gauge's capacity claim. */
       statement?: string;
       /** "readJug": a single jug to read; number options are in `numberOptions`. */
-      /** `minorStep`: the unnumbered marks (Level 3 reads between the numbers on them); default majorStep/5. */
+      /** `minorStep`: the unnumbered marks (Level 3 reads between the numbers on them; Level 4 W2 uses 100 mL, 50 mL, 0.25 L); default majorStep/5, or the precision default at Level 4. */
       jug?: { value: number; unit: "mL" | "L"; max: number; majorStep: number; minorStep?: number };
       numberOptions?: number[];
       correctNumber?: number;
@@ -2228,6 +2235,8 @@ export type PracticeTask = (
       dragOrient?: "h" | "v";
       dragValidPos?: number;
       cells?: Array<[number, number]>;
+      /** L4 W5 L1 part units: half squares (the lower-left half of each cell, cut corner to corner). */
+      halfCells?: Array<[number, number]>;
       gridW?: number;
       gridH?: number;
       label?: string;

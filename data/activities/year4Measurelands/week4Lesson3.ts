@@ -10,10 +10,12 @@ import { makeRect, makeSquare, perimeterOptions, randRange, choose, randInt, typ
 //   C. mission — surveyor mission: paddock / pool / enclosure (typed or choose)
 
 type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
+type ToolTask = Extract<PracticeTask, { kind: "toolChoice" }>;
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"fence" | "path" | "mission"> = ["fence", "path", "mission", "fence", "path", "mission"];
+// "Which unit would you use?" once a round (L4-ML-03; lessons only).
+const ROTATION: Array<"fence" | "path" | "mission" | "whichUnit"> = ["fence", "path", "mission", "whichUnit", "fence", "path", "mission"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -127,6 +129,42 @@ function buildMissionTask(asMcq = false): SurveyorTask {
   return { ...base, answerValue: shape.perimeter };
 }
 
+// Activity D — Which Unit Would You Use? (centimetres, metres or kilometres for a perimeter).
+const UNIT_JOBS: Array<{ thing: string; iconKey: string; unit: "cm" | "m" | "km" }> = [
+  { thing: "a book cover", iconKey: "book", unit: "cm" },
+  { thing: "a photo frame", iconKey: "book", unit: "cm" },
+  { thing: "a lunch box lid", iconKey: "pencilcase", unit: "cm" },
+  { thing: "the school playground", iconKey: "playground", unit: "m" },
+  { thing: "a basketball court", iconKey: "court", unit: "m" },
+  { thing: "the classroom floor", iconKey: "classroom", unit: "m" },
+  { thing: "a big cattle station", iconKey: "oval", unit: "km" },
+  { thing: "a large lake", iconKey: "oval", unit: "km" },
+];
+const UNIT_TOOLS = [
+  { id: "cm", label: "Centimetres (cm)", iconKey: "ruler" },
+  { id: "m", label: "Metres (m)", iconKey: "ruler" },
+  { id: "km", label: "Kilometres (km)", iconKey: "ruler" },
+];
+const UNIT_WHY: Record<"cm" | "m" | "km", string> = {
+  cm: "It is small enough to fit on a desk, so centimetres suit it.",
+  m: "It is about as big as a room or a court, so metres suit it.",
+  km: "It is far too big to walk around quickly, so kilometres suit it.",
+};
+function buildWhichUnitTask(): ToolTask {
+  const job = UNIT_JOBS[randInt(UNIT_JOBS.length)]!;
+  return {
+    kind: "toolChoice",
+    scene: "best",
+    prompt: `Which unit would you use to measure the perimeter of ${job.thing}?`,
+    speakText: `Which unit would you use to measure the distance around ${job.thing}: centimetres, metres or kilometres?`,
+    badgeLabel: "Which Unit?",
+    object: { label: job.thing.replace(/^(a|an|the) /, ""), iconKey: job.iconKey },
+    tools: UNIT_TOOLS.map((tool) => ({ ...tool })),
+    correctToolId: job.unit,
+    feedback: { correct: `Yes! ${UNIT_WHY[job.unit]}`, wrong: UNIT_WHY[job.unit] },
+  };
+}
+
 export function generateY4MeasurelandsWeek4Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
@@ -137,6 +175,7 @@ export function generateY4MeasurelandsWeek4Lesson3Task(lessonId: string, _diffic
   memory.cursor += 1;
   if (activity === "path") return buildPathTask();
   if (activity === "mission") return buildMissionTask(randInt(2) === 0);
+  if (activity === "whichUnit") return buildWhichUnitTask();
   return buildFenceTask();
 }
 

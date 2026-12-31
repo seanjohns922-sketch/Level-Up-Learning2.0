@@ -5,18 +5,20 @@ import { randomShape, randRange, shuffle, randInt } from "@/data/activities/year
 // ── Measurelands · Level 4 · Week 4 · Lesson 1 — "Measure the Outside" (AC9M4M02) ──
 // Perimeter starts with accurate measurement. Reuses the Precision Ruler to
 // measure sides, and the surveyor shape to measure every side.
-// THREE rotating activities:
+// FOUR rotating activities:
 //   A. measureSide  — read one fence side on the ruler.
 //   B. measureEvery — tap each side, read the ruler laid along it and type its length (don't miss one).
 //   C. whichRuler   — which ruler measures the side correctly?
+//   D. curvedEdge   — string laid around a curved edge (a leaf, a pond on a map) is straightened along
+//                     the ruler: its length is the perimeter (L4-ML-03; lessons only).
 
 type RulerTask = Extract<PracticeTask, { kind: "rulerMeasure" }>;
 type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"measureSide" | "measureEvery" | "whichRuler"> = [
-  "measureSide", "measureEvery", "whichRuler", "measureSide", "measureEvery", "whichRuler",
+const ROTATION: Array<"measureSide" | "measureEvery" | "whichRuler" | "curvedEdge"> = [
+  "measureSide", "measureEvery", "whichRuler", "curvedEdge", "measureSide", "measureEvery", "whichRuler",
 ];
 
 function getMemory(lessonId: string): LessonMemory {
@@ -117,6 +119,36 @@ function buildWhichRulerTask(): RulerTask {
   };
 }
 
+// Activity D — A Curved Edge: string around it, then straight along the ruler (typed, to the half cm).
+const CURVED_EDGES: Array<{ shape: "leaf" | "pond"; name: string; who: string }> = [
+  { shape: "leaf", name: "leaf", who: "Mia" },
+  { shape: "pond", name: "pond on the map", who: "Kai" },
+  { shape: "leaf", name: "gum leaf", who: "Ava" },
+  { shape: "pond", name: "lake on the map", who: "Leo" },
+];
+function buildCurvedEdgeTask(): RulerTask {
+  const edge = CURVED_EDGES[randInt(CURVED_EDGES.length)]!;
+  const len = randRange(11, 17) + (randInt(2) === 0 ? 0.5 : 0);
+  const options = shuffle([len - 0.5, len, len + 0.5]);
+  return {
+    kind: "rulerMeasure",
+    scene: "measure",
+    precision: true,
+    prompt: `${edge.who} laid string around the edge of the ${edge.name}, then straightened it along the ruler. What is the perimeter of the ${edge.name}?`,
+    speakText: `${edge.who} laid a piece of string all the way around the curved edge of the ${edge.name}. Then the string was pulled straight along the ruler. The string's length is the perimeter. How long is the string?`,
+    badgeLabel: "Measure a Curved Edge",
+    rulerCm: Math.min(20, Math.ceil(len) + 2),
+    object: { label: "string", icon: "🧶", lengthCm: len },
+    boundary: { shape: edge.shape, name: edge.name },
+    options,
+    correctAnswer: len,
+    feedback: {
+      correct: `Yes — the string is ${len} cm, so the perimeter of the ${edge.name} is about ${len} cm.`,
+      wrong: `Line the string up at 0 and read its end — it's ${len} cm, so the perimeter is about ${len} cm.`,
+    },
+  };
+}
+
 export function generateY4MeasurelandsWeek4Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
@@ -127,6 +159,7 @@ export function generateY4MeasurelandsWeek4Lesson1Task(lessonId: string, _diffic
   memory.cursor += 1;
   if (activity === "measureEvery") return buildMeasureEveryTask();
   if (activity === "whichRuler") return buildWhichRulerTask();
+  if (activity === "curvedEdge") return buildCurvedEdgeTask();
   return buildMeasureSideTask();
 }
 

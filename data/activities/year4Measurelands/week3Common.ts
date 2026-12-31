@@ -97,3 +97,15 @@ export function pickDistinctTemps(n: number, min = 5, max = 38): number[] {
   }
   return temps;
 }
+
+/**
+ * A thermometer reading (L3-ML-01, Level 4 part): between the numbered marks (every 10 °C), so the
+ * child reads the unnumbered marks; [numbered] gives a lesson's warm-up reading on a number instead.
+ */
+export function pickReadTemp(min: number, max: number, numbered = false): number {
+  for (let guard = 0; guard < 200; guard += 1) {
+    const value = pickTemp(min, max);
+    if ((value % 10 === 0) === numbered) return value;
+  }
+  return numbered ? 20 : 23;
+}

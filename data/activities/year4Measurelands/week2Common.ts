@@ -116,3 +116,57 @@ export function capOptions(value: number, unit: "mL" | "L"): { options: number[]
 export function pickDistinct<T extends { label: string }>(pool: T[], n: number): T[] {
   return shuffle(pool).slice(0, n);
 }
+
+// ── Scales and jugs with different marks (L4-ML-02) and readings between the numbers (L3-ML-01) ──
+// Each dial or jug numbers its big marks and leaves the small marks blank. The small marks are worth
+// 20 g, 50 g, 0.25 kg or 0.5 kg on a scale, and 50 mL, 100 mL, 250 mL, 0.25 L or 0.5 L on a jug, so
+// the child has to work out what an unnumbered mark is worth. A lesson's first reading sits on a
+// numbered mark (a warm-up); every other lesson reading, and every weekly quiz reading, sits between
+// the numbered marks.
+
+export type Dial = { max: number; majorStep: number; minorStep: number };
+export const MASS_DIALS: Record<"g" | "kg", readonly Dial[]> = {
+  g: [{ max: 1000, majorStep: 100, minorStep: 50 }, { max: 1000, majorStep: 200, minorStep: 20 }, { max: 500, majorStep: 100, minorStep: 20 }],
+  kg: [{ max: 5, majorStep: 1, minorStep: 0.5 }, { max: 5, majorStep: 1, minorStep: 0.25 }],
+};
+export const JUG_DIALS: Record<"mL" | "L", readonly Dial[]> = {
+  mL: [{ max: 1000, majorStep: 500, minorStep: 250 }, { max: 1000, majorStep: 500, minorStep: 100 }, { max: 1000, majorStep: 200, minorStep: 50 }],
+  L: [{ max: 3, majorStep: 1, minorStep: 0.5 }, { max: 2, majorStep: 1, minorStep: 0.25 }],
+};
+
+const round4 = (value: number) => Number(value.toFixed(4));
+/** Whether a reading sits on one of the dial's numbered marks. */
+export const onNumberedMark = (dial: Dial, value: number) => Math.abs(value / dial.majorStep - Math.round(value / dial.majorStep)) < 1e-6;
+
+/**
+ * A reading on one of the dial's marks (never 0 or the top), near the object's believable amounts:
+ * on a numbered mark for a lesson's warm-up, otherwise between two numbered marks.
+ */
+export function markReading(dial: Dial, believable: readonly number[], numbered: boolean): number {
+  const marks = Array.from({ length: Math.round(dial.max / dial.minorStep) - 1 }, (_, k) => round4((k + 1) * dial.minorStep))
+    .filter((value) => onNumberedMark(dial, value) === numbered);
+  const [lo, hi] = [Math.min(...believable) * 0.6, Math.max(...believable) * 1.4];
+  const near = marks.filter((value) => value >= lo && value <= hi);
+  return choose(near.length ? near : marks);
+}
+
+/** A dial that has a mark of the wanted kind near the object's believable amounts. */
+export function dialFor(dials: readonly Dial[], believable: readonly number[]): Dial {
+  const fits = dials.filter((dial) => Math.max(...believable) * 0.6 < dial.max - dial.minorStep);
+  return choose(fits.length ? fits : dials);
+}
+
+/** Three readings one or two small marks apart on this dial, the true one among them. */
+export function dialOptions(value: number, dial: Dial): number[] {
+  // Like spreadOptions, but kept to the dial's own marks (0.25 kg would round to tenths there).
+  // A decimal answer always has another decimal beside it, so it is never the only decimal among whole numbers.
+  const top = round4(dial.max - dial.minorStep);
+  const decimal = (v: number) => !Number.isInteger(v);
+  for (const pattern of shuffle([[-2, -1], [-1, 1], [1, 2], [-3, -1], [1, 3], [-1, 2], [-2, 1]])) {
+    const values = pattern.map((k) => round4(value + k * dial.minorStep));
+    if (!values.every((v) => v >= dial.minorStep && v <= top)) continue;
+    if (decimal(value) && !values.some(decimal)) continue;
+    return shuffle([value, ...values]);
+  }
+  return shuffle([value, round4(value + dial.minorStep), round4(value + 2 * dial.minorStep)]);
+}

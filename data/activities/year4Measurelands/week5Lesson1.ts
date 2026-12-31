@@ -5,16 +5,18 @@ import { pickShape, countOptions, shuffle } from "@/data/activities/year4Measure
 // ── Measurelands · Level 4 · Week 5 · Lesson 1 — "Measure Area" (AC9M4M02) ──
 // Measure the area of rectangles and squares by covering with equal square units
 // and counting. No formula. Reuses the Level 3 Area Builder.
-// THREE rotating activities:
+// FOUR rotating activities:
 //   A. cover        — tap tiles to cover the whole rectangle (no gaps).
 //   B. countSquares — count the square units.
+//   B2. part units  — whole squares plus half squares (7.5 cm²), typed.
 //   C. whichPart    — which picture shows the area (the inside, not the edge)?
 
 type AreaTask = Extract<PracticeTask, { kind: "area" }>;
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"cover" | "count" | "whichPart"> = ["cover", "count", "whichPart", "cover", "count", "whichPart"];
+// The second count in each round has half squares too, so part units are measured (the lesson's "including part units").
+const ROTATION: Array<"cover" | "count" | "partUnits" | "whichPart"> = ["cover", "count", "whichPart", "cover", "partUnits", "whichPart"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -70,6 +72,29 @@ function buildCountTask(): AreaTask {
   };
 }
 
+// Activity B2 — Part Units: whole squares plus a column of half squares (two halves make one square), typed (7.5).
+function buildPartUnitsTask(): AreaTask {
+  const s = pickShape({ min: 2, max: 4 });
+  const halves = s.gridH;
+  const area = s.area + halves / 2;
+  const halfCells: Array<[number, number]> = Array.from({ length: halves }, (_, row) => [s.gridW, row]);
+  const opts = shuffle([area, area + 0.5, area - 0.5, s.area + halves]);
+  return {
+    kind: "area",
+    scene: "countSquares",
+    prompt: `What is the area of the ${s.label}?`,
+    speakText: `Count the whole square centimetres, then the half squares. Two half squares make one whole square. What is the area of the ${s.label}?`,
+    badgeLabel: "Part Units",
+    cells: s.cells, halfCells, gridW: s.gridW + 1, gridH: s.gridH, label: s.label, emoji: s.emoji, areaUnit: "cm²",
+    options: opts,
+    correctNumber: area,
+    feedback: {
+      correct: `Yes — ${s.area} whole squares and ${halves} halves make ${area} cm².`,
+      wrong: `Count the ${s.area} whole squares, then put the halves together: ${halves} halves make ${halves / 2}. The area is ${area} cm².`,
+    },
+  };
+}
+
 // Activity C — Which Picture Shows the Area? (inside, not the edge).
 function buildWhichPartTask(): AreaTask {
   const s = pickShape({ min: 3, max: 5 });
@@ -99,6 +124,7 @@ export function generateY4MeasurelandsWeek5Lesson1Task(lessonId: string, _diffic
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
   if (activity === "count") return buildCountTask();
+  if (activity === "partUnits") return buildPartUnitsTask();
   if (activity === "whichPart") return buildWhichPartTask();
   return buildCoverTask();
 }

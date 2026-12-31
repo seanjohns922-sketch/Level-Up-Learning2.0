@@ -62,7 +62,13 @@ export function settleQuizRuler(offsetCm: number, limitCm: number): number {
 export function rulerLineUpHint(offsetCm: number, label: string): string {
   if (offsetCm === 0) return `Lined up! 0 is at the end of the ${label}. Read the number at the other end.`;
   if (offsetCm > 0) return `0 is past the end of the ${label}. Slide the ruler left.`;
-  return `The ${label} starts after 0, so the reading would be wrong. Slide the ruler right.`;
+  return `The ${label} ${pluralNoun(label) ? "start" : "starts"} after 0, so the reading would be wrong. Slide the ruler right.`;
+}
+
+/** "scissors", "crayons": a plural object name takes "start", not "starts" (ML4-09). */
+function pluralNoun(label: string): boolean {
+  const word = label.trim().split(/\s+/).pop()?.toLowerCase() ?? "";
+  return word.endsWith("s") && !/(ss|us|is)$/.test(word);
 }
 
 // ── Right-angle tester ──

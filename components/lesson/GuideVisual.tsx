@@ -167,7 +167,8 @@ function AreaGrid({ v }: { v: Extract<Visual, { kind: "areaGrid" }> }) {
   return <Svg w={P + v.cols * S + 10} h={P + v.rows * S + 10} v={v}>
     {Array.from({ length: v.rows }, (_, r) => Array.from({ length: v.cols }, (_, c) => <rect key={`${r}${c}`} x={P + c * S} y={P + r * S} width={S} height={S} fill={r === 0 ? "#fde68a" : FILL} stroke={ACCENT} />))}
     <T x={P + (v.cols * S) / 2} y={P - 10} fill={MUTED}>{v.cols} {v.unit ?? "columns"}</T>
-    <T x={P - 14} y={P + (v.rows * S) / 2 + 5} fill={MUTED}>{v.rows}</T>
+    {/* The side length with its unit ("3 cm"), written up the left side so it fits beside the grid. */}
+    <T x={P - 12} y={P + (v.rows * S) / 2} fill={MUTED} transform={`rotate(-90 ${P - 12} ${P + (v.rows * S) / 2})`}>{v.rows} {v.unit ?? "rows"}</T>
   </Svg>;
 }
 

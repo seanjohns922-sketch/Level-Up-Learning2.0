@@ -45,7 +45,7 @@ function IntroScene({ task, onCorrect }: { task: TempTask; onCorrect: () => void
         <div className="grid grid-cols-3 gap-2">
           {benchmarks.map((b) => (
             <div key={b.label} className="flex flex-col items-center">
-              <MeasurelandsThermometer value={b.v} size={96} />
+              <MeasurelandsThermometer clearMarks value={b.v} size={96} />
               <div className="mt-1 text-2xl">{b.emoji}</div>
               <div className="text-sm font-black text-[#2c1c07]">{b.label}</div>
               <div className="rounded-full bg-[rgba(91,33,182,0.1)] px-2 py-0.5 text-xs font-black text-[#5b21b6]">{b.v}°C</div>
@@ -89,7 +89,7 @@ function TypedReadScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrec
           </div>
           <div data-drop-target="thermometer" className="rounded-[18px] data-[drag-over]:bg-[rgba(214,184,108,0.18)]">
             {/* Narrows to the screen's height so the bulb never falls off the bottom, and Next Question shows under the card at 1180x820. */}
-            <MeasurelandsThermometer value={placed ? task.value : 0} size={150} maxHeight="min(460px, 100vh - 440px)" rise />
+            <MeasurelandsThermometer clearMarks value={placed ? task.value : 0} size={150} maxHeight="min(460px, 100vh - 440px)" rise />
           </div>
         </div>
         <div className="grid gap-3">
@@ -113,7 +113,7 @@ function ReadScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrect: ()
           shrinks to the screen height, so the whole scale and bulb stay in view. */}
       <div className="grid gap-3 sm:grid-cols-2 sm:items-center">
         <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-          <MeasurelandsThermometer value={task.value ?? 0} display={task.display} size={168} maxHeight="max(320px, 100vh - 450px)" />
+          <MeasurelandsThermometer clearMarks value={task.value ?? 0} display={task.display} size={168} maxHeight="max(320px, 100vh - 450px)" />
         </div>
         <div className="grid gap-3">
           {task.statement ? (
@@ -158,7 +158,7 @@ function MatchScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrect: (
               wrong === t.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"
             }`}
           >
-            <MeasurelandsThermometer value={t.value} display={t.display} size={108} />
+            <MeasurelandsThermometer clearMarks value={t.value} display={t.display} size={108} />
           </button>
         ))}
       </div>
@@ -200,7 +200,7 @@ function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: Temp
               {it.emoji ? <span className="text-xl">{it.emoji}</span> : null}
               {it.label}
             </div>
-            <MeasurelandsThermometer value={it.value} {...(readThem ? READ_THEM_SIZE : { size: 104 })} />
+            <MeasurelandsThermometer clearMarks value={it.value} {...(readThem ? READ_THEM_SIZE : { size: 104 })} />
             {readThem ? null : <div className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{it.value}°C</div>}
           </button>
         ))}
@@ -259,7 +259,7 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: TempTa
               }`}
             >
               <div className="text-base font-black text-[#2c1c07]">{it.emoji ? `${it.emoji} ` : ""}{it.label}</div>
-              <MeasurelandsThermometer value={it.value} {...(readThem ? READ_THEM_SIZE : { size: 100 })} />
+              <MeasurelandsThermometer clearMarks value={it.value} {...(readThem ? READ_THEM_SIZE : { size: 100 })} />
               {readThem ? null : <div className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{it.value}°C</div>}
               {done ? <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#5b21b6] text-xs font-black text-white">{order + 1}</span> : null}
             </button>

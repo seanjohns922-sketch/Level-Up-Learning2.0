@@ -14,6 +14,7 @@ import { MEASURELANDS_L4_HANDS_ON_LEVEL, pourTypedTask } from "@/lib/measureland
 import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { jugMinorStep } from "@/lib/measuring-scales";
+import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 
 type CapTask = Extract<PracticeTask, { kind: "capacity" }>;
 
@@ -214,7 +215,7 @@ function TypedPourScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect
             )}
           </div>
           <div data-drop-target="jug" className="rounded-[22px] data-[drag-over]:bg-[rgba(111,190,224,0.14)]">
-            <MeasurelandsJug value={poured ? jug.value : 0} unit={jug.unit} max={jug.max} majorStep={jug.majorStep} minorStep={jugMinorStep(jug.unit, task.precision)} size={240} pour />
+            <MeasurelandsJug value={poured ? jug.value : 0} unit={jug.unit} max={jug.max} majorStep={jug.majorStep} minorStep={jug.minorStep ?? jugMinorStep(jug.unit, task.precision)} size={240} pour />
           </div>
         </div>
         <div className="flex flex-col gap-3">
@@ -269,7 +270,7 @@ function ReadJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: 
   return (
     <Shell badge={task.badgeLabel ?? "Read the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-        <MeasurelandsJug value={jug.value} unit={jug.unit} max={jug.max} majorStep={jug.majorStep} minorStep={jugMinorStep(jug.unit, task.precision)} size={190} />
+        <MeasurelandsJug value={jug.value} unit={jug.unit} max={jug.max} majorStep={jug.majorStep} minorStep={jug.minorStep ?? jugMinorStep(jug.unit, task.precision)} size={190} />
       </div>
       {task.statement ? (
         <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
@@ -430,8 +431,26 @@ function HowMuchMoreScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
   );
 }
 
+/** Level 4 W2: "What is each small mark worth?" on a jug with its numbered lines, typed with its unit. */
+function MarkWorthJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const jug = task.jug;
+  if (!jug || typeof task.answerValue !== "number") return null;
+  return (
+    <Shell badge={task.badgeLabel ?? "What Is Each Mark Worth?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+          <MeasurelandsJug value={jug.value} unit={jug.unit} max={jug.max} majorStep={jug.majorStep} minorStep={jug.minorStep ?? jugMinorStep(jug.unit, task.precision)} size={240} />
+        </div>
+        <MeasureTypedNumber label="Each small mark is worth" unit={task.answerUnit ?? jug.unit} answer={task.answerValue} onCorrect={() => onCorrect()} onWrong={onWrong} />
+      </div>
+    </Shell>
+  );
+}
+
 export function MeasurelandsCapacityCard({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   switch (task.scene) {
+    case "markWorth":
+      return <MarkWorthJugScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "intro":
       return <IntroScene task={task} onCorrect={onCorrect} />;
     case "sort":

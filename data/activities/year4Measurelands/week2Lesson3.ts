@@ -2,7 +2,7 @@ import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { spreadOptions } from "@/data/activities/year4Measurelands/week1Common";
 import {
-  MASS_STEP, MASS_G, MASS_KG, CAP_ML, CAP_L, fmtMass, fmtCap, shuffle, choose, randInt, weigh, fill,
+  MASS_STEP, MASS_G, MASS_KG, CAP_ML, CAP_L, MASS_DIALS, JUG_DIALS, dialFor, markReading, fmtMass, fmtCap, shuffle, choose, randInt, weigh, fill,
   type MassItem, type CapItem,
 } from "@/data/activities/year4Measurelands/week2Common";
 
@@ -20,8 +20,9 @@ type CapTask = Extract<PracticeTask, { kind: "capacity" }>;
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"heavier" | "holdsMore" | "challenge"> = [
-  "heavier", "holdsMore", "challenge", "heavier", "holdsMore", "challenge",
+// One "What is each mark worth?" a round, on a scale or a jug (L4-ML-02).
+const ROTATION: Array<"heavier" | "holdsMore" | "challenge" | "markWorth"> = [
+  "heavier", "holdsMore", "challenge", "markWorth", "heavier", "holdsMore", "challenge",
 ];
 
 function getMemory(lessonId: string): LessonMemory {
@@ -162,6 +163,49 @@ function buildCapDifferenceTask(): CapTask {
   };
 }
 
+// Activity D — What Is Each Mark Worth? on a scale or a jug (typed; lessons only).
+function buildMarkWorthTask(): PracticeTask {
+  if (randInt(2) === 0) {
+    const spec = choose(randInt(2) === 0 ? MASS_G : MASS_KG);
+    const dial = dialFor(MASS_DIALS[spec.unit], spec.masses);
+    const object = { label: spec.label, emoji: spec.emoji, mass: markReading(dial, spec.masses, false), unit: spec.unit };
+    return {
+      kind: "massScale",
+      scene: "markWorth",
+      precision: true,
+      scaleType: "dial",
+      dial,
+      prompt: "What is each small mark on this scale worth?",
+      speakText: "Look at two numbers next to each other on the scale. Count the small spaces between them. What is each small mark worth?",
+      badgeLabel: "What Is Each Mark Worth?",
+      object,
+      answerValue: dial.minorStep,
+      answerUnit: spec.unit,
+      feedback: {
+        correct: `Yes — each small mark is worth ${fmtMass(dial.minorStep, spec.unit)}.`,
+        wrong: `From ${fmtMass(0, spec.unit)} to ${fmtMass(dial.majorStep, spec.unit)} there are ${Math.round(dial.majorStep / dial.minorStep)} small spaces, so each mark is worth ${fmtMass(dial.minorStep, spec.unit)}.`,
+      },
+    };
+  }
+  const spec = choose(randInt(2) === 0 ? CAP_ML : CAP_L);
+  const cfg = dialFor(JUG_DIALS[spec.unit], spec.values);
+  return {
+    kind: "capacity",
+    scene: "markWorth",
+    precision: true,
+    prompt: "What is each small mark on this jug worth?",
+    speakText: "Look at two numbered lines next to each other on the jug. Count the small spaces between them. What is each small mark worth?",
+    badgeLabel: "What Is Each Mark Worth?",
+    jug: { value: markReading(cfg, spec.values, false), unit: spec.unit, max: cfg.max, majorStep: cfg.majorStep, minorStep: cfg.minorStep },
+    answerValue: cfg.minorStep,
+    answerUnit: spec.unit,
+    feedback: {
+      correct: `Yes — each small mark is worth ${fmtCap(cfg.minorStep, spec.unit)}.`,
+      wrong: `From ${fmtCap(0, spec.unit)} to ${fmtCap(cfg.majorStep, spec.unit)} there are ${Math.round(cfg.majorStep / cfg.minorStep)} small spaces, so each mark is worth ${fmtCap(cfg.minorStep, spec.unit)}.`,
+    },
+  };
+}
+
 function buildChallengeTask(): PracticeTask {
   return randInt(2) === 0 ? buildMassDifferenceTask() : buildCapDifferenceTask();
 }
@@ -176,6 +220,7 @@ export function generateY4MeasurelandsWeek2Lesson3Task(lessonId: string, _diffic
   memory.cursor += 1;
   if (activity === "holdsMore") return buildHoldsMoreTask();
   if (activity === "challenge") return buildChallengeTask();
+  if (activity === "markWorth") return buildMarkWorthTask();
   return buildHeavierTask();
 }
 

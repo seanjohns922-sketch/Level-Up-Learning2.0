@@ -210,13 +210,14 @@ function HowLongScene({ task, onCorrect, onWrong, assessmentMode }: { task: Time
  * the finish clock, with the time passed shaded on the face, then types the hours and minutes.
  * Both are marked against the same answer the steppers were.
  * ───────────────────────────────────────────────────────────────────────────*/
-function TypedElapsedScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+/** [quiz]: the weekly quiz gives no help (ML4-J01): no running "Time passed" count, and the box is open from the start. */
+function TypedElapsedScene({ task, onCorrect, onWrong, quiz = false }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; quiz?: boolean }) {
   const [elapsed, setElapsed] = useState(0);
   if (!clockElapsedTask(task)) return null;
   const finding = task.scene === "finishTime";
   const startMin = task.startMin;
   const pm = Math.floor(startMin / 60) >= 12;
-  const reached = elapsed === task.durationMin;
+  const reached = quiz || elapsed === task.durationMin;
   const check = (typed: string[]) => {
     if (!reached) return;
     if (finding) {
@@ -244,10 +245,12 @@ function TypedElapsedScene({ task, onCorrect, onWrong }: { task: TimeTask; onCor
                   <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#a98b52]">Duration</div>
                   <div className="text-xl font-black text-[#5b21b6]">{fmtDur(task.durationMin)}</div>
                 </div>
-                <div className={`rounded-[16px] border-2 px-4 py-2 text-center ${reached ? "border-[#16a34a] bg-[#dcfce7]" : "border-[rgba(245,158,11,0.45)] bg-[#fff7e6]"}`} aria-live="polite">
-                  <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#b45309]">Time passed</div>
-                  <div className="text-xl font-black text-[#2c1c07]">{elapsedWords(elapsed)}</div>
-                </div>
+                {quiz ? null : (
+                  <div className={`rounded-[16px] border-2 px-4 py-2 text-center ${reached ? "border-[#16a34a] bg-[#dcfce7]" : "border-[rgba(245,158,11,0.45)] bg-[#fff7e6]"}`} aria-live="polite">
+                    <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#b45309]">Time passed</div>
+                    <div className="text-xl font-black text-[#2c1c07]">{elapsedWords(elapsed)}</div>
+                  </div>
+                )}
               </>
             ) : (
               <ClockWithLabel min={task.finishMin ?? 0} label="Finish" size={120} />
@@ -446,7 +449,7 @@ function ItineraryScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrec
 export function MeasurelandsTimeQuestCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
   // Level 4 lessons and weekly quizzes: elapsed time on a clock you turn, conversions typed.
   const level4 = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && (!assessmentMode || weeklyQuiz);
-  if (level4 && clockElapsedTask(task)) return <TypedElapsedScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (level4 && clockElapsedTask(task)) return <TypedElapsedScene task={task} onCorrect={onCorrect} onWrong={onWrong} quiz={weeklyQuiz} />;
   if (level4 && conversionTypedTask(task)) return <TypedConvertScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   switch (task.scene) {
     case "itinerary": return <ItineraryScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

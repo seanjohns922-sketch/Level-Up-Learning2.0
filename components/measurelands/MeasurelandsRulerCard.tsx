@@ -711,6 +711,23 @@ function StartZeroScene({ task, onCorrect, onWrong, weeklyQuiz = false }: { task
  * both ends is the skill, so there is nothing to line up.
  * In a quiz (assessmentMode) the ruler still has to be lined up, but the coaching lines are gone.
  * ───────────────────────────────────────────────────────────────────────────*/
+/** Level 4 W4 L1: the curved edge with the string laid around it (dashed), before it is straightened on the ruler. */
+function CurvedEdge({ shape, name }: { shape: "leaf" | "pond"; name: string }) {
+  const outline = shape === "leaf"
+    ? "M30 60 C 70 10, 170 10, 230 60 C 170 110, 70 110, 30 60 Z"
+    : "M60 30 C 120 5, 210 20, 225 60 C 238 100, 170 112, 120 100 C 70 112, 18 92, 30 60 C 36 44, 44 36, 60 30 Z";
+  return (
+    <div className="mb-2 flex items-center justify-center gap-3" data-curved-edge={shape}>
+      <svg viewBox="0 0 260 120" className="h-[96px] w-auto" role="img" aria-label={`The ${name} with string laid around its edge`}>
+        <path d={outline} fill={shape === "leaf" ? "#86c06c" : "#8fd0ea"} stroke={shape === "leaf" ? "#3f7a2c" : "#2f7ea1"} strokeWidth={2} />
+        {shape === "leaf" ? <path d="M30 60 L 230 60" stroke="#3f7a2c" strokeWidth={2} /> : null}
+        <path d={outline} fill="none" stroke="#c2410c" strokeWidth={4} strokeDasharray="10 6" strokeLinecap="round" />
+      </svg>
+      <p className="m-0 max-w-[220px] text-[15px] font-bold text-[#7a5d33]">The orange string went all the way around. Now it lies straight on the ruler.</p>
+    </div>
+  );
+}
+
 function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const fixedStart = (task.object?.startCm ?? 0) > 0;
   const [linedUp, setLinedUp] = useState(fixedStart);
@@ -725,6 +742,7 @@ function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: R
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
         <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
+          {task.boundary ? <CurvedEdge shape={task.boundary.shape} name={task.boundary.name} /> : null}
           {fixedStart
             ? <RulerWithObject rulerCm={task.rulerCm} object={task.object} precision={task.precision} />
             : <RulerLineUp rulerCm={task.rulerCm} object={task.object} precision={task.precision} quiet={assessmentMode} onSettle={setLinedUp} />}

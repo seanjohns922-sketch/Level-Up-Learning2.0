@@ -605,7 +605,7 @@ function TaskRendererInner({
     case "perimeter":
       return wrapMeasurelands(<MeasurelandsPerimeterCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "area":
-      return wrapMeasurelands(<MeasurelandsAreaCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
+      return wrapMeasurelands(<MeasurelandsAreaCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} weeklyQuiz={weeklyQuiz} />);
     case "volume":
       return wrapMeasurelands(<MeasurelandsVolumeCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "metricConvert":
