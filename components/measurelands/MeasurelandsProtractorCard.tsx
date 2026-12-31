@@ -99,8 +99,18 @@ function GuessScene({ task, onCorrect, onWrong }: { task: ProtractorTask; onCorr
   );
 }
 
-/** The protractor's width in the Level 5 weekly quiz (460 elsewhere). */
-const COMPACT_PROTRACTOR = 340;
+/**
+ * The Level 5 weekly quiz sets the protractor beside its answer, so Back and Next stay on screen at
+ * 1180x820, and draws the scale numbers larger: Q1 asks for an exact typed reading, so the quiz
+ * protractor reads at least as clearly as the lesson's (L5 round 4).
+ */
+const COMPACT_PROTRACTOR = { size: 520, labelSize: 15 } as const;
+
+/** Side by side in the Level 5 weekly quiz; elsewhere the two parts stack in the Shell as before. */
+function CompactPair({ compact, children }: { compact: boolean; children: React.ReactNode }) {
+  if (!compact) return <>{children}</>;
+  return <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-4">{children}</div>;
+}
 
 /* ── L2 Measure (protractor) ── */
 function ReadScene({ task, onCorrect, onWrong, badge, assessmentMode, compact = false }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; badge: string; assessmentMode: boolean; compact?: boolean }) {
@@ -109,15 +119,17 @@ function ReadScene({ task, onCorrect, onWrong, badge, assessmentMode, compact = 
   const guidance = assessmentMode ? "none" : revealed ? "full" : task.guidance ?? "full";
   return (
     <Shell badge={task.badgeLabel ?? badge} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <CompactPair compact={compact}>
       <div className="flex flex-col items-center gap-1 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-2">
         <ContextLine task={task} />
-        <MeasurelandsProtractor angle={task.angle ?? 60} baselineSide={task.baselineSide ?? "right"} guidance={guidance} {...(compact ? { size: COMPACT_PROTRACTOR } : {})} />
+        <MeasurelandsProtractor angle={task.angle ?? 60} baselineSide={task.baselineSide ?? "right"} guidance={guidance} {...(compact ? COMPACT_PROTRACTOR : {})} />
         {!assessmentMode && revealed ? <p className="text-center text-[13px] font-bold text-[#b45309]">Start at the glowing 0° and read that scale.</p> : null}
         {!assessmentMode && !revealed ? <p className="text-center text-[12px] font-bold text-[#a98b52]">Read from the 0° on your baseline arm.</p> : null}
       </div>
       {protractorTypedTask(level, task)
         ? <TypedDegrees correct={task.correctOption} onCorrect={onCorrect} onWrong={onWrong} onWrongPick={() => setRevealed(true)} />
         : <DegRow options={task.options ?? []} correct={task.correctOption ?? 0} onCorrect={onCorrect} onWrong={onWrong} onWrongPick={() => setRevealed(true)} />}
+      </CompactPair>
     </Shell>
   );
 }
@@ -126,8 +138,9 @@ function MistakeScene({ task, onCorrect, onWrong, assessmentMode, compact = fals
   const [wrong, setWrong] = useState<string | null>(null);
   return (
     <Shell badge={task.badgeLabel ?? "Professor Gauge's Mistake"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <CompactPair compact={compact}>
       <div className="flex flex-col items-center gap-1 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-2">
-        <MeasurelandsProtractor angle={task.angle ?? 60} baselineSide={task.baselineSide ?? "right"} guidance={assessmentMode ? "none" : "baseline"} {...(compact ? { size: COMPACT_PROTRACTOR } : {})} />
+        <MeasurelandsProtractor angle={task.angle ?? 60} baselineSide={task.baselineSide ?? "right"} guidance={assessmentMode ? "none" : "baseline"} {...(compact ? COMPACT_PROTRACTOR : {})} />
         {task.statement ? <div className="rounded-full border-2 border-[rgba(192,86,78,0.5)] bg-[rgba(252,224,224,0.5)] px-4 py-1.5 text-lg font-black text-[#8a2b24]">{task.statement}</div> : null}
       </div>
       <div className="grid gap-3">
@@ -137,6 +150,7 @@ function MistakeScene({ task, onCorrect, onWrong, assessmentMode, compact = fals
           </button>
         ))}
       </div>
+      </CompactPair>
     </Shell>
   );
 }

@@ -27,6 +27,7 @@ export function MeasurelandsProtractor({
   showReading = false,
   showInteractiveReading = true,
   size = 460,
+  labelSize = 11.5,
 }: {
   angle?: number;
   baselineSide?: "left" | "right";
@@ -39,6 +40,8 @@ export function MeasurelandsProtractor({
   showReading?: boolean;
   showInteractiveReading?: boolean;
   size?: number;
+  /** Scale numbers' size in viewBox units: larger where the protractor is drawn small (Level 5 weekly quiz). */
+  labelSize?: number;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragging = useRef(false);
@@ -72,12 +75,13 @@ export function MeasurelandsProtractor({
   const num = (scale: "outer" | "inner") => {
     const active = guidance === "full" ? correctScale === scale : true;
     const faded = guidance === "full" && correctScale !== scale;
-    const rad = scale === "outer" ? R + 15 : R - 24;
+    // Bigger numbers sit a little further inside the ticks, so the inner scale never touches them.
+    const rad = scale === "outer" ? R + 15 + (labelSize - 11.5) / 2 : R - 24 - (labelSize - 11.5) / 2;
     const out: React.ReactNode[] = [];
     for (let t = 0; t <= 180; t += 10) {
       const val = scale === "outer" ? t : 180 - t;
       const [x, y] = pt(t, rad);
-      out.push(<text key={`${scale}${t}`} x={x} y={y + (t === 0 || t === 180 ? 18 : 4)} textAnchor="middle" stroke="#fffaf0" strokeWidth={2} paintOrder="stroke" fontSize={11.5} fontWeight={active && guidance === "full" ? 900 : 700} fill={faded ? "rgba(120,90,40,0.32)" : active && guidance === "full" ? "#b45309" : "#5a4423"}>{val}</text>);
+      out.push(<text key={`${scale}${t}`} x={x} y={y + (t === 0 || t === 180 ? 18 : 4)} textAnchor="middle" stroke="#fffaf0" strokeWidth={2} paintOrder="stroke" fontSize={labelSize} fontWeight={active && guidance === "full" ? 900 : 700} fill={faded ? "rgba(120,90,40,0.32)" : active && guidance === "full" ? "#b45309" : "#5a4423"}>{val}</text>);
     }
     return out;
   };
