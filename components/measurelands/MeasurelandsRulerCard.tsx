@@ -7,7 +7,7 @@ import { MeasurelandsObjectArt } from "@/components/measurelands/MeasurelandsObj
 import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
-import { estimateLineUpTask, MEASURELANDS_HANDS_ON_LEVEL, rulerLineUpHint, rulerLineUpTask, rulerStartOffset, settleRuler } from "@/lib/measurelands-level3-hands-on";
+import { estimateLineUpTask, MEASURELANDS_HANDS_ON_LEVEL, rulerLineUpHint, rulerLineUpTask, rulerStartOffset, settleQuizRuler, settleRuler } from "@/lib/measurelands-level3-hands-on";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, rulerTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
@@ -416,18 +416,23 @@ export function RulerWithObject({
  * The object lies still; the child drags the ruler under it until the red 0 meets
  * the object's end. The answers stay asleep until it is lined up. A tap (or Enter)
  * slides it into place for a child who finds dragging hard; arrow keys nudge it.
+ * In a weekly quiz (`plain`) lining up is the skill being checked, so the ruler gives no help: no line,
+ * no red 0, no dashed start mark, no tap that slides it home and no click onto 0. It settles on the
+ * nearest half centimetre wherever it is let go, and the answers never wait for it.
  * The drag moves a ref'd transform each frame, never React state, for old iPads.
  * ───────────────────────────────────────────────────────────────────────────*/
 const LINE_UP_SLACK_CM = 2.5; // room to slide either way
 const LINE_UP_MIN_CM = -LINE_UP_SLACK_CM;
 const TAP_PX = 8;
 
-export function RulerLineUp({ rulerCm, object, precision, quiet = false, onSettle }: {
+export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain = false, onSettle }: {
   rulerCm: number;
   object: ObjModel;
   precision?: boolean;
   /** A quiz: the ruler still has to be lined up, but no line tells the child where 0 is or which way to slide. */
   quiet?: boolean;
+  /** A weekly quiz where lining up is the skill: no line, no red 0 or start mark, nothing slides or clicks it onto 0. */
+  plain?: boolean;
   onSettle: (linedUp: boolean) => void;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
@@ -451,7 +456,7 @@ export function RulerLineUp({ rulerCm, object, precision, quiet = false, onSettl
   const shift = (cm: number) => `translateX(${slack + cm * CM_PX}px)`;
 
   const settle = (next: number) => {
-    const settled = settleRuler(next, LINE_UP_SLACK_CM);
+    const settled = (plain ? settleQuizRuler : settleRuler)(next, LINE_UP_SLACK_CM);
     setOffset(settled);
     onSettle(settled === 0);
   };
@@ -484,18 +489,19 @@ export function RulerLineUp({ rulerCm, object, precision, quiet = false, onSettl
     drag.current = null;
     setDragging(false);
     // A plain tap slides the ruler home, so no child is stuck if dragging is hard. A cancelled drag goes back.
-    if (event.type === "pointercancel") settle(d.from);
+    // In a weekly quiz a tap leaves it where it is.
+    if (event.type === "pointercancel" || (plain && !d.moved)) settle(d.from);
     else settle(d.moved ? d.live : 0);
   };
   const onKeyDown = (event: KeyboardEvent<SVGGElement>) => {
     const step = event.key === "ArrowLeft" ? -0.5 : event.key === "ArrowRight" ? 0.5 : null;
     if (step !== null) { event.preventDefault(); settle(offset + step); }
-    else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); settle(0); }
+    else if (!plain && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); settle(0); }
   };
 
   return (
     <div className="space-y-2" data-ruler-line-up={linedUp ? "lined" : String(offset)}>
-      {quiet ? null : (
+      {quiet || plain ? null : (
         <div className="flex justify-center">
           <span className={`rounded-full px-4 py-1.5 text-center text-base font-black ${linedUp ? "bg-[rgba(15,118,110,0.12)] text-[#0f766e]" : "bg-[rgba(91,33,182,0.08)] text-[#5b21b6]"}`} aria-live="polite">
             {rulerLineUpHint(offset, object.label)}
@@ -512,16 +518,16 @@ export function RulerLineUp({ rulerCm, object, precision, quiet = false, onSettl
             </linearGradient>
           </RulerDefs>
           {/* Where 0 has to go: the object's end, dashed red until the ruler meets it. */}
-          <line x1={objX} x2={objX} y1={objTop - 4} y2={rulerTop + 26} stroke={linedUp ? "#0f766e" : ZERO_RED} strokeWidth={2} strokeDasharray={linedUp ? undefined : "5 4"} opacity={0.75} />
+          {plain ? null : <line x1={objX} x2={objX} y1={objTop - 4} y2={rulerTop + 26} stroke={linedUp ? "#0f766e" : ZERO_RED} strokeWidth={2} strokeDasharray={linedUp ? undefined : "5 4"} opacity={0.75} />}
           <g
             ref={rulerRef}
             role="slider"
             tabIndex={0}
-            aria-label={`Ruler. Slide it so 0 meets the end of the ${object.label}`}
+            aria-label={plain ? `Ruler. Slide it to measure the ${object.label}` : `Ruler. Slide it so 0 meets the end of the ${object.label}`}
             aria-valuemin={LINE_UP_MIN_CM}
             aria-valuemax={LINE_UP_SLACK_CM}
             aria-valuenow={offset}
-            aria-valuetext={quiet ? (linedUp ? "Lined up" : "Not lined up") : rulerLineUpHint(offset, object.label)}
+            aria-valuetext={plain ? "Ruler" : quiet ? (linedUp ? "Lined up" : "Not lined up") : rulerLineUpHint(offset, object.label)}
             className="cursor-grab touch-none outline-none active:cursor-grabbing"
             style={{ transform: shift(offset), transition: dragging ? "none" : "transform 200ms ease-out" }}
             onPointerDown={onPointerDown}
@@ -531,7 +537,7 @@ export function RulerLineUp({ rulerCm, object, precision, quiet = false, onSettl
             onKeyDown={onKeyDown}
             data-ruler-handle
           >
-            <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={linedUp} />
+            <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={!plain && linedUp} plainZero={plain} />
             <rect x={BODY_X} y={rulerTop - 4} width={bodyWidth(rulerCm)} height={RULER_H} rx={8} fill="transparent" />
           </g>
           <ObjectOnRuler uid={uid} object={object} art={art} x={objX} top={objTop} width={objW} height={objH} />
@@ -738,20 +744,22 @@ function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: R
   );
 }
 
-/* ── Activity B — Measure the Object: read the length in whole cm ── */
-function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
+/* ── Activity B — Measure the Object: read the length in whole cm ──
+ * In a weekly quiz the Level 3 line-up ruler is plain (lining up is the skill), the answers never wait
+ * for it, and the reading the child picks is marked as it is: one read off a ruler not on 0 is wrong. */
+function MeasureScene({ task, onCorrect, onWrong, assessmentMode, weeklyQuiz = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean; weeklyQuiz?: boolean }) {
   const detectiveOptions = task.detectiveOptions ?? [];
   const isDetective = detectiveOptions.length > 0;
   const level = useLessonLevel();
   const lineUp = level === MEASURELANDS_HANDS_ON_LEVEL && rulerLineUpTask(task);
   const [linedUp, setLinedUp] = useState(false);
   if (level === MEASURELANDS_L4_HANDS_ON_LEVEL && rulerTypedTask(task)) return <TypedRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
-  const asleep = lineUp && !linedUp;
+  const asleep = lineUp && !weeklyQuiz && !linedUp;
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
         {lineUp
-          ? <RulerLineUp rulerCm={task.rulerCm} object={task.object} onSettle={setLinedUp} />
+          ? <RulerLineUp rulerCm={task.rulerCm} object={task.object} plain={weeklyQuiz} onSettle={setLinedUp} />
           : <RulerWithObject rulerCm={task.rulerCm} object={task.object} showZeroHero precision={task.precision} />}
         {typeof task.displayedMeasurement === "number" ? (
           <div className="mt-3 rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
@@ -1059,7 +1067,7 @@ export function MeasurelandsRulerCard({ task, onCorrect, onWrong, assessmentMode
   if (task.scene === "whichRuler") return <WhichRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "spotWrong") return <SpotWrongScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  return <MeasureScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+  return <MeasureScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} weeklyQuiz={assessmentMode && weeklyQuiz} />;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

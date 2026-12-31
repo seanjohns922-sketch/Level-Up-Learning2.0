@@ -49,6 +49,15 @@ export function settleRuler(offsetCm: number, limitCm: number): number {
   return Math.abs(clamped) < RULER_SNAP_CM ? 0 : Math.round(clamped * 10) / 10;
 }
 
+/**
+ * A weekly quiz ruler settles on the nearest half centimetre, 0 no different from any other place, so
+ * nothing clicks it onto 0 for the child: lining it up is the skill the quiz checks.
+ */
+export function settleQuizRuler(offsetCm: number, limitCm: number): number {
+  const clamped = Math.max(-limitCm, Math.min(limitCm, offsetCm));
+  return Math.round(clamped * 2) / 2 || 0;
+}
+
 /** What the scene says about where 0 sits. A ruler off zero is named as the mistake. */
 export function rulerLineUpHint(offsetCm: number, label: string): string {
   if (offsetCm === 0) return `Lined up! 0 is at the end of the ${label}. Read the number at the other end.`;
