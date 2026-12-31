@@ -11,7 +11,8 @@ import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEv
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import SortHoops from "@/components/drag/SortHoops";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
-import { useQuizPicks } from "@/lib/quiz-picks";
+import { useQuizCardWork, useQuizPicks } from "@/lib/quiz-picks";
+import { movePlacement, savedPlacement } from "@/lib/sort-placement";
 
 // Level 1 Week 7 (yesterday, today, tomorrow). The days train shows day names, never the time words,
 // and the question names today, so the child works out which day is yesterday or tomorrow.
@@ -275,10 +276,14 @@ function NextTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrec
 function HoopSortScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = (task.buildItems ?? []).map((it) => ({ ...it, id: it.label }));
   const columns = task.orderedWhen ?? ["yesterday", "today", "tomorrow"];
-  const [placement, setPlacement] = useState<Record<string, string>>({});
-  const [locked, setLocked] = useState(false);
+  // A weekly quiz marks the whole sort, never one drop, and keeps it when the child goes Back or Next.
+  const quiz = useQuizPicks();
+  const work = useQuizCardWork();
+  const [placement, setPlacement] = useState<Record<string, string>>(() => (quiz ? savedPlacement(work?.saved) : {}));
+  // A finished quiz sort comes back as it was left: every card in its chosen day, nothing to drag.
+  const [locked, setLocked] = useState(() => items.length > 0 && items.every((it) => placement[it.label]));
 
-  // A card dropped on the wrong day stays out and the try is recorded.
+  // Lesson: a card dropped on the wrong day stays out and the try is recorded.
   function place(label: string, hoop: string | null) {
     if (locked || !hoop) return;
     const item = items.find((it) => it.label === label);
@@ -292,9 +297,22 @@ function HoopSortScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect
     }
   }
 
+  // Quiz: cards go anywhere (and can move) until every card has a day; then the sort is the answer,
+  // written like the correct answer ("Yesterday: Soccer, Today: School, Tomorrow: Celebration").
+  function placeInQuiz(label: string, hoop: string | null) {
+    if (locked) return;
+    const next = movePlacement(placement, label, hoop);
+    setPlacement(next);
+    work?.save(next);
+    if (items.some((it) => !next[it.label])) return;
+    setLocked(true);
+    if (items.every((it) => next[it.label] === it.when)) return onCorrect();
+    onWrong(columns.map((when) => `${WHEN_LABEL[when]}: ${items.filter((it) => next[it.label] === when).map((it) => it.label).join(" and ") || "none"}`).join(", "));
+  }
+
   return (
     <Shell badge={task.badgeLabel ?? "Sort the Events"} story={task.story} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <SortHoops items={items} placement={placement} onPlace={place} locked={locked} trayLabel="Events"
+      <SortHoops items={items} placement={placement} onPlace={quiz ? placeInQuiz : place} locked={locked} trayLabel="Events"
         hoops={columns.map((when) => ({ id: when, label: WHEN_LABEL[when], color: WHEN_COLOUR[when] }))}
         renderItem={(it) => <><MeasurelandsEventBadge iconKey={it.icon} label={it.label} size="md" /><span className="text-xs font-black leading-tight text-[#2c1c07]">{it.label}</span></>} />
       <p className="text-center text-sm font-bold text-[#a98b52]">Drag each event into its day, or tap it and then a day.</p>

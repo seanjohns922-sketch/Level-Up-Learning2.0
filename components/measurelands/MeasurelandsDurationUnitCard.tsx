@@ -7,6 +7,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import SortHoops, { movePlacement } from "@/components/drag/SortHoops";
 import { useLessonLevel } from "@/lib/level1-look";
+import { useQuizCardWork, useQuizPicks } from "@/lib/quiz-picks";
+import { savedPlacement } from "@/lib/sort-placement";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { aboutDuration } from "@/data/activities/year1Measurelands/week4Lesson1";
@@ -134,6 +136,15 @@ function IntroScene({ task, onCorrect }: { task: DurationTask; onCorrect: () => 
 /* ── Activity A: hour, day or week? ── */
 function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const a = task.activity;
+  // A Level 1 weekly quiz keeps the tapped unit highlighted, without showing right or wrong.
+  const quiz = useQuizPicks();
+  const levelOne = useLessonLevel() === 1;
+  const [chosen, setChosen] = useState<Unit | null>(null);
+  function choose(u: Unit) {
+    if (quiz && levelOne) setChosen(u);
+    if (u === a?.unit) onCorrect();
+    else onWrong(aboutLabel(u));
+  }
   return (
     <Shell badge={task.badgeLabel ?? "Hour, Day or Week?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
@@ -144,8 +155,9 @@ function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCor
           <button
             key={u}
             type="button"
-            onClick={() => (u === a?.unit ? onCorrect() : onWrong(aboutLabel(u)))}
-            className="relative flex min-h-[76px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+            onClick={() => choose(u)}
+            aria-pressed={chosen === null ? undefined : chosen === u}
+            className={`relative flex min-h-[76px] items-center justify-center rounded-[24px] border-2 text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${chosen === u ? "border-[#7c3aed] bg-[#ede9fe] ring-4 ring-[rgba(124,58,237,0.25)]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={UNIT_LABEL[u]} /></span>
             {UNIT_LABEL[u]}
@@ -339,22 +351,28 @@ const HOOP_COLOUR: Record<Unit, string> = { hour: "#7c3aed", day: "#c2410c", wee
 /* ── Level 1: drag each activity into the Hour, Day or Week hoop ── */
 function HoopSortScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
-  const [placement, setPlacement] = useState<Record<string, string>>({});
-  const [locked, setLocked] = useState(false);
+  // A weekly quiz keeps the child's sort, on screen and when they come back with Back or Next.
+  const quiz = useQuizPicks();
+  const work = useQuizCardWork();
+  const [placement, setPlacement] = useState<Record<string, string>>(() => (quiz ? savedPlacement(work?.saved) : {}));
+  const [locked, setLocked] = useState(() => items.length > 0 && items.every((it) => placement[it.id]));
 
   // Same marking as the tap version: once every activity has a hoop, all right moves on;
-  // otherwise the hoops empty for another go and the answer given is recorded.
+  // otherwise the answer given is recorded and a lesson's hoops empty for another go.
   function place(id: string, hoop: string | null) {
     if (locked) return;
     const next = movePlacement(placement, id, hoop);
     setPlacement(next);
+    if (quiz) work?.save(next);
     if (items.some((it) => !next[it.id])) return;
     setLocked(true);
     const allCorrect = items.every((it) => next[it.id] === it.unit);
     window.setTimeout(() => {
       if (allCorrect) return onCorrect();
-      setPlacement({});
-      setLocked(false);
+      if (!quiz) {
+        setPlacement({});
+        setLocked(false);
+      }
       onWrong(items.map((it) => `${it.label}: ${UNIT_LABEL[next[it.id] as Unit]}`).join(", "));
     }, 400);
   }
