@@ -288,8 +288,12 @@ function capacitySenseLine(t: T): string {
     return `${upper(withA(label))} holds ${realAmount ? `about ${realAmount}` : litres ? "a lot" : "a little"}, so ${litres ? "litres are" : "millilitres are"} the sensible unit.`;
   }
   if (t.scene === "whichJug") return `Picture ${withA(label)}: it holds about ${lower(t.correctOption ?? "")}.`;
-  if (/^yes/i.test(t.correctOption ?? "")) return `${t.statement ?? ""} Yes, that makes sense.`.trim();
   const claim = /holds (?:about )?([\d,.]+) (mL|L)\b/.exec(t.statement ?? "");
+  // A sensible claim is one sentence, like the length and mass cards: the real amount, so the claim makes sense.
+  if (/^yes/i.test(t.correctOption ?? "")) {
+    if (claim && realAmount) return `${upper(withA(label))} holds about ${realAmount}, so ${withUnit(Number(claim[1]!.replace(/,/g, "")), claim[2]!)} makes sense.`;
+    return `${(t.statement ?? "").trim().replace(/\.*$/, "")}, so that makes sense.`;
+  }
   if (!claim || !real || !realAmount) return `${t.statement ?? ""} That is not sensible for ${withA(label)}.`.trim();
   const claimed = Number(claim[1]!.replace(/,/g, ""));
   const tooLittle = base(claimed, claim[2]!) < base(real.capacity, real.unit);
@@ -350,7 +354,10 @@ const durationL3: Builder = (t, ctx) => {
 
 const clockMinute: Builder = (t, ctx) => {
   const right = { hour: t.targetHour, minute: t.targetMinute, label: `${t.targetHour}:${String(t.targetMinute).padStart(2, "0")}`, tone: "right" as const };
-  const line = `Read the minute hand first: it points to ${durationAmount(t.targetMinute, "min")}. The hour hand has passed ${t.targetHour}, so it is ${right.label}.`;
+  // At o'clock the minute hand is on the 12 and the hour hand points straight at the hour, not past it.
+  const line = t.targetMinute === 0
+    ? `Read the minute hand first: it points to 12, so it is o'clock. The hour hand points at ${t.targetHour}, so it is ${right.label}.`
+    : `Read the minute hand first: it points to ${durationAmount(t.targetMinute, "min")}. The hour hand has passed ${t.targetHour}, so it is ${right.label}.`;
   if (t.scene === "matchClock" && t.clockOptions) return show({ kind: "clock", clocks: t.clockOptions.map((c: { id: string; hour: number; minute: number }) => ({ hour: c.hour, minute: c.minute, label: `${c.hour}:${String(c.minute).padStart(2, "0")}`, tone: tone(c.id === t.correctClockId, isPick(ctx, c.id)) })) }, line);
   if (t.scene === "spotTime") return show({ kind: "clock", clocks: [right] }, `${line} So "${t.claimedTime}" is ${norm(t.correctOption).startsWith("yes") ? "right" : "wrong"}.`);
   if (t.scene === "read" || t.scene === "build") return show({ kind: "clock", clocks: [right] }, line);

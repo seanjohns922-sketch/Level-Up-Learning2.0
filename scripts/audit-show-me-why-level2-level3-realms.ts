@@ -119,6 +119,10 @@ for (const it of items) {
     if (t.sizes && JSON.stringify(strips[0]?.sizes) !== JSON.stringify(t.sizes)) fail(`${key}: the unequal parts are not drawn`);
   }
   if (line && RETRY.test(line)) fail(`${key}: asks for a retry: "${line}"`);
+  // At o'clock the hour hand points at the hour; it has not passed it.
+  if (t.kind === "clockMinute" && t.targetMinute === 0 && /hour hand has passed/.test(`${line} ${showMeWhyRealmTask(t, {}, it.where).say ?? ""}`)) fail(`${key}: says the hour hand has passed the hour at o'clock`);
+  // "Does that make sense?" is one sentence when the claim is right, never the claim with "Yes, that makes sense." pasted after it.
+  if (/\. Yes, that makes sense\b/i.test(`${line} ${showMeWhyRealmTask(t, {}, it.where).say ?? ""}`)) fail(`${key}: pastes "Yes, that makes sense." after the claim`);
   if (line && /\bundefined|\bNaN\b|\[object Object\]|\bnull\b/.test(line)) fail(`${key}: broken line: "${line}"`);
   if (saysCyan(`${line} ${JSON.stringify(plan)}`)) fail(`${key}: says cyan`);
   // MSR3-21: one of a time unit is singular ("1 minute"), in the line and in the replay's chips.
