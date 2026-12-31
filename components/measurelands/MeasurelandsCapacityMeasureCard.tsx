@@ -7,7 +7,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
-import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
+import { useEarlyHandsOn, useLessonLevel, useLevel1Pick } from "@/lib/level1-look";
 import { addUnitsKind, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { ContainerWater } from "@/components/measurelands/ContainerWater";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
@@ -294,6 +294,7 @@ function PourScene({ container, count }: { container: NonNullable<CapacityTask["
 }
 
 function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   const c = task.container;
   const pourCups = addUnitsKind(task, useLessonLevel()) === "cup" && Boolean(c?.imageSrc && hasContainerWater(c.imageSrc));
   if (pourCups && c) {
@@ -315,7 +316,7 @@ function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(pick(`${value} cups`)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -330,7 +331,8 @@ function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
 }
 
 /* ── Activity C: which holds more / less? ── */
-function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
+  const pick = useLevel1Pick();
   const items = task.items ?? [];
   const showCount = !task.hideCounts && !assessmentMode;
   return (
@@ -340,7 +342,7 @@ function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capa
           <button
             key={item.id}
             type="button"
-            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong())}
+            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(pick(item.label)))}
             className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -426,7 +428,8 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
   );
 }
 
-function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
+  const pick = useLevel1Pick();
   const items = task.items ?? [];
   const showCount = !assessmentMode;
   return (
@@ -442,7 +445,7 @@ function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
           <button
             key={item.id}
             type="button"
-            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong())}
+            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(pick(item.label)))}
             className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -457,6 +460,7 @@ function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
 }
 
 function DifferenceScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   const items = task.items ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "How Many More Cups?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -473,7 +477,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: CapacityTask; onC
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(pick(`${value} cups`)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -488,7 +492,8 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: CapacityTask; onC
   );
 }
 
-function FairChooseScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+function FairChooseScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   return (
     <Shell badge={task.badgeLabel ?? "Which Measurement Is Fair?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -496,7 +501,7 @@ function FairChooseScene({ task, onCorrect, onWrong }: { task: CapacityTask; onC
           <div key={comparison.id} className="relative">
             <button
               type="button"
-              onClick={() => (comparison.id === task.correctOptionId ? onCorrect() : onWrong())}
+              onClick={() => (comparison.id === task.correctOptionId ? onCorrect() : onWrong(pick(comparison.label)))}
               className="w-full rounded-[26px] text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
             >
               <FairComparisonCard comparison={comparison} compact />
@@ -511,7 +516,8 @@ function FairChooseScene({ task, onCorrect, onWrong }: { task: CapacityTask; onC
   );
 }
 
-function FairJudgeScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+function FairJudgeScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   const comparison = task.fairComparison;
   const problemOptions = task.problemOptions ?? [task.fair ? "Fair" : "Not fair", task.fair ? "Not fair" : "Fair"];
   return (
@@ -524,7 +530,7 @@ function FairJudgeScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCo
             <div key={option} className="relative">
               <button
                 type="button"
-                onClick={() => (correct ? onCorrect() : onWrong())}
+                onClick={() => (correct ? onCorrect() : onWrong(pick(option)))}
                 className="w-full rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 py-5 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5"
               >
                 {option}
@@ -540,7 +546,8 @@ function FairJudgeScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCo
   );
 }
 
-function BetterUnitScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+function BetterUnitScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   return (
     <Shell badge={task.badgeLabel ?? "Choose the Better Unit"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.fairComparison ? (
@@ -555,7 +562,7 @@ function BetterUnitScene({ task, onCorrect, onWrong }: { task: CapacityTask; onC
           <div key={option.id} className="relative">
             <button
               type="button"
-              onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong())}
+              onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong(pick(option.label)))}
               className="flex min-h-[140px] w-full flex-col items-center justify-center gap-3 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 py-5 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5"
             >
               <UnitVisual unit={option.unit} size={54} />

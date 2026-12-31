@@ -13,6 +13,15 @@ export const useLevel1Look = () => useContext(Level1LookContext);
 export const LessonLevelContext = createContext<number | null>(null);
 export const useLessonLevel = () => useContext(LessonLevelContext);
 
+/**
+ * Level 1 cards report the child's pick ("5 cubes", "Spoon") to the wrong-answer sheet and the quiz
+ * review. Other levels that share the card report what they always did, so their screens stay as they are.
+ */
+export const useLevel1Pick = () => {
+  const level1 = useLessonLevel() === 1;
+  return (answer: string) => (level1 ? answer : undefined);
+};
+
 /** Levels 1 and 2 share the hands-on versions of the measuring, ordering and data tasks. */
 export const useEarlyHandsOn = () => {
   const level = useLessonLevel();

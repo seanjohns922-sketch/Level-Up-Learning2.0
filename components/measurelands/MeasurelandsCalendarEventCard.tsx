@@ -162,20 +162,25 @@ function WhenScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: (
   const asked = task.events?.find((e) => e.label === task.askEventLabel);
   return (
     <Shell badge={task.badgeLabel ?? "When Is the Event?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      {asked ? <MeasurelandsEventChip iconKey={asked.icon} label={asked.label} /> : null}
-      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} events={task.events} />
-      <div className="grid grid-cols-3 gap-3">
-        {(task.options ?? []).map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(theDate(value)))}
-            className="relative flex min-h-[80px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-4xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
-          >
-            <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={String(value)} /></span>
-            {value}
-          </button>
-        ))}
+      {/* The calendar beside the answers, so they stay on an iPad screen. */}
+      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+        <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} events={task.events} />
+        <div className="space-y-4">
+          {asked ? <MeasurelandsEventChip iconKey={asked.icon} label={asked.label} /> : null}
+          <div className="grid grid-cols-3 gap-3">
+            {(task.options ?? []).map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(theDate(value)))}
+                className="relative flex min-h-[80px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-4xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={String(value)} /></span>
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </Shell>
   );
@@ -189,23 +194,26 @@ function StickerPlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCo
   const icon = task.placeIcon ?? "party";
   function place(date: number) {
     if (stuck) return;
-    if (date !== task.targetDate) return onWrong(String(date));
+    if (date !== task.targetDate) return onWrong(theDate(date));
     setStuck(true);
     window.setTimeout(onCorrect, 750);
   }
   return (
     <Shell badge={task.badgeLabel ?? "Place the Event"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      {stuck ? null : <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-3">
-        <DragPiece label={`Drag the ${label} sticker`} accepts={(target) => target.startsWith(DATE_PREFIX)} onPlace={(target) => { if (target) place(Number(target.slice(DATE_PREFIX.length))); }}
-          className="flex items-center gap-3 rounded-[22px] border-[3px] border-dashed border-[rgba(124,58,237,0.55)] bg-white px-4 py-3 shadow-[0_10px_22px_rgba(60,42,99,0.15)]">
-          <MeasurelandsEventBadge iconKey={icon} label={label} size="lg" />
-          <span className="text-lg font-black text-[#5b21b6]">{label}</span>
-        </DragPiece>
-        <span className="max-w-[200px] text-sm font-bold leading-tight text-[#5f4725]">Drag the sticker onto the date, or tap the date.</span>
-      </div>}
-      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} dropDates={!stuck}
-        events={stuck ? [{ date: task.targetDate ?? 0, label, icon }] : []}
-        onTapDate={stuck ? undefined : place} />
+      {/* The sticker beside the calendar, so the whole month stays on an iPad screen. */}
+      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+        <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} dropDates={!stuck}
+          events={stuck ? [{ date: task.targetDate ?? 0, label, icon }] : []}
+          onTapDate={stuck ? undefined : place} />
+        {stuck ? null : <div className="flex flex-col items-center justify-center gap-3">
+          <DragPiece label={`Drag the ${label} sticker`} accepts={(target) => target.startsWith(DATE_PREFIX)} onPlace={(target) => { if (target) place(Number(target.slice(DATE_PREFIX.length))); }}
+            className="flex items-center gap-3 rounded-[22px] border-[3px] border-dashed border-[rgba(124,58,237,0.55)] bg-white px-4 py-3 shadow-[0_10px_22px_rgba(60,42,99,0.15)]">
+            <MeasurelandsEventBadge iconKey={icon} label={label} size="lg" />
+            <span className="text-lg font-black text-[#5b21b6]">{label}</span>
+          </DragPiece>
+          <span className="max-w-[240px] text-center text-sm font-bold leading-tight text-[#5f4725]">Drag the sticker onto the date, or tap the date.</span>
+        </div>}
+      </div>
     </Shell>
   );
 }
@@ -231,23 +239,26 @@ function PlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: 
 function CompareScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Which Comes First?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} events={task.events} />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {(task.textOptions ?? []).map((value) => {
-          const ev = task.events?.find((e) => e.label === value);
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong(value))}
-              className="relative flex min-h-[72px] items-center justify-center gap-2 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
-            >
-              <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>
-              {ev ? <MeasurelandsEventBadge iconKey={ev.icon} label={ev.label} size="md" /> : null}
-              {value}
-            </button>
-          );
-        })}
+      {/* The calendar beside the events to choose from, so they stay on an iPad screen. */}
+      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+        <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} events={task.events} />
+        <div className="grid grid-cols-1 gap-3">
+          {(task.textOptions ?? []).map((value) => {
+            const ev = task.events?.find((e) => e.label === value);
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong(value))}
+                className="relative flex min-h-[72px] items-center justify-center gap-2 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>
+                {ev ? <MeasurelandsEventBadge iconKey={ev.icon} label={ev.label} size="md" /> : null}
+                {value}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </Shell>
   );

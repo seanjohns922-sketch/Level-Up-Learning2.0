@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Compass, Check, Scale } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import { useEarlyHandsOn, useLessonLevel, useLevel1Look } from "@/lib/level1-look";
+import { useEarlyHandsOn, useLessonLevel, useLevel1Look, useLevel1Pick } from "@/lib/level1-look";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
@@ -278,6 +278,7 @@ function CubeScale({ object, count, target }: { object: NonNullable<MassTask["ob
 
 /* ── Activity A/B: count the balance cubes ── */
 function CountScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   const obj = task.object;
   const addCubes = addUnitsKind(task, useLessonLevel()) === "cube";
   if (addCubes && obj) {
@@ -299,7 +300,7 @@ function CountScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(pick(`${value} cubes`)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -314,17 +315,20 @@ function CountScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
 }
 
 /* ── Activity C: which object has greater / less mass? ── */
-function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
+  const pick = useLevel1Pick();
   const items = task.items ?? [];
   const showCount = !task.hideCounts && !assessmentMode;
+  // Level 1: three scales sit in one row, so the third one and Next stay on an iPad screen.
+  const oneRow = useLessonLevel() === 1 && items.length === 3;
   return (
     <Shell badge={task.badgeLabel ?? "Who Has Greater Mass?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={`grid gap-4 ${oneRow ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         {items.map((item) => (
           <button
             key={item.id}
             type="button"
-            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong())}
+            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(pick(item.label)))}
             className="relative rounded-[26px] border border-transparent text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-2 top-2 z-10">
@@ -405,7 +409,8 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
 }
 
 /* ── Find the object with the same mass as the target ── */
-function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
+  const pick = useLevel1Pick();
   const items = task.items ?? [];
   const showCount = !assessmentMode;
   // Level 1 on a wide screen: the scale to match sits beside the choices, so all of them fit on an iPad.
@@ -422,7 +427,7 @@ function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
         <button
           key={item.id}
           type="button"
-          onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong())}
+          onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(pick(item.label)))}
           className="relative rounded-[26px] text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
         >
           <span className="absolute right-2 top-2 z-10">
@@ -441,7 +446,8 @@ function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
 }
 
 /* ── Lesson 3: which measurement is FAIR? (all cubes the same size) ── */
-function FairChooseScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
+function FairChooseScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   const arrangements = task.fairArrangements ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Which Is Fair?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -450,7 +456,7 @@ function FairChooseScene({ task, onCorrect, onWrong }: { task: MassTask; onCorre
           <button
             key={a.id}
             type="button"
-            onClick={() => (a.id === task.correctOptionId ? onCorrect() : onWrong())}
+            onClick={() => (a.id === task.correctOptionId ? onCorrect() : onWrong(pick(a.label)))}
             className="relative rounded-[26px] text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-2 top-2 z-10">
@@ -465,7 +471,8 @@ function FairChooseScene({ task, onCorrect, onWrong }: { task: MassTask; onCorre
 }
 
 /* ── Lesson 3: is this one measurement fair or not? ── */
-function FairJudgeScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
+function FairJudgeScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   const obj = task.object;
   return (
     <Shell badge={task.badgeLabel ?? "Fair or Unfair?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -477,7 +484,7 @@ function FairJudgeScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrec
           <button
             key={String(opt)}
             type="button"
-            onClick={() => (opt === !!task.fair ? onCorrect() : onWrong())}
+            onClick={() => (opt === !!task.fair ? onCorrect() : onWrong(pick(opt ? "Fair" : "Not fair")))}
             className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -552,7 +559,8 @@ export function MeasurelandsMassMeasureCard({
 }
 
 /* ── Year 2: prove it — why does one object have greater mass? (text MCQ) ── */
-function ReasonScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
+function ReasonScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   const items = task.items ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Prove It"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -568,7 +576,7 @@ function ReasonScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: 
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong(pick(value)))}
             className="relative flex min-h-[64px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>
@@ -582,6 +590,7 @@ function ReasonScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: 
 
 /* ── Year 2: how many MORE cubes? (two measured masses + number MCQ) ── */
 function DifferenceScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const pick = useLevel1Pick();
   const items = task.items ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "How Many More?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -598,7 +607,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: MassTask; onCorre
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(pick(`${value} cubes`)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
