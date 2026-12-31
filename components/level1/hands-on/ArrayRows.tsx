@@ -47,7 +47,7 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
   onTouch?: (row: number) => void;
 }) {
   const lastTurn = counted.every(Boolean) ? Math.max(...counted) : 0;
-  const hiddenFinal = (row: number) => hideFinalTotal && counted[row] === lastTurn;
+  const hiddenFinal = (row: number) => hideFinalTotal && lastTurn > 0 && counted[row] === lastTurn;
   const totals = countedOn(size, counted).map((total, row) => (assessmentMode || hiddenFinal(row) ? null : total));
   // Rows fill in order, so the running totals read 2, 4, 6 down the page.
   const nextRow = filled.findIndex((count, row) => count < size[row]!);

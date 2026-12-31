@@ -1308,6 +1308,8 @@ export function Year2LessonEngine({
   // Prefer the actual question kind so a slot seeded as multiple choice that
   // renders a typed "?" input is labelled correctly (and vice versa).
   const isConstructedAnswer=currentQuestion?.kind==='multiple_choice'&&!!level7Answer(currentQuestion);
+  // Level 2 place-value boxes, expanded form and sharing or grouping counters are typed, so their sheet says "You entered".
+  const level2TypedBoxes = isLevelTwoNumber && !handsOn && (currentQuestion?.kind === "place_value_builder" || currentQuestion?.kind === "partition_expand" || (currentQuestion?.kind === "division_groups" && Boolean(currentQuestion.handsOn)));
   // Level 4 shop questions (Week 8 price boards and money paid) and dollar choices read in dollars on the sheet.
   const moneyQuestion=currentQuestion as {optionPrefix?:string;visual?:{boardLabel?:string}}|null;
   const dollars=isLevelFourNumber&&(Boolean(moneyQuestion?.visual?.boardLabel)||moneyQuestion?.optionPrefix==='$');
@@ -1818,7 +1820,7 @@ export function Year2LessonEngine({
                   <LessonWrongSheet
                     showMeWhy={sheetShowMeWhy ? { heading: "Not quite.", subheading: "Keep going!", replay: wrongReplay, speechLabel: "Read feedback" } : undefined}
                     realmId={realmId}
-                    answerLabel={isConstructedAnswer || currentQuestion?.kind === "typed_response" || handsOnTyped || (level3Plan && level3Typed(level3Plan)) || (number46Plan && numberPlanTyped(number46Plan)) || (pattern46Plan && pattern46Typed(pattern46Plan)) ? "You entered" : "You chose"}
+                    answerLabel={isConstructedAnswer || currentQuestion?.kind === "typed_response" || handsOnTyped || level2TypedBoxes || (level3Plan && level3Typed(level3Plan)) || (number46Plan && numberPlanTyped(number46Plan)) || (pattern46Plan && pattern46Typed(pattern46Plan)) ? "You entered" : "You chose"}
                     studentAnswer={<FeedbackValue value={withCommas(wrongFeedback.studentAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} asEntered />}
                     strikeStudentAnswer={String(wrongFeedback.studentAnswer ?? "").trim().length > 1}
                     correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} groupFrom={isLevel8 && /\d,\d{3}/.test(`${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`) ? 1000 : undefined} />}
