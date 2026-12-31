@@ -7,6 +7,7 @@ import { MeasurelandsEventBadge, MeasurelandsEventChip } from "@/components/meas
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { theDate } from "@/lib/date-words";
+import { PICKED_DATE_RING, savedDate, useKeptQuizWork, useLevelOneQuiz } from "@/lib/quiz-picks";
 
 type CalendarTask = Extract<PracticeTask, { kind: "calendarFind" }>;
 type EventMark = { date: number; label: string; icon: string };
@@ -58,6 +59,7 @@ function CalendarGrid({
   events = [],
   marked,
   highlight,
+  picked,
   onTapDate,
 }: {
   days: number;
@@ -66,6 +68,8 @@ function CalendarGrid({
   events?: EventMark[];
   marked?: number;
   highlight?: number;
+  /** A Level 1 weekly quiz: the date the child tapped, ringed in violet as chosen (never right or wrong). */
+  picked?: number;
   onTapDate?: (date: number) => void;
 }) {
   const eventByDate = new Map(events.map((e) => [e.date, e]));
@@ -88,6 +92,7 @@ function CalendarGrid({
           if (date === null) return <div key={`blank-${i}`} />;
           const ev = eventByDate.get(date);
           const isMarked = marked === date || highlight === date;
+          const isPicked = picked === date;
           const tappable = !!onTapDate;
           return (
             <button
@@ -97,10 +102,10 @@ function CalendarGrid({
               disabled={!tappable}
               className="relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default"
               style={{
-                borderColor: isMarked ? "rgba(91,33,182,0.8)" : "rgba(214,184,108,0.5)",
-                background: isMarked ? "rgba(124,58,237,0.16)" : "rgba(255,255,255,0.9)",
+                borderColor: isPicked ? "#7c3aed" : isMarked ? "rgba(91,33,182,0.8)" : "rgba(214,184,108,0.5)",
+                background: isPicked ? "#ede9fe" : isMarked ? "rgba(124,58,237,0.16)" : "rgba(255,255,255,0.9)",
                 color: "#2c1c07",
-                boxShadow: tappable ? "0 2px 0 rgba(180,120,20,0.12)" : undefined,
+                boxShadow: isPicked ? PICKED_DATE_RING : tappable ? "0 2px 0 rgba(180,120,20,0.12)" : undefined,
               }}
             >
               {/* An event's picture sits under its date, never over the number. */}
@@ -155,6 +160,14 @@ function IntroScene({ task, onCorrect }: { task: CalendarTask; onCorrect: () => 
 function TapScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const asked = task.scene === "event" ? task.events?.find((e) => e.label === task.askEventLabel) : undefined;
   const target = task.scene === "event" ? asked?.date : task.targetDate;
+  // A Level 1 weekly quiz rings the tapped date, without showing right or wrong, and keeps it after Back or Next.
+  const keep = useLevelOneQuiz();
+  const [chosen, setChosen] = useKeptQuizWork<number | null>(keep, (saved) => savedDate(saved, task.days), null);
+  function tapDate(date: number) {
+    if (keep) setChosen(date);
+    if (date === target) onCorrect();
+    else onWrong(theDate(date));
+  }
   return (
     <Shell badge={task.badgeLabel ?? "Find the Date"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* The event to find beside the calendar, so the whole month stays on an iPad screen. */}
@@ -164,7 +177,8 @@ function TapScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect:
           startWeekday={task.startWeekday}
           monthLabel={task.monthLabel}
           events={task.scene === "event" ? task.events : undefined}
-          onTapDate={(date) => (date === target ? onCorrect() : onWrong(theDate(date)))}
+          picked={chosen ?? undefined}
+          onTapDate={tapDate}
         />
         {asked ? <MeasurelandsEventChip iconKey={asked.icon} label={asked.label} /> : null}
       </div>

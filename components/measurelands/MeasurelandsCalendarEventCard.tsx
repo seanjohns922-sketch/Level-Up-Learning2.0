@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Compass } from "lucide-react";
 import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
@@ -10,6 +9,7 @@ import { MeasurelandsEventBadge, MeasurelandsEventChip } from "@/components/meas
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { theDate } from "@/lib/date-words";
+import { savedDate, useKeptQuizWork, useLevelOneQuiz } from "@/lib/quiz-picks";
 
 type EventTask = Extract<PracticeTask, { kind: "calendarEvent" }>;
 type EventMark = { date: number; label: string; icon: string };
@@ -189,13 +189,21 @@ function WhenScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: (
 /* ── Activity B: place the event (tap the date to drop it on) ── */
 /* ── Level 1: drag the event sticker onto its date (or tap the date) ── */
 function StickerPlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
-  const [stuck, setStuck] = useState(false);
   const label = task.placeLabel ?? "Event";
   const icon = task.placeIcon ?? "party";
+  // A Level 1 weekly quiz sticks the sticker on the date the child chose, right or wrong, without
+  // marking it, and keeps it there after Back or Next. A lesson sticks it only on the right date.
+  const keep = useLevelOneQuiz();
+  const [stuckOn, setStuckOn] = useKeptQuizWork<number | null>(keep, (saved) => savedDate(saved, task.days), null);
+  const stuck = stuckOn !== null;
   function place(date: number) {
     if (stuck) return;
+    if (keep) {
+      setStuckOn(date);
+      return date === task.targetDate ? onCorrect() : onWrong(theDate(date));
+    }
     if (date !== task.targetDate) return onWrong(theDate(date));
-    setStuck(true);
+    setStuckOn(date);
     window.setTimeout(onCorrect, 750);
   }
   return (
@@ -203,7 +211,7 @@ function StickerPlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCo
       {/* The sticker beside the calendar, so the whole month stays on an iPad screen. */}
       <div className="grid items-center gap-4 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} dropDates={!stuck}
-          events={stuck ? [{ date: task.targetDate ?? 0, label, icon }] : []}
+          events={stuckOn === null ? [] : [{ date: stuckOn, label, icon }]}
           onTapDate={stuck ? undefined : place} />
         {stuck ? null : <div className="flex flex-col items-center justify-center gap-3">
           <DragPiece label={`Drag the ${label} sticker`} accepts={(target) => target.startsWith(DATE_PREFIX)} onPlace={(target) => { if (target) place(Number(target.slice(DATE_PREFIX.length))); }}

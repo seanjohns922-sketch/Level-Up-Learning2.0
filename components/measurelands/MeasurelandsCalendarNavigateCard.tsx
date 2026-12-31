@@ -7,7 +7,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { useLessonLevel, useLevel1Pick } from "@/lib/level1-look";
-import { useQuizPicks } from "@/lib/quiz-picks";
+import { PICKED_DATE_RING, savedDate, savedPick, useKeptQuizWork, useLevelOneQuiz, useQuizPicks } from "@/lib/quiz-picks";
 import { ordinal, theDate } from "@/lib/date-words";
 
 type NavTask = Extract<PracticeTask, { kind: "calendarNavigate" }>;
@@ -80,6 +80,7 @@ function CalendarGrid({
   insetTags = false,
   onTapDate,
   markDate,
+  pickedDate,
   dayNames = false,
   numbered = true,
 }: {
@@ -103,6 +104,8 @@ function CalendarGrid({
   onTapDate?: (date: number) => void;
   /** A date ringed so the child can find it ("What day of the week is the 15th?"). */
   markDate?: number;
+  /** A Level 1 weekly quiz: the date the child tapped, ringed in violet as chosen (never right or wrong). */
+  pickedDate?: number;
   /** Write each column's day name in full enough to read (Mon, Tue), not one letter. */
   dayNames?: boolean;
   /** Number each tapped date in order (a running count). A weekly quiz turns it off: the child counts. */
@@ -133,6 +136,7 @@ function CalendarGrid({
           if (date === null) return <div key={`blank-${i}`} />;
           const isStart = start === date;
           const isMarked = markDate === date;
+          const isPicked = pickedDate === date;
           const isEnd = endDate === date;
           const inPath = pathSet.has(date);
           const event = eventByDate.get(date);
@@ -143,6 +147,8 @@ function CalendarGrid({
           const tappable = !!onTapDate && (pathDates ? inPath && !isTapped : true);
           const border = isMarked
             ? "rgba(234,88,12,0.95)"
+            : isPicked
+            ? "#7c3aed"
             : isStart
             ? "rgba(180,120,20,0.85)"
             : isEnd
@@ -154,6 +160,8 @@ function CalendarGrid({
             : "rgba(214,184,108,0.5)";
           const background = isMarked
             ? "rgba(251,146,60,0.22)"
+            : isPicked
+            ? "#ede9fe"
             : isStart
             ? "rgba(214,184,108,0.34)"
             : isEnd
@@ -175,7 +183,7 @@ function CalendarGrid({
                 background,
                 borderStyle: inPath && !isTapped ? "dashed" : "solid",
                 color: "#2c1c07",
-                boxShadow: tappable ? "0 2px 0 rgba(180,120,20,0.12)" : undefined,
+                boxShadow: isPicked ? PICKED_DATE_RING : tappable ? "0 2px 0 rgba(180,120,20,0.12)" : undefined,
               }}
             >
               {date}
@@ -318,12 +326,12 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
   const direction = task.scene === "before" ? "before" : "next";
   // Level 1 reports the date the child picked; other levels and tests report what they always did.
   const pick = useLevel1Pick();
-  // A Level 1 weekly quiz keeps the tapped number highlighted, without showing right or wrong.
-  const quiz = useQuizPicks();
-  const levelOne = useLessonLevel() === 1;
-  const [chosen, setChosen] = useState<number | null>(null);
+  // A Level 1 weekly quiz keeps the tapped number highlighted, without showing right or wrong,
+  // and shows it again when the child comes back with Back or Next.
+  const keep = useLevelOneQuiz();
+  const [chosen, setChosen] = useKeptQuizWork<number | null>(keep, (saved) => savedPick(saved, task.options ?? []), null);
   function choose(value: number) {
-    if (quiz && levelOne) setChosen(value);
+    if (keep) setChosen(value);
     if (value === task.correctAnswer) onCorrect();
     else onWrong(pick(theDate(value)));
   }
@@ -355,6 +363,14 @@ function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavT
   const earlier = task.direction === "earlier";
   const levelTwo = useLessonLevel() === 2;
   const pick = useLevel1Pick();
+  // A Level 1 weekly quiz rings the tapped date, without showing right or wrong, and keeps it after Back or Next.
+  const keep = useLevelOneQuiz();
+  const [chosen, setChosen] = useKeptQuizWork<number | null>(keep, (saved) => savedDate(saved, task.days), null);
+  function tapDate(date: number) {
+    if (keep) setChosen(date);
+    if (date === task.targetDate) onCorrect();
+    else onWrong(pick(theDate(date)));
+  }
   const tip = (
     <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-2 rounded-full border border-[rgba(167,139,250,0.34)] bg-[rgba(109,40,217,0.08)] px-4 py-2 text-sm font-black text-[#5b21b6]">
       {earlier ? <ArrowUp className="h-5 w-5" strokeWidth={3} /> : <ArrowDown className="h-5 w-5" strokeWidth={3} />}
@@ -373,7 +389,8 @@ function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavT
             monthLabel={task.monthLabel}
             start={task.fromDate}
             insetTags
-            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(pick(theDate(date))))}
+            pickedDate={chosen ?? undefined}
+            onTapDate={tapDate}
           />
         }
       >
