@@ -13,7 +13,6 @@ import { buildY5MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year
 import { buildY5MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week7Lesson2";
 // The Week 5 "Measurement Choice" decision (area / perimeter / both).
 import { BINARY, BOTH, decisionTask } from "@/data/activities/year5Measurelands/week5Common";
-import { regularShape } from "@/data/activities/year5Measurelands/week3Common";
 
 // ── Measurelands · Level 5 · Week 8 — shared helpers (Master Measurement Missions) ──
 // The Level 5 capstone. NO new mechanics — every activity either poses a "which
@@ -58,12 +57,34 @@ export const PRECISION_PROBLEMS = [buildY5MeasurelandsWeek2Lesson3QuizTasks];
 
 // ── Two-step park missions (ML5-13): find the perimeter, then use it ──────────
 type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
-const PARK_PLACES = [
-  { theme: "playground", name: "playground" },
-  { theme: "park", name: "dog park" },
-  { theme: "garden", name: "vegetable garden" },
-  { theme: "park", name: "school field" },
+type ParkStep = "gate" | "roll" | "twoPens";
+/** Places a real fence goes around, with side lengths (in metres) that fit them. */
+const FENCED_PLACES = [
+  { theme: "park", name: "dog park", min: 15, max: 40 },
+  { theme: "playground", name: "playground", min: 12, max: 30 },
+  { theme: "garden", name: "community garden", min: 12, max: 24 },
 ] as const;
+const PENS = [
+  { theme: "paddock", name: "goat pen", min: 12, max: 20 },
+  { theme: "paddock", name: "sheep pen", min: 12, max: 20 },
+] as const;
+
+/** Every step comes up in turn (in a fresh order each round), so a lesson never runs without one of them. */
+let parkSteps: ParkStep[] = [];
+function nextParkStep(): ParkStep {
+  if (parkSteps.length === 0) parkSteps = shuffle<ParkStep>(["gate", "roll", "twoPens"]);
+  return parkSteps.shift()!;
+}
+
+/** A rectangle (or now and then a square) whose sides are whole metres between `min` and `max`. */
+function fencedRectangle(min: number, max: number): { w: number; h: number } {
+  const side = () => min + randInt(max - min + 1);
+  if (randInt(4) === 0) { const s = side(); return { w: s, h: s }; }
+  for (;;) {
+    const w = side(), h = side();
+    if (w !== h && Math.max(w, h) / Math.min(w, h) <= 1.7) return { w, h };
+  }
+}
 
 /** Three different numbers with the answer among them (typed at Level 5, matched to a choice). */
 function missionChoices(correct: number, wrongs: number[]): number[] {
@@ -73,36 +94,51 @@ function missionChoices(correct: number, wrongs: number[]): number[] {
 }
 
 /**
- * A two-step park mission on a rectangle or square with every side labelled: the perimeter first,
- * then a gate left open, fencing left over from a roll, or two pens the same size.
+ * A two-step park mission on a fenced rectangle with every side labelled: the perimeter first, then
+ * a gap left for the gate, the fencing left on a roll, or two pens the same size built apart. The
+ * second step travels in `parkStep`, so the picture draws it: the gap in the fence, the roll with its
+ * length, or the two pens side by side with space between them.
  */
-export function parkMission(): SurveyorTask {
-  const place = choose([...PARK_PLACES]);
-  const s = { ...regularShape(6, 14), theme: place.theme, shapeName: place.name };
-  const p = s.perimeter;
-  const sides = s.sideLabels.join(" + ");
-  const kind = choose(["gate", "roll", "twoPens"] as const);
-  const base = { kind: "perimeterCalc" as const, scene: "problem" as const, badgeLabel: "Park Mission", poly: s.poly, sideLabels: s.sideLabels, perimeter: p, unit: s.unit, theme: s.theme, shapeName: s.shapeName, answerUnit: s.unit };
-  if (kind === "gate") {
+export function parkMission(step: ParkStep = nextParkStep()): SurveyorTask {
+  const place = step === "twoPens" ? choose([...PENS]) : choose([...FENCED_PLACES]);
+  const { w, h } = fencedRectangle(place.min, place.max);
+  const sideLabels = [w, h, w, h];
+  const p = 2 * (w + h);
+  const sides = sideLabels.join(" + ");
+  const base = {
+    kind: "perimeterCalc" as const,
+    scene: "problem" as const,
+    badgeLabel: "Park Mission",
+    poly: [[0, 0], [w, 0], [w, h], [0, h]] as Array<[number, number]>,
+    sideLabels,
+    perimeter: p,
+    unit: "m" as const,
+    theme: place.theme,
+    shapeName: place.name,
+    answerUnit: "m" as const,
+  };
+  if (step === "gate") {
     const gate = choose([2, 3, 4]);
     const answer = p - gate;
     return {
       ...base,
-      prompt: `Fence the ${s.shapeName}, but leave a ${gate} m gap for the gate. How much fencing is needed?`,
-      speakText: `Two steps. Fence all the way around the ${s.shapeName}, but leave a ${gate} metre gap for the gate. How much fencing is needed?`,
+      parkStep: { step, gate },
+      prompt: `Fence the ${place.name}, but leave a ${gate} m gap for the gate. How much fencing is needed?`,
+      speakText: `Two steps. Fence all the way around the ${place.name}, but leave a ${gate} metre gap for the gate. How much fencing is needed?`,
       options: missionChoices(answer, [p, p + gate, answer - gate]),
       correctNumber: answer,
       answerLabel: "How much fencing is needed?",
       feedback: { correct: `Yes — the perimeter is ${p} m, and ${p} − ${gate} = ${answer} m.`, wrong: `First find the perimeter: ${sides} = ${p} m. Then leave out the ${gate} m gate: ${p} − ${gate} = ${answer} m.` },
     };
   }
-  if (kind === "roll") {
+  if (step === "roll") {
     const roll = (Math.floor(p / 10) + choose([1, 2])) * 10;
     const answer = roll - p;
     return {
       ...base,
-      prompt: `A roll holds ${roll} m of fencing. After fencing all the way around the ${s.shapeName}, how much is left on the roll?`,
-      speakText: `Two steps. A roll holds ${roll} metres of fencing. After fencing all the way around the ${s.shapeName}, how much fencing is left on the roll?`,
+      parkStep: { step, roll },
+      prompt: `A roll holds ${roll} m of fencing. After fencing all the way around the ${place.name}, how much is left on the roll?`,
+      speakText: `Two steps. A roll holds ${roll} metres of fencing. After fencing all the way around the ${place.name}, how much fencing is left on the roll?`,
       options: missionChoices(answer, [p, roll - p / 2, answer + 10]),
       correctNumber: answer,
       answerLabel: "How much is left on the roll?",
@@ -112,9 +148,10 @@ export function parkMission(): SurveyorTask {
   const answer = p * 2;
   return {
     ...base,
-    prompt: `The park needs two pens, each the same size as this ${s.shapeName}. How much fencing goes around both pens?`,
-    speakText: `Two steps. The park needs two pens, each the same size as this ${s.shapeName}. How much fencing goes all the way around both pens?`,
-    options: missionChoices(answer, [p, p + 2, answer + s.sideLabels[0]!]),
+    parkStep: { step },
+    prompt: `The farm builds two ${place.name}s the same size, apart from each other. How much fencing goes around both pens?`,
+    speakText: `Two steps. The farm builds two ${place.name}s the same size, apart from each other. How much fencing goes all the way around both pens?`,
+    options: missionChoices(answer, [p, p + 2, answer + w]),
     correctNumber: answer,
     answerLabel: "How much fencing for both pens?",
     feedback: { correct: `Yes — one pen takes ${p} m, so two pens take ${p} × 2 = ${answer} m.`, wrong: `First find one pen's perimeter: ${sides} = ${p} m. Then double it for two pens: ${p} × 2 = ${answer} m.` },

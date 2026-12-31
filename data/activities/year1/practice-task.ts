@@ -2004,6 +2004,8 @@ export type PracticeTask = (
       hiddenSides?: number[];
       /** The typed answer's label when it is not the perimeter ("How much fencing?"). */
       answerLabel?: string;
+      /** Level 5 Week 8 park missions: the second step, drawn on the picture (a gap for the gate, the roll, two pens apart). */
+      parkStep?: { step: "gate"; gate: number } | { step: "roll"; roll: number } | { step: "twoPens" };
       feedback?: { correct: string; wrong: string };
     }
   | {

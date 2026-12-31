@@ -185,7 +185,7 @@ export function whichScaleTask(): ProtractorTask {
     badgeLabel: "Which Scale?",
     options: readOptions(angle),
     correctOption: angle,
-    feedback: { correct: `Yes — ${angle}°.`, wrong: `The other option is the opposite scale — start from your baseline's 0. It's ${angle}°.` },
+    feedback: { correct: `Yes — ${angle}°.`, wrong: `Read the scale that starts at 0 on your baseline, not the other scale (${180 - angle}°). It's ${angle}°.` },
   };
 }
 

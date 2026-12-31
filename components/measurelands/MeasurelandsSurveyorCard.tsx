@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
+import { ParkMissionPicture } from "@/components/measurelands/ParkMissionPicture";
 import { typedQuantityWords } from "@/lib/typed-answers";
 import { useLessonLevel } from "@/lib/level1-look";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, perimeterOnceTypedTask, TYPED_PERIMETER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
@@ -516,12 +517,18 @@ function SpotMissedScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onC
 function ProblemScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
   const useMcq = (task.options?.length ?? 0) > 0;
   const shapeSize = useShapeSize();
+  // A park mission draws its second step (gate gap, roll, two pens) and, after a wrong answer, its working.
+  const [showWorking, setShowWorking] = useState(false);
+  const park = task.parkStep;
+  const answerWrong = park ? (response?: string) => { setShowWorking(true); onWrong(response); } : onWrong;
   return (
     <Shell badge={task.badgeLabel ?? "Surveyor Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {useMcq ? (
         <div className={shapeSize ? BESIDE_ANSWER : "contents"}>
-          <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} size={shapeSize} /></div>
-          <McqRow options={task.options ?? []} correct={task.correctNumber ?? 0} unit={task.answerUnit ?? task.unit} label={task.answerLabel} onCorrect={onCorrect} onWrong={onWrong} />
+          <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+            {park ? <ParkMissionPicture task={task} park={park} working={showWorking} /> : <SurveyorShape task={task} size={shapeSize} />}
+          </div>
+          <McqRow options={task.options ?? []} correct={task.correctNumber ?? 0} unit={task.answerUnit ?? task.unit} label={task.answerLabel} onCorrect={onCorrect} onWrong={answerWrong} />
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_300px]">
