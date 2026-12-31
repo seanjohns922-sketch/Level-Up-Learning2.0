@@ -247,7 +247,8 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
   // Plot ordered pairs: the fluency and application questions place the point on the grid (AC9M7A05 'plot'); the
   // reasoning question still writes a corrected point. Small rules keep every point on the −6 to 6 grid.
   const m=int(1,3),k=int(-4,4),xs=[-3,-2,-1,1,2,3].filter(v=>Math.abs(m*v+k)<=6),px=pick(xs),py=m*px+k,rule=`y = ${m===1?'':m}x${k?` ${k<0?'−':'+'} ${Math.abs(k)}`:''}`;
-  const plot=(p:string,e:string)=>{formula(rule,'Plot points as (x, y).');place={shape:[],labels:[],plot:['P']};choose(p,`(${px}, ${py})`,[`(${py}, ${px})`,`(${px}, ${m*px})`,`(${px}, ${py+1})`,`(${px+1}, ${py})`,`(${px}, ${py-1})`,`(${px-1}, ${py})`],e);};
+  // The rule is in the question, so the grid gets the whole width (no formula card beside it).
+  const plot=(p:string,e:string)=>{visual=undefined;place={shape:[],labels:[],plot:['P']};choose(p,`(${px}, ${py})`,[`(${py}, ${px})`,`(${px}, ${m*px})`,`(${px}, ${py+1})`,`(${px+1}, ${py})`,`(${px}, ${py-1})`,`(${px-1}, ${py})`],e);};
   if(F)plot(`Plot the point P on the graph of ${rule} where x = ${signed(px)}.`,`y = ${m} × ${signed(px)}${k?` ${k<0?'−':'+'} ${Math.abs(k)}`:''} = ${signed(py)}, so P is (${signed(px)}, ${signed(py)}): go ${Math.abs(px)} ${px<0?'left':'right'}, then ${Math.abs(py)} ${py<0?'down':'up'}.`);
   else if(R){formula(`y = ${a}x + ${b}`,'Write points as (x, y).');choose(`A student plotted the point for x = ${x} on y = ${a}x + ${b} as (${a*x+b}, ${x}). Write the correct point.`,`(${x}, ${a*x+b})`,[`(${a*x+b}, ${x})`,`(${x}, ${a*x})`,`(${x+1}, ${a*x+b})`],'The horizontal coordinate comes first: (x, y).');}
   else plot(`Plot the point P on the graph of ${rule} that has y = ${signed(py)}.`,`Solve ${rule.slice(4)} = ${signed(py)}: x = ${signed(px)}. P is (${signed(px)}, ${signed(py)}).`);

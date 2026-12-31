@@ -4,7 +4,7 @@ import ReadAloudBtn from '@/components/ReadAloudBtn';
 import {getRealmTheme} from '@/lib/useRealmTheme';
 import Cave7Visual from './Cave7Visual';
 import type {NewCave7Realm} from '@/data/activities/cave7/curriculum';
-const button='min-h-11 rounded-lg border border-current px-4 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2';
+const button='min-h-11 rounded-lg border border-current px-4 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40';
 /** Red sections out of ten on each Chance Hollow week's spinner, so the lab is not the same 3/10 spinner every week. */
 const CHANCE_REDS=[3,2,5,4,3,6,2,4];
 const modesOf=(xs:number[])=>{const c=new Map<number,number>();xs.forEach(x=>c.set(x,(c.get(x)??0)+1));const top=Math.max(...c.values());return top<2?[]:[...c].filter(([,n])=>n===top).map(([x])=>x).sort((a,b)=>a-b);};

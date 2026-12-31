@@ -42,7 +42,7 @@ export function LessonPlane({spec, reveal = false, placed, onPick, disabled = fa
   }
   const label = spec.plot ? 'Coordinate grid from minus 6 to 6.' : `Coordinate grid from minus 6 to 6. Triangle ${spec.labels.join('')}.`;
   // A grid you tap fills its column (bigger, easier tap targets on an iPad); a picture stays compact.
-  return <svg viewBox="0 0 400 400" role={onPick ? 'group' : 'img'} aria-label={label} className={`mx-auto w-full select-none ${onPick ? 'max-w-[560px]' : 'max-w-[380px]'}`}>
+  return <svg viewBox="0 0 400 400" role={onPick ? 'group' : 'img'} aria-label={label} className={`mx-auto w-full select-none ${onPick ? 'max-w-[min(560px,calc(100vh-420px))] min-w-[300px]' : 'max-w-[380px]'}`}>
     {Array.from({length: 13}, (_, i) => i - 6).map(n => <g key={n}>
       <path d={`M${px(n)} ${py(6)}V${py(-6)}M${px(-6)} ${py(n)}H${px(6)}`} stroke={n === 0 ? '#4b3a5e' : '#ddd5e7'} strokeWidth={n === 0 ? 2 : 1} />
       {n !== 0 && <><text x={px(n)} y={py(0) + 15} textAnchor="middle" fontSize="11" fill="#4b3a5e">{n}</text><text x={px(0) - 6} y={py(n) + 4} textAnchor="end" fontSize="11" fill="#4b3a5e">{n}</text></>}

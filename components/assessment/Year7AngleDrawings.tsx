@@ -39,7 +39,7 @@ export function ExteriorAngle7({ values, labels }: { values: number[]; labels: s
   const L = labelFor(labels, 'L'), T = labelFor(labels, 'T'), R = labelFor(labels, 'R'), E = labelFor(labels, 'E');
   const topStart = (Math.atan2(p1[1] - p2[1], p1[0] - p2[0]) * 180 / Math.PI + 360) % 360, topEnd = (Math.atan2(p0[1] - p2[1], p0[0] - p2[0]) * 180 / Math.PI + 360) % 360;
   const ticks = labels.includes('iso') ? [[p0, p2], [p1, p2]].map(([a, b], i) => { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return <path key={i} d={`M${x - dy / l * 9} ${y + dx / l * 9}L${x + dy / l * 9} ${y - dx / l * 9}`} stroke={ink} strokeWidth="3" />; }) : null;
-  return <svg viewBox="0 0 640 380" aria-hidden="true" style={{ width: '100%', maxWidth: 700, maxHeight: 280, display: 'block', margin: 'auto' }}>
+  return <svg viewBox="0 80 640 270" aria-hidden="true" style={{ width: '100%', maxWidth: 700, maxHeight: 280, display: 'block', margin: 'auto' }}>
     <polygon points={[p0, p1, p2].map((p) => p.join(',')).join(' ')} fill={fill} stroke={purple} strokeWidth="4" />
     <path d={`M${p1[0]} 320H600`} stroke={purple} strokeWidth="4" strokeDasharray="12 8" />
     {L && <Arc x={p0[0]} y={p0[1]} start={toTop(p0)} end={360} label={L} />}
@@ -59,9 +59,9 @@ export function TornCorners7({ values, labels }: { values: number[]; labels: str
   const centre = [470, 320];
   let at = 180;
   const wedges = [A, B, C].map((size, i) => { const start = at; at += size; return <Arc key={i} x={centre[0]} y={centre[1]} start={start} end={at} r={92} colour={CORNER[i]} label={text[i]} labelR={122} />; });
-  return <svg viewBox="0 0 640 380" aria-hidden="true" style={{ width: '100%', maxWidth: 700, maxHeight: 280, display: 'block', margin: 'auto' }}>
+  return <svg viewBox="0 130 640 245" aria-hidden="true" style={{ width: '100%', maxWidth: 700, maxHeight: 280, display: 'block', margin: 'auto' }}>
     <polygon points={[p0, p1, p2].map((p) => p.join(',')).join(' ')} fill="#ffffff" stroke={purple} strokeWidth="3" />
-    {corners.map(([p, start, end], i) => <Arc key={i} x={p[0]} y={p[1]} start={start} end={end < start ? end + 360 : end} r={30} colour={CORNER[i]} />)}
+    {corners.map(([p, start, end], i) => <Arc key={i} x={p[0]} y={p[1]} start={start} end={end < start ? end + 360 : end} r={36} colour={CORNER[i]} />)}
     <path d="M276 250l34 0m-12 -10l12 10-12 10" fill="none" stroke={ink} strokeWidth="3" />
     <path d="M330 320H610" stroke={ink} strokeWidth="4" />
     {wedges}
