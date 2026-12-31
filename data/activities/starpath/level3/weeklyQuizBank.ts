@@ -72,12 +72,14 @@ function objectFeature(index: number, target: number): PracticeTask {
   };
 }
 
+// The wrong statements are as long as the right one and plainly false for these two objects, so the
+// longest choice is never the answer (X-ALL-01).
 const COMPARISONS = [
-  { ids: ["sphere", "cylinder"], prompt: "How are these objects different?", correct: "Only the cylinder has flat faces", wrong: ["Both have vertices", "Only the sphere has edges"] },
-  { ids: ["cube", "prism"], prompt: "What feature do both objects share?", correct: "Both have 12 edges and 8 vertices", wrong: ["Both have a curved surface", "Both have 5 faces"] },
+  { ids: ["sphere", "cylinder"], prompt: "How are these objects different?", correct: "Only the cylinder has flat faces", wrong: ["Only the sphere has a vertex", "Only the sphere has a curved surface"] },
+  { ids: ["cube", "prism"], prompt: "What feature do both objects share?", correct: "Both have 12 edges and 8 vertices", wrong: ["Both have a curved surface and 8 edges", "Both have 5 faces and 6 vertices"] },
   { ids: ["cone", "pyramid"], prompt: "What feature do both objects share?", correct: "Both have a vertex", wrong: ["Both have no edges", "Both have a curved surface"] },
-  { ids: ["cylinder", "cone"], prompt: "How are these objects different?", correct: "Only the cone has a vertex", wrong: ["Only the cylinder is curved", "Both have 8 vertices"] },
-  { ids: ["cube", "pyramid"], prompt: "How are these objects different?", correct: "They have different numbers of faces", wrong: ["Only the cube has edges", "Both have 8 vertices"] },
+  { ids: ["cylinder", "cone"], prompt: "How are these objects different?", correct: "Only the cone has a vertex", wrong: ["Only the cylinder is curved", "Only the cylinder has a vertex"] },
+  { ids: ["cube", "pyramid"], prompt: "How are these objects different?", correct: "They have different numbers of faces", wrong: ["They have the same number of faces", "Only the pyramid has flat faces"] },
 ] as const;
 
 function objectCompare(index: number, target: number): PracticeTask {
@@ -117,7 +119,8 @@ function objectClassify(index: number, target: number, context: "detective" | "e
 const JOBS = [
   { job: "a wheel that rolls forward and stays on an axle", answer: "cylinder", reason: "Its curved surface rolls and its flat ends fit an axle" },
   { job: "a storage block that stacks without rolling", answer: "cube", reason: "Its flat square faces sit on top of each other" },
-  { job: "a marker whose flat triangular faces meet at one top vertex", answer: "pyramid", reason: "Its four triangular faces meet at one vertex" },
+  // A square base rules out the cone, which also ends at one point; the job never states the reason.
+  { job: "a marker with a square base and a point on top", answer: "pyramid", reason: "Its four triangular faces meet at one vertex" },
   // "Round" and "curved" rule out the square pyramid, which also ends at one point.
   { job: "a round nose piece whose curved surface narrows to one point", answer: "cone", reason: "Its curved surface narrows to one vertex" },
   { job: "a signal globe that looks round from every direction", answer: "sphere", reason: "Its one curved surface has no edges or vertices" },

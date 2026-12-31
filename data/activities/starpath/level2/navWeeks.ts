@@ -108,17 +108,11 @@ export function missionMapTask(round: number, target: number): PracticeTask {
 
 // ── L3 · Test & Fix — a route with one wrong step; find which one breaks it ────
 type DebugSpec = { mapId: string; goalId: string; steps: Dir[]; corruptIndex: number; corruptDir: Dir; start?: { r: number; c: number } };
-// Level 3's Navigator Challenge and Final Mission reuse these three routes, unchanged.
+// Test and Fix (Level 2 Week 7 Lesson 3 and Week 8 Lesson 3; Level 3 Navigator Challenge and Final
+// Mission): nine routes from different starts across all three maps, heading every way, with the
+// broken step turned left, right or down, so the answer is not always the one Down arrow. Each has
+// exactly one single-step fix that reaches the goal (scripts/audit-starpath-level2-lessons.ts checks it).
 const DEBUGS: DebugSpec[] = [
-  { mapId: "sector-1", goalId: "nebula-station", steps: ["up", "up", "right", "right", "right", "right", "right"], corruptIndex: 3, corruptDir: "down" },
-  { mapId: "sector-2", goalId: "flag-point", steps: ["up", "up", "up", "right", "right", "right", "right"], corruptIndex: 4, corruptDir: "down" },
-  { mapId: "sector-3", goalId: "alien-outpost", steps: ["up", "up", "up", "right", "right", "right", "right"], corruptIndex: 3, corruptDir: "down" },
-];
-// Level 2 Test and Fix: nine routes from different starts across all three maps, heading every
-// way, with the broken step turned left, right or down, so the answer is not always the one
-// Down arrow. Each has exactly one single-step fix that reaches the goal
-// (scripts/audit-starpath-level2-lessons.ts checks it).
-const LEVEL2_DEBUGS: DebugSpec[] = [
   { mapId: "sector-1", start: { r: 2, c: 1 }, goalId: "nebula-station", steps: ["right", "right", "right", "right", "up"], corruptIndex: 3, corruptDir: "left" },
   { mapId: "sector-2", start: { r: 1, c: 0 }, goalId: "asteroid-pass", steps: ["right", "right", "right", "right", "right", "right", "down"], corruptIndex: 4, corruptDir: "left" },
   { mapId: "sector-3", start: { r: 2, c: 0 }, goalId: "alien-outpost", steps: ["up", "up", "right", "right", "right", "right"], corruptIndex: 3, corruptDir: "down" },
@@ -162,13 +156,9 @@ function debugTaskFrom(spec: DebugSpec, target: number): PracticeTask {
   };
 }
 
+/** The Test and Fix routes (Level 2 Week 7 Lesson 3 and Week 8 Lesson 3; Level 3 Weeks 7 and 8, Lesson 3). */
 export function debugMapTask(round: number, target: number): PracticeTask {
   return debugTaskFrom(DEBUGS[round % DEBUGS.length]!, target);
-}
-
-/** Level 2's Test and Fix routes (Week 7 Lesson 3, Week 8 Lesson 3). */
-export function level2DebugMapTask(round: number, target: number): PracticeTask {
-  return debugTaskFrom(LEVEL2_DEBUGS[round % LEVEL2_DEBUGS.length]!, target);
 }
 
 function teaching(variant: "mapRoute" | "mapMission" | "mapDebug", heading: string, prompt: string, speakText: string) {
@@ -198,7 +188,7 @@ export const createFollowThePathTaskSet = (): RealmLessonTaskSet =>
 export const createPlanAMissionTaskSet = (): RealmLessonTaskSet =>
   set([missionMapTask, missionMapTask, missionMapTask], teaching("mapMission", "Plan a Mission", "Plan a route that follows the rules.", "Plan a route that visits the checkpoint, avoids the asteroids, and reaches the goal. Build the moves, then run it."));
 export const createTestAndFixTaskSet = (): RealmLessonTaskSet =>
-  set([level2DebugMapTask, level2DebugMapTask, level2DebugMapTask], teaching("mapDebug", "Test and Fix", "Find the step that breaks the route.", "A route to the place has one wrong step. Follow it from the rover and tap the step that heads the wrong way."));
+  set([debugMapTask, debugMapTask, debugMapTask], teaching("mapDebug", "Test and Fix", "Find the step that breaks the route.", "A route to the place has one wrong step. Follow it from the rover and tap the step that heads the wrong way."));
 
 function content(title: string, brief: string, criteria: [string, string, string], acts: [string, string, string], reflectPrompt: string, reflectOpts: [string, string, string], skills: [string, string, string], nextUp: string, kind: string, createTaskSet: () => RealmLessonTaskSet): StarpathLessonContent {
   return {
