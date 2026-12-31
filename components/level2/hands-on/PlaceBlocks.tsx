@@ -9,7 +9,7 @@ import { PLACES, PLACE_VALUE, type Blocks, type Place } from "@/lib/level2-hands
 export const COLUMN_MAX = 19;
 
 const COLUMN: Record<Place, { title: string; text: string; grid: string }> = {
-  hundreds: { title: "Hundreds", text: "text-[#047857]", grid: "grid-cols-[repeat(3,64px)]" },
+  hundreds: { title: "Hundreds", text: "text-[#047857]", grid: "grid-cols-[repeat(3,72px)]" },
   tens: { title: "Tens", text: "text-[#0e7490]", grid: "" },
   ones: { title: "Ones", text: "text-[#b45309]", grid: "grid-cols-[repeat(5,26px)]" },
 };
@@ -17,9 +17,11 @@ const COLUMN: Record<Place, { title: string; text: string; grid: string }> = {
 const singular = (place: Place) => place.slice(0, -1);
 export const countLabel = (place: Place, count: number) => `${count} ${count === 1 ? singular(place) : place}`;
 
+/** A flat is 10 rods wide, so its side is a rod's length (L2-NN-J01): a hundred never looks smaller than a ten. */
+const ROD_LENGTH = 72;
 export function MabArt({ place }: { place: Place }) {
-  if (place === "hundreds") return <HundredFlat size={64} />;
-  if (place === "tens") return <TenRod height={88} />;
+  if (place === "hundreds") return <HundredFlat size={ROD_LENGTH} />;
+  if (place === "tens") return <TenRod height={ROD_LENGTH} />;
   return <OneCube />;
 }
 
@@ -95,8 +97,9 @@ export function BuildBlocks({ blocks, editable, onAdd, onRemove, caption, missin
   );
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-stretch">
-      <div data-drop-target="supply" className="flex flex-row flex-wrap items-center justify-center gap-3 rounded-xl border-2 border-[#cdebe4] bg-white p-3 md:w-[150px] md:flex-col md:flex-nowrap">
-        <div className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#3f5f59]">Blocks</div>
+      {/* The hundred and the ten sit side by side, so the full-size flat keeps the board short enough to fit. */}
+      <div data-drop-target="supply" className="flex flex-row flex-wrap content-center items-end justify-center gap-3 rounded-xl border-2 border-[#cdebe4] bg-white p-3 md:w-[210px]">
+        <div className="basis-full text-center text-sm font-extrabold uppercase tracking-[0.12em] text-[#3f5f59]">Blocks</div>
         {editable.map((place) => <div key={place} className="flex flex-col items-center gap-1">{piece(place, -1, false)}<span className={`text-[13px] font-extrabold uppercase ${COLUMN[place].text}`}>{singular(place)}</span></div>)}
       </div>
       <PlaceMat blocks={blocks} targets={editable} missing={missing} caption={caption} renderPiece={(place, index) => (editable.includes(place) ? piece(place, index, true) : <MabArt key={index} place={place} />)} />

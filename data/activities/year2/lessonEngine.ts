@@ -21,6 +21,8 @@ export type MABVisualData = {
   hundreds: number | null;
   tens: number | null;
   ones: number | null;
+  /** Level 2 (L2-NN-J01): the counts are the question, so the blocks carry no count labels. */
+  hideCounts?: true;
 };
 
 export type DecimalVisualData =
@@ -26139,6 +26141,9 @@ function generateGenericQuestion(
       tens,
       ones,
     };
+    // Level 2 (L2-NN-J01): the blocks are the question, as on the place-value builder: no counts in
+    // the words or under the blocks, which are drawn in proportion.
+    const levelTwo = lesson.id.startsWith("y2-");
     const mabSummary = mabPlaceSummary(activePlaces, countsByPlace);
     const mabVisual: MABVisualData = {
       type: "mab",
@@ -26149,7 +26154,9 @@ function generateGenericQuestion(
       hundreds,
       tens,
       ones,
+      ...(levelTwo ? { hideCounts: true as const } : {}),
     };
+    const mabLead = (question: string) => (levelTwo ? `${question.replace(/\?$/, "")} by the MAB blocks?` : `The MAB shows ${mabSummary}. ${question}`);
 
     if (mode === "missing_mab_part") {
       const hiddenValue = derivePlaceValueBuilderAnswer({
@@ -26204,14 +26211,14 @@ function generateGenericQuestion(
       return asMultipleChoice
         ? {
             kind: "multiple_choice",
-            prompt: `The MAB shows ${mabSummary}. How many ${placeLabel(place).toLowerCase()} are shown?`,
+            prompt: mabLead(`How many ${placeLabel(place).toLowerCase()} are shown?`),
             options: uniqueNumberOptions(Number(answer), 4),
             answer,
             visual: mabVisual,
           }
         : {
             kind: "typed_response",
-            prompt: `The MAB shows ${mabSummary}. How many ${placeLabel(place).toLowerCase()} are shown?`,
+            prompt: mabLead(`How many ${placeLabel(place).toLowerCase()} are shown?`),
             answer,
             placeholder: "Type the count",
             visual: mabVisual,
@@ -26221,7 +26228,7 @@ function generateGenericQuestion(
     return asMultipleChoice
       ? {
           kind: "multiple_choice",
-          prompt: `The MAB shows ${mabSummary}. What number is shown?`,
+          prompt: mabLead("What number is shown?"),
           options: uniqueNumberOptions(target, 80),
           answer: String(derivePlaceValueBuilderAnswer({
             targetNumber: target,
@@ -26237,7 +26244,7 @@ function generateGenericQuestion(
         }
       : {
           kind: "typed_response",
-          prompt: `The MAB shows ${mabSummary}. What number is shown?`,
+          prompt: mabLead("What number is shown?"),
           answer: String(target),
           placeholder: "Type the number",
           visual: mabVisual,

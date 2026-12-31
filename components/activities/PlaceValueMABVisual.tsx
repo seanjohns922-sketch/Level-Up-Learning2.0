@@ -31,11 +31,29 @@ function placeCount(questionData: MABVisualData, place: PlaceValueName) {
   return questionData.ones;
 }
 
-/** A hundred drawn as a flat: a 10 by 10 square of ones, like the blocks on the hands-on boards. */
-const FLAT_GRID = {
-  backgroundImage: "linear-gradient(to right, rgba(13,148,136,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(13,148,136,0.35) 1px, transparent 1px)",
-  backgroundSize: "10% 10%",
+/**
+ * Level 2 blocks (L2-NN-J01): true MAB proportions where it matters. A hundred is a flat, a 10 by
+ * 10 square; a ten is a rod as long as the flat's side (a flat is 10 rods wide); a one is a cube as
+ * thick as a rod. Inline sizes, so the Number Nexus look's chip styles do not resize them.
+ */
+const SIDE = 64;
+const ROD = 12;
+const ruled = (line: string, cell: number) => ({
+  backgroundImage: `repeating-linear-gradient(to right, transparent 0 ${cell - 1}px, ${line} ${cell - 1}px ${cell}px)`,
+});
+const FLAT_STYLE = {
+  width: SIDE, height: SIDE, background: "#15a896",
+  backgroundImage: `repeating-linear-gradient(to right, transparent 0 ${SIDE / 10 - 1}px, #0d7f73 ${SIDE / 10 - 1}px ${SIDE / 10}px), repeating-linear-gradient(to bottom, transparent 0 ${SIDE / 10 - 1}px, #0d7f73 ${SIDE / 10 - 1}px ${SIDE / 10}px)`,
+  boxShadow: "inset 2px 2px 0 rgba(255,255,255,0.45)",
 };
+const ROD_STYLE = { width: SIDE, height: ROD, backgroundColor: "#38bdf8", ...ruled("#0284c7", SIDE / 10), boxShadow: "inset 0 2px 0 rgba(255,255,255,0.5)" };
+const CUBE_STYLE = { width: ROD + 2, height: ROD + 2, background: "linear-gradient(135deg, #ffcf6b, #f59e0b)", boxShadow: "inset 2px 2px 0 rgba(255,255,255,0.55)" };
+
+function ProportionalBlocks({ place, count }: { place: PlaceValueName; count: number }) {
+  if (place === "hundreds") return <div className="flex flex-wrap gap-1.5">{Array.from({ length: count }, (_, i) => <span key={i} data-mab-flat className="block rounded-[3px]" style={FLAT_STYLE} />)}</div>;
+  if (place === "tens") return <div className="flex flex-wrap gap-x-2 gap-y-2">{Array.from({ length: count }, (_, i) => <span key={i} data-mab-rod className="block rounded-[3px]" style={ROD_STYLE} />)}</div>;
+  return <div className="flex flex-wrap gap-1.5">{Array.from({ length: count }, (_, i) => <span key={i} data-mab-one className="block rounded-[2px]" style={CUBE_STYLE} />)}</div>;
+}
 
 function MABChipVisual({
   place,
@@ -54,15 +72,7 @@ function MABChipVisual({
     );
   }
 
-  if (place === "hundreds" && flats) {
-    return (
-      <div className="grid grid-cols-3 gap-1.5">
-        {Array.from({ length: count }).map((_, index) => (
-          <div key={index} data-mab-flat className="h-12 w-12 border-2 border-teal-500 bg-teal-100 shadow-sm" style={FLAT_GRID} />
-        ))}
-      </div>
-    );
-  }
+  if (flats && (place === "hundreds" || place === "tens" || place === "ones")) return <ProportionalBlocks place={place} count={count} />;
 
   if (place === "hundreds") {
     return (
@@ -132,13 +142,14 @@ function MABChipVisual({
 export default function PlaceValueMABVisual({
   questionData,
   title = "MAB model",
-  hideCounts = false,
+  hideCounts: hideCountsProp = false,
 }: {
   questionData: MABVisualData;
   title?: string;
-  /** The counts are the question (Level 2, L2-NN-J01): no count under a column, none read aloud, hundreds as flats. */
+  /** The counts are the question (Level 2, L2-NN-J01): no count under a column, none read aloud, blocks in proportion. */
   hideCounts?: boolean;
 }) {
+  const hideCounts = hideCountsProp || questionData.hideCounts === true;
   const visiblePlaces = questionData.placeValues;
   const diagramSpeech = hideCounts
     ? `${visiblePlaces.map((place) => placeLabel(place).toLowerCase()).join(", ")} blocks. Count each kind.`
@@ -162,7 +173,7 @@ export default function PlaceValueMABVisual({
               <div className="mt-3">
                 <MABChipVisual place={place} count={count} flats={hideCounts} />
               </div>
-              {hideCounts ? null : (
+              {hideCounts && count !== null ? null : (
                 <div className="mt-2 text-sm text-gray-600">
                   {count === null ? "Missing part" : `${count} ${countLabel(place, count)}`}
                 </div>

@@ -68,11 +68,14 @@ export function JumpsReplay({ plan }: P<"jumps">) {
 const PLACE_LABEL: Record<MatPlace, string> = { ten_thousands: "Ten thousands", thousands: "Thousands", hundreds: "Hundreds", tens: "Tens", ones: "Ones" };
 const PLACE_VALUE: Record<MatPlace, number> = { ten_thousands: 10000, thousands: 1000, hundreds: 100, tens: 10, ones: 1 };
 
-/** One block of a place, drawn with the boards' own MAB pieces (a little smaller). */
+/**
+ * One block of a place, drawn with the boards' own MAB pieces (a little smaller). A ten rod is as long
+ * as a hundred flat's side (a flat is 10 rods wide), so a hundred never looks smaller than a ten (L2-NN-J01).
+ */
 function Block({ place, second }: { place: MatPlace; second?: boolean }) {
   const ring = second ? { boxShadow: "0 0 0 2px #fff", borderRadius: 5 } : undefined;
   if (place === "ones") return <span className="block h-[15px] w-[15px] rounded-[3px] border-2 border-[#b45309] bg-[#fcd34d]" style={ring} />;
-  if (place === "tens") return <span className="block" style={ring}><TenRod height={52} width={11} /></span>;
+  if (place === "tens") return <span className="block" style={ring}><TenRod height={40} width={10} /></span>;
   if (place === "hundreds") return <span className="block" style={ring}><HundredFlat size={40} /></span>;
   return (
     <span className="relative block h-[30px] w-[30px] rounded-[5px] border-2 border-[#5b21b6] bg-[#c4b5fd]" style={{ boxShadow: `4px -4px 0 #7c3aed${second ? ", 0 0 0 2px #fff" : ""}` }}>
