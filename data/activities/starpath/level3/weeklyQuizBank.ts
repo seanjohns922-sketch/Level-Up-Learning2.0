@@ -79,7 +79,7 @@ const COMPARISONS = [
   { ids: ["cube", "prism"], prompt: "What feature do both objects share?", correct: "Both have 12 edges and 8 vertices", wrong: ["Both have a curved surface and 8 edges", "Both have 5 faces and 6 vertices"] },
   { ids: ["cone", "pyramid"], prompt: "What feature do both objects share?", correct: "Both have a vertex", wrong: ["Both have no edges", "Both have a curved surface"] },
   { ids: ["cylinder", "cone"], prompt: "How are these objects different?", correct: "Only the cone has a vertex", wrong: ["Only the cylinder is curved", "Only the cylinder has a vertex"] },
-  { ids: ["cube", "pyramid"], prompt: "How are these objects different?", correct: "They have different numbers of faces", wrong: ["They have the same number of faces", "Only the pyramid has flat faces"] },
+  { ids: ["cube", "pyramid"], prompt: "How are these objects different?", correct: "They have different numbers of faces", wrong: ["They have the same number of faces", "Only the pyramid has a flat square face"] },
 ] as const;
 
 function objectCompare(index: number, target: number): PracticeTask {
