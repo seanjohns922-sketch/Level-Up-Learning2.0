@@ -275,6 +275,7 @@ const RANDOM_OR_NOT: [string, "Random" | "Non-random", string][] = [
   ["Every 10th name on the roll is chosen after a random start.", "Random", "A random start gives each name a chance."],
   ["Students who reply to an email invitation are used.", "Non-random", "Volunteers choose themselves."],
   ["A teacher chooses students she thinks are typical.", "Non-random", "Personal judgement decides who is chosen."],
+  ["A quota sample asks the first 10 boys and 10 girls who walk past.", "Non-random", "Whoever walks past first fills each quota, so chance does not decide who is chosen."],
 ];
 const randomVsNon: Form[] = [
   (r) => {
