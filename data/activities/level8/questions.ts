@@ -3,7 +3,7 @@ import {
   type Level8Realm,
 } from "@/lib/level8-config";
 import { pickLevel7LessonQuiz, promptTemplate } from "@/lib/level7-quiz";
-import { numberLessons, numberFormAliases } from "./number";
+import { numberLessons, numberFormAliases, numberQuizLessons } from "./number";
 import { measurementLessons, measurementFormAliases } from "./measurement";
 import { spaceLessons, spaceFormAliases } from "./space";
 import { patternLessons, patternFormAliases } from "./pattern";
@@ -20,11 +20,27 @@ export const LEVEL8_FACTORIES: Record<Level8Realm, LessonFactory[]> = {
   statistics: statisticsLessons,
   chance: chanceLessons,
 };
+/**
+ * Weekly-quiz versions of a few lessons, by lesson index ((week − 1) × 3 + lesson − 1). Each draws the same
+ * form and numbers as the lesson for a seed; only the forms noted in the realm's file read differently in a quiz.
+ */
+const LEVEL8_QUIZ_FACTORIES: Partial<Record<Level8Realm, Readonly<Record<number, LessonFactory>>>> = {
+  number: numberQuizLessons,
+};
 export function level8Question(
   realm: Level8Realm,
   week: number,
   lesson: number,
   seed: number,
+) {
+  return drawLevel8Question(realm, week, lesson, seed, false);
+}
+function drawLevel8Question(
+  realm: Level8Realm,
+  week: number,
+  lesson: number,
+  seed: number,
+  quiz: boolean,
 ) {
   if (
     !Number.isInteger(week) ||
@@ -35,7 +51,8 @@ export function level8Question(
     lesson > 3
   )
     throw new Error("Invalid Level 8 lesson");
-  const factory = LEVEL8_FACTORIES[realm][(week - 1) * 3 + lesson - 1];
+  const index = (week - 1) * 3 + lesson - 1;
+  const factory = (quiz ? LEVEL8_QUIZ_FACTORIES[realm]?.[index] : undefined) ?? LEVEL8_FACTORIES[realm][index];
   if (!factory)
     throw new Error(`Missing Level 8 lesson ${realm}/${week}/${lesson}`);
   // An answer asked for "to N decimal places" is never a whole number, or the instruction would be
@@ -82,7 +99,7 @@ export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
   const taken = new Set<string>(LEVEL8_TEACHING[realm][week - 1].flatMap((guide) => (guide.example ? [guide.example.prompt, "prompt:" + guide.example.prompt] : [])));
   return [1, 2, 3].flatMap((lesson) =>
     pickLevel7LessonQuiz(
-      (_role, seed) => level8Question(realm, week, lesson, seed),
+      (_role, seed) => drawLevel8Question(realm, week, lesson, seed, true),
       810007 + week * 10007 + lesson * 101 + attempt * 1000003,
       // Identical wording reads as the same question whatever the diagram, so a prompt appears once per quiz,
       // and so does an experiment: two questions on one setup give each other's answers away.

@@ -111,6 +111,33 @@ function PercentBar({ v }: { v: Extract<Number8Visual, { kind: "percentbar" }> }
   );
 }
 
+/** A cube drawn from the front, its top and right faces slanting back: front square, then the two shaded faces. */
+function Cube({ x, base, edge, fill, label }: { x: number; base: number; edge: number; fill: [string, string, string]; label: string }) {
+  const d = edge * 0.42, top = base - edge;
+  return (
+    <g stroke={INK} strokeWidth={2} strokeLinejoin="round">
+      <path d={`M${x} ${top}L${x + d} ${top - d}H${x + edge + d}L${x + edge} ${top}Z`} fill={fill[1]} />
+      <path d={`M${x + edge} ${top}L${x + edge + d} ${top - d}V${base - d}L${x + edge} ${base}Z`} fill={fill[2]} />
+      <rect x={x} y={top} width={edge} height={edge} fill={fill[0]} />
+      <text x={x + edge / 2} y={base + 22} textAnchor="middle" fontSize={17} fontWeight={700} fill={INK} stroke="none">{label}</text>
+    </g>
+  );
+}
+
+function Cubes({ v }: { v: Extract<Number8Visual, { kind: "cubes" }> }) {
+  // One scale for both cubes, so the small one shows how it compares without a grid to count.
+  const big = 150, small = (v.small / v.large) * big, base = 200, gap = 56;
+  const width = 20 + big * 1.42 + gap + small * 1.42 + 20;
+  return (
+    <svg viewBox={`0 0 ${width} 236`} className="mx-auto max-h-72 w-full max-w-md" role="img" aria-label={number8VisualSpeech(v)}>
+      <Cube x={20} base={base} edge={big} fill={["#d3c0f7", "#e9dffb", "#b9a1ec"]} label={`${v.large} ${v.unit}`} />
+      <Cube x={20 + big * 1.42 + gap} base={base} edge={small} fill={["#ffb12e", "#ffd08a", "#e8930f"]} label={`${v.small} ${v.unit}`} />
+      <text x={20 + big * 0.71} y={18} textAnchor="middle" fontSize={14} fill={MUTED}>Large cube</text>
+      <text x={20 + big * 1.42 + gap + small * 0.71} y={base - small - small * 0.42 - 12} textAnchor="middle" fontSize={14} fill={MUTED}>Small cube</text>
+    </svg>
+  );
+}
+
 function Lengths({v}:{v:Extract<Number8Visual,{kind:"lengths"}>}) {
   const total=v.lengths.reduce((a,b)=>a+b,0),gap=v.object==='pipe'?8:2,scale=(400-gap*(v.lengths.length-1))/total;
   return <><svg viewBox="0 0 440 100" role="img" aria-label={number8VisualSpeech(v)} className="mx-auto w-full max-w-xl">{v.lengths.map((len,i)=>{const x=20+v.lengths.slice(0,i).reduce((a,b)=>a+b,0)*scale+i*gap,w=len*scale;return <g key={i}>
@@ -139,6 +166,7 @@ export default function NumberVisual({ visual }: { visual: Number8Visual }) {
       {visual.kind === "factors" && <Factors v={visual} />}
       {visual.kind === "division" && <Division v={visual} />}
       {visual.kind === "percentbar" && <PercentBar v={visual} />}
+      {visual.kind === "cubes" && <Cubes v={visual} />}
     </div>
   );
 }
