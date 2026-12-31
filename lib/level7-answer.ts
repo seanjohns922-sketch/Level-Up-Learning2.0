@@ -1,6 +1,6 @@
 import {ungroupDigits} from './display-text';
 /** Input and marking contract shared by Level 7 practice and weekly quizzes. */
-export type Level7Answer = {kind:'number'|'fraction'|'ratio'|'coordinates'|'list'|'expression'|'text'|'points'|'set'|'build'|'place'|'sorter';expected:string;prompt:string;unit?:string;format?:'decimal'|'fraction'|'simplest'|'integer'|'expanded'|'factorised';labels?:string[];build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
+export type Level7Answer = {kind:'number'|'fraction'|'ratio'|'coordinates'|'list'|'expression'|'text'|'points'|'set'|'build'|'place'|'sorter';expected:string;prompt:string;unit?:string;/** Set on Level 7 lesson and weekly-quiz answers: their marking accepts a right answer written in a sensible form (see level7Loose). */lessonLevel?:7;format?:'decimal'|'fraction'|'simplest'|'integer'|'expanded'|'factorised';labels?:string[];build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
 type P={x:number;y:number};
 /** A lettered shape on the −6 to 6 coordinate grid, with an optional mirror, centre and worked image. */
 export type Level7Plane={shape:P[];labels:string[];mirror?:'x'|'y';mirrorX?:number[];centre?:P;image?:P[];solution?:P[];turn?:{centre:P;clockwise:boolean;degrees:90|180|270}};
@@ -49,8 +49,9 @@ export function level7Answer(q:Question):Level7Answer|null{
  const prompt=p.replace(/Which list is the complete sample space\?/,'List every outcome in the sample space.').replace(/Which fraction is at P\?/,'What fraction is at P?').replace(/Which expression matches\?/,'Write an expression.').replace(/Which expression gives/g,'Write an expression for').replace(/Which ordered pair/g,'What ordered pair');
  // An empty answerUnit means the generator has declared the answer unitless.
  const unit=q.answerUnit!==undefined?(q.answerUnit==='dollars'?'$':q.answerUnit||undefined):/percentage|percent(?!age)/i.test(p)&&!p.includes('decimal')?'%':/in cm³/.test(p)?'cm³':/in m³/.test(p)?'m³':/in cm²/.test(p)?'cm²':/in m²/.test(p)?'m²':/in degrees/.test(p)?'°':/in dollars/.test(p)?'$':/in mL/.test(p)?'mL':/in g\/cm³/.test(p)?'g/cm³':/\bin (?:litres|L)\b|How many litres/.test(p)?'L':/\bin km\b/.test(p)?'km':/\bin kg\b/.test(p)?'kg':/\bin cm\b(?![²³])/.test(p)?'cm':/\bin (?:metres|m)\b(?![²³])/.test(p)?'m':undefined;
- const base={expected,prompt,unit};
- if(/prime factorisation|expanded form/i.test(p))return null;
+ const base={expected,prompt,unit,lessonLevel:7 as const};
+ // Writing a factorisation or an expanded form stays a choice; a plain number about one ("What number does it equal?") is typed.
+ if(/prime factorisation|expanded form/i.test(p)&&scalarAnswer(expected)===null)return null;
  if(expected.includes('=')&&!/^[a-zA-Z]\s*=/.test(expected))return null;
 
  if(/sample space/.test(p)&&/^\d+(?:,\s*\d+)+$/.test(expected))return {...base,kind:'set'};
@@ -86,7 +87,7 @@ export function level7Answer(q:Question):Level7Answer|null{
  if(q.answer.includes('÷')&&/calculation/i.test(p))return {...base,unit:undefined,kind:'expression'};
  if(scalarAnswer(expected)!==null){const format=/simplest/.test(p)?'simplest':/decimal/.test(p)?'decimal':/fraction/.test(p)?'fraction':undefined;return {...base,kind:format==='fraction'||format==='simplest'||expected.includes('/')?'fraction':'number',format};}
  if(/^-?[\d./]+(?:,\s*-?[\d./]+){1,5}$/.test(expected))return {...base,kind:'list',labels:q.answerLabels??expected.split(',').map((_,i)=>`Value ${i+1}`)};
- if(/^[\d\s.nxpyThVClw+*/()=−²³⁴⁵⁶⁷⁸⁹⁰¹-]+$/.test(expected)&&/[a-zA-Z+*()/=²³⁴⁵⁶⁷⁸⁹-]/.test(expected)&&!expected.includes(';'))return {...base,kind:'expression'};
+ if(/^[\d\s.nxpyThVClw+*/()=−²³⁴⁵⁶⁷⁸⁹⁰¹-]+$/.test(expected)&&/[a-zA-Z+*()/=²³⁴⁵⁶⁷⁸⁹-]/.test(expected)&&!expected.includes(';'))return {...base,unit:undefined,kind:'expression'}; // A calculation or expression box shows no unit beside it ("cm²" read as part of the answer).
  // Short shape names are recalled; explanatory and yes/no judgements remain choices.
  if(q.lessonId.startsWith('y7-space-')&&/^(Acute|Obtuse|Right-angled|Equilateral|Isosceles|Scalene|Square|Rectangle|Rhombus|Parallelogram|Trapezium|Kite|Concave|Convex|Regular convex|Irregular convex|Non-square rectangle|Non-square rhombus|Other quadrilateral|Cube|Square pyramid|Triangular pyramid|Triangular prism|Rectangular prism|Pentagonal prism|Net|Height plan|Isometric drawing)$/i.test(expected))return {...base,kind:'text'};
  return null;
@@ -113,12 +114,39 @@ function expressionInForm(spec:Level7Answer,answer:string){
  if(spec.format==='factorised'){const outside=(t:string)=>t.match(/^(-?\d*[a-zA-Z]*)\(([^()]+)\)$/)?.[1];const mine=outside(s);return mine!==undefined&&mine===outside(clean(spec.expected).replace(/\s+|\*/g,''));}
  return true;
 }
-/** Removes a typed unit: "$12", "12 cm", and for dollar rates "$17/kg" or "17/kg". */
-export function stripAnswerUnit(spec:Level7Answer,value:string){const s=value.trim();if(spec.unit==='$')return s.replace(/^\$\s*/,'');if(spec.unit?.startsWith('$/')){const per=spec.unit.slice(1);const t=s.replace(/^\$\s*/,'');return t.endsWith(spec.unit)?t.slice(0,-spec.unit.length).trim():t.endsWith(per)?t.slice(0,-per.length).trim():t;}return spec.unit&&s.endsWith(spec.unit)?s.slice(0,-spec.unit.length).trim():s;}
+/**
+ * Level 7 answers written in a sensible form: "60 degrees", "x = 5", "21 tiles", "A$500", "−$230", "60%" or "2 °C"
+ * where no unit shows by the box. Only the words and signs around the number go, so the number itself is still marked
+ * and a wrong number never passes.
+ */
+export function level7LooseNumber(value:string){
+ let t=value.trim().replace(/^[a-zA-Z]\s*=\s*/,'');
+ // A word or two before the number: "Stage 6", "about 60" (never a sign or digit).
+ t=t.replace(/^(?:[a-zA-Z]+\s+){1,2}(?=[-−–$¥A]?[\d.$¥])/,'');
+ // A currency sign, after any minus: "−$230" → "−230", "A$500", "¥83160".
+ t=t.replace(/^([-−–]?)\s*(?:A\$|AU\$|AUD\s*|\$|¥)\s*/i,'$1');
+ // A unit, symbol or word after the number: %, °, °C, degrees, cm², tiles, km per hour.
+ return t.replace(/\s*(?:%|°\s*[CF]?|[a-zA-Z][a-zA-Z²³/.\s]*)$/,'').trim();
+}
+/** Level 7 one-word answers in a sensible form: "Player A" for A, "fair" for Equal, "positive skew" for Positive, "Right" for right-angled. */
+function level7LooseWord(spec:Level7Answer,value:string){
+ const y=spec.expected.trim().toLowerCase();
+ let t=value.trim().replace(/[.!]+$/,'');
+ if(/^[a-e]$/.test(y))t=t.replace(/^(?:player|bag|group|model|spinner|team|box|store|pack|option|plan|shape|class|sample|game|machine|design|investigation|method)\s+(?=[a-e]$)/i,'');
+ if(y==='equal'&&/^(?:fair|equally likely|equal chances?|the same|same|equal)$/i.test(t))return spec.expected;
+ if(/^(?:positive|negative)$/.test(y)){const m=t.match(/^(positive|negative)(?:ly)?(?:[ -]skew(?:ed)?)?$/i);if(m)return m[1];}
+ if(y==='symmetric'&&/^symmetrical$/i.test(t))return spec.expected;
+ if(y==='right-angled'&&/^right(?:[ -]angle[d]?)?(?: triangle)?$/i.test(t))return spec.expected;
+ return t.replace(/^(scalene|isosceles)\s+right(?:[ -]angle)?$/i,'$1 right-angled');
+}
+/** Removes a typed unit: "$12", "12 cm", and for dollar rates "$17/kg" or "17/kg". Level 7 answers also lose the words around a number (level7LooseNumber). */
+export function stripAnswerUnit(spec:Level7Answer,value:string):string{const s=value.trim();if(spec.lessonLevel===7&&(spec.kind==='number'||spec.kind==='fraction'))return level7LooseNumber(stripAnswerUnit({...spec,lessonLevel:undefined},s));if(spec.unit==='$')return s.replace(/^\$\s*/,'');if(spec.unit?.startsWith('$/')){const per=spec.unit.slice(1);const t=s.replace(/^\$\s*/,'');return t.endsWith(spec.unit)?t.slice(0,-spec.unit.length).trim():t.endsWith(per)?t.slice(0,-per.length).trim():t;}return spec.unit&&s.endsWith(spec.unit)?s.slice(0,-spec.unit.length).trim():s;}
 export function markLevel7Answer(spec:Level7Answer,response:string):boolean{
  if(spec.kind==='build')return buildMeets(spec.build!,response.split(',').map(Number));
  if(spec.kind==='sorter')return sorterMeets(spec.sorter!,response.split('|'));
- const a=clean(stripAnswerUnit(spec,response)),b=clean(spec.expected);if(!a)return false;
+ const loose=spec.lessonLevel===7;
+ const typed=loose&&spec.kind==='text'?level7LooseWord(spec,response):loose&&(spec.kind==='list'||spec.kind==='coordinates')?response.split(',').map(level7LooseNumber).join(','):response;
+ const a=clean(stripAnswerUnit(spec,typed)),b=clean(spec.expected);if(!a)return false;
  const near=(x:number|null,y:number|null)=>x!==null&&y!==null&&Math.abs(x-y)<=1e-8*Math.max(1,Math.abs(y));
  if(spec.kind==='number'||spec.kind==='fraction'){
   if(spec.format==='decimal'&&a.includes('/'))return false;
@@ -137,6 +165,7 @@ export function markLevel7Answer(spec:Level7Answer,response:string):boolean{
  if(spec.kind==='coordinates'||spec.kind==='list'){const parts=(s:string)=>s.replace(/[()]/g,'').split(',').map(scalarAnswer),x=parts(a),y=parts(b);return x.length===y.length&&x.every((v,i)=>near(v,y[i]));}
  if(spec.kind==='expression'){
   if(/model|expression|calculation/i.test(spec.prompt)&&!/[a-zA-Z+*/()^=-]/.test(a))return false;
+  if(loose&&!/[a-zA-Z]/.test(b))return calculationShowsMethod(spec,a,b)&&near(expressionValue(timesSign(a),{}),expressionValue(b,{}));
   const variables=[...new Set(b.replace(/^[a-zA-Z]\s*=/,'').match(/[a-zA-Z]/g)??[])];if((a.replace(/^[a-zA-Z]\s*=/,'').match(/[a-zA-Z]/g)??[]).some(v=>!variables.includes(v)))return false;
   return expressionInForm(spec,a)&&[0,1,2,3,5,7,11,13,17].every(n=>{const vals=Object.fromEntries(variables.map((v,i)=>[v,((n+1)**(i+1))%19-7]));return near(expressionValue(a,vals),expressionValue(b,vals));});
  }
@@ -144,6 +173,24 @@ export function markLevel7Answer(spec:Level7Answer,response:string):boolean{
  // Shape names forgive a small slip (sqaure, rectagle) but never accept a different shape name.
  if(SHAPE_WORDS.has(y)&&!SHAPE_WORDS.has(x))return typoDistance(x,y)<=(y.length>=8?2:y.length>=5?1:0);
  return false;
+}
+/** "8 x 5" typed for 8 × 5 in a calculation without letters. */
+const timesSign=(s:string)=>s.replace(/(?<=[\d)])\s*[xX]\s*(?=[\d(])/g,'*');
+/**
+ * A Level 7 "Which calculation / addition / multiplication …" answer must show a method: an operation sign, not a copy of a
+ * calculation printed in the question, no "+ 0" or "× 1" padding the expected calculation does not have, a times sign when
+ * it asks for a multiplication and a plus sign when it asks for an addition.
+ */
+function calculationShowsMethod(spec:Level7Answer,a:string,b:string){
+ const t=timesSign(a).replace(/\s+/g,''),e=b.replace(/\s+/g,'');
+ if(!/[+*/-]/.test(t.replace(/^-/,'')))return false;
+ const printed=(clean(spec.prompt).match(/[-(\d][\d.,/()+*\s-]*[\d)]/g)??[]).map(x=>x.replace(/\s+/g,'').replace(/,/g,'')).filter(x=>/\d[+*/-]|\)[+*/-]/.test(x));
+ if(printed.includes(t.replace(/,/g,'')))return false;
+ const pad=/[+-]0(?![\d.])|(?<![\d.])0\+|[*/]1(?![\d.])|(?<![\d.])1\*/g,padding=(x:string)=>(x.match(pad)??[]).length;
+ if(padding(t)>padding(e)||!/[+*/-]/.test(t.replace(pad,'').replace(/^-/,'')))return false;
+ if(/\bmultiplication\b/i.test(spec.prompt)&&!t.includes('*'))return false;
+ if(/\baddition\b/i.test(spec.prompt)&&!t.includes('+'))return false;
+ return true;
 }
 const SHAPE_WORDS=new Set(['acute','obtuse','rightangled','equilateral','isosceles','scalene','square','rectangle','rhombus','parallelogram','trapezium','kite','quadrilateral','concave','convex','regularconvex','irregularconvex','nonsquarerectangle','nonsquarerhombus','otherquadrilateral','triangle','pentagon','hexagon','octagon','cube','squarepyramid','triangularpyramid','triangularprism','rectangularprism','pentagonalprism','regularpentagon','regularhexagon','irregularpentagon','irregularhexagon','concavepentagon','concavehexagon','isoscelesacute','isoscelesrightangled','isoscelesobtuse','scaleneacute','scalenerightangled','scaleneobtuse']);
 /** Edit distance where swapping two neighbouring letters counts as one slip. */
