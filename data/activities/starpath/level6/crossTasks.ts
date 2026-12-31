@@ -30,7 +30,7 @@ export function sliceShapeTask(round: number, target: number): CrossTask {
     prompt: "Slide the cut through the object. What 2D shape is the cross-section?",
     speakText: "A cross-section is the flat shape you see where the object is cut. Slide the cut and look at the shape it makes.",
     options, correctOptionIds: [correctId],
-    feedback: { correct: `Correct — a horizontal slice of a ${obj.name.toLowerCase()} is a ${obj.sectionName}.`, wrong: "Look at the flat shape the cut plane reveals, then match it." },
+    feedback: { correct: `Correct — a horizontal slice of a ${obj.name.toLowerCase()} is a ${obj.sectionName}.`, wrong: `A horizontal slice of a ${obj.name.toLowerCase()} is a ${obj.sectionName}, the same shape as its base.` },
   };
 }
 
@@ -61,7 +61,7 @@ export function predictTask(round: number, target: number): CrossTask {
     prompt: "Before you slice: what shape will a horizontal cut of this object make?",
     speakText: "Picture the object's base. A horizontal cut makes the same shape as the base. Predict it, then slide to check.",
     options, correctOptionIds: [correctId],
-    feedback: { correct: `Predicted correctly — a horizontal cut matches the base: a ${obj.sectionName}.`, wrong: "A horizontal cut is the same shape as the object's base. Check by slicing." },
+    feedback: { correct: `Predicted correctly — a horizontal cut matches the base: a ${obj.sectionName}.`, wrong: `A horizontal cut is the same shape as the object's base, so it makes a ${obj.sectionName}.` },
   };
 }
 

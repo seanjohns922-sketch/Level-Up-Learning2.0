@@ -65,6 +65,8 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
   if (task.kind === "starpathComposite") return compositeAnswerWords(task);
   if (task.kind === "mcq") return task.answer ?? null;
   if (task.kind === "angleReason") return angleReasonCorrectAnswer(task);
+  // Level 6 cross-sections: the right choice by name ("Circle"), not its option id.
+  if (task.kind === "starpathCrossSection") return task.correctOptionIds.map((id) => readableOptionLabel(task, id) ?? id).join(", ") || null;
   if (task.kind === "count") return String(task.count);
   if (task.kind === "order3") return task.direction === "ASC"
     ? [...task.numbers].sort((a, b) => a - b).join(", ")

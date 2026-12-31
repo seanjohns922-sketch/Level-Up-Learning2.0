@@ -243,9 +243,10 @@ export default function StarpathCrossSectionCard({ task, onCorrect, onWrong, ass
           <OptionButton key={option.id} selected={chosen === option.id} onClick={() => { if (!settled) setChosen(option.id); }}>{option.label}</OptionButton>
         ))}
       </div>
-      <div className="flex justify-center">
+      {/* Once answered, Check goes, so the lesson's Next button fits on an iPad screen (1180 × 820). */}
+      {settled && !assessmentMode ? null : <div className="flex justify-center">
         <button type="button" onClick={submit} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-2xl bg-emerald-600 px-7 font-black text-white shadow-md transition hover:bg-emerald-700 active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
-      </div>
+      </div>}
       <style>{`.l6cross-stage{background:radial-gradient(120% 90% at 50% 4%, #20204e 0%, #141235 48%, #0b0a24 100%);box-shadow:0 14px 34px -16px rgba(10,8,40,.6), inset 0 0 0 1px rgba(148,163,255,.14);}`}</style>
     </div>
   );
