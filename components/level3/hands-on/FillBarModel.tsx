@@ -155,10 +155,17 @@ export default function FillBarModel({ plan, onCorrect, onWrong }: {
               Step {index + 1}{index < stepIndex ? `: ${done.from} ${minus(done.sign)} ${done.change} = ${done.result} ✓` : ""}
             </span>
           ))}
+          {/* Once chosen, the estimate rides beside the steps so the answer row still fits the screen. */}
+          {ask?.kind === "estimate" && estimated ? (
+            <span className="flex items-center gap-2 text-[16px] font-bold text-[#3f5f59]">
+              <span className="rounded-full bg-[#0f766e] px-3 py-1 text-[15px] font-extrabold text-white">Estimate: about {ask.answer}</span>
+              Your answer should be close to {ask.answer}.
+            </span>
+          ) : null}
         </div>
       ) : null}
 
-      {ask?.kind === "estimate" ? (
+      {ask?.kind === "estimate" && !(estimated && plan.steps.length > 1) ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#f0fbf8] px-4 py-3">
           <span className="text-[14px] font-extrabold uppercase tracking-[0.1em] text-[#0f766e]">Estimate first</span>
           {estimated ? (

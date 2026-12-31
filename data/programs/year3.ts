@@ -1138,17 +1138,19 @@ const YEAR3_PROGRAM_RAW: WeekPlan[] = [
           "Order benchmark fractions on a number line"
         ),
         activities: [
+          // Year 3 fractions: halves to fifths; orders use unit fractions or one shared bottom number (L3-NN-03).
           makeActivity("number_line_place", 2, {
             mode: "place_fraction",
-            denominators: [2, 3, 4, 5, 10],
+            denominators: [2, 3, 4, 5],
           }),
           makeActivity("number_line_place", 1, {
             mode: "pick_point",
-            denominators: [2, 3, 4, 5, 10],
+            denominators: [2, 3, 4, 5],
           }),
           makeActivity("number_line_place", 1, {
             mode: "order_fractions",
-            denominators: [2, 3, 4, 5, 10],
+            denominators: [2, 3, 4, 5],
+            orderSets: "unit_or_same_denominator",
           }),
         ],
         curriculum: ["AC9M3N02"],

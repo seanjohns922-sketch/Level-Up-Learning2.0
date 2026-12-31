@@ -32,7 +32,8 @@ export default function PriceLine({ plan, onCorrect, onWrong }: {
   function jump() {
     if (!open || ready) return;
     setJumps(jumps + 1);
-    void speak(dollars(price * (jumps + 1)));
+    // The last landing is the total the child types, so it is never said or printed.
+    if (jumps + 1 < plan.quantity) void speak(dollars(price * (jumps + 1)));
   }
 
   return (
@@ -59,7 +60,7 @@ export default function PriceLine({ plan, onCorrect, onWrong }: {
         {Array.from({ length: jumps + 1 }, (_, index) => (
           <div key={index} className="absolute top-[90px] flex -translate-x-1/2 flex-col items-center" style={{ left: `${x(price * index)}%` }}>
             <span className={`h-[20px] w-[20px] rounded-full border-[3px] border-[#0f766e] ${index ? "bg-[#ccfbf1]" : "bg-white"}`} />
-            <span className={`mt-1 font-[family-name:var(--font-display)] font-black ${index % 2 && plan.quantity > 6 ? "translate-y-5" : ""} ${index === jumps && index ? "text-[18px] text-[#c2410c]" : "text-[15px] text-[#134e4a]"}`}>{dollars(price * index)}</span>
+            <span className={`mt-1 font-[family-name:var(--font-display)] font-black ${index % 2 && plan.quantity > 6 ? "translate-y-5" : ""} ${index === jumps && index ? "text-[18px] text-[#c2410c]" : "text-[15px] text-[#134e4a]"}`}>{index === plan.quantity ? "?" : dollars(price * index)}</span>
           </div>
         ))}
       </div>
@@ -70,7 +71,7 @@ export default function PriceLine({ plan, onCorrect, onWrong }: {
           +{dollars(price)}
         </DragPiece>
         <span aria-live="polite" className="min-w-[200px] flex-1 text-[18px] font-bold text-[#134e4a]">
-          {jumps ? `${jumps} ${plan.item}${jumps === 1 ? "" : "s"}: ${dollars(price * jumps)}` : `One jump for each ${plan.item}.`}
+          {jumps ? `${jumps} ${plan.item}${jumps === 1 ? "" : "s"}${ready ? ". What is the total?" : `: ${dollars(price * jumps)}`}` : `One jump for each ${plan.item}.`}
           {!ready && open ? <span className="text-[#3f5f59]"> · {plan.quantity - jumps} more</span> : null}
         </span>
         <DragSecondaryButton onClick={() => setJumps(Math.max(0, jumps - 1))} disabled={!jumps}>Take back</DragSecondaryButton>

@@ -34,9 +34,11 @@ export function CountCents({ plan, onCorrect, onWrong }: { plan: Extract<Level3H
   const [note, setNote] = useState("");
   const totals = pieces.map((_, index) => pieces.slice(0, index + 1).reduce((sum, value) => sum + toCents(value), 0));
   const ready = counted === pieces.length;
+  // The last total is the answer the child types, so the card never prints or says it.
+  const last = pieces.length - 1;
 
   function touch(index: number) {
-    if (index < counted) return void speak(`${totals[index]} cents`);
+    if (index < counted) return index === last ? undefined : void speak(`${totals[index]} cents`);
     if (toCents(pieces[index]!) !== toCents(pieces[counted]!)) {
       setNote(`Start with the biggest. Touch the ${moneyPieceFor(pieces[counted]!)!.label} next.`);
       return;
@@ -44,7 +46,7 @@ export function CountCents({ plan, onCorrect, onWrong }: { plan: Extract<Level3H
     // Equal pieces are interchangeable: the next one counted is always the next in the row.
     setNote("");
     setCounted(counted + 1);
-    void speak(`${totals[counted]} cents`);
+    if (counted !== last) void speak(`${totals[counted]} cents`);
   }
 
   return (
@@ -59,20 +61,20 @@ export function CountCents({ plan, onCorrect, onWrong }: { plan: Extract<Level3H
               type="button"
               data-money-piece={value}
               data-counted={done ? "yes" : "no"}
-              aria-label={done ? `${moneyPieceFor(value)!.label}, counted: ${totals[index]} cents` : `${moneyPieceFor(value)!.label}. Touch to count it on`}
+              aria-label={done ? `${moneyPieceFor(value)!.label}, counted${index === last ? "" : `: ${totals[index]} cents`}` : `${moneyPieceFor(value)!.label}. Touch to count it on`}
               onClick={() => touch(index)}
               className={`relative rounded-2xl p-2 transition active:scale-95 ${done ? "bg-[#ecfdf5] shadow-[0_0_0_4px_#5eead4]" : index === counted ? "bg-white shadow-[0_0_0_4px_rgba(249,115,22,0.35)]" : "bg-white"}`}
             >
               <MoneyArt value={value} />
-              {done ? <span className={`absolute -right-3 -top-4 rounded-full border-[3px] border-white px-2.5 font-[family-name:var(--font-display)] text-[18px] font-black leading-7 text-white ${index === counted - 1 ? "bg-[#f97316]" : "bg-[#0f766e]"}`}>{totals[index]}c</span> : null}
+              {done ? <span className={`absolute -right-3 -top-4 rounded-full border-[3px] border-white px-2.5 font-[family-name:var(--font-display)] text-[18px] font-black leading-7 text-white ${index === counted - 1 ? "bg-[#f97316]" : "bg-[#0f766e]"}`}>{index === last ? "?" : `${totals[index]}c`}</span> : null}
             </button>
           );
         })}
       </div>
       <div aria-live="polite" className="flex flex-wrap items-center justify-center gap-x-3 rounded-xl bg-[#f0fbf8] px-4 py-2.5 text-center">
         <span className="font-[family-name:var(--font-display)] text-[24px] font-black text-[#0f2f2a]">
-          {counted ? totals.slice(0, counted).map((total, index) => `${index ? " → " : ""}${total}c`).join("") : "Touch the biggest one first"}
-          {counted && !ready ? " → ?" : ""}
+          {counted ? totals.slice(0, Math.min(counted, last)).map((total, index) => `${index ? " → " : ""}${total}c`).join("") : "Touch the biggest one first"}
+          {counted ? `${counted > 1 || ready ? " → " : ""}?` : ""}
         </span>
         {note ? <span className="basis-full text-[17px] font-bold text-[#b45309]">{note}</span> : null}
       </div>

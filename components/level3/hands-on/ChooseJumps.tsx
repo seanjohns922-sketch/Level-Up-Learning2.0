@@ -51,12 +51,14 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
   function jump(size: number) {
     if (!line || ready) return;
     const isRoundUp = size === plan.roundUp && left > 0 && size - left <= 9;
+    // Counting up, the gap is the answer, so no note says how much is left; jumping on or back,
+    // the end is the answer, so no note names it.
     if (size > 0 && size > left && !isRoundUp) {
-      setRefusal(left < 0 ? `You are past ${line.end}. Jump back ${-left}.` : mode === "up" ? `Too far: that jumps past ${line.end}. Only ${left} more to go.` : `Too far: only ${left} more to jump.`);
+      setRefusal(left < 0 ? `You went too far. Jump back ${-left}.` : mode === "up" ? `Too far: that jumps past ${line.end}. Try a smaller jump.` : `Too far: only ${left} more to jump.`);
       return;
     }
     if (size < 0 && (left >= 0 || -size > -left)) {
-      setRefusal(left >= 0 ? `Jump back only after you round up past ${line.end}.` : `Too far back: jump back ${-left}.`);
+      setRefusal(left >= 0 ? "Jump back only after you round up too far." : `Too far back: jump back ${-left}.`);
       return;
     }
     setRefusal("");
@@ -138,9 +140,10 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
             <span aria-live="polite" className="min-w-0 flex-1 font-[family-name:var(--font-display)] text-[22px] font-black text-[#0f2f2a]">
-              {jumps.length ? `${line.direction === -1 ? "Jumped back" : "Jumps"}: ${signedSum(jumps)} = ${jumped}` : "No jumps yet"}
+              {/* Counting up, the jumps add up to the answer, so the child adds them; the card never does. */}
+              {jumps.length ? `${line.direction === -1 ? "Jumped back" : "Jumps"}: ${signedSum(jumps)}${mode === "up" ? "" : ` = ${jumped}`}` : "No jumps yet"}
               <span className={`ml-2 font-sans text-[17px] font-bold ${refusal ? "text-[#c2410c]" : "text-[#3f5f59]"}`}>
-                {refusal || (ready ? (mode === "up" ? "· The gap is the answer." : `· You landed on ${line.end}.`) : left < 0 ? `· ${-left} past ${line.end}: jump back` : `· ${left} more to ${mode === "up" ? "reach " + line.end : "jump"}`)}
+                {refusal || (ready ? (mode === "up" ? `· You reached ${line.end}. Add up your jumps.` : "· Your jumps are done.") : left < 0 ? `· ${-left} too far: jump back` : mode === "up" ? `· Keep jumping to reach ${line.end}` : `· ${left} more to jump`)}
               </span>
             </span>
             <DragSecondaryButton onClick={() => { setJumps(jumps.slice(0, -1)); setRefusal(""); }} disabled={!jumps.length}>Take back</DragSecondaryButton>

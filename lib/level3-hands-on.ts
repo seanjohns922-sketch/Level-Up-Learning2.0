@@ -124,7 +124,8 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
   if (lesson.week === 6 && question.kind === "mixed_word_problem" && question.mode === "two_step_add_sub") return twoStepPlan(question, lesson.lesson);
 
   if (question.kind === "number_line" && (question.mode === "placement" || question.mode === "estimate")) return { kind: "flag" };
-  if (question.kind === "number_line_place" && question.mode === "place_fraction") return { kind: "flag" };
+  // Every Week 12 fraction-line item (place, pick, order) keeps its support bar back until a wrong try.
+  if (question.kind === "number_line_place") return { kind: "flag" };
   if (question.kind === "number_order" && !question.fractions && !question.visual && question.numbers.every(Number.isFinite)) return { kind: "order", numbers: question.numbers, ascending: question.ascending };
   if (lesson.week === 2 && lesson.lesson >= 2 && (question.kind === "multiple_choice" || question.kind === "typed_response")) return rollPlan(question);
   if (lesson.week === 3 && lesson.lesson === 1) return joinPlan(question);

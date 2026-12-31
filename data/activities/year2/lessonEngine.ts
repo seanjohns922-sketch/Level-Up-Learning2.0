@@ -3143,6 +3143,20 @@ function year3FractionOrderSets() {
   ];
 }
 
+/** Year 3 orders: all unit fractions, or all with the same bottom number, halves to fifths. */
+function year3UnitOrSameDenominatorOrderSets() {
+  return [
+    ["1/5", "1/3", "1/2"],
+    ["1/4", "1/3", "1/2"],
+    ["1/5", "1/4", "1/2"],
+    ["1/5", "1/4", "1/3"],
+    ["1/5", "2/5", "4/5"],
+    ["1/5", "3/5", "4/5"],
+    ["2/5", "3/5", "4/5"],
+    ["1/4", "2/4", "3/4"],
+  ];
+}
+
 function mixedNumeralLabel(whole: number, numerator: number, denominator: number) {
   if (numerator === 0) return String(whole);
   if (whole === 0) return `${numerator}/${denominator}`;
@@ -3666,6 +3680,8 @@ export type BalanceEquationCardVisualData = {
   left: string;
   right: string;
   unknownSymbol?: string;
+  /** What sits between the sides; "?" while the child decides whether they are equal (default "="). */
+  relation?: string;
 };
 
 export type InverseStepCardVisualData = {
@@ -8754,6 +8770,8 @@ function generateInteractiveQuestion(
           ? YEAR5_FRACTION_ORDER_SETS.lines
           : explicitMode === "order_compare_fractions"
           ? YEAR5_FRACTION_ORDER_SETS.compare
+          : config.orderSets === "unit_or_same_denominator"
+          ? year3UnitOrSameDenominatorOrderSets()
           : year3FractionOrderSets()
       ).filter((set) =>
         !allowedDenominators || set.every((value) => allowedDenominators.includes(Number(value.split("/")[1] ?? 0)))
