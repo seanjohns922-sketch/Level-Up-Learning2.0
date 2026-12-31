@@ -104,13 +104,25 @@ function toObject(obj: Obj) {
   return { label: obj.label, iconKey: obj.id, imageSrc: `${EVERYDAY_BASE}/object-${obj.id}.png` };
 }
 
+// The intro names each tool's job as the lesson marks it: a tape measure for bigger things (a desk, a door),
+// a trundle wheel for rooms and big spaces (the classroom's answer).
+const INTRO_TOOLS: Array<{ id: string; focus: string }> = [
+  { id: "cubes", focus: "tiny things" },
+  { id: "ruler", focus: "small things" },
+  { id: "tape", focus: "bigger things" },
+  { id: "feet", focus: "floors" },
+  { id: "wheel", focus: "rooms and big spaces" },
+];
+
 function buildIntroTask(): ToolTask {
   return {
     kind: "toolChoice",
     scene: "intro",
     prompt: "Choose the best tool.",
     speakText:
-      "A pencil and a playground are both lengths, but we would not measure them the same way. Here are our measuring tools: cubes for tiny things, a ruler for small things, a tape measure for rooms, footsteps for floors, and a trundle wheel for big spaces. Good measurers choose the best tool for the job!",
+      "A pencil and a playground are both lengths, but we would not measure them the same way. Here are our measuring tools: cubes for tiny things, a ruler for small things, a tape measure for bigger things like a desk or a door, footsteps for floors, and a trundle wheel for rooms and big spaces. Good measurers choose the best tool for the job!",
+    introLines: ["A pencil and a playground are both lengths — but we measure them differently.", "Good measurers choose the best tool for the job!"],
+    introTools: INTRO_TOOLS.map(({ id, focus }) => ({ id, label: TOOLS[id]!.label, focus, iconKey: id, imageSrc: toolImg(id) })),
     badgeLabel: "Meazurex Mission",
     feedback: { correct: "Let's be measuring detectives!", wrong: "Let's get ready." },
   };
