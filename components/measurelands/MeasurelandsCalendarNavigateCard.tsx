@@ -6,6 +6,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { useLessonLevel } from "@/lib/level1-look";
 
 const ordinalDate = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
@@ -103,6 +104,8 @@ function CalendarGrid({
     ...Array.from({ length: startWeekday }, () => null),
     ...Array.from({ length: days }, (_, i) => i + 1),
   ];
+  // Level 2 (L2-ML-J04): bigger event markers, and the start and finish tags stay on one line.
+  const levelTwo = useLessonLevel() === 2;
   const pathSet = new Set(pathDates ?? []);
   const eventByDate = new Map((events ?? []).map((event) => [event.date, event]));
   return (
@@ -168,7 +171,7 @@ function CalendarGrid({
               {date}
               {event ? (
                 <span
-                  className="absolute -top-2 left-1/2 flex h-6 min-w-6 -translate-x-1/2 items-center justify-center rounded-full bg-white px-1 text-sm shadow-[0_4px_10px_rgba(76,29,149,0.16)]"
+                  className={`absolute left-1/2 flex -translate-x-1/2 items-center justify-center rounded-full bg-white px-1 shadow-[0_4px_10px_rgba(76,29,149,0.16)] ${levelTwo ? "-top-3 h-8 min-w-8 text-lg" : "-top-2 h-6 min-w-6 text-sm"}`}
                   aria-label={event.label}
                   title={event.label}
                 >
@@ -176,10 +179,10 @@ function CalendarGrid({
                 </span>
               ) : null}
               {isStart ? (
-                <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#b4781e] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#fff8e1] shadow">start</span>
+                <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#b4781e] py-0.5 font-black uppercase text-[#fff8e1] shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>start</span>
               ) : null}
               {isEnd ? (
-                <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#7c3aed] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white shadow">finish</span>
+                <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#7c3aed] py-0.5 font-black uppercase text-white shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>finish</span>
               ) : null}
               {isTapped ? (
                 <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#0f766e] text-[10px] font-black text-white shadow">{order + 1}</span>
@@ -567,8 +570,10 @@ function DateLabelScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect
 function WeekdayScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Day of the Week"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      {/* Calendar and day choices side by side, so every choice fits an iPad screen. */}
+      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,480px)_1fr]">
       <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} markDate={task.targetDate} dayNames />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
         {(task.textOptions ?? []).map((day) => (
           <button
             key={day}
@@ -581,13 +586,14 @@ function WeekdayScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: 
           </button>
         ))}
       </div>
+      </div>
     </Shell>
   );
 }
 
 /* ── W7 L3-B: missing date clues. Students tap the target date on the calendar
  * after reasoning about before/after. ── */
-function MissingDateScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: () => void }) {
+function MissingDateScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Missing Date"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <CalendarGrid
@@ -596,7 +602,7 @@ function MissingDateScene({ task, onCorrect, onWrong }: { task: NavTask; onCorre
         monthLabel={task.monthLabel}
         start={task.fromDate}
         events={task.events}
-        onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong())}
+        onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(`The ${ordinalDate(date)}`))}
       />
       <div className="text-center text-sm font-bold text-[#5f4725]">
         Use the clue, then tap the date that solves the mystery.

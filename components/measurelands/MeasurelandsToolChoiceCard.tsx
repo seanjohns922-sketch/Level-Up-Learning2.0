@@ -509,12 +509,13 @@ function ReasonScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: 
   return (
     <Shell badge={task.badgeLabel ?? "Why Is This Tool Bad?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.object ? (
-        <div className="mx-auto flex max-w-[420px] items-center justify-center gap-3">
-          <ObjectCard object={task.object} big={false} />
+        <div className={`mx-auto flex ${speakerInCorner ? "max-w-[460px]" : "max-w-[420px]"} items-center justify-center gap-3`}>
+          {/* Level 2 draws the object and the tool big enough to see on an iPad (L2-ML-J04). */}
+          <ObjectCard object={task.object} big={speakerInCorner} />
           {task.wrongTool ? (
-            <div className="flex w-[150px] flex-col items-center gap-2 rounded-[26px] border-2 border-dashed border-[rgba(220,80,80,0.6)] bg-[rgba(220,80,80,0.06)] px-3 py-4 text-center">
+            <div className={`flex ${speakerInCorner ? "w-[200px]" : "w-[150px]"} flex-col items-center gap-2 rounded-[26px] border-2 border-dashed border-[rgba(220,80,80,0.6)] bg-[rgba(220,80,80,0.06)] px-3 py-4 text-center`}>
               <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[#b91c1c]">This tool</span>
-              <Glyph label={task.wrongTool.label} iconKey={task.wrongTool.iconKey} imageSrc={task.wrongTool.imageSrc} />
+              <Glyph label={task.wrongTool.label} iconKey={task.wrongTool.iconKey} imageSrc={task.wrongTool.imageSrc} big={speakerInCorner} />
               <span className="text-sm font-black leading-tight text-[#2c1c07]">{task.wrongTool.label}</span>
             </div>
           ) : null}

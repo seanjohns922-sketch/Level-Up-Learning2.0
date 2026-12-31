@@ -857,7 +857,9 @@ function LayBlocksScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; o
 
 /* ── Year 2: how many MORE / fewer units? (two measured objects + number MCQ) ── */
 function DifferenceScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
-  const unitPx = commonPathUnit(task.paths ?? []);
+  // Level 2 blocks are drawn big enough to count on an iPad: each card has room for about 420px of blocks (L2-ML-J04).
+  const levelTwo = useLessonLevel() === 2;
+  const unitPx = levelTwo ? Math.min(40, 420 / Math.max(1, ...(task.paths ?? []).map((path) => path.length))) : commonPathUnit(task.paths ?? []);
   const paths = task.paths ?? [];
   return (
     <PathShell badge={task.badgeLabel ?? "How Many More?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>

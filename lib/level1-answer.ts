@@ -96,7 +96,7 @@ export function level1Answer(task: PracticeTask): string | null {
       if (t.scene === "same") { const hit = t.paths.find((p: { length: number }) => p.length === t.pathLength); return hit ? label(hit) : null; }
       if (t.scene === "difference") return each(t.correctAnswer, "blocks");
       if (t.scene === "measureYourWay") return each(t.correctAnswer, "small blocks");
-      if (t.scene === "reMeasure") return each(t.correctAnswer, "big blocks");
+      if (t.scene === "reMeasure") return each(t.correctAnswer, "small blocks");
       if (t.scene === "estimateSlider" || t.scene === "estimateGuess") return `About ${each(t.correctAnswer, "blocks")}`;
       if (t.scene === "compareAccuracy") return t.correctTextOption;
       if (t.scene === "estimateLonger") return t.estimatePair.find((p: { id: string }) => p.id === t.correctItemId)?.label ?? null;
