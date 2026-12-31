@@ -465,9 +465,9 @@ checks += chanceRound2Cases();
   for(const [value,expected] of [['15/36 and 14/36',true],['15/36, 14/36',true],['15 / 36 and 14 / 36',true],['14/36 and 15/36',false],['5/12 and 7/18',false],['15/36',false]]) typed('TypedResponseActivity',both,value,expected);
 }
 // Fraction questions that ask for a form: an equal fraction in the wrong form is not yet right, and the child is told why.
-function fractionForm(questionData, values, expected, feedback) {
+function fractionForm(questionData, values, expected, feedback, renderMode) {
   let correct=0,wrong=0;
-  const ui=activityHarness('components/activities/TypedResponseActivity.tsx',{questionData,onCorrect:()=>correct++,onWrong:()=>wrong++});
+  const ui=activityHarness('components/activities/TypedResponseActivity.tsx',{questionData,renderMode,onCorrect:()=>correct++,onWrong:()=>wrong++});
   values.forEach((value,index)=>ui.input(index,value));ui.click('Check answer');
   assert.deepEqual([correct,wrong],expected?[1,0]:[0,1],`${JSON.stringify(values)} for ${questionData.prompt}`);
   const shown=ui.nodes('p').map(ui.text).find(line=>line.startsWith('That is equal'));
@@ -485,6 +485,10 @@ const toTwenty={kind:'typed_response',prompt:'Write an equivalent fraction to 3/
 fractionForm(toTwenty,['15','20'],true);
 fractionForm(toTwenty,['3','4'],false,'That is equal, but the question asks for denominator 20. Multiply the top and bottom by the same number.');
 fractionForm(toTwenty,['30','40'],false,'That is equal, but the question asks for denominator 20. Multiply the top and bottom by the same number.');
+// A weekly quiz gives no help: the equal fraction in the wrong form is marked wrong with no coaching line.
+fractionForm(simplify,['4','6'],false,undefined,'quiz');
+fractionForm(simplify,['2','3'],true,undefined,'quiz');
+fractionForm(toTwenty,['3','4'],false,undefined,'quiz');
 // Questions that name no form still take any equal fraction.
 fractionForm({kind:'typed_response',prompt:'Solve 11/10 - 3/5.',answer:'1/2',helper:'Simplify the result if you can.',inputType:'fraction'},['2','4'],true);
 // Ground Number weekly quiz "Find the missing part": the picture shows the known part's counters only, with

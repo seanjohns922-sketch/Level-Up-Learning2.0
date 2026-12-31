@@ -2808,7 +2808,8 @@ export default function TypedResponseActivity({
       if (formFeedback.some((feedback) => feedback === null)) {
         onCorrect?.(submittedFraction);
       } else {
-        setFractionFormMessage(formFeedback[0] ?? "");
+        // A weekly quiz gives no help: an equal fraction in the wrong form is just wrong. Lessons coach it.
+        if (renderMode !== "quiz") setFractionFormMessage(formFeedback[0] ?? "");
         onWrong?.(submittedFraction);
       }
       return;
