@@ -290,8 +290,8 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
         <TaskHeading prompt={task.prompt} speech={task.speakText} />
         {task.showCube ? (
           <div className="flex flex-col items-center gap-1">
-            <FoldStage cells={normalise((task.netOptions ?? [])[0]?.cells ?? [])} coloured={false} folded size={30} height={130} />
-            <span className="text-xs font-bold text-slate-500">The cube to make</span>
+            <FoldStage cells={normalise((task.netOptions ?? [])[0]?.cells ?? [])} coloured={false} folded size={56} height={170} />
+            <span className="text-sm font-bold text-slate-600">This cube</span>
           </div>
         ) : null}
         <div className="mx-auto grid max-w-lg gap-3 sm:grid-cols-3">
