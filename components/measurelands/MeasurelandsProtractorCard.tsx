@@ -166,6 +166,7 @@ function ConstructScene({
   onWrong,
   assessmentMode,
   releasedTest,
+  compact = false,
 }: {
   task: ProtractorTask;
   onCorrect: (response?: string) => void;
@@ -173,6 +174,8 @@ function ConstructScene({
   assessmentMode: boolean;
   /** A released test (not a weekly quiz): exact marking and the saved response format. */
   releasedTest: boolean;
+  /** The Level 5 weekly quiz: the protractor sits beside Record angle, drawn as large as Q1–Q5's. */
+  compact?: boolean;
 }) {
   const target = task.targetDeg ?? 45;
   const record = assessmentMode || Boolean(task.record);
@@ -192,12 +195,14 @@ function ConstructScene({
   };
   return (
     <Shell badge={task.badgeLabel ?? "Build the Angle"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <CompactPair compact={compact}>
       <div className="flex flex-col items-center gap-1 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-2">
         <ContextLine task={task} />
-        <MeasurelandsProtractor interactive baselineSide="right" currentDeg={deg} onDeg={handleDegreeChange} guidance="none" showInteractiveReading={false} />
+        <MeasurelandsProtractor interactive baselineSide="right" currentDeg={deg} onDeg={handleDegreeChange} guidance="none" showInteractiveReading={false} {...(compact ? COMPACT_PROTRACTOR : {})} />
         {!record ? <p className="text-center text-[13px] font-black text-[#5b21b6]">Drag the purple arm. Read the scale from 0 to {target}°, then press Build.</p> : null}
       </div>
       <button type="button" disabled={!hasMoved} onClick={handleSubmit} className={`mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 px-10 text-xl font-black uppercase shadow-sm transition ${hasMoved ? "border-[#5b21b6] bg-[#5b21b6] text-white hover:-translate-y-0.5" : "border-[rgba(214,184,108,0.5)] bg-[#f3ead2] text-[#a98b52]"}`}>{record ? "Record angle" : "Build"}</button>
+      </CompactPair>
     </Shell>
   );
 }
@@ -351,6 +356,6 @@ export function MeasurelandsProtractorCard({ task, onCorrect, onWrong, assessmen
     case "read": return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Read the Protractor" assessmentMode={assessmentMode} compact={compact} />;
     case "whichScale": return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Which Scale?" assessmentMode={assessmentMode} compact={compact} />;
     case "mistake": return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} compact={compact} />;
-    default: return <ConstructScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} releasedTest={assessmentMode && !weeklyQuiz} />;
+    default: return <ConstructScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} releasedTest={assessmentMode && !weeklyQuiz} compact={compact} />;
   }
 }
