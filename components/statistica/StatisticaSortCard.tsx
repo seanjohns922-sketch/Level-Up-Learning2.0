@@ -76,17 +76,21 @@ function markSort(task: Task, placement: Record<string, string>, { onCorrect, on
 function HoopSort({ task, slim = false, ...callbacks }: Props & { slim?: boolean }) {
   // A weekly quiz shows only where the child put each card, never ticks and crosses (L1-9).
   const quizPicks = useQuizPicks();
+  // Level 2: cards in a hoop lie flat, so a full hoop keeps Check and Next on an iPad screen (L2-ST-J01).
+  const compact = useLessonLevel() === 2 && !slim;
   const [placement, setPlacement] = useState<Record<string, string>>({});
   const [settled, setSettled] = useState(false);
   const left = task.items.length - Object.keys(placement).length;
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
-      <SortHoops items={task.items} hoops={task.categories} placement={placement} locked={settled} slim={slim}
+      <SortHoops items={task.items} hoops={task.categories} placement={placement} locked={settled} slim={slim} compact={compact}
         onPlace={(id, hoop) => setPlacement((current) => movePlacement(current, id, hoop))}
         statusOf={(it) => (settled && !quizPicks ? (placement[it.id] === it.category ? "correct" : "wrong") : null)}
-        renderItem={(it) => slim
+        renderItem={(it, inHoop) => slim
           ? <span className="text-sm font-black leading-tight text-[#244531]">{it.label}</span>
+          : compact && inHoop
+          ? <><DataIcon name={it.label} size={30} /><span className="text-base font-black leading-tight text-[#244531]">{it.label}</span></>
           : <><DataIcon name={it.label} size={40} /><span className="text-base font-black leading-tight text-[#244531]">{it.label}</span></>} />
       <div className="flex flex-wrap items-center justify-center gap-3">
         <span className="text-sm font-bold text-[#496253]">{left ? "Drag each card into its group, or tap a card and then a group." : "Every card has a group. Check your sorting."}</span>

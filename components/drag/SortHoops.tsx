@@ -21,17 +21,22 @@ export { movePlacement } from "@/lib/sort-placement";
  * the held card in that hoop. The tray disappears once it is empty.
  * Marking stays with the card that uses this: it decides when to check and what a mistake means.
  */
-export default function SortHoops<T extends HoopItem>({ items, hoops, placement, onPlace, renderItem, statusOf, locked = false, trayLabel = "To sort", slim = false }: {
+export default function SortHoops<T extends HoopItem>({ items, hoops, placement, onPlace, renderItem, statusOf, locked = false, trayLabel = "To sort", slim = false, compact = false }: {
   items: T[];
   hoops: Hoop[];
   placement: Record<string, string>;
   onPlace: (itemId: string, hoopId: string | null) => void;
-  renderItem: (item: T) => ReactNode;
+  renderItem: (item: T, inHoop?: boolean) => ReactNode;
   statusOf?: (item: T) => HoopStatus | null;
   locked?: boolean;
   trayLabel?: string;
   /** Levels 5-6: slim word cards in plain labelled columns, for older children. */
   slim?: boolean;
+  /**
+   * A card already in a hoop lies flat (picture beside its name), so a full hoop stays short enough
+   * for the page to fit (Statistica Level 2, L2-ST-J01). renderItem is told when the card is in a hoop.
+   */
+  compact?: boolean;
 }) {
   const [held, setHeld] = useState<string | null>(null);
   const tray = items.filter((item) => !placement[item.id]);
@@ -57,6 +62,8 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
           : "border-[#e7dcc4] bg-white";
     const look = slim
       ? `flex min-h-[44px] items-center rounded-lg border-2 py-1.5 pl-3 pr-8 text-left shadow-sm ${inHoop ? "w-full justify-start" : "justify-center"} ${ring}`
+      : compact && inHoop
+      ? `flex min-h-[56px] items-center gap-2 rounded-2xl border-[3px] py-1.5 pl-2 pr-7 text-left shadow-[0_4px_10px_rgba(60,42,20,0.1)] ${ring}`
       : `flex min-h-[92px] w-[112px] flex-col items-center justify-center gap-1 rounded-2xl border-[3px] px-1.5 py-2 text-center shadow-[0_6px_14px_rgba(60,42,20,0.12)] ${ring}`;
     return <div key={item.id} className="relative" data-hoop-card={item.id} data-hoop-status={status ?? undefined}>
       {inHoop
@@ -65,7 +72,7 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
             // While a card is held, a tap on a card already in a hoop drops the held card in that hoop.
             if (holding) tapHoop(placement[item.id]!);
             else onPlace(item.id, null);
-          }} className={look}>{renderItem(item)}</button>
+          }} className={look}>{renderItem(item, true)}</button>
         : <DragPiece label={`Sort ${item.label}`} disabled={locked} accepts={(target) => target.startsWith(HOOP_PREFIX)} onPlace={(target) => drop(item.id, target)} className={look}>{renderItem(item)}</DragPiece>}
       {status ? <span className={`absolute -right-2 -top-2 z-10 grid h-8 w-8 place-items-center rounded-full text-white shadow ${status === "correct" ? "bg-emerald-500" : "bg-red-500"}`} aria-label={status === "correct" ? "Right group" : "Wrong group"}>
         {status === "correct" ? <Check className="h-5 w-5" strokeWidth={3} /> : <X className="h-5 w-5" strokeWidth={3} />}
@@ -87,7 +94,7 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); tapHoop(hoop.id); } }}
           className={slim
             ? `relative min-h-[136px] rounded-xl border-2 border-t-[5px] bg-white px-2.5 pb-8 pt-2.5 transition data-[drag-over]:bg-[#f7f5ee] data-[drag-over]:shadow-[0_0_0_4px_rgba(36,69,49,0.15)] ${holding ? "cursor-pointer" : ""}`
-            : `relative min-h-[176px] rounded-[26px] border-[3px] p-3 transition data-[drag-over]:border-dashed data-[drag-over]:shadow-[0_0_0_6px_rgba(124,58,237,0.18)] ${holding ? "cursor-pointer" : ""}`}
+            : `relative ${compact ? "min-h-[96px]" : "min-h-[176px]"} rounded-[26px] border-[3px] p-3 transition data-[drag-over]:border-dashed data-[drag-over]:shadow-[0_0_0_6px_rgba(124,58,237,0.18)] ${holding ? "cursor-pointer" : ""}`}
           style={slim
             ? { borderColor: "#d7dfd2", borderTopColor: hoop.color, boxShadow: holding ? `0 0 0 3px ${hoop.color}40` : undefined }
             : { borderColor: hoop.color, background: `${hoop.color}14`, boxShadow: holding ? `0 0 0 4px ${hoop.color}40` : undefined }}>
