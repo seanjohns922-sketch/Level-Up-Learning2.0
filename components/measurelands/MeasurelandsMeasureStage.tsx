@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Rabbit, RotateCcw, Turtle } from "lucide-react";
 import DragPiece from "@/components/drag/DragPiece";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -293,25 +293,29 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bu
 }) {
   const [count, setCount] = useState(0);
   const [picked, setPicked] = useState<{ value: number; look: PickLook } | null>(null);
-  // When the last unit was laid. On an iPad the number row appears under the finger, and that same
-  // tap's click would answer the middle number for the child, so presses that soon are ignored.
-  const lastUnitAt = useRef(0);
+  // On an iPad the number row appears under the finger as the last unit goes in, and that same tap's
+  // click would answer the middle number for the child, so the row only takes presses a moment later.
+  const [answersLive, setAnswersLive] = useState(false);
   const quiz = useQuizPicks();
   const done = count >= target;
   const hint = addUnitsHint(kind, count, target, objectLabel);
   const answers = options ?? [];
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setAnswersLive(true), LAST_UNIT_TAP_GUARD_MS);
+    return () => clearTimeout(timer);
+  }, [done]);
 
   const add = (units: number) => (spot: string | null) => {
     if (done || (spot !== null && spot !== ADD_UNIT_TARGET)) return;
     const next = Math.min(target, count + units);
     setCount(next);
-    if (next === target) lastUnitAt.current = performance.now();
     // With no number to choose, laying the last unit is the answer.
     if (next === target && !answers.length) window.setTimeout(onCorrect, 900);
   };
   const bulkOffered = Boolean(bulk && target - count >= bulk);
   const pick = (value: number) => {
-    if (picked?.look === "right" || performance.now() - lastUnitAt.current < LAST_UNIT_TAP_GUARD_MS) return;
+    if (picked?.look === "right" || !answersLive) return;
     const right = value === correctAnswer;
     setPicked({ value, look: pickLook(quiz, right) });
     if (!right) return onWrong(String(value));

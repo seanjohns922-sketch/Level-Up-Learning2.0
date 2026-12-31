@@ -404,6 +404,11 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   assert.equal(piece('Drag 10 cups'), undefined, 'no ten-cup piece once fewer than ten are needed');
   piece('Drag a cup').props.onPlace('add-unit'); piece('Drag a cup').props.onPlace(null);
   assert.equal(count(), 32, 'single cups finish the count');
+  // On an iPad the last cup's tap lands on the number row that replaces the cup box: a press straight
+  // after the last cup is not an answer (L1-ML-J01). Half a second later the row takes presses.
+  ui.click('32');
+  assert.deepEqual([m.correct, m.wrong], [0, []], 'a press straight after the last cup is ignored');
+  ui.mount();
   // A lesson waits a moment after a right pick before moving on; run that wait straight away.
   const timers = []; globalThis.window = { setTimeout: (callback) => timers.push(callback) };
   ui.click('33'); ui.click('32');
