@@ -7,8 +7,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import SortHoops, { movePlacement } from "@/components/drag/SortHoops";
 import { useLessonLevel } from "@/lib/level1-look";
-import { useQuizCardWork, useQuizPicks } from "@/lib/quiz-picks";
-import { savedPlacement } from "@/lib/sort-placement";
+import { savedPick, useKeptQuizWork, useLevelOneQuiz, useQuizCardWork, useQuizPicks } from "@/lib/quiz-picks";
+import { savedOrder, savedPlacement } from "@/lib/sort-placement";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { aboutDuration } from "@/data/activities/year1Measurelands/week4Lesson1";
@@ -20,6 +20,7 @@ const DEFAULT_INTRO_LINES = ["Some things take about an hour, some a day, some a
 type DurationTask = Extract<PracticeTask, { kind: "durationUnit" }>;
 type Unit = "hour" | "day" | "week";
 
+const UNITS: readonly Unit[] = ["hour", "day", "week"];
 const UNIT_LABEL: Record<Unit, string> = { hour: "Hour", day: "Day", week: "Week" };
 /** A pick in the words the quiz review shows for the right answer ("About an hour"). */
 const aboutLabel = (unit: Unit) => aboutDuration(unit).replace(/^a/, "A");
@@ -136,12 +137,12 @@ function IntroScene({ task, onCorrect }: { task: DurationTask; onCorrect: () => 
 /* ── Activity A: hour, day or week? ── */
 function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const a = task.activity;
-  // A Level 1 weekly quiz keeps the tapped unit highlighted, without showing right or wrong.
-  const quiz = useQuizPicks();
-  const levelOne = useLessonLevel() === 1;
-  const [chosen, setChosen] = useState<Unit | null>(null);
+  // A Level 1 weekly quiz keeps the tapped unit highlighted, without showing right or wrong,
+  // and shows it again when the child comes back with Back or Next.
+  const keep = useLevelOneQuiz();
+  const [chosen, setChosen] = useKeptQuizWork<Unit | null>(keep, (saved) => savedPick(saved, UNITS), null);
   function choose(u: Unit) {
-    if (quiz && levelOne) setChosen(u);
+    if (keep) setChosen(u);
     if (u === a?.unit) onCorrect();
     else onWrong(aboutLabel(u));
   }
@@ -151,7 +152,7 @@ function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCor
         {a ? <ActivityScene imageSrc={a.imageSrc} label={a.label} /> : null}
       </div>
       <div className="grid grid-cols-3 gap-3">
-        {(["hour", "day", "week"] as Unit[]).map((u) => (
+        {UNITS.map((u) => (
           <button
             key={u}
             type="button"
@@ -171,6 +172,14 @@ function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCor
 /* ── Activity B / quiz: tap the matching activity (which lasts longer / which takes about a …) ── */
 function CompareScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
+  // A Level 1 weekly quiz rings the tapped activity, without showing right or wrong, and keeps it after Back or Next.
+  const keep = useLevelOneQuiz();
+  const [chosen, setChosen] = useKeptQuizWork<string | null>(keep, (saved) => savedPick(saved, items.map((item) => item.id)), null);
+  function choose(item: (typeof items)[number]) {
+    if (keep) setChosen(item.id);
+    if (item.id === task.correctOptionId) onCorrect();
+    else onWrong(item.label);
+  }
   return (
     <Shell badge={task.badgeLabel ?? "Which Lasts Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -178,8 +187,9 @@ function CompareScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorr
           <button
             key={item.id}
             type="button"
-            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(item.label))}
-            className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
+            onClick={() => choose(item)}
+            aria-pressed={chosen === null ? undefined : chosen === item.id}
+            className={`relative rounded-[26px] border p-3 text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)] ${chosen === item.id ? "border-[#7c3aed] bg-[#ede9fe] ring-4 ring-[rgba(124,58,237,0.25)]" : "border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)]"}`}
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={item.label} /></span>
             <ActivityScene imageSrc={item.imageSrc} label={item.label} compact />
@@ -194,8 +204,10 @@ function CompareScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorr
 function OrderScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const expected = task.orderedIds ?? [];
-  const [picked, setPicked] = useState<string[]>([]);
-  const [locked, setLocked] = useState(false);
+  // A Level 1 weekly quiz keeps the child's order on the podium once it is recorded, and after Back or Next.
+  const keep = useLevelOneQuiz();
+  const [picked, setPicked] = useKeptQuizWork(keep, savedOrder, []);
+  const [locked, setLocked] = useState(() => keep && expected.length > 0 && picked.length === expected.length);
   const handsOn = useLessonLevel() === 1;
   const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
 
@@ -207,8 +219,9 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrec
     const correct = expected.every((eid, i) => next[i] === eid);
     setLocked(true);
     window.setTimeout(() => {
-      if (correct) onCorrect();
-      else { setPicked([]); setLocked(false); onWrong(next.map(labelOf).join(", ")); }
+      if (correct) return onCorrect();
+      if (!keep) { setPicked([]); setLocked(false); }
+      onWrong(next.map(labelOf).join(", "));
     }, 350);
   }
 

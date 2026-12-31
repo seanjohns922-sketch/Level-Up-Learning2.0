@@ -11,3 +11,8 @@ export function savedPlacement(saved: unknown): Record<string, string> {
   if (!saved || typeof saved !== "object") return {};
   return Object.fromEntries(Object.entries(saved).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
+
+/** A quiz order's saved ids, first to last, or none when nothing usable was saved. */
+export function savedOrder(saved: unknown): string[] {
+  return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [];
+}
