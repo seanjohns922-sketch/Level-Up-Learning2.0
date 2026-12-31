@@ -122,6 +122,11 @@ export function generateY3MeasurelandsWeek4Lesson2Task(lessonId: string, _d: Dif
   m.warmedUp = true;
   return buildReadJug(m, warmUp);
 }
+/** Week 8's review: the same lesson with no warm-up, so every reading sits between the numbers. */
+export function generateY3MeasurelandsWeek4Lesson2ReviewTask(lessonId: string, d: Difficulty): PracticeTask {
+  getMemory(lessonId).warmedUp = true;
+  return generateY3MeasurelandsWeek4Lesson2Task(lessonId, d);
+}
 export function resetY3MeasurelandsWeek4Lesson2TaskSessionState() { lessonMemory.clear(); }
 export function buildY3MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
   return drawWithoutRepeats(() => {

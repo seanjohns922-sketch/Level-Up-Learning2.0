@@ -196,6 +196,12 @@ export function generateY3MeasurelandsWeek3Lesson2Task(
   return buildReadTask(memory, warmUp);
 }
 
+/** Week 8's review: the same lesson with no warm-up, so every reading sits between the numbers. */
+export function generateY3MeasurelandsWeek3Lesson2ReviewTask(lessonId: string, difficulty: Difficulty): PracticeTask {
+  getMemory(lessonId).warmedUp = true;
+  return generateY3MeasurelandsWeek3Lesson2Task(lessonId, difficulty);
+}
+
 export function resetY3MeasurelandsWeek3Lesson2TaskSessionState() {
   lessonMemory.clear();
 }
