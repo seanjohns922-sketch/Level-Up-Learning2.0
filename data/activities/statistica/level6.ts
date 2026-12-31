@@ -4,7 +4,6 @@ import {
   shapeConcentratedTask,
   shapeSpreadTask,
   shapeCompareTask,
-  investigationTask,
 } from "@/data/activities/statistica/level4";
 import { modeFromListTask, modeReadTask } from "@/data/activities/statistica/level5";
 
@@ -754,7 +753,8 @@ function repairDistortionTask(item: DistortionCase, round: number, target: numbe
       { id: "correct", label: item.repair },
       { id: "hide", label: "Remove the values so readers focus only on the column heights." },
       { id: "narrow", label: "Start the axis even closer to the smaller value." },
-      { id: "decorate", label: "Keep the scale and add brighter colours and larger labels." },
+      // Case-specific, so this wrong repair is as long as the right one (X-ALL-01).
+      { id: "decorate", label: `Keep the ${item.title.toLowerCase()} graph just as it is, but add brighter colours and much larger labels.` },
     ], round),
     correctOptionIds: ["correct"],
     feedback: { correct: "Yes — that repair corrects the scale and makes the conclusion proportional to the data.", wrong: "A genuine repair changes the misleading scale or missing context, not its decoration." },
@@ -774,7 +774,7 @@ function defendDistortionTask(item: DistortionCase, round: number, target: numbe
       { id: "correct", label: item.defence },
       { id: "feeling", label: `It is misleading because "${item.claim}" sounds too dramatic to believe.` },
       { id: "reject", label: `The recorded values ${values} must be false, because the change looks so large.` },
-      { id: "style", label: "Different column colours and larger labels would make the same graph accurate." },
+      { id: "style", label: `Brighter colours and much larger labels would make this ${item.title.toLowerCase()} graph completely accurate.` },
     ], round),
     correctOptionIds: ["correct"],
     feedback: { correct: "Correct — the critique connects the calculation, the representation and the conclusion.", wrong: "Choose the critique that cites the values and explains exactly how the graph changes their impression." },
@@ -858,6 +858,147 @@ function critiqueTeachingTask(round: number, target: number): PracticeTask {
   };
 }
 
+// ── W6 Investigation (AC9M6ST03) and W3/W6 conclusions (AC9M6ST01) ──────────
+// Pose & Refine: improve a weak survey question, choose a fair five-point answer scale, choose a fair
+// sample. Analyse & Compare: compare two groups' answers on that scale. Draw Conclusions / Communicate:
+// finish a findings sentence from a side-by-side graph. Every choice is about the same length, so the
+// right one cannot be spotted by its length.
+type RefineCase = { topic: string; weak: string; fixed: string; leading: string; vague: string };
+const REFINE_CASES: RefineCase[] = [
+  { topic: "sport at lunch", weak: "Don't you agree lunchtime sport is the best thing ever?", fixed: "How often do you play sport at lunchtime?", leading: "Why is lunchtime sport so much fun for you?", vague: "Do you sometimes maybe like sport a bit?" },
+  { topic: "reading at home", weak: "You love reading at home, don't you?", fixed: "How many nights a week do you read at home?", leading: "How much better is reading than watching TV?", vague: "Is reading kind of a thing you might do?" },
+  { topic: "the canteen", weak: "Isn't the new canteen food delicious?", fixed: "How would you rate the new canteen food?", leading: "Which canteen meal do you love the most?", vague: "Is the food good or whatever you think?" },
+  { topic: "screen time", weak: "Do you spend way too long on screens?", fixed: "How many hours do you use a screen each day?", leading: "Why are screens bad for children like you?", vague: "Do you use screens sometimes or not much?" },
+  { topic: "getting to school", weak: "Walking to school is healthiest, so do you walk?", fixed: "How do you usually travel to school?", leading: "Don't you think cars are lazy for school?", vague: "Do you get to school in some way usually?" },
+  { topic: "homework", weak: "Homework is too long, isn't it?", fixed: "How many minutes of homework do you do each night?", leading: "How much do you hate long homework tasks?", vague: "Is homework a thing that happens to you?" },
+];
+export function refineQuestionTask(round: number, target: number): PracticeTask {
+  const item = pick(REFINE_CASES, round);
+  return {
+    kind: "statisticaClassify", target,
+    prompt: "This survey question is weak. Which version is fair and clear?",
+    speakText: "A fair survey question does not push people towards an answer, and it is clear what to answer.",
+    variable: item.weak, variableLabel: "Weak question", examples: `Topic: ${item.topic}`, examplesLabel: "Investigation",
+    options: order([
+      { id: "fixed", label: item.fixed },
+      { id: "leading", label: item.leading },
+      { id: "vague", label: item.vague },
+    ], round),
+    correctOptionIds: ["fixed"],
+    feedback: { correct: "Yes — it asks one clear thing and does not suggest an answer.", wrong: `"${item.fixed}" is fair: it does not push an answer and everyone knows what to answer.` },
+  };
+}
+
+type ScaleCase = { question: string; fair: string; lopsided: string; short: string };
+const SCALE_CASES: ScaleCase[] = [
+  { question: "How much do you enjoy maths lessons?", fair: "Not at all · A little · Some · A lot · Completely", lopsided: "Good · Very good · Great · Amazing · The best ever", short: "Yes · No" },
+  { question: "How often do you eat breakfast?", fair: "Never · Rarely · Sometimes · Often · Every day", lopsided: "Often · Very often · Mostly · Nearly always · Always", short: "Every day · Not every day" },
+  { question: "How safe do you feel crossing the road near school?", fair: "Very unsafe · Unsafe · Unsure · Safe · Very safe", lopsided: "Safe · Quite safe · Very safe · Super safe · Totally safe", short: "Safe · Unsafe" },
+  { question: "How easy was the class science test?", fair: "Very hard · Hard · Okay · Easy · Very easy", lopsided: "Okay · Easy · Quite easy · Very easy · Too easy", short: "Easy · Hard" },
+];
+export function answerScaleTask(round: number, target: number): PracticeTask {
+  const item = pick(SCALE_CASES, round);
+  return {
+    kind: "statisticaClassify", target,
+    prompt: "Which five-point answer scale is fair for this question?",
+    speakText: "A fair five-point scale has five choices that go evenly from one end to the other, with a middle choice.",
+    variable: item.question, variableLabel: "Survey question", examples: "Each person picks one choice on the scale.", examplesLabel: "How it works",
+    options: order([
+      { id: "fair", label: item.fair },
+      { id: "lopsided", label: item.lopsided },
+      { id: "short", label: item.short },
+    ], round),
+    correctOptionIds: ["fair"],
+    feedback: { correct: "Yes — five even steps from one end to the other, with a middle.", wrong: `The fair scale is "${item.fair}": five even steps, with a middle choice. The others are one-sided or only have two choices.` },
+  };
+}
+
+type SampleCase = { question: string; fair: string; narrow: string; tiny: string };
+const SAMPLE_CASES: SampleCase[] = [
+  { question: "How do students in our school travel to school?", fair: "Ten students picked at random from every class", narrow: "Every student who rides in the bike club", tiny: "The three friends sitting nearest to you" },
+  { question: "How many hours do Year 6 students sleep?", fair: "Every Year 6 student, asked the same question", narrow: "Year 6 students at the after-school gaming club", tiny: "The first two Year 6 students at the gate" },
+  { question: "Which new playground equipment do students want?", fair: "A random group from each year level, Prep to 6", narrow: "Only the Year 6 students on the student council", tiny: "One student from the class next door to yours" },
+  { question: "What do families think of the school newsletter?", fair: "Families chosen at random from the whole school list", narrow: "Only the families who write for the newsletter", tiny: "Your own family and one family down the street" },
+];
+export function fairSampleTask(round: number, target: number): PracticeTask {
+  const item = pick(SAMPLE_CASES, round);
+  return {
+    kind: "statisticaClassify", target,
+    prompt: "Who should you ask, so the answers are fair?",
+    speakText: "A fair sample is big enough and includes the whole group the question is about, not just one kind of person.",
+    variable: item.question, variableLabel: "Survey question", examples: "Choose the people to ask.", examplesLabel: "Plan",
+    options: order([
+      { id: "fair", label: item.fair },
+      { id: "narrow", label: item.narrow },
+      { id: "tiny", label: item.tiny },
+    ], round),
+    correctOptionIds: ["fair"],
+    feedback: { correct: "Yes — that group is big enough and covers everyone the question is about.", wrong: `Ask "${item.fair.toLowerCase()}": one kind of person, or only a few people, cannot speak for the whole group.` },
+  };
+}
+
+// Two classes answered the same five-point question; the counts are side by side.
+const SCALE_LABELS = ["Not at all", "A little", "Some", "A lot", "Completely"];
+const GROUP_PAIRS: Array<{ q: string; a: number[]; b: number[]; labelA: string; labelB: string }> = [
+  { q: "How much do you enjoy maths lessons?", a: [1, 3, 6, 9, 5], b: [4, 7, 8, 3, 2], labelA: "Class 6A", labelB: "Class 6B" },
+  { q: "How much do you enjoy reading for fun?", a: [6, 7, 5, 4, 2], b: [1, 2, 5, 9, 7], labelA: "Girls", labelB: "Boys" },
+  { q: "How much do you like the new library?", a: [2, 3, 4, 8, 7], b: [5, 6, 7, 4, 2], labelA: "Year 5", labelB: "Year 6" },
+  { q: "How much do you enjoy art lessons?", a: [3, 5, 9, 4, 3], b: [2, 3, 5, 8, 6], labelA: "Class 6C", labelB: "Class 6D" },
+];
+export function compareGroupsTask(round: number, target: number): PracticeTask {
+  const item = pick(GROUP_PAIRS, round);
+  const top = (v: number[]) => v[3]! + v[4]!;
+  const modeOf = (v: number[]) => SCALE_LABELS[v.indexOf(Math.max(...v))]!;
+  const [hi, lo] = top(item.a) > top(item.b) ? [item.labelA, item.labelB] : [item.labelB, item.labelA];
+  const asks = round % 2;
+  const options = asks === 0
+    ? order([
+        { id: "right", label: `More of ${hi} chose "A lot" or "Completely" than ${lo}` },
+        { id: "flip", label: `More of ${lo} chose "A lot" or "Completely" than ${hi}` },
+        { id: "same", label: `${hi} and ${lo} chose "A lot" or "Completely" equally` },
+      ], round)
+    : order([
+        { id: "right", label: `${item.labelA}'s most common answer was "${modeOf(item.a)}"` },
+        { id: "flip", label: `${item.labelA}'s most common answer was "${modeOf(item.b)}"` },
+        { id: "same", label: `${item.labelA}'s most common answer was "${SCALE_LABELS.find((label) => label !== modeOf(item.a) && label !== modeOf(item.b))}"` },
+      ], round);
+  return {
+    kind: "statisticaShape", mode: "compare", target, display: "columns",
+    categories: rangeCats(SCALE_LABELS, item.a, C.teal), categoriesB: rangeCats(SCALE_LABELS, item.b, C.pink),
+    setLabelA: item.labelA, setLabelB: item.labelB,
+    prompt: `${item.q} Which statement compares the groups correctly?`,
+    speakText: "Read both groups' columns for the same answers before you compare them.",
+    options, correctOptionIds: ["right"],
+    feedback: asks === 0
+      ? { correct: "Yes — add the top two answers for each group and compare.", wrong: `${item.labelA}: ${top(item.a)} chose the top two answers; ${item.labelB}: ${top(item.b)}. So more of ${hi} did.` }
+      : { correct: "Yes — the tallest column is the most common answer.", wrong: `${item.labelA}'s tallest column is "${modeOf(item.a)}", so that was its most common answer.` },
+  };
+}
+
+// Finish the finding: from a side-by-side graph, complete the sentence with the comparison and its reason.
+export function findingsTask(round: number, target: number): PracticeTask {
+  const ctx = pick(RANGE_CTX, round + 2);
+  const [a, b] = pick(VARIATION_PAIRS, round);
+  const aMore = range(a) > range(b);
+  return {
+    kind: "statisticaShape", mode: "compare", target, display: "columns",
+    categories: rangeCats(ctx.labels, a, C.teal), categoriesB: rangeCats(ctx.labels, b, C.pink),
+    setLabelA: "Group A", setLabelB: "Group B",
+    prompt: `${ctx.q}. Finish the finding: "Group A's results are ___."`,
+    speakText: "Compare how spread out the two groups are. Then choose the ending that states the finding and the evidence for it.",
+    options: order([
+      { id: "right", label: aMore ? "more spread out, because its range is bigger" : "less spread out, because its range is smaller" },
+      { id: "flip", label: aMore ? "less spread out, because its range is smaller" : "more spread out, because its range is bigger" },
+      { id: "total", label: "the same spread, because both have five results" },
+    ], round),
+    correctOptionIds: ["right"],
+    feedback: {
+      correct: "Yes — a finding says what the data shows and gives the evidence.",
+      wrong: `Group A's range is ${Math.max(...a)} − ${Math.min(...a)} = ${range(a)}; Group B's is ${Math.max(...b)} − ${Math.min(...b)} = ${range(b)}. So Group A is ${aMore ? "more" : "less"} spread out.`,
+    },
+  };
+}
+
 // ── Lesson map (18 lessons, 6 weeks) ─────────────────────────────────────────
 const FOCUSED_GENS: Record<string, [Gen, Gen, Gen, Gen]> = {
   "y6-statistics-w1-l1": [continuousTeachingTask, valueBetweenTask, measurementPlanTask, measurementPrecisionTask],
@@ -879,11 +1020,11 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W3 Comparative Displays — side-by-side, compare groups, conclude
   "y6-statistics-w3-l1": [rangeCompareTask, shapeCompareTask, rangeTask],
   "y6-statistics-w3-l2": [shapeCompareTask, rangeCompareTask, spreadVariationTask],
-  "y6-statistics-w3-l3": [rangeCompareTask, rangeTask, shapeCompareTask],
-  // W6 Investigation — L1 & L2 run the full investigation; L3 is quick review
-  "y6-statistics-w6-l1": [investigationTask, investigationTask, investigationTask],
-  "y6-statistics-w6-l2": [investigationTask, investigationTask, investigationTask],
-  "y6-statistics-w6-l3": [rangeTask, modeReadTask, misleadingTask],
+  "y6-statistics-w3-l3": [findingsTask, rangeCompareTask, findingsTask],
+  // W6 Investigation — pose and refine the question, scale and sample; compare two groups; report findings
+  "y6-statistics-w6-l1": [refineQuestionTask, answerScaleTask, fairSampleTask],
+  "y6-statistics-w6-l2": [compareGroupsTask, compareGroupsTask, findingsTask],
+  "y6-statistics-w6-l3": [findingsTask, compareGroupsTask, misleadingTask],
 };
 
 // Each generator keeps one round counter shared by every slot (and the teaching card) that uses it,
