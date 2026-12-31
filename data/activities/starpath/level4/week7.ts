@@ -1,7 +1,9 @@
-import { rotationCompleteTask, rotationCreateTask, rotationRecordTask, rotationRepairTask, rotationTestTask } from "./symmetry";
+import { symmetryTasks } from "./symmetry";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathSymmetry", "starpathSymmetry", "starpathSymmetry"] as const;
+// Lesson boards (L4-SP-03): the weekly quiz draws boards these lessons never show.
+const { rotationTest: rotationTestTask, rotationRecord: rotationRecordTask, rotationComplete: rotationCompleteTask, rotationCreate: rotationCreateTask, rotationRepair: rotationRepairTask } = symmetryTasks("lesson");
 export const createTurnTestTaskSet = () => taskSet([rotationTestTask, rotationTestTask, rotationRepairTask], teaching("Turn and Test", "Rotational symmetry depends on both the turn amount and centre.", "Rotate every feature around the marked centre. A full turn alone does not demonstrate rotational symmetry.", "l4RotSym"));
 export const createRecordMatchesTaskSet = () => taskSet([rotationRecordTask, rotationTestTask, rotationRecordTask], teaching("Record the Matches", "Tested turns provide evidence for rotational symmetry.", "Predict, rotate and record quarter-turn or half-turn matches. Keep the centre fixed while testing.", "l4RotSym"), 20);
 export const createTurningPatternTaskSet = () => taskSet([rotationCompleteTask, rotationCreateTask, rotationRepairTask], teaching("Create a Turning Pattern", "A rotational pattern repeats transformed motifs around one centre.", "Complete or create the motif, test the required turn and revise any feature that fails to match.", "l4RotSym"), 30);

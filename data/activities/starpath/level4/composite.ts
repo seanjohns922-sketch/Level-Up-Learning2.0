@@ -1,5 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { getL4Figure, figureSvg, type CompositeFigure } from "./composite-figures";
+import { getL4Figure, getL4QuizFigure, figureSvg, type CompositeFigure } from "./composite-figures";
 import { getL4Object } from "./composite-objects";
 
 export type CompositeTask = Extract<PracticeTask, { kind: "starpathComposite" }>;
@@ -127,8 +127,11 @@ function partBrief(parts: Array<{ id: string; shape: string; hit: Box }>): Compo
 }
 
 // ── Figure build (W1/W3 construct / alternate / model / simplify) ─────────────
-function figureBuild(round: number, mode: CompositeTask["mode"], targetNumber: number): CompositeTask {
-  const fig = getL4Figure(round);
+/** Which pictures a figure task draws: the lesson set, or the Weeks 1 and 3 quiz-only set (L4-SP-03). */
+type FigurePick = (round: number) => CompositeFigure;
+
+function figureBuild(round: number, mode: CompositeTask["mode"], targetNumber: number, pick: FigurePick = getL4Figure): CompositeTask {
+  const fig = pick(round);
   const noun = fig.name.toLowerCase();
   const framing: Record<string, string> = {
     construct: `Build the ${noun}.`,
@@ -212,8 +215,8 @@ export function briefBuild(task: CompositeTask): CompositeTask {
 }
 
 // ── Figure scan (W1 "Shapes Within Shapes") — name the components ──────────────
-function figureScan(round: number, targetNumber: number): CompositeTask {
-  const fig = getL4Figure(round);
+function figureScan(round: number, targetNumber: number, pick: FigurePick = getL4Figure): CompositeTask {
+  const fig = pick(round);
   const noun = fig.name.toLowerCase();
   const shapes = distinctShapes(fig);
   const correct = shapes.join(" + ");
@@ -272,8 +275,8 @@ function completeReason(round: number, noun: string, lost: { missing: string; ke
 const BUILD_SIDES = ["left", "right"] as const;
 
 // ── Figure compare (W1/W3 "Evaluate") — pick the complete build + reason ───────
-function figureCompare(round: number, targetNumber: number): CompositeTask {
-  const fig = getL4Figure(round);
+function figureCompare(round: number, targetNumber: number, pick: FigurePick = getL4Figure): CompositeTask {
+  const fig = pick(round);
   const noun = fig.name.toLowerCase();
   const dropped = fig.parts[round % fig.parts.length]!;
   const lost = partPhrases(fig, dropped.label);
@@ -327,6 +330,14 @@ export const alternateShapeTask = (round: number, targetNumber: number) => figur
 export const modelTask = (round: number, targetNumber: number) => figureBuild(round + 5, "model", targetNumber);
 export const simplifyTask = (round: number, targetNumber: number) => figureBuild(round + 3, "simplify", targetNumber);
 export const evaluateModelTask = (round: number, targetNumber: number) => figureCompare(round, targetNumber);
+
+// Weeks 1 and 3 weekly quizzes: the same tasks on pictures no lesson shows (L4-SP-03).
+export const quizComponentScanTask = (round: number, targetNumber: number) => figureScan(round, targetNumber, getL4QuizFigure);
+export const quizConstructShapeTask = (round: number, targetNumber: number) => figureBuild(round, "construct", targetNumber, getL4QuizFigure);
+export const quizAlternateShapeTask = (round: number, targetNumber: number) => figureBuild(round + 2, "alternate", targetNumber, getL4QuizFigure);
+export const quizModelTask = (round: number, targetNumber: number) => figureBuild(round + 5, "model", targetNumber, getL4QuizFigure);
+export const quizSimplifyTask = (round: number, targetNumber: number) => figureBuild(round + 3, "simplify", targetNumber, getL4QuizFigure);
+export const quizEvaluateModelTask = (round: number, targetNumber: number) => figureCompare(round, targetNumber, getL4QuizFigure);
 
 // ── Week 2 exports (cube solids — unchanged this pass) ─────────────────────────
 const SOLIDS = [

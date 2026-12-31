@@ -126,8 +126,9 @@ export const L4_FIGURES: CompositeFigure[] = [
     circ("base", "Base", 80, 178, 48, ...C.white),
     circ("middle", "Middle", 80, 118, 36, ...C.white),
     circ("head", "Head", 80, 64, 26, ...C.white),
-    box("hat", "Hat", "rectangle", 62, 18, 36, 28, ...C.dark),
-    tri("nose", "Nose", [[80, 60], [80, 68], [102, 64]], ...C.amber),
+    // The hat sits clear above the head (its top is y 38), and the nose is a carrot big enough to read as a triangle (L4-SP-J01).
+    box("hat", "Hat", "rectangle", 62, 8, 36, 26, ...C.dark),
+    tri("nose", "Nose", [[106, 55], [106, 73], [134, 64]], ...C.amber),
   ]),
   F("train", "Train", "0 0 235 150", [
     circ("wheel-1", "Wheel 1", 55, 112, 18, ...C.tyre),
@@ -145,21 +146,75 @@ export const L4_FIGURES: CompositeFigure[] = [
   ]),
 ];
 
+// Pictures only the Weeks 1 and 3 weekly quizzes draw (L4-SP-03), so a quiz never shows a lesson's picture.
+const OWL_FACE = `<circle cx="78" cy="60" r="8" fill="#f8fafc" stroke="#475569" stroke-width="2"/><circle cx="102" cy="60" r="8" fill="#f8fafc" stroke="#475569" stroke-width="2"/><circle cx="78" cy="60" r="3.5" fill="#1e293b"/><circle cx="102" cy="60" r="3.5" fill="#1e293b"/>`;
+export const L4_QUIZ_FIGURES: CompositeFigure[] = [
+  F("lighthouse", "Lighthouse", "0 0 160 230", [
+    box("tower", "Tower", "rectangle", 60, 92, 40, 124, ...C.red),
+    box("lamp-room", "Lamp room", "square", 58, 48, 44, 44, ...C.gold),
+    tri("roof", "Roof", [[48, 48], [112, 48], [80, 14]], ...C.dark),
+    circ("window", "Window", 80, 140, 10, ...C.cyan),
+  ]),
+  F("bus", "Bus", "0 0 230 140", [
+    circ("wheel-front", "Front wheel", 170, 108, 18, ...C.tyre),
+    circ("wheel-back", "Back wheel", 60, 108, 18, ...C.tyre),
+    box("body", "Body", "rectangle", 20, 36, 190, 64, ...C.gold),
+    box("window", "Window", "square", 40, 48, 28, 28, ...C.light),
+    box("door", "Door", "rectangle", 176, 48, 22, 46, ...C.slate),
+  ]),
+  F("flower", "Flower pot", "0 0 160 220", [
+    box("pot", "Pot", "rectangle", 48, 168, 64, 44, ...C.amber),
+    box("stem", "Stem", "rectangle", 76, 98, 8, 70, ...C.green2),
+    tri("leaf", "Leaf", [[84, 128], [126, 108], [84, 146]], ...C.green),
+    circ("head", "Flower", 80, 68, 28, ...C.pink),
+  ]),
+  F("kite", "Kite", "0 0 160 230", [
+    tri("kite-top", "Top of the kite", [[80, 18], [36, 78], [124, 78]], ...C.purple),
+    tri("kite-bottom", "Bottom of the kite", [[36, 82], [124, 82], [80, 168]], ...C.purple2),
+    box("tail", "Tail", "rectangle", 78, 168, 4, 50, ...C.slate),
+    tri("bow", "Bow", [[80, 196], [60, 186], [60, 206]], ...C.red),
+  ]),
+  F("tent", "Tent", "0 0 200 190", [
+    tri("tent", "Tent", [[30, 174], [170, 174], [100, 50]], ...C.green),
+    tri("door", "Door", [[78, 174], [122, 174], [100, 120]], ...C.dark),
+    box("pole", "Flag pole", "rectangle", 98, 14, 4, 34, ...C.slate),
+    tri("flag", "Flag", [[102, 14], [102, 32], [128, 23]], ...C.red),
+  ]),
+  F("owl", "Owl", "0 0 180 190", [
+    box("body", "Body", "rectangle", 55, 96, 70, 88, ...C.brown),
+    circ("head", "Head", 90, 66, 34, ...C.amber, OWL_FACE),
+    tri("ear-left", "Left ear", [[60, 46], [64, 16], [80, 36]], ...C.brown),
+    tri("ear-right", "Right ear", [[120, 46], [116, 16], [100, 36]], ...C.brown),
+  ]),
+];
+
 export function getL4Figure(round: number): CompositeFigure {
   return L4_FIGURES[round % L4_FIGURES.length]!;
 }
 
+/** A Weeks 1 and 3 weekly-quiz picture: from the quiz-only set (L4-SP-03). */
+export function getL4QuizFigure(round: number): CompositeFigure {
+  return L4_QUIZ_FIGURES[round % L4_QUIZ_FIGURES.length]!;
+}
+
 // The frozen Level 4 tests were set before the robot's head was drawn square (it was 56 × 50) and its body
-// clearly long (it was 70 × 82), so they keep the robot exactly as they showed it. Lessons and quizzes use
-// L4_FIGURES.
-const FROZEN_TEST_ROBOT_PARTS: Record<string, FigurePart> = {
-  body: box("body", "Body", "rectangle", 55, 74, 70, 82, ...C.blue),
-  head: box("head", "Head", "square", 62, 18, 56, 50, ...C.grey),
+// clearly long (it was 70 × 82), and before the snowman's hat was lifted clear of its head and its nose
+// enlarged, so they keep those figures exactly as they showed them. Lessons and quizzes use L4_FIGURES.
+const FROZEN_TEST_PARTS: Record<string, Record<string, FigurePart>> = {
+  robot: {
+    body: box("body", "Body", "rectangle", 55, 74, 70, 82, ...C.blue),
+    head: box("head", "Head", "square", 62, 18, 56, 50, ...C.grey),
+  },
+  snowman: {
+    hat: box("hat", "Hat", "rectangle", 62, 18, 36, 28, ...C.dark),
+    nose: tri("nose", "Nose", [[80, 60], [80, 68], [102, 64]], ...C.amber),
+  },
 };
 export function getL4TestFigure(round: number): CompositeFigure {
   const figure = getL4Figure(round);
-  if (figure.id !== "robot") return figure;
-  return { ...figure, parts: figure.parts.map((part) => FROZEN_TEST_ROBOT_PARTS[part.id] ?? part) };
+  const frozen = FROZEN_TEST_PARTS[figure.id];
+  if (!frozen) return figure;
+  return { ...figure, parts: figure.parts.map((part) => frozen[part.id] ?? part) };
 }
 
 // Compose the figure SVG: solid for placed parts, glowing socket for the rest.

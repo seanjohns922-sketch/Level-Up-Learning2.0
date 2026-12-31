@@ -88,14 +88,14 @@
   }
  },
  "1:3": {
-  "idea": "The same outline can be built in more than one way.",
-  "example": "Square = 2 triangles or 2 rectangles",
+  "idea": "A build is complete when every part has its familiar shape.",
+  "example": "Rocket → rectangle body, triangle nose, 2 triangle fins",
   "steps": [
-   "Keep the outer outline the same.",
-   "Try different shapes inside it.",
-   "Check every design condition still holds."
+   "Pick the familiar shape each part needs.",
+   "Tap the outline it fits.",
+   "Compare two builds: which one kept every part?"
   ],
-  "tip": "Only the inside pieces change.",
+  "tip": "A build with an empty part is not complete.",
   "visual": {
    "kind": "scene",
    "rows": [
@@ -106,27 +106,39 @@
        "kind": "shapes",
        "items": [
         {
-         "shape": "square",
-         "label": "one square",
-         "color": "#86efac"
+         "shape": "rectangle",
+         "label": "body",
+         "color": "#f9a8d4"
+        },
+        {
+         "shape": "triangle",
+         "label": "nose",
+         "color": "#fde047"
+        },
+        {
+         "shape": "triangle",
+         "label": "fin",
+         "color": "#fde047"
+        },
+        {
+         "shape": "triangle",
+         "label": "fin",
+         "color": "#fde047"
         }
        ]
       },
       "focus": [
-       1
+       1,
+       2
       ]
      }
     ],
     [
      {
-      "type": "chips",
-      "items": [
-       "Cut corner to corner → 2 triangles",
-       "Cut down the middle → 2 rectangles"
-      ],
-      "step": 2,
+      "type": "text",
+      "text": "Every part built: complete",
+      "step": 3,
       "focus": [
-       2,
        3
       ]
      }
@@ -303,14 +315,14 @@
   }
  },
  "3:2": {
-  "idea": "Build a model that matches its purpose.",
+  "idea": "A brief tells you each part's sides and corners.",
   "example": "Robot: square head, rectangle body, 2 arms",
   "steps": [
-   "Read the brief: what must be shown?",
-   "Build with the shapes available.",
-   "Check that someone could recognise it."
+   "Read each part's brief: its sides and corners.",
+   "Pick the familiar shape it describes.",
+   "Tap that part's outline, then check every part is built."
   ],
-  "tip": "Revise if it could be confused with something else.",
+  "tip": "The brief never names the shape. Work it out from the sides and corners.",
   "visual": {
    "kind": "scene",
    "rows": [

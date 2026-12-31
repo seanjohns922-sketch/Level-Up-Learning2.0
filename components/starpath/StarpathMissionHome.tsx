@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import { RealmLessonHome } from "@/components/lesson/RealmLessonHome";
+import { useDemoPreviewMode } from "@/lib/demo-mode";
 
 export type StarpathMissionMetadata = {
   level: RealmLevelId;
@@ -39,6 +40,8 @@ export default function StarpathMissionHome({
   onStart?: () => void;
 }) {
   const router = useRouter();
+  // The Starpath route hides the shared Demo Mode badge, so the realm pill says it, as in the running lesson.
+  const demoMode = useDemoPreviewMode();
   const available = lesson.status === "implemented" && Boolean(content) && Boolean(onStart);
   // The same page margin as the other realms' lesson homes, so Back to Week is not flush with the edge.
   return (
@@ -57,6 +60,7 @@ export default function StarpathMissionHome({
         artworkSrc={content?.artworkSrc ?? "/images/starpath-home-bg-ground.png"}
         // Starpath missions start straight away; their guides live inside the mission.
         hasNativeStartGuide
+        demoMode={demoMode}
         startDisabled={!available}
         startDisabledLabel="Mission preparation in progress"
         onBack={() => router.push(lesson.weekHref)}

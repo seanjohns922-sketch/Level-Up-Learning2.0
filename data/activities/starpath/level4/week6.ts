@@ -1,7 +1,9 @@
-import { diagonalCompleteTask, horizontalCompleteTask, lineCreateTask, lineRepairTask, lineTestTask, verticalCompleteTask } from "./symmetry";
+import { symmetryTasks } from "./symmetry";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathSymmetry", "starpathSymmetry", "starpathSymmetry"] as const;
+// Lesson boards (L4-SP-03): the weekly quiz draws boards these lessons never show.
+const { lineTest: lineTestTask, lineRepair: lineRepairTask, lineCreate: lineCreateTask, verticalComplete: verticalCompleteTask, horizontalComplete: horizontalCompleteTask, diagonalComplete: diagonalCompleteTask } = symmetryTasks("lesson");
 export const createMirrorMatchTaskSet = () => taskSet([lineTestTask, lineTestTask, lineRepairTask], teaching("Mirror Match", "Line symmetry pairs corresponding features at equal distances.", "Test every position and colour across the proposed line. Overall balance is not enough evidence.", "l4LineSym"));
 export const createReflectionTaskSet = () => taskSet([verticalCompleteTask, horizontalCompleteTask, diagonalCompleteTask], teaching("Complete the Reflection", "A reflection preserves each feature on the opposite side of the line.", "Place every tile at its exact corresponding position. Use equal perpendicular distance from the line.", "l4LineSym"), 20);
 export const createLineDesignTaskSet = () => taskSet([lineCreateTask, lineCreateTask, lineRepairTask], teaching("Create a Symmetric Picture", "A created design must pass the same transformation test as a completed design.", "Choose tiles freely, then test the required vertical, horizontal or diagonal line and revise every mismatch.", "l4LineSym"), 30);

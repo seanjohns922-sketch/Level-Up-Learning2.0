@@ -66,6 +66,8 @@ type RealmLessonHomeProps = {
   intro?: string;
   /** Replaces the realm's standard artwork for this lesson. */
   artworkSrc?: string;
+  /** A realm whose route hides the shared Demo Mode badge (Starpath) names demo mode in its realm pill. */
+  demoMode?: boolean;
   onBack: () => void;
   onStart: () => void;
 };
@@ -429,6 +431,7 @@ export function RealmLessonHome({
   startDisabledLabel,
   intro,
   artworkSrc: artworkOverride,
+  demoMode = false,
   onBack,
   onStart,
 }: RealmLessonHomeProps) {
@@ -507,7 +510,7 @@ export function RealmLessonHome({
             className="flex items-center gap-2 rounded-full border bg-black/40 px-4 py-2.5 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.14em] backdrop-blur-md"
             style={{ borderColor: theme.panelBorder, color: theme.accent }}
           >
-            <theme.ThemeIcon className="h-5 w-5" /> {theme.realmName}
+            <theme.ThemeIcon className="h-5 w-5" /> {theme.realmName}{demoMode ? " · Demo Mode" : ""}
           </div>
           <Link
             href="/profile"

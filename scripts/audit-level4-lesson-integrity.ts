@@ -11,8 +11,9 @@ import { YEAR4_PROGRAM } from "@/data/programs/year4";
 import { missingCorrect } from "./test-support/answer-key-checks";
 import { getPracticeTaskCorrectAnswer } from "@/lib/practice-task-answer";
 import { buildLevelFourWeek1VoyageQuiz, buildLevelFourWeek3VoyageQuiz } from "@/data/activities/starpath/level4/compositeQuizzes";
-import { L4_FIGURES } from "@/data/activities/starpath/level4/composite-figures";
+import { L4_FIGURES, L4_QUIZ_FIGURES } from "@/data/activities/starpath/level4/composite-figures";
 import { LEVEL_FOUR_LESSON_CONTENT } from "@/data/activities/starpath/level4";
+import { buildLevelFourWeek6VoyageQuiz, buildLevelFourWeek7VoyageQuiz } from "@/data/activities/starpath/level4/symmetryQuizzes";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a Professor Gauge claim that equals the true reading
@@ -335,7 +336,7 @@ for (let run = 0; run < RUNS; run += 1) {
     return false;
   };
   // A part's shape id is what the child is marked against, so it must name the shape as drawn.
-  for (const figure of L4_FIGURES) {
+  for (const figure of [...L4_FIGURES, ...L4_QUIZ_FIGURES]) {
     for (const part of figure.parts) {
       const shape = drawn(part);
       const truth = shape.kind === "circle" ? "circle" : shape.kind === "path" ? (shape.corners === 3 ? "triangle" : "?") : shape.w === shape.h ? "square" : "rectangle";
@@ -420,4 +421,28 @@ for (let run = 0; run < RUNS; run += 1) {
   assert(new Set(reasons).size > 1, `Starpath Level 4 Week 3 quiz: the right reason is always "${reasons[0]}"`);
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath briefs are true of every part as drawn, "from the brief" always shows its brief, quiz builds are worked from the brief alone inside one outline with numbers that never touch, and "Which one is complete?" reasons vary and read naturally; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+// Starpath Weeks 1, 3, 6 and 7 (L4-SP-03): a weekly quiz never shows a picture or board its lessons show.
+{
+  const figureOf = (task: PracticeTask) => (task.kind === "starpathComposite" ? task.figure?.name ?? (task.figureSvg ? "scan" : undefined) : undefined);
+  const lessonFigureNames = new Set(L4_FIGURES.map((figure) => figure.name));
+  for (const [week, quiz] of [[1, buildLevelFourWeek1VoyageQuiz()], [3, buildLevelFourWeek3VoyageQuiz()]] as const) {
+    for (const task of quiz) {
+      if (task.kind !== "starpathComposite") continue;
+      const svg = task.figureSvg ?? task.figureOptions?.map((option) => option.svg).join("") ?? "";
+      const shown = task.figure ? [task.figure.name] : L4_FIGURES.filter((figure) => figure.parts.every((part) => svg.includes(part.solid))).map((figure) => figure.name);
+      assert(!shown.some((name) => lessonFigureNames.has(name)), `Starpath Level 4 Week ${week} quiz shows a lesson picture: ${shown.join(", ") || figureOf(task)}`);
+    }
+  }
+  const boardLayout = (task: PracticeTask) => (task.kind === "starpathSymmetry" ? `${task.line ?? task.rotation}|${task.expectedCells.map((cell) => `${cell.r}:${cell.c}`).sort().join(",")}` : "");
+  for (const week of [6, 7] as const) {
+    const lessonBoards = new Set<string>();
+    for (const lessonNumber of [1, 2, 3]) {
+      const set = LEVEL_FOUR_LESSON_CONTENT[`y4-space-w${week}-l${lessonNumber}`]!.createTaskSet();
+      for (let draw = 0; draw < 30; draw += 1) set.activities.forEach((make) => lessonBoards.add(boardLayout(make({ round: draw } as never))));
+    }
+    const quiz = week === 6 ? buildLevelFourWeek6VoyageQuiz() : buildLevelFourWeek7VoyageQuiz();
+    for (const task of quiz) assert(!lessonBoards.has(boardLayout(task)), `Starpath Level 4 Week ${week} quiz repeats a lesson board: ${task.prompt}`);
+  }
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath briefs are true of every part as drawn, "from the brief" always shows its brief, weekly quizzes never show a lesson picture or board (Weeks 1, 3, 6, 7); quiz builds are worked from the brief alone inside one outline with numbers that never touch, and "Which one is complete?" reasons vary and read naturally; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

@@ -42,10 +42,48 @@ function closure(task: Pick<SymmetryTask, "size" | "line" | "rotation" | "centre
 // answer would let the line or angle give the result away (every 90° test failing, for example).
 const testIsValid = (round: number) => Math.floor(round / 2) % 2 === 0;
 
-function lineTask(round: number, mode: SymmetryTask["mode"], target: number, forcedLine?: SymmetryTask["line"], variedRepair = true): SymmetryTask {
+/**
+ * Which boards a task draws (L4-SP-03): "classic" is the one board per line or turn the frozen tests were
+ * written with; Weeks 6 and 7 lessons draw "lesson" boards (the classic one and two more) and their
+ * weekly quizzes draw "quiz" boards that no lesson shows. Each board is two seed tiles off the line (or
+ * centre), in different mirror (or turn) groups, so the finished design is always four tiles or more.
+ */
+export type DesignSet = "classic" | "lesson" | "quiz";
+type Seed = { r: number; c: number };
+type Line = NonNullable<SymmetryTask["line"]>;
+const LINE_DESIGNS: Record<DesignSet, Record<Line, Seed[][]>> = {
+  classic: {
+    vertical: [[{ r: 1, c: 1 }, { r: 3, c: 0 }]],
+    horizontal: [[{ r: 0, c: 1 }, { r: 1, c: 3 }]],
+    diagonal: [[{ r: 0, c: 2 }, { r: 1, c: 3 }]],
+  },
+  lesson: {
+    vertical: [[{ r: 1, c: 1 }, { r: 3, c: 0 }], [{ r: 0, c: 0 }, { r: 2, c: 1 }], [{ r: 1, c: 0 }, { r: 4, c: 1 }]],
+    horizontal: [[{ r: 0, c: 1 }, { r: 1, c: 3 }], [{ r: 0, c: 0 }, { r: 1, c: 2 }], [{ r: 1, c: 4 }, { r: 0, c: 3 }]],
+    diagonal: [[{ r: 0, c: 2 }, { r: 1, c: 3 }], [{ r: 0, c: 1 }, { r: 2, c: 4 }], [{ r: 1, c: 0 }, { r: 3, c: 2 }]],
+  },
+  quiz: {
+    vertical: [[{ r: 0, c: 1 }, { r: 2, c: 0 }], [{ r: 4, c: 0 }, { r: 1, c: 1 }], [{ r: 3, c: 1 }, { r: 0, c: 0 }]],
+    horizontal: [[{ r: 0, c: 2 }, { r: 1, c: 0 }], [{ r: 1, c: 1 }, { r: 0, c: 4 }], [{ r: 0, c: 0 }, { r: 1, c: 4 }]],
+    diagonal: [[{ r: 0, c: 3 }, { r: 1, c: 4 }], [{ r: 2, c: 0 }, { r: 4, c: 3 }], [{ r: 0, c: 4 }, { r: 3, c: 1 }]],
+  },
+};
+const TURN_DESIGNS: Record<DesignSet, Seed[][]> = {
+  classic: [[{ r: 1, c: 2 }, { r: 1, c: 3 }]],
+  lesson: [[{ r: 1, c: 2 }, { r: 1, c: 3 }], [{ r: 0, c: 2 }, { r: 1, c: 1 }], [{ r: 0, c: 1 }, { r: 1, c: 2 }]],
+  quiz: [[{ r: 0, c: 0 }, { r: 1, c: 2 }], [{ r: 0, c: 2 }, { r: 1, c: 2 }], [{ r: 1, c: 1 }, { r: 0, c: 3 }]],
+};
+/** The round's board from the set, its two tiles coloured by the round; the board id names a non-classic board. */
+function seedsFor(designs: Seed[][], round: number, set: DesignSet) {
+  const index = Math.floor(round / 3) % designs.length;
+  const seeds = designs[index]!.map((seed, i) => ({ ...seed, colour: COLOURS[(round + i) % 3]! }));
+  return { seeds, suffix: set === "classic" ? "" : `-${set}${index}` };
+}
+
+function lineTask(round: number, mode: SymmetryTask["mode"], target: number, forcedLine?: SymmetryTask["line"], variedRepair = true, set: DesignSet = "classic"): SymmetryTask {
   const line = forcedLine ?? (["vertical", "horizontal", "diagonal"] as const)[round % 3];
   const size = 5;
-  const seeds = line === "vertical" ? [{ r: 1, c: 1, colour: COLOURS[round % 3]! }, { r: 3, c: 0, colour: COLOURS[(round + 1) % 3]! }] : line === "horizontal" ? [{ r: 0, c: 1, colour: COLOURS[round % 3]! }, { r: 1, c: 3, colour: COLOURS[(round + 1) % 3]! }] : [{ r: 0, c: 2, colour: COLOURS[round % 3]! }, { r: 1, c: 3, colour: COLOURS[(round + 1) % 3]! }];
+  const { seeds, suffix } = seedsFor(LINE_DESIGNS[set][line], round, set);
   const spec = { size, line };
   const expectedCells = closure(spec, seeds);
   // Repair: keep the full symmetric layout but recolour exactly one off-axis
@@ -59,13 +97,13 @@ function lineTask(round: number, mode: SymmetryTask["mode"], target: number, for
   const shown = mode === "complete" ? seeds : mode === "repair" ? expectedCells.map((cell) => cell === recoloured ? { ...cell, colour: COLOURS[(COLOURS.indexOf(cell.colour) + 1) % COLOURS.length]! } : cell) : expectedCells;
   const valid = mode !== "test" || testIsValid(round);
   const testCells = valid ? expectedCells : expectedCells.slice(0, -1);
-  return { kind: "starpathSymmetry", mode, prompt: mode === "test" ? `Does this design have ${line} line symmetry?` : mode === "complete" ? `Complete the ${line} reflection.` : mode === "create" ? `Create a design with ${line} line symmetry.` : "Repair the unmatched tile.", speakText: "Use corresponding positions at equal distances from the stated symmetry line. Test every colour and tile, not just the overall balance.", target, boardId: `l4-line-${mode}-${line}-${round}`, size, line, seedCells: mode === "test" ? testCells : mode === "create" ? [] : shown, expectedCells, minSeedCells: 4, options: mode === "test" ? [{ id: "yes", label: "Yes, every tile has a matching partner" }, { id: "no", label: "No, at least one corresponding tile fails" }] : undefined, correctOptionIds: mode === "test" ? [valid ? "yes" : "no"] : undefined, feedback: { correct: "The reflection test passes for every corresponding position.", wrong: "Check equal distance, corresponding position and colour across the line." } };
+  return { kind: "starpathSymmetry", mode, prompt: mode === "test" ? `Does this design have ${line} line symmetry?` : mode === "complete" ? `Complete the ${line} reflection.` : mode === "create" ? `Create a design with ${line} line symmetry.` : "Repair the unmatched tile.", speakText: "Use corresponding positions at equal distances from the stated symmetry line. Test every colour and tile, not just the overall balance.", target, boardId: `l4-line-${mode}-${line}-${round}${suffix}`, size, line, seedCells: mode === "test" ? testCells : mode === "create" ? [] : shown, expectedCells, minSeedCells: 4, options: mode === "test" ? [{ id: "yes", label: "Yes, every tile has a matching partner" }, { id: "no", label: "No, at least one corresponding tile fails" }] : undefined, correctOptionIds: mode === "test" ? [valid ? "yes" : "no"] : undefined, feedback: { correct: "The reflection test passes for every corresponding position.", wrong: "Check equal distance, corresponding position and colour across the line." } };
 }
 
-function rotationTask(round: number, mode: SymmetryTask["mode"], target: number, rotation: 90 | 180 = round % 2 ? 90 : 180): SymmetryTask {
+function rotationTask(round: number, mode: SymmetryTask["mode"], target: number, rotation: 90 | 180 = round % 2 ? 90 : 180, set: DesignSet = "classic"): SymmetryTask {
   const size = 5;
   const centre = { r: 2, c: 2 };
-  const seeds = [{ r: 1, c: 2, colour: COLOURS[round % 3]! }, { r: 1, c: 3, colour: COLOURS[(round + 1) % 3]! }];
+  const { seeds, suffix } = seedsFor(TURN_DESIGNS[set], round, set);
   const spec = { size, rotation, centre };
   const expectedCells = closure(spec, seeds);
   const valid = mode !== "test" || testIsValid(round);
@@ -73,7 +111,7 @@ function rotationTask(round: number, mode: SymmetryTask["mode"], target: number,
   // matches its turn-partners — the same one-clear-fix model as the line repair.
   const shown = mode === "complete" ? seeds : mode === "repair" ? expectedCells.map((cell, index) => index === expectedCells.length - 1 ? { ...cell, colour: COLOURS[(COLOURS.indexOf(cell.colour) + 1) % COLOURS.length]! } : cell) : mode === "create" ? [] : valid ? expectedCells : expectedCells.slice(0, -1);
   const options = mode === "test" ? [{ id: "match", label: `Matches after ${rotation}°` }, { id: "fail", label: `Does not match after ${rotation}°` }] : mode === "record" ? [{ id: "90", label: "Quarter-turn, 90°" }, { id: "180", label: "Half-turn, 180°" }, { id: "360", label: "Full turn only" }] : undefined;
-  return { kind: "starpathSymmetry", mode, prompt: mode === "record" ? "Record the smallest tested turn that matches." : mode === "test" ? `Test the design after a ${rotation}° turn.` : mode === "create" ? `Create a pattern that matches after a ${rotation}° turn.` : mode === "repair" ? "Repair the rotational pattern." : "Complete the turning pattern.", speakText: `Rotate every feature ${rotation} degrees around the marked centre. A match must preserve position and colour.`, target, boardId: `l4-rotation-${mode}-${rotation}-${round}`, size, rotation, centre, seedCells: shown, expectedCells, minSeedCells: rotation === 90 ? 4 : 2, options, correctOptionIds: mode === "test" ? [valid ? "match" : "fail"] : mode === "record" ? [String(rotation)] : undefined, feedback: { correct: "The rotation test preserves every feature around the stated centre.", wrong: "Track the turn amount, centre, corresponding position and colour." } };
+  return { kind: "starpathSymmetry", mode, prompt: mode === "record" ? "Record the smallest tested turn that matches." : mode === "test" ? `Test the design after a ${rotation}° turn.` : mode === "create" ? `Create a pattern that matches after a ${rotation}° turn.` : mode === "repair" ? "Repair the rotational pattern." : "Complete the turning pattern.", speakText: `Rotate every feature ${rotation} degrees around the marked centre. A match must preserve position and colour.`, target, boardId: `l4-rotation-${mode}-${rotation}-${round}${suffix}`, size, rotation, centre, seedCells: shown, expectedCells, minSeedCells: rotation === 90 ? 4 : 2, options, correctOptionIds: mode === "test" ? [valid ? "match" : "fail"] : mode === "record" ? [String(rotation)] : undefined, feedback: { correct: "The rotation test preserves every feature around the stated centre.", wrong: "Track the turn amount, centre, corresponding position and colour." } };
 }
 
 export const lineTestTask = (round: number, target: number) => lineTask(round, "test", target);
@@ -89,3 +127,24 @@ export const rotationRecordTask = (round: number, target: number) => rotationTas
 export const rotationCompleteTask = (round: number, target: number) => rotationTask(round, "complete", target);
 export const rotationCreateTask = (round: number, target: number) => rotationTask(round, "create", target);
 export const rotationRepairTask = (round: number, target: number) => rotationTask(round, "repair", target);
+
+/**
+ * Weeks 6 and 7 tasks on their own boards (L4-SP-03): "lesson" for the lessons, "quiz" for the weekly
+ * quizzes. The plain exports above keep the classic board the frozen tests (and Week 8) use.
+ */
+export function symmetryTasks(set: Exclude<DesignSet, "classic">) {
+  type Make = (round: number, target: number) => SymmetryTask;
+  return {
+    lineTest: ((round, target) => lineTask(round, "test", target, undefined, true, set)) as Make,
+    verticalComplete: ((round, target) => lineTask(round, "complete", target, "vertical", true, set)) as Make,
+    horizontalComplete: ((round, target) => lineTask(round, "complete", target, "horizontal", true, set)) as Make,
+    diagonalComplete: ((round, target) => lineTask(round, "complete", target, "diagonal", true, set)) as Make,
+    lineCreate: ((round, target) => lineTask(round, "create", target, undefined, true, set)) as Make,
+    lineRepair: ((round, target) => lineTask(round, "repair", target, undefined, true, set)) as Make,
+    rotationTest: ((round, target) => rotationTask(round, "test", target, round % 2 ? 90 : 180, set)) as Make,
+    rotationRecord: ((round, target) => rotationTask(round, "record", target, testIsValid(round) ? 180 : 90, set)) as Make,
+    rotationComplete: ((round, target) => rotationTask(round, "complete", target, round % 2 ? 90 : 180, set)) as Make,
+    rotationCreate: ((round, target) => rotationTask(round, "create", target, round % 2 ? 90 : 180, set)) as Make,
+    rotationRepair: ((round, target) => rotationTask(round, "repair", target, round % 2 ? 90 : 180, set)) as Make,
+  };
+}
