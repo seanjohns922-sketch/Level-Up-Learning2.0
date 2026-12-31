@@ -1,18 +1,19 @@
-import { chooseNetVariedTask, foldPredictVariedTask, nameSolidVariedTask, prismOrPyramidTask, reasonVariedTask } from "./lessonVariety";
+import { chooseNetVariedTask, foldPredictVariedTask, nameSolidVariedTask, prismOrPyramidTask, reasonVariedTask, unfoldObjectTask } from "./lessonVariety";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathNet", "starpathNet", "starpathNet"] as const;
 
-// Each slot shows the four solids in turn, and the last slot sorts prisms from pyramids.
-export const createUnfoldTaskSet = () => taskSet([nameSolidVariedTask, nameSolidVariedTask, prismOrPyramidTask], teaching("Objects and Nets", "A net is a flat shape that folds into a solid.", "Different solids have different nets. A cube unfolds into six squares, but a triangular prism, a pyramid and a rectangular prism each unfold into their own flat net. Fold a net up to see which solid it makes.", "l5Nets", "solids"));
+// The first slot shows the four solids in turn, the second goes from the cube to its net (SP5-16),
+// and the last sorts prisms from pyramids.
+export const createUnfoldTaskSet = () => taskSet([nameSolidVariedTask, unfoldObjectTask, prismOrPyramidTask], teaching("Objects and Nets", "A net is a flat shape that folds into a solid.", "Different solids have different nets. A cube unfolds into six squares, but a triangular prism, a pyramid and a rectangular prism each unfold into their own flat net. Fold a net up to see which solid it makes.", "l5Nets", "solids"));
 export const createWhichNetTaskSet = () => taskSet([foldPredictVariedTask, foldPredictVariedTask, chooseNetVariedTask], teaching("Which Net Folds?", "Only some flat shapes fold into a cube.", "Six squares are not enough on their own — they must fold up without two faces landing on the same spot. Fold it to test."), 20);
 export const createExplainMatchTaskSet = () => taskSet([reasonVariedTask, foldPredictVariedTask, reasonVariedTask], teaching("Explain the Match", "Use folding evidence to explain why a net works.", "A net folds into a cube when its six faces meet edge to edge and close with no gaps and no overlaps."), 30);
 
 export const UNFOLD_CONTENT = lessonContent({
   title: "Unfold the Object",
-  brief: "Fold different nets and name the 3D solids they make — cube, prism and pyramid.",
+  brief: "Unfold a solid into its net, and fold nets back into cubes, prisms and pyramids.",
   criteria: ["see a net as an unfolded object", "fold a net into its solid", "name cubes, prisms and pyramids"],
-  activities: ["Meet the Solids", "Fold and Name", "Prism or Pyramid?"],
+  activities: ["Meet the Solids", "Unfold the Cube", "Prism or Pyramid?"],
   kinds,
   reflection: "What is a net?",
   reflectionOptions: ["A flat shape that folds into a solid", "Any six squares joined together", "A picture of a cube"],

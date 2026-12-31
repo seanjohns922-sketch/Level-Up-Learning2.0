@@ -130,6 +130,22 @@ export function chooseNetVariedTask(round: number, target: number): PracticeTask
   }, target);
 }
 
+/**
+ * Object to net (SP5-16): the cube comes first, and the child picks the flat net it unfolds into.
+ * One choice is a cube net; the other two are six squares that cannot fold back into it.
+ */
+export function unfoldObjectTask(round: number, target: number): PracticeTask {
+  const invalids = shuffled(INVALID, round + 11).slice(0, 2);
+  const options = shuffled([netFrom(VALID, round, 4), ...invalids], round + 2).map((cells, index) => ({ id: ["a", "b", "c"][index]!, cells }));
+  return netTask({
+    mode: "chooseNet", render: "options", netId: `l5-unfold-${round}`, showCube: true, coloured: false, netOptions: options,
+    correctOptionIds: options.filter((option) => foldNet(option.cells).valid).map((option) => option.id),
+    prompt: "Cut this cube along some edges and lay it flat. Which net does it make?",
+    speakText: "Imagine cutting the cube along some of its edges and unfolding it flat. Which of these nets could the cube make?",
+    feedback: { correct: "Yes — that net folds back up into the cube.", wrong: "That one would have two faces on the same spot, so it could not come from the cube." },
+  }, target);
+}
+
 /** Does this one net fold into a cube? Folding and non-folding nets come in no fixed pattern. */
 export function foldPredictVariedTask(round: number, target: number): PracticeTask {
   const folds = (hash(round + 3) & 1) === 0;

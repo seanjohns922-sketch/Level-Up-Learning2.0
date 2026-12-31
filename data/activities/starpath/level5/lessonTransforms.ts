@@ -164,7 +164,8 @@ export function invariantTask(round: number, target: number): TransformTask {
     ...base("check", "options", target), shape, image,
     options: shuffled(askChanged
       ? [{ id: "right", label: "Only its position" }, { id: "size", label: "Its size and its position" }, { id: "facing", label: "The way it faces and its position" }]
-      : [{ id: "right", label: "Its size, its shape and the way it faces" }, { id: "position", label: "Its position on the grid" }, { id: "size", label: "Only its size" }], round),
+      // Every choice names several properties, so the longest is not the answer (X-ALL-01).
+      : [{ id: "right", label: "Its size, its shape and the way it faces" }, { id: "position", label: "Its position, its size and its shape" }, { id: "size", label: "Its size and shape, but not the way it faces" }], round),
     correctOptionIds: ["right"],
     prompt: askChanged ? `The shape slid ${slidePhrase(dx, dy)} to the purple image. What changed?` : `The shape slid ${slidePhrase(dx, dy)} to the purple image. What stayed the same?`,
     speakText: askChanged ? "Compare the shape and its image. What is different after the slide?" : "Compare the shape and its image. What is the same after the slide?",
