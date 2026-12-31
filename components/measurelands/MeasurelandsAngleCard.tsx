@@ -60,6 +60,19 @@ const ANGLE_GALLERY: Array<{ turn: number; name: string; desc: string; rightMark
   { turn: 359, name: "Revolution", desc: "a full turn, right around" },
 ];
 
+/**
+ * Level 3 (AC9M3M05) names no angle types: angles are turns, compared with a right angle. Its intro shows
+ * the turns and how each compares with a square corner.
+ */
+const TURN_GALLERY: typeof ANGLE_GALLERY = [
+  { turn: 45, name: "Smaller", desc: "smaller than a right angle" },
+  { turn: 90, name: "Right angle", desc: "a square corner: a quarter turn", rightMark: true },
+  { turn: 130, name: "Larger", desc: "larger than a right angle" },
+  { turn: 180, name: "Half turn", desc: "two right angles: a straight line" },
+  { turn: 270, name: "Three-quarter turn", desc: "three right angles" },
+  { turn: 359, name: "Full turn", desc: "all the way around" },
+];
+
 /* ── Hold-to-reveal angle-types hint ── */
 function AngleTypesHint() {
   const [show, setShow] = useState(false);
@@ -97,6 +110,11 @@ function AngleTypesHint() {
 }
 
 function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => void }) {
+  const levelThree = useLessonLevel() === 3;
+  const gallery = levelThree ? TURN_GALLERY : ANGLE_GALLERY;
+  // Level 3 sets its six turns in one row, with longer arms, so "Let's explore!" stays on a 1180 x 820 screen.
+  const tile = levelThree ? 150 : 116;
+  const arm = levelThree ? 100 : 82;
   return (
     <Shell badge={task.badgeLabel ?? "Meazurex Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-[rgba(255,250,240,0.96)] p-4">
@@ -109,11 +127,11 @@ function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => voi
         </p>
       </div>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-        <div className="mb-1 text-center text-[12px] font-black uppercase tracking-[0.16em] text-[#a98b52]">The types of angles</div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {ANGLE_GALLERY.map((t) => (
+        <div className="mb-1 text-center text-[12px] font-black uppercase tracking-[0.16em] text-[#a98b52]">{levelThree ? "Turns and right angles" : "The types of angles"}</div>
+        <div className={levelThree ? "grid grid-cols-3 gap-2 lg:grid-cols-6" : "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
+          {gallery.map((t) => (
             <div key={t.name} className="flex flex-col items-center rounded-[18px] border border-[rgba(214,184,108,0.5)] bg-white p-1.5">
-              <MeasurelandsAngle turn={t.turn} arm1={82} arm2={82} rightMark={t.rightMark} size={116} />
+              <MeasurelandsAngle turn={t.turn} arm1={arm} arm2={arm} rightMark={t.rightMark} size={tile} />
               <div className="text-[15px] font-black text-[#5b21b6]">{t.name}</div>
               <div className="text-center text-[11px] font-semibold leading-tight text-[#5a4423]">{t.desc}</div>
             </div>
@@ -139,7 +157,7 @@ function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorre
       ) : null}
       <div className="grid grid-cols-3 gap-3">
         {figs.map((f) => (
-          <button key={f.id} type="button" onClick={() => (f.id === task.correctId ? onCorrect() : (setWrong(f.id), onWrong(angleFigureWords(f)), window.setTimeout(() => setWrong(null), 600)))} className={`flex flex-col items-center rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === f.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
+          <button key={f.id} type="button" onClick={() => (f.id === task.correctId ? onCorrect() : (setWrong(f.id), onWrong(angleFigureWords(f, figs.every((g) => (g.kind ?? "angle") === "angle"))), window.setTimeout(() => setWrong(null), 600)))} className={`flex flex-col items-center rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === f.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
             {f.emoji ? <span className="text-2xl">{f.emoji}</span> : null}
             <AngleTile fig={f} arc={figs.every((g) => (g.kind ?? "angle") === "angle")} size={150} />
             {f.label ? <span className="text-sm font-black text-[#2c1c07]">{f.label}</span> : null}
@@ -241,7 +259,10 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
   const tap = (id: string) => {
     if (picked.includes(id)) return;
     const next = [...picked, id];
-    if (target[next.length - 1] !== id) { setBad(true); onWrong(`${next.length === 1 ? "Started with" : "Then"} ${angleTurnWords(figs.find((f) => f.id === id)?.turn ?? 0)}`); window.setTimeout(() => { setPicked([]); setBad(false); }, 700); return; }
+    const fig = figs.find((f) => f.id === id);
+    // A lettered angle (Level 3) is named by its letter, so two angles of one kind still read apart.
+    const named = fig?.label ? `angle ${fig.label}` : angleTurnWords(fig?.turn ?? 0);
+    if (target[next.length - 1] !== id) { setBad(true); onWrong(`${next.length === 1 ? "Started with" : "Then"} ${named}`); window.setTimeout(() => { setPicked([]); setBad(false); }, 700); return; }
     setPicked(next);
     if (next.length === figs.length) onCorrect();
   };
@@ -254,6 +275,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
           return (
             <button key={f.id} type="button" onClick={() => tap(f.id)} className={`relative flex flex-col items-center rounded-[22px] border-2 p-2 transition ${done ? "border-[#5b21b6] bg-[rgba(91,33,182,0.08)]" : bad ? "border-[#C0564E] bg-[rgba(252,224,224,0.4)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`}>
               <AngleTile fig={f} size={figs.length === 4 ? 210 : 150} />
+              {f.label ? <span className="absolute left-2 top-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#a98b52] bg-white text-sm font-black text-[#2c1c07]">{f.label}</span> : null}
               {done ? <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#5b21b6] text-xs font-black text-white">{order + 1}</span> : null}
             </button>
           );
@@ -285,7 +307,7 @@ function ClassifyScene({ task, onCorrect, onWrong, assessmentMode }: { task: Ang
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {(task.options ?? []).map((o) => (
-          <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrong(o), onWrong(o), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[62px] items-center justify-center rounded-[22px] border-2 px-3 text-lg font-black capitalize text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
+          <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrong(o), onWrong(o.charAt(0).toUpperCase() + o.slice(1)), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[62px] items-center justify-center rounded-[22px] border-2 px-3 text-lg font-black capitalize text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={`${o} angle`} /></span>{o}
           </button>
         ))}

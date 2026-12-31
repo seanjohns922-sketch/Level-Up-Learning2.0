@@ -36,6 +36,11 @@ function figure(turn: number): Figure {
   return { id: `o${figureId++}`, kind: "angle", turn, rot: randRange(0, Math.max(0, 180 - turn)), arm1: long ? randRange(95, 110) : randRange(70, 85), arm2: long ? randRange(90, 110) : randRange(70, 85) };
 }
 
+/** Each angle gets a letter in the order it is drawn, so the answer can name every one apart. */
+export function letterAngles(figures: Figure[]): Figure[] {
+  return figures.map((figure, index) => ({ ...figure, label: String.fromCharCode(65 + index) }));
+}
+
 function orderTask(figures: Figure[], speakText: string): AngleTask {
   return {
     kind: "angleQuest",
@@ -43,7 +48,7 @@ function orderTask(figures: Figure[], speakText: string): AngleTask {
     prompt: "Order these angles from the smallest turn to the largest.",
     speakText,
     badgeLabel: "Order These Angles",
-    figures: shuffle(figures),
+    figures: letterAngles(shuffle(figures)),
     feedback: {
       correct: "Good ordering — smallest turn to largest, whichever way they face!",
       wrong: "Compare how far each angle opens, not which way it faces or how long its lines are. Start with the smallest turn.",

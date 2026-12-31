@@ -79,8 +79,16 @@ export function angleTurnWords(turn: number): string {
   return turn < 180 ? "the angle larger than a right angle" : "the angle larger than a straight line";
 }
 
-/** A figure in "Which one is an angle?", in words: what the child picked or should have picked. */
-export function angleFigureWords(figure: { kind?: "angle" | "line" | "ray" | "apart" }): string {
+/**
+ * A figure in "Which one is an angle?", in words: what the child picked or should have picked. When every
+ * choice is an angle ("Which one is a right angle?"), each is named by its turn instead, so two choices
+ * never read the same.
+ */
+export function angleFigureWords(figure: { kind?: "angle" | "line" | "ray" | "apart"; turn?: number }, allAngles = false): string {
+  if (allAngles && (figure.kind ?? "angle") === "angle" && typeof figure.turn === "number") {
+    const words = angleTurnWords(figure.turn);
+    return words === "the right angle" ? "The right angle (a square corner)" : words.charAt(0).toUpperCase() + words.slice(1);
+  }
   switch (figure.kind ?? "angle") {
     case "apart": return "Two lines that do not meet";
     case "ray": return "One line from a point";

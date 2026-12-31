@@ -581,7 +581,8 @@
   "tip": "The length of the arms doesn't change the angle.",
   "visual": {
    "kind": "angle",
-   "degrees": 60
+   "degrees": 60,
+   "label": "turn"
   }
  },
  "7:2": {

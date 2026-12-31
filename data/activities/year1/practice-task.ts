@@ -1906,6 +1906,8 @@ export type PracticeTask = (
       /** "matchJug": several jugs; tap the one that matches the asked amount. */
       jugs?: Array<{ id: string; value: number; unit: "mL" | "L"; max: number; majorStep: number; minorStep?: number }>;
       correctJugId?: string;
+      /** Level 3 "matchJug": bigger jugs with bold marks, so every unnumbered mark can be counted. */
+      largeJugs?: boolean;
       /** "compareMore"/"order"/"howMuchMore": measured containers to reason about. */
       compareItems?: Array<{ label: string; emoji: string; value: number; unit: "mL" | "L" }>;
       compareMode?: "more" | "less";

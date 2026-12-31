@@ -32,6 +32,7 @@ export function MeasurelandsJug({
   pointer,
   size = 240,
   pour = false,
+  boldMarks = false,
 }: {
   value: number;
   unit: "mL" | "L";
@@ -46,6 +47,8 @@ export function MeasurelandsJug({
   size?: number;
   /** The water rises to a new level instead of jumping (a Level 4 pour). */
   pour?: boolean;
+  /** Longer, darker marks and bigger numbers (Level 3 "Which jug shows…?"), so each mark can be counted. */
+  boldMarks?: boolean;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const yFor = (v: number) => Y_BOT - (Math.max(0, Math.min(max, v)) / max) * (Y_BOT - Y_TOP);
@@ -54,10 +57,11 @@ export function MeasurelandsJug({
   const ticks = [];
   for (const [i, { value: v, major }] of jugMarks(max, majorStep, minorStepProp).entries()) {
     const y = yFor(v);
-    ticks.push(<line key={`t${i}`} x1={X_R - (major ? 20 : 10)} y1={y} x2={X_R - 2} y2={y} stroke={TICK} strokeWidth={major ? 2 : 1} strokeLinecap="round" opacity={major ? 0.95 : 0.6} />);
+    const length = boldMarks ? (major ? 28 : 18) : major ? 20 : 10;
+    ticks.push(<line key={`t${i}`} x1={X_R - length} y1={y} x2={X_R - 2} y2={y} stroke={TICK} strokeWidth={boldMarks ? (major ? 3.5 : 2.5) : major ? 2 : 1} strokeLinecap="round" opacity={major || boldMarks ? 0.95 : 0.6} />);
     if (major) {
       ticks.push(
-        <text key={`n${i}`} x={X_R - 24} y={y + 4} textAnchor="end" fontSize={12} fontWeight={800} fill={LABEL}>
+        <text key={`n${i}`} x={X_R - length - 4} y={y + (boldMarks ? 5 : 4)} textAnchor="end" fontSize={boldMarks ? 16 : 12} fontWeight={800} fill={LABEL}>
           {Number(v.toFixed(2))} {unit}
         </text>,
       );

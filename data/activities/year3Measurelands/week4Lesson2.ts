@@ -85,6 +85,9 @@ function buildMatchJug(_memory: LessonMemory): CapTask {
     badgeLabel: "Match the Jug",
     jugs,
     correctJugId: correct.id,
+    largeJugs: true,
+    // The wrong sheet names the right jug the way a wrong pick is named.
+    correctOption: `The jug at ${target} ${spec.unit}`,
     feedback: { correct: `Yes — that jug reads ${target} ${spec.unit}.`, wrong: `Read the water line — find the jug at ${target} ${spec.unit}.` },
   };
 }

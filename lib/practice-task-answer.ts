@@ -222,11 +222,14 @@ function measurementLevel3Answer(task: PracticeTask): string | null {
   }
   if (task.kind === "angleQuest" && task.scene === "pickAngle") {
     const right = task.figures?.find((figure) => figure.id === task.correctId);
-    return right ? angleFigureWords(right) : null;
+    return right ? angleFigureWords(right, task.figures!.every((figure) => (figure.kind ?? "angle") === "angle")) : null;
   }
+  // "What type of angle is it?": the angle's name starts with a capital ("Obtuse"), as the child's pick does.
+  if (task.kind === "angleQuest" && task.scene === "classify" && task.correctOption) return capital(task.correctOption);
   if (task.kind === "angleQuest" && task.scene === "compareRight" && task.correctCompare) return RIGHT_ANGLE_COMPARE_WORDS[task.correctCompare];
   if (task.kind === "angleQuest" && task.scene === "order" && task.figures?.length) {
-    return capital([...task.figures].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)).map((figure) => angleTurnWords(figure.turn ?? 0)).join(", then "));
+    // Lettered angles (Level 3) are named by letter: "Angle B, then angle A, then angle C".
+    return capital([...task.figures].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)).map((figure) => (figure.label ? `angle ${figure.label}` : angleTurnWords(figure.turn ?? 0))).join(", then "));
   }
   return null;
 }
