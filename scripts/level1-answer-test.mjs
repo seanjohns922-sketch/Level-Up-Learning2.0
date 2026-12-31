@@ -49,6 +49,27 @@ for (let w = 1; w <= 8; w++) for (const l of [1, 2, 3]) {
   measure.resetY1MeasurelandsLessonSessionState?.();
   for (let i = 0; i < 90; i++) check(measure.resolveY1MeasurelandsLessonTask(`y1-measurement-w${w}-l${l}`, levels[i % 3]), `M${w}.${l}`);
 }
+// The Level 1 and Ground Measurelands weekly quizzes too: a missed item's review never reads "The undefinedth".
+const { practiceTaskReview } = await import('../lib/practice-task-answer.ts');
+let quizItems = 0;
+for (const [folder, prefix] of [['year1Measurelands', 'buildY1MeasurelandsWeek'], ['prepMeasurelands', 'buildMeasurelandsWeek']]) {
+  for (let w = 1; w <= 8; w++) {
+    let m;
+    try { m = await import(`../data/activities/${folder}/week${w}Quiz.ts`); } catch { continue; }
+    const build = m[`${prefix}${w}QuizTasks`];
+    if (!build) continue;
+    for (let i = 0; i < 30; i++) for (const t of build()) {
+      if (!t || t.scene === 'intro') continue;
+      const where = `${folder} Week ${w} quiz ${t.kind}/${t.scene ?? t.mode ?? ''}`;
+      const right = practiceTaskReview(t, null).correctAnswer;
+      if (right != null) assert(!bad.test(right), `${where}: the review's right answer reads "${right}"`);
+      if (folder === 'year1Measurelands') check(t, where);
+      quizItems += 1;
+    }
+  }
+}
+assert(quizItems > 1000, `Only ${quizItems} Measurelands quiz items checked`);
+console.log(`PASS: ${quizItems} Ground and Level 1 Measurelands quiz items review with a real right answer`);
 const ctx = { secondsLeft: 300, totalSeconds: 540, elapsedSeconds: 240, difficulty: 'medium' };
 for (const [id, content] of Object.entries(LEVEL_ONE_LESSON_CONTENT)) for (let i = 0; i < 12; i++) {
   const set = content.createTaskSet();

@@ -90,7 +90,8 @@ export function level1Answer(task: PracticeTask, response?: string | null): stri
       if (t.mode === "continue") return tokenWords(t.answer);
       return tokenWords(Array.from({ length: t.repeats }, () => t.repeatUnit).flat());
     case "measurePath": {
-      const label = (p: { objectLabel: string; length: number }) => `${p.objectLabel}, ${each(p.length, "blocks")}`;
+      // A Ground path is named by its units alone ("6 paperclips"), as the card names it.
+      const label = (p: { objectLabel?: string; length: number; unitLabel?: string }) => (p.objectLabel ? `${p.objectLabel}, ${each(p.length, "blocks")}` : each(p.length, p.unitLabel ?? "blocks"));
       if (t.scene === "count") return each(t.correctAnswer, "blocks");
       if (t.scene === "build") return each(t.targetLength, "blocks");
       if (t.scene === "strip") return `The ${t.paths.find((p: { id: string }) => p.id === t.correctPathId)?.objectLabel.toLowerCase()} is longer`;
@@ -139,6 +140,8 @@ export function level1Answer(task: PracticeTask, response?: string | null): stri
     case "calendarFind":
       if (t.scene === "find") return `The ${ordinal(t.targetDate)}`;
       if (t.scene === "event") return `The ${ordinal(t.events.find((e: { label: string }) => e.label === t.askEventLabel).date)}`;
+      // "What is on the 8th of November?": the answer is the event's name, not a date.
+      if (t.scene === "match") return t.correctTextOption ?? null;
       return `The ${ordinal(t.correctAnswer)}`;
     case "calendarNavigate":
       if (t.correctTextOption) return t.correctTextOption;
