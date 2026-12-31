@@ -386,7 +386,8 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     }
     if (week === 9 && lesson === 2) {
       const groupCount = [6, 3, 4, 5, 2][index]!;
-      const groupSize = [2, 5, 10, 2, 10][index]!;
+      // 4 rows of 2, not 4 rows of 10: Lesson 1 already asks for the 40 in a 4 by 10 array.
+      const groupSize = [2, 5, 2, 2, 10][index]!;
       // Typed, like the lesson: the child reads rows and columns from the array to finish the sentence.
       return index % 2 === 0
         ? typed(questionId, lesson, `Enter the missing number to match the array: ${groupCount} × ${groupSize} = __`, groupCount * groupSize, rows(groupCount, groupSize))
