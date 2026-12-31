@@ -258,7 +258,7 @@ function mixedNumbers(prompt: string): string | null {
   m = prompt.match(/(?:Write|Convert) (\d+) (\d+)\/(\d+) (?:as|to) an improper fraction/) ?? prompt.match(/improper fraction matches (\d+) (\d+)\/(\d+)/);
   if (m) {
     const w = Number(m[1]), n = Number(m[2]), d = Number(m[3]);
-    return `${w} whole is ${w * d}/${d}, plus ${n}/${d}: ${w * d + n}/${d}.`;
+    return `${w} ${w === 1 ? "whole is" : "wholes are"} ${w * d}/${d}, plus ${n}/${d}: ${w * d + n}/${d}.`;
   }
   m = prompt.match(/Complete the equivalent fraction: (\d+)\/(\d+) = \? \/ (\d+)/);
   if (m) {
@@ -289,14 +289,31 @@ function discounts(prompt: string): string | null {
   return null;
 }
 
+type PriceCard = { label: string; price: number; unitRateLabel?: string; unitRate?: number; quantityLabel: string; chunkCount?: number; chunkLabel?: string };
+/** How many units a card's price covers: its 100 g lots, or the number that starts its quantity ("5 L", "8 batteries"). */
+const unitCount = (card: PriceCard) => card.chunkCount ?? Number(card.quantityLabel.match(/^(\d+) /)?.[1]);
+
 function bestBuy(question: Question): string | null {
   const visual = question.visual;
   if (visual?.type !== "best_buy_card_comparison") return null;
-  const cards = (visual.cards as Array<{ label: string; price: number; unitRateLabel?: string; unitRate?: number; quantityLabel: string }>) ?? [];
+  const given = (visual.cards as PriceCard[]) ?? [];
+  // A card without its rate is worked from its own numbers: price ÷ the number of units (or 100 g lots).
+  const cards = given.map((card) => (typeof card.unitRate === "number" || !(unitCount(card) > 0) ? card : { ...card, unitRate: card.price / unitCount(card) }));
   // Only a "per ..." rate in whole cents is worked; a total for a need, or a rate like $2.625, keeps the tip.
   const unit = (cards[0]?.unitRateLabel ?? "").trim();
+  if (cards.length === 1) return unitPriceWorking(given[0]!, unit, String(question.answer ?? ""));
   if (cards.length < 2 || !/^per /i.test(unit) || cards.some((card) => typeof card.unitRate !== "number" || !Number.isInteger(Math.round(card.unitRate * 1e6) / 1e4))) return null;
   return `${cards.map((card) => `${card.label}: ${money(card.price)} for ${card.quantityLabel} is ${money(Number(card.unitRate))} ${unit.replace(/^Per/, "per")}`).join(". ")}. Compare the same unit, not the totals.`;
+}
+
+/** One typed unit price, worked as a division: "$14 ÷ 5 = $2.80, so it is $2.80 per L." */
+function unitPriceWorking(card: PriceCard, unit: string, answer: string): string | null {
+  const count = unitCount(card);
+  if (!/^per /i.test(unit) || !Number.isInteger(count) || count < 1) return null;
+  const rate = Math.round((card.price / count) * 100) / 100;
+  if (Math.abs(rate - Number(answer)) > 1e-9) return null;
+  const lots = card.chunkCount ? `${card.quantityLabel} is ${count} lots of ${card.chunkLabel ?? "100 g"}. ` : "";
+  return `${lots}${money(card.price)} ÷ ${count} = ${money(rate)}, so it is ${money(rate)} ${unit.replace(/^Per/, "per")}.`;
 }
 
 /** "Which is greater: 13/15 or 17/20?": both renamed to one denominator (60ths), or, past 72, each fraction's gap to 1. */
@@ -394,7 +411,9 @@ export function level6WorkedReason(question: Question): string | null {
   const options = question.options ?? [];
   const reason = workedReason(question, prompt, answer, options);
   // A worked number answer must end at the question's own answer; any reason that does not is dropped.
-  return reason && (!/^-?\d+(?:\.\d+)?$|^\d+(?: \d+)?\/\d+$/.test(answer) || mentions(reason, answer)) ? reason : null;
+  // A money answer may be written as dollars and cents: "2.8" ends the working as "$2.80".
+  const asMoney = /^\d+\.\d$/.test(answer) ? Number(answer).toFixed(2) : answer;
+  return reason && (!/^-?\d+(?:\.\d+)?$|^\d+(?: \d+)?\/\d+$/.test(answer) || mentions(reason, answer) || mentions(reason, asMoney)) ? reason : null;
 }
 
 function mentions(text: string, value: string) {

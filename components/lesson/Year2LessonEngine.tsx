@@ -1320,8 +1320,10 @@ export function Year2LessonEngine({
   // Level 2 place-value boxes, expanded form and sharing or grouping counters are typed, so their sheet says "You entered".
   const level2TypedBoxes = isLevelTwoNumber && !handsOn && (currentQuestion?.kind === "place_value_builder" || currentQuestion?.kind === "partition_expand" || (currentQuestion?.kind === "division_groups" && Boolean(currentQuestion.handsOn)));
   // Level 4 shop questions (Week 8 price boards and money paid) and dollar choices read in dollars on the sheet.
-  const moneyQuestion=currentQuestion as {optionPrefix?:string;visual?:{boardLabel?:string}}|null;
-  const dollars=isLevelFourNumber&&(Boolean(moneyQuestion?.visual?.boardLabel)||moneyQuestion?.optionPrefix==='$');
+  const moneyQuestion=currentQuestion as {optionPrefix?:string;visual?:{boardLabel?:string;type?:string}}|null;
+  // Level 6 typed unit prices read in dollars too: "$2.80", not "2.8".
+  const levelSixUnitPrice=isLevelSixNumber&&currentQuestion?.kind==='typed_response'&&moneyQuestion?.visual?.type==='best_buy_card_comparison';
+  const dollars=(isLevelFourNumber&&(Boolean(moneyQuestion?.visual?.boardLabel)||moneyQuestion?.optionPrefix==='$'))||levelSixUnitPrice;
   const feedbackUnit=dollars?'$':currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.unit:undefined;
   const feedbackLabels=currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.labels:undefined;
   const activityLabel = (() => {

@@ -10786,6 +10786,7 @@ function generateGenericQuestion(
         answer: "11/12",
         options: ["5/6", "7/8", "11/12"],
         helper: "Use the smallest gap to 1.",
+        explanation: "5/6 is 1/6 short of 1, 7/8 is 1/8 short and 11/12 is only 1/12 short. 1/12 is the smallest gap, so 11/12 is closest to 1.",
       },
       {
         prompt: "Which is greater: 3/4 or 11/16?",
@@ -10808,6 +10809,7 @@ function generateGenericQuestion(
           "5/6 and 7/8 are equal",
         ],
         helper: "Use fraction value, not numerator size.",
+        explanation: "5/6 is 1/6 short of 1 and 7/8 is only 1/8 short. 1/8 is the smaller gap, so 7/8 is greater.",
       },
       {
         prompt: "Which is the best benchmark for comparing 3/5 and 7/12?",
@@ -10836,12 +10838,14 @@ function generateGenericQuestion(
         answer: "Recognise they are equivalent",
         options: ["Recognise they are equivalent", "Convert both to hundredths", "Compare numerators only"],
         helper: "Spotting equivalence is faster than over-converting.",
+        explanation: "Divide the top and bottom of 6/8 by 2 and you get 3/4. They are equivalent, so there is nothing to convert.",
       },
       {
         prompt: "Which is closest to 1?",
         answer: "10/11",
         options: ["8/9", "9/10", "10/11"],
         helper: "Which fraction has the smallest missing part?",
+        explanation: "8/9 is 1/9 short of 1, 9/10 is 1/10 short and 10/11 is only 1/11 short. 1/11 is the smallest gap, so 10/11 is closest to 1.",
       },
       {
         prompt: "Which is greater: 13/15 or 17/20?",
@@ -10854,18 +10858,22 @@ function generateGenericQuestion(
         answer: "Compare distance from 1",
         options: ["Compare distance from 1", "Compare numerators only", "Choose the smaller denominator"],
         helper: "Both fractions are close to one whole.",
+        explanation: "13/15 is 2/15 short of 1 and 17/20 is 3/20 short. Both are close to one whole, so comparing the distance from 1 is quickest.",
       },
       {
         prompt: "A student says, “Bigger denominator means bigger fraction.” Is this always true?",
         answer: "No",
         options: ["Yes", "No"],
         helper: "A denominator only matters with the numerator and the whole fraction value.",
+        explanation: "1/2 is bigger than 1/4, even though 4 is a bigger denominator than 2. So it is not always true.",
       },
       {
+        // 2/5 is a whole number of tenths (4/10); 3/4 is not (7.5/10), so it could not be the answer.
         prompt: "Which comparison is easiest by scaling one fraction?",
-        answer: "3/4 vs 9/10",
-        options: ["3/4 vs 9/10", "5/6 vs 7/8", "8/9 vs 10/11"],
+        answer: "2/5 vs 7/10",
+        options: ["2/5 vs 7/10", "5/6 vs 7/8", "8/9 vs 10/11"],
         helper: "One fraction can be quickly renamed to tenths.",
+        explanation: "5 goes into 10, so only 2/5 needs renaming: 2/5 = 4/10, which is less than 7/10. The other pairs need both fractions renamed.",
       },
       {
         // The line marks the two fractions far enough apart to read (9/10 and 11/12 sat on top of each other).
@@ -10885,12 +10893,14 @@ function generateGenericQuestion(
           "18 is bigger than 12",
         ],
         helper: "The reason must compare fraction values, not just whole numbers.",
+        explanation: "17/18 is 1/18 short of 1 and 11/12 is 1/12 short. 1/18 is the smaller gap, so 17/18 is greater.",
       },
       {
         prompt: "A student says, “When two fractions have the same denominator, the bigger numerator means the bigger fraction.” Is this always true?",
         answer: "Yes",
         options: ["Yes", "No"],
         helper: "A denominator only matters with the numerator and the whole fraction value.",
+        explanation: "With the same denominator the pieces are the same size, so more pieces is more: 5/8 is greater than 3/8.",
       },
     ];
     const chosen = pickBalancedTemplate(templates);
@@ -11013,6 +11023,7 @@ function generateGenericQuestion(
       answer: string;
       options: string[];
       helper: string;
+      explanation?: string;
       visual?: FractionNumberLineVisualData;
     }> = [
       {
@@ -11048,7 +11059,9 @@ function generateGenericQuestion(
         prompt: "Always, sometimes or never true: Improper fractions are greater than 1.",
         answer: "Sometimes",
         options: ["Always", "Sometimes", "Never"],
-        helper: "Some improper fractions equal whole numbers such as 4/4 or 6/3.",
+        // 4/4 is the counter-example: an improper fraction equal to 1. (6/3 = 2 is still greater than 1.)
+        helper: "Some improper fractions are exactly 1, such as 4/4.",
+        explanation: "5/4 is greater than 1, but 4/4 is also improper and it is exactly 1, not more. So it is only sometimes true.",
       },
       {
         prompt: "Which is closest to 3?",
@@ -11154,6 +11167,7 @@ function generateGenericQuestion(
       options: shuffle([...chosen.options]),
       answer: chosen.answer,
       helper: chosen.helper,
+      ...(chosen.explanation ? { explanation: chosen.explanation } : {}),
       visual: chosen.visual,
     };
   }
@@ -15268,25 +15282,25 @@ function generateGenericQuestion(
       unitPrefix?: string;
       unitSuffix?: string;
     }> = [
-      { prompt: "The temperature is -2°C. It rises by 7°C. What is the new temperature?", answer: "5", options: ["-9", "-5", "5", "9"], helper: "Start at -2 and move 7 right.", start: -2, movement: 7, min: -12, max: 12, context: "temperature", title: "Temperature change", currentLabel: "Current temperature", changeLabel: "Rise", unitSuffix: "°C" },
-      { prompt: "The temperature is 4°C. It drops by 9°C. What is the new temperature?", answer: "-5", options: ["-5", "-13", "5", "13"], helper: "A drop means move left.", start: 4, movement: -9, min: -12, max: 12, context: "temperature", title: "Temperature change", currentLabel: "Current temperature", changeLabel: "Drop", unitSuffix: "°C" },
-      { prompt: "You are on floor -3. You go up 8 floors. Where are you?", answer: "5", options: ["-11", "-5", "5", "11"], helper: "Up means move right.", start: -3, movement: 8, min: -12, max: 12, context: "elevator", title: "Lift journey", currentLabel: "Current floor", changeLabel: "Floors up" },
-      { prompt: "You are on floor 6. You go down 11 floors. Where are you?", answer: "-5", options: ["-5", "-17", "5", "17"], helper: "Down means move left.", start: 6, movement: -11, min: -12, max: 12, context: "elevator", title: "Lift journey", currentLabel: "Current floor", changeLabel: "Floors down" },
+      { prompt: "The temperature is -2°C. It rises by 7°C. What is the new temperature?", answer: "5", options: ["-9", "-5", "5", "9"], helper: "Start at -2 and move 7 up.", start: -2, movement: 7, min: -12, max: 12, context: "temperature", title: "Temperature change", currentLabel: "Current temperature", changeLabel: "Rise", unitSuffix: "°C" },
+      { prompt: "The temperature is 4°C. It drops by 9°C. What is the new temperature?", answer: "-5", options: ["-5", "-13", "5", "13"], helper: "A drop means move down.", start: 4, movement: -9, min: -12, max: 12, context: "temperature", title: "Temperature change", currentLabel: "Current temperature", changeLabel: "Drop", unitSuffix: "°C" },
+      { prompt: "You are on floor -3. You go up 8 floors. Where are you?", answer: "5", options: ["-11", "-5", "5", "11"], helper: "Count the floors up from where you start.", start: -3, movement: 8, min: -12, max: 12, context: "elevator", title: "Lift journey", currentLabel: "Current floor", changeLabel: "Floors up" },
+      { prompt: "You are on floor 6. You go down 11 floors. Where are you?", answer: "-5", options: ["-5", "-17", "5", "17"], helper: "Count the floors down from where you start.", start: 6, movement: -11, min: -12, max: 12, context: "elevator", title: "Lift journey", currentLabel: "Current floor", changeLabel: "Floors down" },
       { prompt: "A player has -4 points and gains 10. New score?", answer: "6", options: ["-14", "-6", "6", "14"], helper: "A gain means move right.", start: -4, movement: 10, min: -12, max: 12, context: "score", title: "Score change", currentLabel: "Current score", changeLabel: "Points gained" },
       { prompt: "A player has 3 points and loses 8. New score?", answer: "-5", options: ["-5", "-11", "5", "11"], helper: "A loss means move left.", start: 3, movement: -8, min: -12, max: 12, context: "score", title: "Score change", currentLabel: "Current score", changeLabel: "Points lost" },
-      { prompt: "A diver is at -7 m and rises 4 m. New position?", answer: "-3", options: ["-11", "-3", "3", "11"], helper: "Rising means move right.", start: -7, movement: 4, min: -12, max: 12, context: "elevation", title: "Depth change", currentLabel: "Current depth", changeLabel: "Rise", unitSuffix: " m" },
-      { prompt: "A drone is at 5 m and drops 12 m. New position?", answer: "-7", options: ["-7", "-17", "7", "17"], helper: "Dropping means move left.", start: 5, movement: -12, min: -12, max: 12, context: "elevation", title: "Height change", currentLabel: "Current height", changeLabel: "Drop", unitSuffix: " m" },
+      { prompt: "A diver is at -7 m and rises 4 m. New position?", answer: "-3", options: ["-11", "-3", "3", "11"], helper: "Rising means move up.", start: -7, movement: 4, min: -12, max: 12, context: "elevation", title: "Depth change", currentLabel: "Current depth", changeLabel: "Rise", unitSuffix: " m" },
+      { prompt: "A drone is at 5 m and drops 12 m. New position?", answer: "-7", options: ["-7", "-17", "7", "17"], helper: "Dropping means move down.", start: 5, movement: -12, min: -12, max: 12, context: "elevation", title: "Height change", currentLabel: "Current height", changeLabel: "Drop", unitSuffix: " m" },
       { prompt: "Bank balance is -$6. You deposit $10. New balance?", answer: "4", options: ["-16", "-4", "4", "16"], helper: "Depositing means move right.", start: -6, movement: 10, min: -12, max: 12, context: "balance", title: "Bank balance", currentLabel: "Current balance", changeLabel: "Deposit", unitPrefix: "$" },
       { prompt: "Bank balance is $2. You spend $9. New balance?", answer: "-7", options: ["-7", "-11", "7", "11"], helper: "Spending means move left.", start: 2, movement: -9, min: -12, max: 12, context: "balance", title: "Bank balance", currentLabel: "Current balance", changeLabel: "Spending", unitPrefix: "$" },
       { prompt: "Temperature is -8°C and rises by 13°C. New temperature?", answer: "5", options: ["-5", "5", "13", "21"], helper: "Cross zero carefully.", start: -8, movement: 13, min: -15, max: 15, context: "temperature", title: "Temperature change", currentLabel: "Current temperature", changeLabel: "Rise", unitSuffix: "°C" },
-      { prompt: "A lift starts at floor -2 and goes down 6 floors. Where are you?", answer: "-8", options: ["-8", "-4", "4", "8"], helper: "Down means move left.", start: -2, movement: -6, min: -12, max: 12, context: "elevator", title: "Lift journey", currentLabel: "Current floor", changeLabel: "Floors down" },
+      { prompt: "A lift starts at floor -2 and goes down 6 floors. Where are you?", answer: "-8", options: ["-8", "-4", "4", "8"], helper: "Count the floors down from where you start.", start: -2, movement: -6, min: -12, max: 12, context: "elevator", title: "Lift journey", currentLabel: "Current floor", changeLabel: "Floors down" },
       { prompt: "Team score is -5 and they gain 12 points. New score?", answer: "7", options: ["-17", "-7", "7", "17"], helper: "A gain means move right.", start: -5, movement: 12, min: -15, max: 15, context: "score", title: "Score change", currentLabel: "Current score", changeLabel: "Points gained" },
-      { prompt: "Elevation is 3 m and drops 10 m. New elevation?", answer: "-7", options: ["-7", "-13", "7", "13"], helper: "A drop means move left.", start: 3, movement: -10, min: -12, max: 12, context: "elevation", title: "Elevation change", currentLabel: "Current elevation", changeLabel: "Drop", unitSuffix: " m" },
+      { prompt: "Elevation is 3 m and drops 10 m. New elevation?", answer: "-7", options: ["-7", "-13", "7", "13"], helper: "A drop means move down.", start: 3, movement: -10, min: -12, max: 12, context: "elevation", title: "Elevation change", currentLabel: "Current elevation", changeLabel: "Drop", unitSuffix: " m" },
       { prompt: "Submarine is at -9 m and rises 9 m. New position?", answer: "0", options: ["-18", "-9", "0", "9"], helper: "Rise back to zero.", start: -9, movement: 9, min: -12, max: 12, context: "elevation", title: "Depth change", currentLabel: "Current depth", changeLabel: "Rise", unitSuffix: " m" },
       { prompt: "You owe $12 and pay back $5. Balance?", answer: "-7", options: ["-17", "-7", "7", "17"], helper: "Paying back reduces the debt but stays negative.", start: -12, movement: 5, min: -15, max: 15, context: "balance", title: "Debt and balance", currentLabel: "Current balance", changeLabel: "Paid back", unitPrefix: "$" },
-      { prompt: "Start at 8 m above sea level and descend 14 m. New position?", answer: "-6", options: ["-6", "-14", "6", "14"], helper: "Descend means move left.", start: 8, movement: -14, min: -15, max: 15, context: "elevation", title: "Sea level change", currentLabel: "Current elevation", changeLabel: "Descent", unitSuffix: " m" },
-      { prompt: "Temperature is 1°C and drops by 8°C. New temperature?", answer: "-7", options: ["-7", "-9", "7", "9"], helper: "A drop moves left past zero.", start: 1, movement: -8, min: -12, max: 12, context: "temperature", title: "Temperature change", currentLabel: "Current temperature", changeLabel: "Drop", unitSuffix: "°C" },
-      { prompt: "Floor -6, go up 6 floors. Where are you?", answer: "0", options: ["-12", "-6", "0", "6"], helper: "Up means move right.", start: -6, movement: 6, min: -12, max: 12, context: "elevator", title: "Lift journey", currentLabel: "Current floor", changeLabel: "Floors up" },
+      { prompt: "Start at 8 m above sea level and descend 14 m. New position?", answer: "-6", options: ["-6", "-14", "6", "14"], helper: "Descend means move down.", start: 8, movement: -14, min: -15, max: 15, context: "elevation", title: "Sea level change", currentLabel: "Current elevation", changeLabel: "Descent", unitSuffix: " m" },
+      { prompt: "Temperature is 1°C and drops by 8°C. New temperature?", answer: "-7", options: ["-7", "-9", "7", "9"], helper: "A drop moves down past zero.", start: 1, movement: -8, min: -12, max: 12, context: "temperature", title: "Temperature change", currentLabel: "Current temperature", changeLabel: "Drop", unitSuffix: "°C" },
+      { prompt: "Floor -6, go up 6 floors. Where are you?", answer: "0", options: ["-12", "-6", "0", "6"], helper: "Count the floors up from where you start.", start: -6, movement: 6, min: -12, max: 12, context: "elevator", title: "Lift journey", currentLabel: "Current floor", changeLabel: "Floors up" },
       { prompt: "Score is -10 and you gain 15 points. New score?", answer: "5", options: ["-5", "5", "10", "15"], helper: "Count across zero carefully.", start: -10, movement: 15, min: -15, max: 15, context: "score", title: "Score change", currentLabel: "Current score", changeLabel: "Points gained" },
     ];
     const chosen = pickBalancedTemplate(templates);
@@ -21094,6 +21108,7 @@ function generateGenericQuestion(
         options: ["$150 with 20% off", "$120 with 10% off", "They cost the same"],
         answer: "$120 with 10% off",
         helper: "Compare final prices, not percentages.",
+        explanation: "$150 − $30 = $120 and $120 − $12 = $108, so $120 with 10% off is cheaper.",
       },
       {
         kind: "multiple_choice",
@@ -21101,6 +21116,7 @@ function generateGenericQuestion(
         options: ["$96 with 25% off", "$84 with 10% off", "They are equal"],
         answer: "$96 with 25% off",
         helper: "Work out the saving or the final price for both.",
+        explanation: "$96 − $24 = $72 and $84 − $8.40 = $75.60, so $96 with 25% off is the better deal.",
       },
       {
         kind: "multiple_choice",
@@ -21108,6 +21124,7 @@ function generateGenericQuestion(
         options: ["50% off $40", "25% off $100", "They save the same"],
         answer: "25% off $100",
         helper: "A larger percentage does not always save more.",
+        explanation: "50% of $40 is $20 and 25% of $100 is $25, so 25% off $100 saves more.",
       },
       {
         kind: "multiple_choice",
@@ -21115,6 +21132,7 @@ function generateGenericQuestion(
         options: ["10% off $300", "25% off $100", "They save the same"],
         answer: "10% off $300",
         helper: "Compare the dollar value of each discount.",
+        explanation: "10% of $300 is $30 and 25% of $100 is $25, so 10% off $300 saves more.",
       },
       {
         kind: "multiple_choice",
@@ -21122,6 +21140,7 @@ function generateGenericQuestion(
         options: ["$64 with 25% off", "$56 with 10% off", "They cost the same"],
         answer: "$64 with 25% off",
         helper: "Calculate the actual final prices.",
+        explanation: "$64 − $16 = $48 and $56 − $5.60 = $50.40, so $64 with 25% off is cheaper.",
       },
       { kind: "multiple_choice", prompt: "Which saves more money?", options: ["25% off $80", "10% off $150", "They save the same"], answer: "25% off $80", helper: "Calculate the actual saving, not just the percentage.", explanation: "25% of $80 is $20 and 10% of $150 is $15, so 25% off $80 saves more." },
       { kind: "multiple_choice", prompt: "Which saves more money?", options: ["50% off $40", "20% off $100", "They save the same"], answer: "They save the same", helper: "Calculate the actual saving, not just the percentage.", explanation: "50% of $40 is $20 and 20% of $100 is $20: they save the same." },
@@ -21150,6 +21169,7 @@ function generateGenericQuestion(
         prompt: "Is 20% off then 10% off the same as 30% off? Type Yes or No.",
         answer: "No",
         helper: "Try it on a $100 item: work out both prices and compare.",
+        explanation: "On a $100 item: 20% off leaves $80, then 10% of $80 is $8, leaving $72. 30% off leaves $70. $72 is not $70, so No.",
         placeholder: "Type the answer",
       },
       {
@@ -21174,6 +21194,7 @@ function generateGenericQuestion(
         answer: "25% off",
         acceptedAnswers: ["25%"],
         helper: "Compare the actual final prices.",
+        explanation: "25% off $60 leaves $45. 10% off $60 leaves $54, then 10% of $54 is $5.40, leaving $48.60. $45 is cheaper, so 25% off is better.",
         placeholder: "Type the answer",
       },
       {
@@ -21181,6 +21202,7 @@ function generateGenericQuestion(
         prompt: "Is 50% off then 10% off the same as 60% off? Type Yes or No.",
         answer: "No",
         helper: "A second discount is always applied to the reduced price.",
+        explanation: "On a $100 item: 50% off leaves $50, then 10% of $50 is $5, leaving $45. 60% off leaves $40. $45 is not $40, so No.",
         placeholder: "Type the answer",
       },
       {
@@ -21197,6 +21219,7 @@ function generateGenericQuestion(
         answer: "25% off",
         acceptedAnswers: ["25%"],
         helper: "Compare the final prices after both offers.",
+        explanation: "25% off $180 leaves $135. 10% off $180 leaves $162, then 10% of $162 is $16.20, leaving $145.80. $135 is cheaper, so 25% off is better.",
         placeholder: "Type the answer",
       },
       { kind: "typed_response", prompt: "A $200 item has 10% off, then 10% off. What is the final price?", answer: "162", helper: "Apply each discount step-by-step.", placeholder: "Type the answer", inputType: "integer", explanation: "10% of $200 is $20, so it is $180. Then 10% of $180 is $18, so the final price is $162." },
@@ -21221,6 +21244,7 @@ function generateGenericQuestion(
         options: ["50% off $20", "10% off $200", "Neither is misleading"],
         answer: "50% off $20",
         helper: "Compare the actual saving, not just the percentage.",
+        explanation: "50% of $20 is only $10, but 10% of $200 is $20. The bigger percentage saves less, so 50% off $20 is misleading.",
       },
       {
         kind: "multiple_choice",
@@ -21232,13 +21256,15 @@ function generateGenericQuestion(
         ],
         answer: "Prices are different, so you need the actual values",
         helper: "Think about what the percentage is applied to.",
+        explanation: "50% off $20 saves $10, but 10% off $200 saves $20. The percentages are of different prices, so you need the actual values.",
       },
       {
         kind: "multiple_choice",
         prompt: "Which final price is cheaper?",
-        options: ["$80 with 10% off", "$90 with 25% off", "They cost the same"],
-        answer: "$90 with 25% off",
+        options: ["$80 with 10% off", "$92 with 25% off", "They cost the same"],
+        answer: "$92 with 25% off",
         helper: "Find the final price of each option.",
+        explanation: "$80 − $8 = $72 and $92 − $23 = $69, so $92 with 25% off is cheaper.",
       },
       {
         kind: "multiple_choice",
@@ -21271,6 +21297,7 @@ function generateGenericQuestion(
         ],
         answer: "You need the actual saving or final price to compare deals",
         helper: "Percentages are used to make decisions, not just calculations.",
+        explanation: "50% off $20 saves $10, but 10% off $200 saves $20. You need the actual saving or final price to compare deals.",
       },
       {
         kind: "multiple_choice",
@@ -21289,6 +21316,7 @@ function generateGenericQuestion(
         ],
         answer: "Because each discount is applied to the new price",
         helper: "Multiple discounts are not just added together.",
+        explanation: "20% off $100 leaves $80. The next 10% off is 10% of $80, which is $8, not $10. Each discount is applied to the new price.",
       },
       {
         kind: "multiple_choice",
@@ -21300,6 +21328,7 @@ function generateGenericQuestion(
         ],
         answer: "The best deal depends on the actual values",
         helper: "Good decisions come from comparing the actual outcomes.",
+        explanation: "50% off $20 saves $10, but 10% off $200 saves $20. The best deal depends on the actual values.",
       },
       {
         kind: "multiple_choice",
@@ -22125,6 +22154,7 @@ function generateGenericQuestion(
         options: ["Smaller total always means better value", "Same-unit comparisons lead to fair decisions", "Bigger pack always wins"],
         answer: "Same-unit comparisons lead to fair decisions",
         helper: "Look for the principle that always gives a fair comparison.",
+        explanation: "$15 for 5 bars is $3 a bar, but $24 for 12 bars is $2 a bar. The smaller total is not the better value here, so compare the same unit.",
       },
       {
         kind: "multiple_choice",

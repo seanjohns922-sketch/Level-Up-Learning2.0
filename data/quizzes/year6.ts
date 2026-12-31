@@ -1206,6 +1206,7 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
         questionText: "Write 11/4 as a mixed number.",
         answerType: "numeric",
         correctAnswer: "2 3/4",
+        inputType: "mixed",
         placeholder: "Type the mixed number",
         feedbackCorrect: "Good use of mixed numbers.",
         feedbackIncorrect: "How many wholes and what fraction remain?",

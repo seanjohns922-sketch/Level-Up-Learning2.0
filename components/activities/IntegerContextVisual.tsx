@@ -111,7 +111,7 @@ function ContextScene({
             <div className="absolute -bottom-2 left-1/2 h-8 w-8 -translate-x-1/2 rounded-full border-4 border-white bg-cyan-500 shadow-md" />
           </div>
           <div className="flex-1">
-            <div className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">{compact && visual.currentLabel === "End" ? "End" : "Now"}</div>
+            <div className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">{compact && (visual.currentLabel === "End" || visual.currentLabel === "Start") ? visual.currentLabel : "Now"}</div>
             <div className="mt-1 text-3xl font-black text-slate-950">{current}</div>
             <div className="mt-3 flex flex-wrap gap-2">
               {!visual.hidePrimaryChange ? (
