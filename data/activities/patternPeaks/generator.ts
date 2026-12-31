@@ -1818,8 +1818,10 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
   if (week === 5) {
     if (lessonNumber === 1) {
       // Turn the Array — physically transpose the model and calculate what stays invariant.
+      // Rows never equal columns: a square looks the same turned, and would answer "how many rows now?".
       const a = rand(3, 8);
-      const b = rand(3, 8);
+      let b = rand(3, 8);
+      while (b === a) b = rand(3, 8);
       const product = a * b;
       const visual = { type: "array" as const, rows: a, columns: b, rotatable: true };
       if (role === "apply_create") {

@@ -3826,7 +3826,9 @@ export default function TypedResponseActivity({
                       );
                     }}
                     inputMode="numeric"
-                    placeholder={`${index + 1}`}
+                    // Pattern Peaks' only ordered answer is every factor of a number (PP5-14): box numbers
+                    // such as 1, 2, 3, 4 would read as factors, so its boxes show "?".
+                    placeholder={isPattern ? "?" : `${index + 1}`}
                     className="min-w-[120px] flex-1 rounded-xl border border-gray-300 px-4 py-3 text-lg font-bold text-gray-900 outline-none focus:border-teal-500"
                   />
                 ))}

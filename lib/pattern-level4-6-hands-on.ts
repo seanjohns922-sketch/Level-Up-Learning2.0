@@ -11,7 +11,8 @@ export type Pattern46 =
   /** Turn the array, then answer. `hideReadout` (Level 5) keeps the rows-and-columns readout hidden until the answer is marked. */
   | { kind: "turn"; rows: number; cols: number; answer: string; typed: boolean; options: string[]; hideReadout?: boolean }
   /** Split the array with a cut between rows (or columns), then answer. `at` is the split asked for, or null for any. */
-  | { kind: "split"; rows: number; cols: number; axis: "rows" | "cols"; at: number | null; answer: string; typed: boolean; options: string[] }
+  /** `axisWord` (Level 5) is how the card names the cut's direction: "columns", not "cols". */
+  | { kind: "split"; rows: number; cols: number; axis: "rows" | "cols"; at: number | null; answer: string; typed: boolean; options: string[]; axisWord?: string }
   /** Build the next stage of a growing pattern from tiles, then answer. */
   | { kind: "stage"; stages: number[]; answer: string; typed: boolean; options: string[] }
   /** Put a two-step machine together (× first, then +), then work out the output. */
@@ -59,7 +60,7 @@ function arrayPlan(lesson: { level: number; week: number; lesson: number }, q: Q
     return null;
   }
   if (lesson.level === 5 && lesson.week === 6 && lesson.lesson === 1 && typed && v.splitAfterColumns && v.splitAfterColumns < cols) {
-    return { kind: "split", rows, cols, axis: "cols", at: v.splitAfterColumns, answer, typed, options };
+    return { kind: "split", rows, cols, axis: "cols", at: v.splitAfterColumns, answer, typed, options, axisWord: "columns" };
   }
   return null;
 }

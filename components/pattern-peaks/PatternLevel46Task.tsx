@@ -8,7 +8,6 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ExpressionFlowVisual from "@/components/activities/ExpressionFlowVisual";
 import { bracketed, PATTERN46_LABEL, STAGE_MAX_TILES, type Pattern46 } from "@/lib/pattern-level4-6-hands-on";
 import { typedNumberMatches } from "@/lib/number-level4-6-hands-on";
-import { useLessonLevel } from "@/lib/level1-look";
 
 type Mark = { onCorrect?: (answer?: string) => void; onWrong?: (answer?: string) => void };
 type Plan<K extends Pattern46["kind"]> = Extract<Pattern46, { kind: K }>;
@@ -98,8 +97,7 @@ function TurnArray({ plan, ...mark }: { plan: Plan<"turn"> } & Mark) {
 function SplitArray({ plan, ...mark }: { plan: Plan<"split"> } & Mark) {
   const whole = plan.axis === "rows" ? plan.rows : plan.cols;
   // Level 5 (PP5-16) spells the word out: "columns", not "cols".
-  const level5 = useLessonLevel() === 5;
-  const axisWord = plan.axis === "cols" && level5 ? "columns" : plan.axis;
+  const axisWord = plan.axisWord ?? plan.axis;
   const [cut, setCut] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const drag = useRef<number | null>(null);
