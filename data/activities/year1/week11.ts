@@ -19,10 +19,19 @@ export const YEAR1_PATTERN_TOKENS: readonly Year1PatternToken[] = [
   "violet-triangle",
 ];
 
+/** Easy items are AB repeats; a third pair keeps the opening items from repeating one pattern. */
+const EASY_LESSON_UNITS: readonly Year1PatternToken[][] = [...YEAR1_PATTERN_UNITS.slice(0, 2), ["rose-robot", "violet-triangle"]];
+const LESSON_UNITS: readonly Year1PatternToken[][] = [...EASY_LESSON_UNITS, ...YEAR1_PATTERN_UNITS.slice(2)];
+
 let cursor = 0;
 
+/*
+ * Every pattern item shares one repeat target, so the lesson runner asks for 8 candidates per item and
+ * shows the first. Both pools have an odd size (3 and 7, never a factor of 8), so each item starts on
+ * a different unit from the one before.
+ */
 function nextUnit(difficulty: Difficulty): Year1PatternToken[] {
-  const pool = difficulty === "easy" ? YEAR1_PATTERN_UNITS.slice(0, 2) : YEAR1_PATTERN_UNITS;
+  const pool = difficulty === "easy" ? EASY_LESSON_UNITS : LESSON_UNITS;
   const unit = pool[cursor % pool.length]!;
   cursor += 1;
   return [...unit];

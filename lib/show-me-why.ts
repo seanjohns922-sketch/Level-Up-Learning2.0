@@ -44,7 +44,7 @@ export type ReplayPlan =
    * Coins and notes count on into the purse, biggest first ("decimal" shows $1.35, "cents" shows 135c).
    * With `answer: "change"` the answer is what was added on from the start (the change), not the total.
    */
-  | { kind: "money"; start: number; steps: number[]; format?: "decimal" | "cents"; answer?: "total" | "change" }
+  | { kind: "money"; start: number; steps: number[]; format?: "decimal" | "cents"; answer?: "total" | "change"; /** Label each note and coin with its own value (Level 1), not the running total. */ pieceValues?: boolean }
   /** The heavier side goes down; equal sides balance. */
   | { kind: "scale"; left: ReplayThing; right: ReplayThing }
   /** Things line up from one start line; units pop in one by one when there is a unit. */
@@ -671,10 +671,12 @@ export const makeAmount = (amount: number, allowTen = true) => MONEY.filter((v) 
 /** "$5", "$1.35" ("decimal"), or "135c" ("cents"). */
 export const moneyText = (dollars: number, format?: "decimal" | "cents") =>
   format === "cents" ? `${Math.round(dollars * 100)}c` : format === "decimal" ? `$${dollars.toFixed(2)}` : `$${dollars}`;
-export const money = (start: number, steps: number[], end: number, lead: string, close = `That makes ${dollars(end)}.`, format?: "decimal" | "cents"): ShowMeWhy => {
+export const money = (start: number, steps: number[], end: number, lead: string, close = `That makes ${dollars(end)}.`, format?: "decimal" | "cents", pieceValues = false): ShowMeWhy => {
   const counts = steps.map((_, i) => moneyText(steps.slice(0, i + 1).reduce((n, v) => n + v, start), format));
-  return show({ kind: "money", start, steps, ...(format ? { format } : {}) }, `${lead} ${start ? `Start at ${moneyText(start, format)}. ` : ""}Count on: ${counts.join(", ")}. ${close}`.trim());
+  return show({ kind: "money", start, steps, ...(format ? { format } : {}), ...(pieceValues ? { pieceValues } : {}) }, `${lead} ${start ? `Start at ${moneyText(start, format)}. ` : ""}Count on: ${counts.join(", ")}. ${close}`.trim());
 };
+/** Level 1 money: a $2 coin after a $5 note reads "$2", never the running "$7"; the total shows at the end. */
+const purse = (start: number, steps: number[], end: number, lead: string, close?: string) => money(start, steps, end, lead, close, undefined, true);
 
 const level1Number: Builder = (t, ctx) => {
   switch (t.kind) {
@@ -706,7 +708,7 @@ const level1Number: Builder = (t, ctx) => {
     case "buildStory": return actOut(t.start, t.change, t.mode === "add" ? "add" : "take");
     case "missingOperation": return actOut(t.a, t.b, t.answer === "+" ? "add" : "take");
     case "whatHappened": return actOut(t.before, Math.abs(t.after - t.before), t.after >= t.before ? "add" : "take");
-    case "storySolve": return t.op === "add" || t.op === "subtract" ? (t.moneyItems ? money(0, [t.a, t.b], t.answer, "Add the prices.") : actOut(t.a, t.b, t.op === "add" ? "add" : "take")) : null;
+    case "storySolve": return t.op === "add" || t.op === "subtract" ? (t.moneyItems ? purse(0, [t.a, t.b], t.answer, "Add the prices.") : actOut(t.a, t.b, t.op === "add" ? "add" : "take")) : null;
     case "ppw": return bar(t.a, t.b, t.mode === "missingWhole" || t.mode === "build" ? "whole" : t.missing === "a" ? "a" : "b");
     case "barModel": return bar(t.part, t.total - t.part, "b");
     case "subtractBar": return bar(t.remove, t.total - t.remove, "b");
@@ -725,10 +727,10 @@ const level1Number: Builder = (t, ctx) => {
     case "barGroupModel": case "groupStory": case "groupCountVisual": case "tapGroupsSkipCount": case "chooseSkipCount": return groupsOf(t.groups, t.perGroup, "groups");
     case "buildGroupsSkipCount": return groupsOf(t.total / t.perGroup, t.perGroup, "groups");
     case "twoStepGrouping": return actOut(t.groups * t.perGroup, t.broken, "take");
-    case "moneyMakeAmount": return money(0, makeAmount(t.target, t.allowTen), t.target, "Add the value of each coin and note.");
-    case "moneyAddPrices": return money(0, [t.priceA, t.priceB], t.priceA + t.priceB, "Add the two prices.");
-    case "moneyHowMuchMore": return money(t.have, makeAmount(t.cost - t.have), t.cost, "Count on from what you have to the price.", `You need ${dollars(t.cost - t.have)} more.`);
-    case "moneyChangeUp": return money(t.cost, makeAmount(t.paid - t.cost), t.paid, "Count on from the price to what you paid.", `Your change is ${dollars(t.paid - t.cost)}.`);
+    case "moneyMakeAmount": return purse(0, makeAmount(t.target, t.allowTen), t.target, "Add the value of each coin and note.");
+    case "moneyAddPrices": return purse(0, [t.priceA, t.priceB], t.priceA + t.priceB, "Add the two prices.");
+    case "moneyHowMuchMore": return purse(t.have, makeAmount(t.cost - t.have), t.cost, "Count on from what you have to the price.", `You need ${dollars(t.cost - t.have)} more.`);
+    case "moneyChangeUp": return purse(t.cost, makeAmount(t.paid - t.cost), t.paid, "Count on from the price to what you paid.", `Your change is ${dollars(t.paid - t.cost)}.`);
     case "moneyEnough": return show({ kind: "lineUp", axis: "length", unit: "dollars", things: [{ label: "You have", value: t.have }, { label: "It costs", value: t.cost }] }, `You have ${dollars(t.have)}. It costs ${dollars(t.cost)}. ${t.have >= t.cost ? "That is enough." : `That is ${dollars(t.cost - t.have)} short.`}`);
     case "repeatingPattern": {
       const unit: string[] = t.mode === "identify_unit" ? t.answerUnit : t.mode === "create" ? t.repeatUnit : unitOf(t.sequence ?? []);

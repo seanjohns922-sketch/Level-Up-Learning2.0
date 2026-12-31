@@ -148,10 +148,10 @@ function objectLabel(objectType: GroundObjectType) {
   return "dots";
 }
 
-function collectLabel(objectType: GroundObjectType) {
-  if (objectType === "energy_orbs") return "orbs";
-  if (objectType === "robot_tokens") return "tokens";
-  return objectLabel(objectType);
+/** The collected thing, singular for one: "1 token", "3 tokens". */
+function collectLabel(objectType: GroundObjectType, count: number) {
+  const label = objectType === "energy_orbs" ? "orbs" : objectType === "robot_tokens" ? "tokens" : objectLabel(objectType);
+  return count === 1 ? label.replace(/s$/, "") : label;
 }
 
 function recordGameKind(memory: GroundLessonMemory, value: string) {
@@ -320,9 +320,9 @@ export function createGroundCollectTask(lessonId: string): GroundCollectTask {
   memory.taskCounter += 1;
 
   const prompts = [
-    `Collect ${target} ${target === 1 ? collectLabel(objectType).replace(/s$/, "") : collectLabel(objectType)}.`,
-    `Tap ${target} ${collectLabel(objectType)}.`,
-    `Feed Numbot ${target} ${collectLabel(objectType)}.`,
+    `Collect ${target} ${collectLabel(objectType, target)}.`,
+    `Tap ${target} ${collectLabel(objectType, target)}.`,
+    `Feed Numbot ${target} ${collectLabel(objectType, target)}.`,
   ];
   const prompt =
     objectType === "energy_orbs" || objectType === "robot_tokens"
@@ -334,8 +334,8 @@ export function createGroundCollectTask(lessonId: string): GroundCollectTask {
     prompt,
     speakText:
       objectType === "energy_orbs" || objectType === "robot_tokens"
-        ? `Feed Numbot ${numberWord(target)} ${collectLabel(objectType)}.`
-        : `Tap ${numberWord(target)} ${collectLabel(objectType)}.`,
+        ? `Feed Numbot ${numberWord(target)} ${collectLabel(objectType, target)}.`
+        : `Tap ${numberWord(target)} ${collectLabel(objectType, target)}.`,
     targetNumber: target,
     objectType,
     totalObjects: 5,
@@ -591,13 +591,13 @@ export function createGroundFeedNumbotTask(lessonId: string): GroundFeedTask {
 
   return {
     kind: "groundFeed",
-    prompt: `Feed Numbot ${target} ${collectLabel(objectType)}.`,
-    speakText: `Feed Numbot ${numberWord(target)} ${collectLabel(objectType)}.`,
+    prompt: `Feed Numbot ${target} ${collectLabel(objectType, target)}.`,
+    speakText: `Feed Numbot ${numberWord(target)} ${collectLabel(objectType, target)}.`,
     targetNumber: target,
     objectType,
     totalObjects,
     feedback: {
-      correct: `Correct — Numbot got ${target} ${collectLabel(objectType)}.`,
+      correct: `Correct — Numbot got ${target} ${collectLabel(objectType, target)}.`,
       wrong: "Count carefully, then feed Numbot.",
     },
   };

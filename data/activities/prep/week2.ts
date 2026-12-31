@@ -103,10 +103,10 @@ function objectLabel(objectType: GroundObjectType) {
   return "dots";
 }
 
-function collectLabel(objectType: GroundObjectType) {
-  if (objectType === "energy_orbs") return "energy cells";
-  if (objectType === "robot_tokens") return "robot tokens";
-  return objectLabel(objectType);
+/** The collected thing, singular for one: "1 token", "3 tokens". */
+function collectLabel(objectType: GroundObjectType, count: number) {
+  const label = objectType === "energy_orbs" ? "energy cells" : objectType === "robot_tokens" ? "robot tokens" : objectLabel(objectType);
+  return count === 1 ? label.replace(/s$/, "") : label;
 }
 
 function chooseRecentSafe<T>(pool: readonly T[] | T[], recent: T[]) {
@@ -603,8 +603,8 @@ function createNumbotCountTask(lessonId: string): GroundFeedTask {
 
   return {
     kind: "groundFeed",
-    prompt: `Feed Numbot ${target} ${collectLabel(objectType)}.`,
-    speakText: `Feed Numbot ${numberWord(target)} ${collectLabel(objectType)}.`,
+    prompt: `Feed Numbot ${target} ${collectLabel(objectType, target)}.`,
+    speakText: `Feed Numbot ${numberWord(target)} ${collectLabel(objectType, target)}.`,
     targetNumber: target,
     objectType,
     totalObjects,
