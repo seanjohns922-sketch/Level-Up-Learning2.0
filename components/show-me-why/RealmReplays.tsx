@@ -215,6 +215,8 @@ export function CardsReplay({ plan }: P<"cards">) {
 }
 
 // ── Calendar ───────────────────────────────────────────────────────────────
+const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export function CalendarReplay({ plan }: P<"calendar">) {
   const cells = Array.from({ length: plan.startWeekday + plan.days }, (_, i) => (i < plan.startWeekday ? null : i - plan.startWeekday + 1));
   const lo = Math.min(plan.from ?? 0, plan.to ?? 0), hi = Math.max(plan.from ?? 0, plan.to ?? 0);
@@ -224,7 +226,11 @@ export function CalendarReplay({ plan }: P<"calendar">) {
     <div className="flex flex-col items-center gap-1">
       {plan.title ? <span className="text-xs font-extrabold uppercase tracking-[0.14em]" style={{ color: MUTED }}>{plan.title}</span> : null}
       <div className="grid grid-cols-7 gap-1">
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <span key={i} className="text-center text-[10px] font-black" style={{ color: MUTED }}>{d}</span>)}
+        {/* Monday first, as the calendar card draws it (startWeekday 0 is Monday), so a date sits under its real day. */}
+        {(plan.dayNames ? DAY_NAMES : DAY_LETTERS).map((d, i) => {
+          const named = plan.dayNames && plan.events.some((e) => e.tone === "right" && (plan.startWeekday + e.date - 1) % 7 === i);
+          return <span key={i} className={`text-center font-black ${plan.dayNames ? "text-xs" : "text-[10px]"}`} style={{ color: named ? TONE.right : MUTED }}>{d}</span>;
+        })}
         {cells.map((d, i) => {
           if (d == null) return <span key={i} />;
           const event = plan.events.find((e) => e.date === d);

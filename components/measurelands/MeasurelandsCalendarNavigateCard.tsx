@@ -7,6 +7,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { useLessonLevel } from "@/lib/level1-look";
+import { useQuizPicks } from "@/lib/quiz-picks";
 
 const ordinalDate = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
@@ -80,6 +81,7 @@ function CalendarGrid({
   onTapDate,
   markDate,
   dayNames = false,
+  numbered = true,
 }: {
   days: number;
   startWeekday: number;
@@ -99,6 +101,8 @@ function CalendarGrid({
   markDate?: number;
   /** Write each column's day name in full enough to read (Mon, Tue), not one letter. */
   dayNames?: boolean;
+  /** Number each tapped date in order (a running count). A weekly quiz turns it off: the child counts. */
+  numbered?: boolean;
 }) {
   const cells: Array<number | null> = [
     ...Array.from({ length: startWeekday }, () => null),
@@ -184,7 +188,7 @@ function CalendarGrid({
               {isEnd ? (
                 <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#7c3aed] py-0.5 font-black uppercase text-white shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>finish</span>
               ) : null}
-              {isTapped ? (
+              {isTapped && numbered ? (
                 <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#0f766e] text-[10px] font-black text-white shadow">{order + 1}</span>
               ) : null}
             </button>
@@ -328,6 +332,66 @@ function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavT
   );
 }
 
+/** The typed count for the count-the-days scenes: "Days [  ] Check". */
+function DaysAnswer({ id, response, setResponse, submit }: { id: string; response: string; setResponse: (value: string) => void; submit: () => void }) {
+  return (
+    <div className="mx-auto flex max-w-[520px] items-center justify-center gap-3 rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-[#fffaf0] p-3">
+      <label className="text-sm font-black uppercase tracking-[0.12em] text-[#7c4a12]" htmlFor={id}>
+        Days
+      </label>
+      <input
+        id={id}
+        inputMode="numeric"
+        pattern="[0-9]*"
+        value={response}
+        onChange={(event) => setResponse(event.target.value.replace(/\D/g, ""))}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") submit();
+        }}
+        placeholder="Type days"
+        className="h-12 w-32 rounded-[16px] border-2 border-[rgba(214,184,108,0.65)] bg-white text-center text-2xl font-black text-[#2c1c07] outline-none focus:border-[#7c3aed]"
+      />
+      <button
+        type="button"
+        onClick={submit}
+        disabled={!response}
+        className="h-12 rounded-full bg-[#7c3aed] px-5 text-sm font-black uppercase tracking-[0.12em] text-white shadow-[0_10px_20px_rgba(124,58,237,0.22)] transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45"
+      >
+        Check
+      </button>
+    </div>
+  );
+}
+
+/**
+ * A count-the-days scene's calendar, how-to line and typed count. A lesson keeps a running count
+ * above the calendar and numbers each tapped date. A Level 2 weekly quiz shows no count (the child
+ * counts) and sets the how-to line and typed count beside the calendar so it fits an iPad screen.
+ */
+function CountDaysLayout({ status, wide = false, calendar, howTo, answer }: { status: string; wide?: boolean; calendar: (numbered: boolean) => React.ReactNode; howTo: string; answer: React.ReactNode }) {
+  const quiz = useQuizPicks();
+  const levelTwo = useLessonLevel() === 2;
+  if (quiz && levelTwo) {
+    return (
+      <div className="grid items-center gap-4 md:grid-cols-[420px_1fr]">
+        <div>{calendar(false)}</div>
+        <div className="flex flex-col gap-4">
+          <div className="text-center text-base font-bold text-[#5f4725]">{howTo}</div>
+          {answer}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className={`mx-auto ${wide ? "max-w-[520px]" : "max-w-[480px]"} rounded-full border border-[rgba(214,184,108,0.5)] bg-[rgba(255,252,245,0.95)] px-4 py-2 text-center text-base font-black text-[#7c4a12]`}>{status}</div>
+      {calendar(true)}
+      <div className="text-center text-sm font-bold text-[#5f4725]">{howTo}</div>
+      {answer}
+    </>
+  );
+}
+
 /* ── W7 L1‑B: count the days BETWEEN two dates. Tap each day from the start+1 to
  * the finish — you count the JUMPS, not the start date (exclusive). ── */
 function BetweenScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: () => void }) {
@@ -352,36 +416,12 @@ function BetweenScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: 
   }
   return (
     <Shell badge={task.badgeLabel ?? "Count the Days Between"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="mx-auto max-w-[480px] rounded-full border border-[rgba(214,184,108,0.5)] bg-[rgba(255,252,245,0.95)] px-4 py-2 text-center text-base font-black text-[#7c4a12]">
-        {done ? "Now type how many days you counted." : `Days counted: ${tapped.length}`}
-      </div>
-      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} tappedOrder={tapped} onTapDate={tap} />
-      <div className="text-center text-sm font-bold text-[#5f4725]">Start on the {ordinalDate(from)}. Tap each day after it, up to the {ordinalDate(to)}, and count the jumps.</div>
-      <div className="mx-auto flex max-w-[520px] items-center justify-center gap-3 rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-[#fffaf0] p-3">
-        <label className="text-sm font-black uppercase tracking-[0.12em] text-[#7c4a12]" htmlFor="days-between-answer">
-          Days
-        </label>
-        <input
-          id="days-between-answer"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={response}
-          onChange={(event) => setResponse(event.target.value.replace(/\D/g, ""))}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") submitAnswer();
-          }}
-          placeholder="Type days"
-          className="h-12 w-32 rounded-[16px] border-2 border-[rgba(214,184,108,0.65)] bg-white text-center text-2xl font-black text-[#2c1c07] outline-none focus:border-[#7c3aed]"
-        />
-        <button
-          type="button"
-          onClick={submitAnswer}
-          disabled={!response}
-          className="h-12 rounded-full bg-[#7c3aed] px-5 text-sm font-black uppercase tracking-[0.12em] text-white shadow-[0_10px_20px_rgba(124,58,237,0.22)] transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          Check
-        </button>
-      </div>
+      <CountDaysLayout
+        status={done ? "Now type how many days you counted." : `Days counted: ${tapped.length}`}
+        calendar={(numbered) => <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} tappedOrder={tapped} numbered={numbered} onTapDate={tap} />}
+        howTo={`Start on the ${ordinalDate(from)}. Tap each day after it, up to the ${ordinalDate(to)}, and count the jumps.`}
+        answer={<DaysAnswer id="days-between-answer" response={response} setResponse={setResponse} submit={submitAnswer} />}
+      />
     </Shell>
   );
 }
@@ -437,48 +477,15 @@ function UntilScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: ()
   }
   return (
     <Shell badge={task.badgeLabel ?? "Count the Days Until"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="mx-auto max-w-[520px] rounded-full border border-[rgba(214,184,108,0.5)] bg-[rgba(255,252,245,0.95)] px-4 py-2 text-center text-base font-black text-[#7c4a12]">
-        {done ? "Now type how many days you counted." : `Start at today. Days counted: ${tapped.length}`}
-      </div>
-      <CalendarGrid
-        days={task.days}
-        startWeekday={task.startWeekday}
-        monthLabel={task.monthLabel}
-        start={from}
-        endDate={to}
-        pathDates={path}
-        tappedOrder={tapped}
-        events={task.events}
-        onTapDate={tap}
+      <CountDaysLayout
+        status={done ? "Now type how many days you counted." : `Start at today. Days counted: ${tapped.length}`}
+        wide
+        calendar={(numbered) => (
+          <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} tappedOrder={tapped} numbered={numbered} events={task.events} onTapDate={tap} />
+        )}
+        howTo="Do not count today. Tap the next date first, then count forward to the event."
+        answer={<DaysAnswer id="days-until-answer" response={response} setResponse={setResponse} submit={submitAnswer} />}
       />
-      <div className="text-center text-sm font-bold text-[#5f4725]">
-        Do not count today. Tap the next date first, then count forward to the event.
-      </div>
-      <div className="mx-auto flex max-w-[520px] items-center justify-center gap-3 rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-[#fffaf0] p-3">
-        <label className="text-sm font-black uppercase tracking-[0.12em] text-[#7c4a12]" htmlFor="days-until-answer">
-          Days
-        </label>
-        <input
-          id="days-until-answer"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={response}
-          onChange={(event) => setResponse(event.target.value.replace(/\D/g, ""))}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") submitAnswer();
-          }}
-          placeholder="Type days"
-          className="h-12 w-32 rounded-[16px] border-2 border-[rgba(214,184,108,0.65)] bg-white text-center text-2xl font-black text-[#2c1c07] outline-none focus:border-[#7c3aed]"
-        />
-        <button
-          type="button"
-          onClick={submitAnswer}
-          disabled={!response}
-          className="h-12 rounded-full bg-[#7c3aed] px-5 text-sm font-black uppercase tracking-[0.12em] text-white shadow-[0_10px_20px_rgba(124,58,237,0.22)] transition enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          Check
-        </button>
-      </div>
     </Shell>
   );
 }
@@ -571,8 +578,9 @@ function WeekdayScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: 
   return (
     <Shell badge={task.badgeLabel ?? "Day of the Week"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* Calendar and day choices side by side, so every choice fits an iPad screen. */}
-      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,480px)_1fr]">
-      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} markDate={task.targetDate} dayNames />
+      <div className="grid items-center gap-4 md:grid-cols-[420px_1fr]">
+      {/* A block wrapper, so the calendar fills its column instead of shrinking to its numbers. */}
+      <div><CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} markDate={task.targetDate} dayNames /></div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
         {(task.textOptions ?? []).map((day) => (
           <button

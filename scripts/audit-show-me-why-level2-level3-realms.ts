@@ -103,6 +103,18 @@ for (const it of items) {
   if (plan) { const problem = planProblem(plan); if (problem) fail(`${key}: ${problem}`); }
   // A hop ends on the answer: the date itself, or (for "how many days from … to …") a count of its jumps.
   if (plan?.kind === "hop" && typeof t.correctAnswer === "number" && (typeof t.toDate === "number" ? plan.to !== t.toDate || plan.to - plan.from !== t.correctAnswer : plan.to !== t.correctAnswer)) fail(`${key}: hop does not end on the answer`);
+  // L2-ML-02: the calendar is Monday first, as the card draws it, so the right date sits under the day it names.
+  if (plan?.kind === "calendar" && t.scene === "weekday") {
+    const right = plan.events.find((e) => e.tone === "right");
+    const column = right ? (plan.startWeekday + right.date - 1) % 7 : -1;
+    if (!plan.dayNames || ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][column] !== t.correctTextOption) fail(`${key}: the date is not under ${t.correctTextOption}`);
+  }
+  // L2-ML-01: a circle or pizza question replays as that whole, and an unequal whole shows its own parts.
+  if (t.kind === "fractionTurn" && (t.scene === "fraction" || t.scene === "shade")) {
+    const strips = plan?.kind === "fraction" ? plan.strips : [];
+    if (!strips.length || !strips.every((strip) => strip.round === (t.picture === "pizza" ? "pizza" : "circle"))) fail(`${key}: not replayed as the whole in the question`);
+    if (t.sizes && JSON.stringify(strips[0]?.sizes) !== JSON.stringify(t.sizes)) fail(`${key}: the unequal parts are not drawn`);
+  }
   if (line && RETRY.test(line)) fail(`${key}: asks for a retry: "${line}"`);
   if (line && /\bundefined|\bNaN\b|\[object Object\]|\bnull\b/.test(line)) fail(`${key}: broken line: "${line}"`);
   if (saysCyan(`${line} ${JSON.stringify(plan)}`)) fail(`${key}: says cyan`);

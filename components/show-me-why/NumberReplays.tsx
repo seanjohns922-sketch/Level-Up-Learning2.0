@@ -387,7 +387,56 @@ export function DecisionReplay({ plan }: P<"decision">) {
 }
 
 // ── Fractions ───────────────────────────────────────────────────────────────
+const PIZZA = { crust: "#c2843a", rim: "#f6d38b", cheese: "#fef3c7", topped: "#fdba74", line: "#9a5b1f" };
+/** One whole drawn as a circle or a pizza (Level 2 Measurelands): its parts (equal, or cut by `sizes`) fill one by one. */
+function RoundWhole({ strip, begin, cellMs }: { strip: FractionPlanStrip; begin: number; cellMs: number }) {
+  const C = 90, R = 74, pizza = strip.round === "pizza";
+  const weights = strip.sizes && strip.sizes.length === strip.parts ? strip.sizes : Array<number>(strip.parts).fill(1);
+  const total = weights.reduce((a, b) => a + b, 0);
+  const point = (deg: number, r: number) => { const a = ((deg - 90) * Math.PI) / 180; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+  const parts = weights.reduce<{ from: number; sweep: number }[]>((acc, w) => [...acc, { from: acc.length ? acc.at(-1)!.from + acc.at(-1)!.sweep : 0, sweep: (w / total) * 360 }], []);
+  const wedge = (from: number, sweep: number) => {
+    if (sweep >= 359.5) return `M ${C - R} ${C} a ${R} ${R} 0 1 0 ${R * 2} 0 a ${R} ${R} 0 1 0 ${-R * 2} 0`;
+    const [x1, y1] = point(from, R), [x2, y2] = point(from + sweep, R);
+    return `M ${C} ${C} L ${x1} ${y1} A ${R} ${R} 0 ${sweep > 180 ? 1 : 0} 1 ${x2} ${y2} Z`;
+  };
+  return (
+    <svg viewBox="0 0 180 180" className="h-44 w-44 shrink-0" aria-hidden="true">
+      <circle cx={C} cy={C} r={86} fill={pizza ? PIZZA.crust : "rgba(255,255,255,0.18)"} stroke={strip.tone ? toneOf(strip.tone) : "transparent"} strokeWidth={4} />
+      <circle cx={C} cy={C} r={80} fill={pizza ? PIZZA.rim : "transparent"} />
+      {parts.map(({ from, sweep }, k) => (
+        <g key={k}>
+          <path d={wedge(from, sweep)} fill={pizza ? PIZZA.cheese : "rgba(255,255,255,0.9)"} stroke={pizza ? PIZZA.line : "#0f766e"} strokeWidth={3} />
+          {k < strip.shaded ? (
+            <g className={styles.fadeIn} style={at(begin + k * cellMs)}>
+              <path d={wedge(from, sweep)} fill={pizza ? PIZZA.topped : TEAL} stroke={pizza ? PIZZA.line : "#0f766e"} strokeWidth={3} />
+              {pizza ? (sweep < 60 ? [0.6] : [0.45, 0.72]).map((r) => { const [x, y] = point(from + sweep / 2, R * r); return <circle key={r} cx={x} cy={y} r={8} fill="#dc2626" stroke="#991b1b" strokeWidth={1.5} />; }) : null}
+            </g>
+          ) : null}
+        </g>
+      ))}
+    </svg>
+  );
+}
+type FractionPlanStrip = Extract<ReplayPlan, { kind: "fraction" }>["strips"][number];
+
 export function FractionReplay({ plan }: P<"fraction">) {
+  if (plan.strips.some((strip) => strip.round)) {
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-8">
+        {plan.strips.map((strip, s) => {
+          const cellMs = Math.max(160, Math.min(400, 2400 / strip.parts));
+          const begin = 200 + s * 600;
+          return (
+            <div key={s} className={`${styles.fadeIn} flex flex-col items-center gap-2`} style={at(s * 600)}>
+              <RoundWhole strip={strip} begin={begin} cellMs={cellMs} />
+              {strip.label ? <span className={`${styles.pop} ${display} text-xl font-black`} style={{ ...at(begin + strip.shaded * cellMs), color: toneOf(strip.tone) }}>{strip.label}</span> : null}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   const width = plan.strips.length > 2 ? 440 : 540;
   // Each strip starts when the one above has finished: its cells, then a 300 ms pause.
   const schedule = plan.strips.reduce<{ begin: number; cellMs: number; end: number }[]>((timings, strip) => {

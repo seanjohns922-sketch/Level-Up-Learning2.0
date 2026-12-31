@@ -24,13 +24,20 @@ function equalParts(parts: 2 | 4 | 8): Task {
   };
 }
 
+/**
+ * The unequal wholes (L2-ML-01). The shaded part is 2 fifths and 4 tenths of the whole: never a
+ * unit fraction and never a choice, so "not equal parts" is the only right answer
+ * (scripts/audit-measurelands-level2-lessons.ts proves it for every item).
+ */
+export const UNEQUAL_WHOLES = { two: [2, 3], four: [4, 1, 3, 2] } as const;
+
 /** A whole cut into parts that are NOT the same size (L2-ML-01): "not equal parts" is the answer. */
-function unequalParts(parts: 2 | 4, sizes: number[]): Task {
+function unequalParts(parts: 2 | 4, sizes: readonly number[]): Task {
   return {
     kind: "fractionTurn",
     scene: "fraction",
     parts,
-    sizes,
+    sizes: [...sizes],
     shadedParts: 1,
     prompt: "Look at the parts of this whole. What fraction is shaded?",
     speakText: LOOK_SPEECH,
@@ -62,6 +69,7 @@ function pizza(parts: 4 | 8): Task {
 function shade(parts: 4 | 8, fraction: "one quarter" | "one half"): Task {
   const shadeTarget = parts / (fraction === "one half" ? 2 : 4);
   const each = `${shadeTarget} ${shadeTarget === 1 ? "slice" : "slices"}`;
+  const part = fraction === "one half" ? "1 half" : "1 quarter";
   return {
     kind: "fractionTurn",
     scene: "shade",
@@ -75,9 +83,7 @@ function shade(parts: 4 | 8, fraction: "one quarter" | "one half"): Task {
     correctOption: `${shadeTarget} of ${parts} slices`,
     feedback: {
       correct: `Correct. ${shadeTarget} of ${parts} equal slices is ${fraction}.`,
-      wrong: fraction === "one half"
-        ? `One half is 1 of 2 equal parts. ${parts} slices make 2 halves of ${each}.`
-        : `One quarter is 1 of 4 equal parts. ${parts} slices make 4 quarters of ${each}.`,
+      wrong: `${fraction === "one half" ? "One half is 1 of 2" : "One quarter is 1 of 4"} equal parts. ${parts} slices: ${part} is ${each}.`,
     },
   };
 }
@@ -85,12 +91,12 @@ function shade(parts: 4 | 8, fraction: "one quarter" | "one half"): Task {
 /** The lesson's pictures, in the order they come round: equal, unequal, pizza and shading mixed. */
 const LESSON: Array<() => Task> = [
   () => equalParts(2),
-  () => unequalParts(2, [1, 2]),
+  () => unequalParts(2, UNEQUAL_WHOLES.two),
   () => equalParts(4),
   () => pizza(4),
   () => shade(4, "one quarter"),
   () => equalParts(8),
-  () => unequalParts(4, [2, 1, 3, 2]),
+  () => unequalParts(4, UNEQUAL_WHOLES.four),
   () => pizza(8),
   () => shade(8, "one quarter"),
   () => shade(4, "one half"),
@@ -108,7 +114,7 @@ export function resetY2MeasurelandsWeek5Lesson3TaskSessionState() { memory.clear
 export function buildY2MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
   // Five different pictures each attempt: two equal wholes, an unequal whole, a pizza and a shading step.
   const equal = shuffled([equalParts(2), equalParts(4), equalParts(8)]).slice(0, 2);
-  const unequal = shuffled([unequalParts(2, [1, 2]), unequalParts(4, [2, 1, 3, 2])])[0]!;
+  const unequal = shuffled([unequalParts(2, UNEQUAL_WHOLES.two), unequalParts(4, UNEQUAL_WHOLES.four)])[0]!;
   const slices = shuffled([pizza(4), pizza(8)])[0]!;
   const shading = shuffled([shade(4, "one quarter"), shade(8, "one quarter")])[0]!;
   return shuffled([...equal, unequal, slices, shading]);

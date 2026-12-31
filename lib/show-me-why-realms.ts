@@ -73,13 +73,24 @@ const fractionTurn: Builder = (t) => {
     const quarters = TURN[t.turnFraction];
     return quarters ? show({ kind: "turn", quarters, clockwise: t.clockwise !== false, start: DIRECTION[t.startDirection] ?? "up" }, `Count the quarter turns: ${quarters} ${quarters === 1 ? "quarter" : "quarters"} is a ${["", "quarter", "half", "three-quarter", "full"][quarters]} turn.`) : null;
   }
+  // The whole is drawn as it was in the question, a circle or a pizza, not a strip (L2-ML-01).
+  const round = t.picture === "pizza" ? "pizza" as const : "circle" as const;
   if (t.scene === "fraction" && t.parts) {
-    // An unequal whole has no equal strip to replay: the line says why (L2-ML-01).
-    if (/not equal/.test(norm(t.correctOption))) return show(null, "The parts are not the same size, so they are not equal parts. Halves, quarters and eighths are always equal parts.");
-    return show({ kind: "fraction", strips: [{ parts: t.parts, shaded: t.shadedParts ?? 1, label: t.correctOption, tone: "right" }] }, `Count the equal parts: ${t.parts}. ${t.shadedParts ?? 1} of ${t.parts} equal parts is ${t.correctOption}.`);
+    // An unequal whole beside the same whole cut equally: the parts are plainly not the same size.
+    if (/not equal/.test(norm(t.correctOption))) {
+      return show(
+        { kind: "fraction", strips: [
+          { parts: t.parts, sizes: t.sizes, shaded: t.shadedParts ?? 1, round, label: "Not equal parts", tone: "right" },
+          { parts: t.parts, shaded: 0, round, label: "Equal parts" },
+        ] },
+        `These ${t.parts} parts are not the same size, so they are not equal parts. Beside it, the same whole is cut into ${t.parts} equal parts.`,
+      );
+    }
+    const slices = round === "pizza" ? "slices" : "parts";
+    return show({ kind: "fraction", strips: [{ parts: t.parts, shaded: t.shadedParts ?? 1, round, label: t.correctOption, tone: "right" }] }, `${t.shadedParts ?? 1} of ${t.parts} equal ${slices} is ${t.correctOption}.`);
   }
   if (t.scene === "shade" && t.parts && t.shadeTarget) {
-    return show({ kind: "fraction", strips: [{ parts: t.parts, shaded: t.shadeTarget, label: t.correctOption, tone: "right" }] }, t.feedback?.wrong ?? `Shade ${t.shadeTarget} of the ${t.parts} equal parts.`);
+    return show({ kind: "fraction", strips: [{ parts: t.parts, shaded: t.shadeTarget, round, label: t.correctOption, tone: "right" }] }, t.feedback?.wrong ?? `Shade ${t.shadeTarget} of the ${t.parts} equal parts.`);
   }
   return null;
 };
@@ -114,7 +125,7 @@ const calendarNavigate: Builder = (t, ctx) => {
     const dates = listAnd([...events].sort((a, b) => a.date - b.date).map((e) => `${e.label} the ${calendarDate(e.date)}`));
     return show({ ...base, events: marked }, `Read the dates in order: ${dates}.`);
   }
-  if (t.scene === "weekday" && typeof t.targetDate === "number") return show({ ...base, events: [{ date: t.targetDate, label: t.correctTextOption, tone: "right" }] }, `Find the ${calendarDate(t.targetDate)}, then look at the top of its column: it is a ${t.correctTextOption}.`);
+  if (t.scene === "weekday" && typeof t.targetDate === "number") return show({ ...base, dayNames: true, events: [{ date: t.targetDate, label: t.correctTextOption, tone: "right" }] }, `Find the ${calendarDate(t.targetDate)}, then look at the top of its column: it is a ${t.correctTextOption}.`);
   if (t.scene === "dateLabel" && typeof t.correctAnswer === "number") return show({ ...base, events: [{ date: t.correctAnswer, label: "Answer", tone: "right" }] }, `Find the date on the calendar: the ${calendarDate(t.correctAnswer)}.`);
   return null;
 };

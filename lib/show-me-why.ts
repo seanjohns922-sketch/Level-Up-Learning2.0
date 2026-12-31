@@ -121,15 +121,23 @@ export type ReplayPlan =
   | { kind: "pick"; subject: { label: string; icon?: string; image?: string }; choices: { label: string; icon?: string; image?: string; tone?: Tone }[] }
   /** Things side by side as big cards, each with its picture and measure ("1 g"); the answer ringed green, the child's pick orange. */
   | { kind: "cards"; cards: { label: string; icon?: string; value: string; tone?: Tone }[] }
-  /** A month calendar: counting day by day from one date to another; events marked on their dates. */
-  | { kind: "calendar"; days: number; startWeekday: number; from?: number; to?: number; events: { date: number; label: string; tone?: Tone }[]; title?: string }
+  /**
+   * A month calendar, Monday first as the calendar card draws it (startWeekday 0 is Monday): counting
+   * day by day from one date to another; events marked on their dates. `dayNames` heads the columns
+   * Mon to Sun and lights the right date's day ("What day of the week is the 26th?").
+   */
+  | { kind: "calendar"; days: number; startWeekday: number; from?: number; to?: number; events: { date: number; label: string; tone?: Tone }[]; title?: string; dayNames?: boolean }
   /** A star map: landmarks on the grid, the answer square ringed; an explorer facing a way, or a route walked. */
   | { kind: "map"; rows: number; cols: number; landmarks: { r: number; c: number; label: string; symbol?: string; tone?: Tone }[]; explorer?: { r: number; c: number; facing: "N" | "E" | "S" | "W"; turns?: ("left" | "right")[] }; moves?: ReplayDirection[] }
   /** Event cards dropped onto the chance line, from impossible to certain. */
   | { kind: "chanceLine"; cards: { label: string; stop: "impossible" | "unlikely" | "even" | "likely" | "certain"; tone?: Tone }[] };
 
 export type MatPlace = "ten_thousands" | "thousands" | "hundreds" | "tens" | "ones";
-export type FractionStrip = { parts: number; shaded: number; label?: string; tone?: Tone; build?: boolean; partValue?: number; extra?: number };
+/**
+ * `round` draws the whole as a circle or a pizza (Level 2 Measurelands) instead of a strip;
+ * `sizes` cuts it into parts that are not equal, in proportion.
+ */
+export type FractionStrip = { parts: number; shaded: number; label?: string; tone?: Tone; build?: boolean; partValue?: number; extra?: number; round?: "circle" | "pizza"; sizes?: number[] };
 
 export type ReplayKind = ReplayPlan["kind"];
 /** A replay and the line that explains it. */

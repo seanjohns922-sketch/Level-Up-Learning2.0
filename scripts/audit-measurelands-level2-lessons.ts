@@ -13,6 +13,7 @@ import { buildY2MeasurelandsWeek7QuizTasks } from "../data/activities/year2Measu
 import { measurelandsQuizRepeats, measurelandsShownKey } from "../data/activities/year2Measurelands/quizUtils";
 import { Y2_CAPACITY_CONTAINERS } from "../data/activities/year2Measurelands/week3Lesson1";
 import { MASS_OBJECTS } from "../data/activities/year1Measurelands/week2Lesson1";
+import { buildY2MeasurelandsWeek5Lesson3QuizTasks, generateY2MeasurelandsWeek5Lesson3Task, resetY2MeasurelandsWeek5Lesson3TaskSessionState } from "../data/activities/year2Measurelands/week5Lesson3";
 import guides from "../data/lesson-guides/measurement/level2.json" with { type: "json" };
 
 // Level 2 Measurelands lessons, many runs each: every choice offers its answer
@@ -264,4 +265,43 @@ for (const [key, guide] of Object.entries(guides as Record<string, GuideEntry>))
 }
 assert(guideCounts > 0, "No guide counts were checked.");
 
-console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats in ${QUIZ_DRAWS} draws each, clock answers in ${readClockAnswerSlots.size} slots; ${guideCounts} guide counts match the lessons.`);
+// Week 5 Lesson 3 fractions (L2-ML-01), every item the lesson and its quiz can draw: an unequal whole
+// never shades a unit fraction or a fraction that is a choice (so "not equal parts" is the only right
+// answer), its parts are plainly different sizes, and an equal whole's answer names its parts.
+type FractionTask = { kind: string; scene: string; parts?: number; sizes?: number[]; shadedParts?: number; options: string[]; correctOption: string; feedback?: { wrong?: string } };
+const CHOICE_VALUE: Record<string, number> = { "one half": 1 / 2, "one quarter": 1 / 4, "one eighth": 1 / 8 };
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+let fractionItems = 0;
+let unequalItems = 0;
+function assertFractionItem(task: FractionTask, where: string) {
+  if (task.kind !== "fractionTurn" || task.scene === "turn") return;
+  fractionItems += 1;
+  assert.doesNotMatch(task.feedback?.wrong ?? "", /make \d+ (halves|quarters) of/, `${where}: garbled wrong sheet "${task.feedback?.wrong}".`);
+  if (task.scene !== "fraction") return;
+  const parts = task.parts!;
+  if (!task.sizes) {
+    assert.equal(CHOICE_VALUE[task.correctOption], (task.shadedParts ?? 1) / parts, `${where}: ${task.shadedParts} of ${parts} equal parts is not ${task.correctOption}.`);
+    return;
+  }
+  unequalItems += 1;
+  assert.equal(task.correctOption, "not equal parts", `${where}: an unequal whole must answer "not equal parts".`);
+  assert.equal(task.sizes.length, parts, `${where}: ${parts} parts but ${task.sizes.length} sizes.`);
+  assert(Math.max(...task.sizes) / Math.min(...task.sizes) >= 1.5, `${where}: parts ${task.sizes.join(":")} look nearly equal.`);
+  const total = task.sizes.reduce((a, b) => a + b, 0);
+  const shaded = task.sizes.slice(0, task.shadedParts ?? 1).reduce((a, b) => a + b, 0);
+  const g = gcd(shaded, total);
+  assert.notEqual(shaded / g, 1, `${where}: sizes ${task.sizes.join(":")} shade exactly 1/${total / g}, a unit fraction.`);
+  for (const option of task.options) {
+    const value = CHOICE_VALUE[option];
+    if (value !== undefined) assert(Math.abs(shaded / total - value) > 0.05, `${where}: sizes ${task.sizes.join(":")} shade ${shaded}/${total}, which is (nearly) "${option}", a choice.`);
+  }
+}
+resetY2MeasurelandsWeek5Lesson3TaskSessionState();
+for (let i = 0; i < 40; i += 1) assertFractionItem(generateY2MeasurelandsWeek5Lesson3Task("y2-measurement-w5-l3", "medium") as unknown as FractionTask, `W5 L3 item ${i + 1}`);
+for (let draw = 0; draw < 200; draw += 1) {
+  for (const task of buildY2MeasurelandsWeek5Lesson3QuizTasks() as unknown as FractionTask[]) assertFractionItem(task, `W5 L3 quiz draw ${draw + 1}`);
+  for (const task of buildY2MeasurelandsWeek5QuizTasks() as unknown as FractionTask[]) assertFractionItem(task, `Week 5 quiz draw ${draw + 1}`);
+}
+assert(unequalItems > 0 && fractionItems > unequalItems, "No Week 5 Lesson 3 fraction items were checked.");
+
+console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats in ${QUIZ_DRAWS} draws each, clock answers in ${readClockAnswerSlots.size} slots; ${guideCounts} guide counts match the lessons; ${fractionItems} Week 5 fraction items (${unequalItems} unequal wholes) never shade a choice.`);
