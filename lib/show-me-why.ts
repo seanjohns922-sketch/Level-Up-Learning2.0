@@ -586,7 +586,9 @@ const starpathRoute: Builder = (t) => {
     const fix = (["up", "down", "left", "right"] as ReplayDirection[]).find((word) => reaches(steps.map((step, i) => (i === broken ? word : step.direction))));
     if (broken >= 0 && fix) {
       moves = steps.map((step, i) => (i === broken ? fix : step.direction));
-      return show(route(moves), `Step ${broken + 1} went ${steps[broken]!.direction}. Change it to ${fix} and the ${t.object ?? "rover"} reaches the goal.`);
+      // A star-map route's own tip already names the step and its fix; the sheet says it once.
+      const tip = t.kind === "starpathMapRoute" && typeof t.feedback?.wrong === "string" ? t.feedback.wrong : null;
+      return show(route(moves), tip ?? `Step ${broken + 1} went ${steps[broken]!.direction}. Change it to ${fix} and the ${t.object ?? "rover"} reaches the goal.`);
     }
     moves = routeBetween(from, goal, t.rows, t.cols, blocked);
   } else if (t.kind === "starpathRouteBuild" || t.kind === "starpathMapRoute") {
