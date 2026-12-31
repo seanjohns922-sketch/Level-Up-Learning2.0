@@ -102,6 +102,7 @@ export function dataTypeSortTask(round: number, target: number): PracticeTask {
     speakText: "Nominal is named groups with no order. Ordinal is groups with an order. Numerical is counts. Tap a card, then tap its bin.",
     items,
     categories: TYPE_BINS,
+    hint: "Check the red cards: named group, ordered group, or a count?",
     feedback: { correct: "Sorted! Named groups are nominal, ordered groups are ordinal, counts are numerical.", wrong: "Check the red cards: named group, ordered group, or a count?" },
   };
 }
@@ -172,6 +173,7 @@ export function nominalSortTask(round: number, target: number): PracticeTask {
     speakText: "Nominal data is named groups with no natural order. Put ratings and counts in not nominal.",
     items: order(chosen, round).map((item, index) => ({ id: `nom${index}`, ...item })),
     categories: [{ id: "nominal", label: "Nominal data", color: C.indigo }, { id: "other", label: "Not nominal", color: C.orange }],
+    hint: "Check whether each survey uses unordered names, an ordered rating, or a count.",
     feedback: { correct: "Correct — every nominal survey uses unordered names or labels.", wrong: "Check whether each survey uses unordered names, an ordered rating, or a count." },
   };
 }
@@ -232,6 +234,7 @@ export function ordinalOrderTask(round: number, target: number): PracticeTask {
     speakText: "Place the lowest category first, then the middle category, then the highest category.",
     items: order(values, round).map((value, index) => ({ id: `ord${index}`, ...value })),
     categories: [{ id: "low", label: "Lowest", color: C.blue }, { id: "middle", label: "Middle", color: C.amber }, { id: "high", label: "Highest", color: C.pink }],
+    hint: "Think about which category is lowest, in the middle and highest.",
     feedback: { correct: "Ordered correctly — that meaningful ranking makes the data ordinal.", wrong: "Think about which category is lowest, in the middle and highest." },
   };
 }
@@ -541,6 +544,9 @@ export function modeFromListTypedTask(round: number, target: number): PracticeTa
   return { ...(modeFromListTask(round, target) as Extract<PracticeTask, { kind: "statisticaClassify" }>), prompt: "What is the mode of this data?", typedAnswerLabel: "Type the mode" };
 }
 
+/** Level 5's read-the-mode task, with the hint bar's method line (Level 6 shares modeReadTask without it). */
+const modeReadTaskL5 = (round: number, target: number): PracticeTask => ({ ...modeReadTask(round, target), hint: "The mode is the value that happened most — the tallest stack of dots." } as PracticeTask);
+
 // Read the mode off a distribution — the value with the tallest stack of dots (Levels 5-6 draw it as a dot plot).
 export function modeReadTask(round: number, target: number): PracticeTask {
   const ctx = pick(MODE_CTX, round);
@@ -595,6 +601,7 @@ export function modeNameTask(round: number, target: number): PracticeTask {
     speakText: "Find the tallest stack of dots. If two stacks are equally tallest, both values are modes.",
     options: categories.map((category) => ({ id: category.id, label: category.label })),
     correctOptionIds: modes.map((mode) => mode.id),
+    hint: "Find every stack of dots that reaches the greatest height. Each of those values is a mode.",
     feedback: { correct: bimodal ? `Yes — ${named} are equally the most common, so both are modes.` : `Yes — ${named} has the tallest stack of dots, so it is the only mode.`, wrong: "Find every stack of dots that reaches the greatest height. Each of those values is a mode." },
   };
 }
@@ -951,7 +958,7 @@ const WEEK1_GENS: Record<string, [Gen, Gen, Gen, Gen]> = {
 const FOCUSED_GENS: Record<string, [Gen, Gen, Gen, Gen]> = {
   ...WEEK1_GENS,
   "y5-statistics-w2-l1": [mixedErrorTeachingTask, spotErrorTask, errorReasonTask, cleanErrorTask],
-  "y5-statistics-w3-l1": [modeIntroductionTask, modeReadTask, modeFromListTypedTask, modeReadTask],
+  "y5-statistics-w3-l1": [modeIntroductionTask, modeReadTaskL5, modeFromListTypedTask, modeReadTaskL5],
   "y5-statistics-w5-l1": [displayMatchGuideTask, displayMatchStudioTask, displayMatchStudioTask, displayMatchStudioTask],
   "y5-statistics-w5-l2": [displayCompareGuideTask, displayCompareStudioTask, displayCompareStudioTask, displayCompareStudioTask],
   "y5-statistics-w5-l3": [displayDesignGuideTask, displayDesignStudioTask, displayDesignStudioTask, displayDesignStudioTask],
@@ -963,7 +970,7 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y5-statistics-w2-l3": [cleanErrorTask, spotErrorTask, errorReasonTask],
   // W3 Mode & Shape — find the mode, more than one mode, describe the shape
   "y5-statistics-w3-l2": [modeCountTask, modeNameTask, shapeSpreadTask],
-  "y5-statistics-w3-l3": [shapeConcentratedTask, shapeSpreadTask, modeReadTask],
+  "y5-statistics-w3-l3": [shapeConcentratedTask, shapeSpreadTask, modeReadTaskL5],
   // W4 Line Graphs — read, change over time, make inferences (Year-5 star)
   "y5-statistics-w4-l1": [lineReadTask, lineReadTask, lineTrendTask],
   // L2 asks how much it changed (typed); L3 mixes readings with changes. Flat stretches make "stayed the same" real.
@@ -972,7 +979,7 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W6 Investigation — L1 & L2 run the full investigation; L3 reviews, and finishes a finding from results
   "y5-statistics-w6-l1": [investigationTask, investigationTask, investigationTask],
   "y5-statistics-w6-l2": [investigationTask, investigationTask, investigationTask],
-  "y5-statistics-w6-l3": [lineReadTask, modeReadTask, (round, target) => (round % 2 ? reportFindingTask((round - 1) / 2, target) : displayChoiceTask(round, target))],
+  "y5-statistics-w6-l3": [lineReadTask, modeReadTaskL5, (round, target) => (round % 2 ? reportFindingTask((round - 1) / 2, target) : displayChoiceTask(round, target))],
 };
 
 function focusedTaskSet(gens: [Gen, Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
@@ -1028,6 +1035,14 @@ function quizSourceKey(task: PracticeTask): string {
   return JSON.stringify({ ...task, target: 0 });
 }
 
+/** The weekly quiz gives no help: a lesson task's hint-bar method line is left off. */
+function withoutLessonHint(task: PracticeTask): PracticeTask {
+  if (!("hint" in task)) return task;
+  const { hint: _hint, ...rest } = task as PracticeTask & { hint?: string };
+  void _hint;
+  return rest as PracticeTask;
+}
+
 /** A week's quiz for one attempt: each attempt draws its own rounds, and attempt 0 is the fixed quiz. */
 export function buildStatisticaLevel5WeeklyQuiz(week: number, attempt = 0): PracticeTask[] {
   if (!Number.isInteger(week) || week < 1 || week > 5) throw new Error(`[StatisticaLevel5Quiz] No weekly quiz for Week ${week}.`);
@@ -1040,8 +1055,8 @@ export function buildStatisticaLevel5WeeklyQuiz(week: number, attempt = 0): Prac
       const target = (lesson - 1) * 5 + variant + 1;
       const gen = gens[variant % gens.length]!;
       let round = 40 + week * 11 + lesson * 5 + variant + quizAttemptRound(attempt);
-      let task = gen(round, target);
-      while (seen.has(quizSourceKey(task))) task = gen((round += 1), target);
+      let task = withoutLessonHint(gen(round, target));
+      while (seen.has(quizSourceKey(task))) task = withoutLessonHint(gen((round += 1), target));
       seen.add(quizSourceKey(task));
       return task;
     });

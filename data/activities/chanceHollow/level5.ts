@@ -35,13 +35,18 @@ function options(answer: string, distractors: readonly string[]): string[] {
   return shuffle([answer, ...distinct]);
 }
 
-function mcq(prompt: string, answer: string, distractors: readonly string[], correct: string, wrong: string, visual?: ChanceVisual): PracticeTask {
+/**
+ * A choice question. `method` is the lesson's hint line (what to look at, never the result); the
+ * wrong-answer sheet shows `explanation` when one is given, and otherwise the same method line.
+ */
+function mcq(prompt: string, answer: string, distractors: readonly string[], correct: string, method: string, visual?: ChanceVisual, explanation?: string): PracticeTask {
   return {
     kind: "mcq",
     prompt,
     answer,
     options: options(answer, distractors),
-    feedback: { correct, wrong },
+    feedback: { correct, wrong: explanation ?? method },
+    hint: method,
     ...(visual ? { visual } : {}),
   };
 }
@@ -761,8 +766,14 @@ function verdictChart() {
   const k = items.length;
   let counts: number[];
   if (winner) {
-    const top = Math.round(total * (useDie ? 0.3 : 0.55));
-    const rest = spreadTotal(total - top, k - 1);
+    // One clear winner, but not the same chart each time: the winner's share and the spread of the
+    // others both vary, and the winner always stays well clear of the next result.
+    let rest: number[];
+    let top: number;
+    do {
+      top = Math.round(total * (useDie ? pick([0.28, 0.3, 0.33]) : pick([0.5, 0.53, 0.56, 0.6])));
+      rest = fairSpread(total - top, k - 1);
+    } while (top - Math.max(...rest) < Math.ceil(total * (useDie ? 0.12 : 0.15)));
     const idx = randInt(0, k - 1);
     counts = [...rest.slice(0, idx), top, ...rest.slice(idx)];
   } else {
@@ -772,63 +783,79 @@ function verdictChart() {
   const top = Math.max(...counts);
   const low = Math.min(...counts);
   const second = [...counts].sort((a, b) => b - a)[1]!;
-  return { total, winner, items, counts, top, low, second, topName: items[counts.indexOf(top)]!, lowName: items[counts.indexOf(low)]!, even: total / k, visual: frequency(items, counts) };
+  return { total, winner, useDie, items, counts, top, low, second, topName: items[counts.indexOf(top)]!, lowName: items[counts.indexOf(low)]!, even: total / k, visual: frequency(items, counts) };
 }
 type VerdictChart = ReturnType<typeof verdictChart>;
 
 /** "5s" for a die face, "red" for a colour, read in the middle of a sentence. */
 const resultsOf = (name: string) => (/^\d$/.test(name) ? `${name}s` : name.toLowerCase());
+/** A result as the subject of a sentence: "The 3" for a die face, "Gold" for a colour. */
+const resultName = (chart: VerdictChart, name: string) => (chart.useDie ? `The ${name}` : name);
+/** A result's bar: "The bar for the 3", "Gold's bar". */
+const barOf = (chart: VerdictChart, name: string) => (chart.useDie ? `The bar for the ${name}` : `${name}'s bar`);
+/** "Rolling a 5 is certain next time" / "Gold is certain to come up next time". */
+const certainText = (chart: VerdictChart) => (chart.useDie ? `Rolling a ${chart.topName} is certain next time` : `${chart.topName} is certain to come up next time`);
 
 // Step 1: the verdict. The right one depends on whether one result clearly won or the results were
-// close, and never overclaims; the sheet says why each overclaim is wrong for this chart.
+// close, and never overclaims; the sheet says why each overclaim is wrong for this chart. The hint is
+// a method line only: the explanation names the winner and its count.
 function verdictStep(chart: VerdictChart): PracticeTask {
   const { winner, topName, top, total, second, low } = chart;
-  const winnerText = `${topName} came up most often in this investigation`;
+  const name = resultName(chart, topName);
+  const winnerText = `${name} came up most often in this investigation`;
   const closeText = "The results were close — no outcome clearly stood out";
   // A close chart still has one bar a count or two higher, so "came up most often" would be true there
   // too; the close case's trap is the overclaim a child might make from that small lead.
-  const overclaimText = `${topName} clearly beat the others, so it is more likely to come up`;
+  const overclaimText = `${name} clearly beat the others, so it is more likely to come up`;
   const answer = winner ? winnerText : closeText;
-  const wrong = winner
-    ? `${topName} came up ${top} of ${total} times, far more than the next result (${second}), so it came up most often. That does not make it certain next time: the other results still came up ${total - top} times, so they are not impossible.`
-    : `Every result came up between ${low} and ${top} of ${total} times. ${topName} came up only ${top} of ${total} times, ${top - second} more than the next result, so nothing clearly stood out. A lead that small does not make ${topName} more likely or certain, and no result is impossible.`;
+  const explanation = winner
+    ? `${name} came up ${top} of ${total} times, far more than the next result (${second}), so it came up most often. That does not make it certain next time: the other results still came up ${total - top} times, so they are not impossible.`
+    : `Every result came up between ${low} and ${top} of ${total} times. ${name} came up only ${top} of ${total} times, ${top - second} more than the next result, so nothing clearly stood out. A lead that small does not make ${chart.useDie ? `the ${topName}` : topName} more likely or certain, and no result is impossible.`;
   return mcq("Step 1 of 3. Read the results. Which verdict fits the evidence?", answer,
-    [winner ? closeText : overclaimText, `${topName} is certain to come up next time`, "The other outcomes are now impossible"],
-    "Correct. The verdict matches the frequencies without overclaiming.", wrong, chart.visual);
+    [winner ? closeText : overclaimText, certainText(chart), "The other outcomes are now impossible"],
+    "Correct. The verdict matches the frequencies without overclaiming.",
+    "Compare the tallest bar with the others: is the gap big, or are the bars close? A verdict should not claim more than the chart shows.",
+    chart.visual, explanation);
 }
 
 // Step 2: the evidence for that verdict. Every choice quotes numbers in the same form, and only one is
 // true of this chart.
 function evidenceStep(chart: VerdictChart): PracticeTask {
   const { total, winner, top, low, second, topName, lowName } = chart;
-  const outOf = (name: string, count: number) => `${name} came up ${count} of ${total} times`;
+  const name = resultName(chart, topName);
+  const outOf = (result: string, count: number) => `${resultName(chart, result)} came up ${count} of ${total} times`;
+  const method = "Check each sentence against the bar heights. Only one of them is true of this chart.";
   if (winner) {
     const answer = `${outOf(topName, top)}, far more than the others`;
-    return mcq(`Step 2 of 3. Verdict: "${topName} came up most often." Which evidence backs it?`, answer,
+    return mcq(`Step 2 of 3. Verdict: "${name} came up most often." Which evidence backs it?`, answer,
       [`${outOf(lowName, low)}, far more than the others`, `Every result came up between ${low} and ${low + 2} times`, `${outOf(topName, low)}, the same as the others`],
-      `Correct. ${topName} has ${top} of the ${total} results, well above every other bar.`,
-      `${topName}'s bar reaches ${top} of ${total}; the next tallest is only ${second}. That gap is the evidence. ${lowName} came up just ${low} times, and the bars do not all sit between ${low} and ${low + 2}.`, chart.visual);
+      `Correct. ${name} has ${top} of the ${total} results, well above every other bar.`, method, chart.visual,
+      `${barOf(chart, topName)} reaches ${top} of ${total}; the next tallest is only ${second}. That gap is the evidence. ${resultName(chart, lowName)} came up just ${low} times, and the bars do not all sit between ${low} and ${low + 2}.`);
   }
   const answer = `Every result came up between ${low} and ${top} times`;
   return mcq('Step 2 of 3. Verdict: "The results were close." Which evidence backs it?', answer,
-    [`${outOf(topName, top)}, far more than the others`, `${lowName} never came up in the ${total} trials`, `Every result came up between ${low + 3} and ${top + 3} times`],
-    `Correct. Every bar is between ${low} and ${top}, so no result stands out.`,
-    `The bars run from ${low} to ${top} of ${total}, only ${top - low} apart, so ${topName} was not far ahead and every result came up at least ${low} times.`, chart.visual);
+    [`${outOf(topName, top)}, far more than the others`, `${resultName(chart, lowName)} never came up in the ${total} trials`, `Every result came up between ${low + 3} and ${top + 3} times`],
+    `Correct. Every bar is between ${low} and ${top}, so no result stands out.`, method, chart.visual,
+    `The bars run from ${low} to ${top} of ${total}, only ${top - low} apart, so ${chart.useDie ? `the ${topName}` : topName} was not far ahead and every result came up at least ${low} times.`);
 }
 
-// Step 3: the fraction that backs the verdict, typed. A clear winner's share is far above an even share;
+// Step 3: the fraction that backs the verdict. A clear winner's share is far above an even share;
 // on a close chart even the most common result's share is near an even share.
 function fractionStep(chart: VerdictChart): PracticeTask {
   const { total, winner, top, topName, even } = chart;
+  const name = resultName(chart, topName);
   const answer = `${top}/${total}`;
   const prompt = winner
-    ? `Step 3 of 3. Back the verdict "${topName} came up most often" with a fraction. What fraction of all ${total} results were ${resultsOf(topName)}?`
-    : `Step 3 of 3. Back the verdict "The results were close." ${topName} came up most. What fraction of all ${total} results were ${resultsOf(topName)}?`;
+    ? `Step 3 of 3. Back the verdict "${name} came up most often" with a fraction. What fraction of all ${total} results were ${resultsOf(topName)}?`
+    : `Step 3 of 3. Back the verdict "The results were close." ${name} came up most. What fraction of all ${total} results were ${resultsOf(topName)}?`;
   const why = winner
-    ? `${top}/${total} is far more than an even share of ${even}/${total}, so ${topName} really did come up most often.`
-    : `${top}/${total} is close to an even share of ${even}/${total}, so even the most common result was not far ahead: the results were close.`;
+    ? `far more than an even share of ${even}/${total}, so ${chart.useDie ? `the ${topName}` : topName} really did come up most often.`
+    : `close to an even share of ${even}/${total}, so even the most common result was not far ahead: the results were close.`;
   return mcq(prompt, answer, [`${total}/${top}`, `${top}/${total - top}`, `${total - top}/${total}`],
-    `Correct. ${why}`, `${topName} came up ${top} times out of all ${total} results: ${top}/${total}. ${why}`, chart.visual);
+    `Correct. ${answer} is ${why}`,
+    "Read that result's bar, then write its count over the total number of results.",
+    chart.visual,
+    `${name} came up ${top} times out of all ${total} results, so the fraction is ${answer}. That is ${why}`);
 }
 
 /**

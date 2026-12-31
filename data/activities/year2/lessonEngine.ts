@@ -1240,7 +1240,7 @@ function year5RemainderStory(draw: ReturnType<typeof year5RemainderDraw>, withAr
       answer,
       options: shuffle([answer, `${groups} ${story.unit}`, `${groups} r${left} ${story.unit}`, `${groups - 1} ${story.unit}`]),
       helper: "Use the wording to decide what to do with the remainder.",
-      explanation: `${total} ÷ ${size} = ${groups} r${left}. The ${left} left over still need a place, so ${groups + 1} ${story.unit}.`,
+      explanation: `${total} ÷ ${size} = ${groups} r${left}. The ${left} left over ${left === 1 ? "still needs" : "still need"} a place, so ${groups + 1} ${story.unit}.`,
       ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left, hideCount: true, title: "Array" } }),
     };
   }
@@ -1304,14 +1304,35 @@ function year5BenchmarkClosest(): MultipleChoiceQuestion {
   const form = randInt(0, 2);
   let label: string;
   let value: number;
+  let explanation: string;
+  // The wrong-answer sheet works it out with the item's own numbers: how far the value is from the
+  // two benchmarks either side of it.
+  const compare = (shown: string, fromHalf: string, otherDistance: string, otherName: string, closest: string) =>
+    `${shown} is ${fromHalf} away from one half and ${otherDistance} away from ${otherName}, so it is closest to ${closest}.`;
   if (form === 0) {
     const [numerator, denominator] = pickOne([[1, 5], [2, 5], [3, 5], [4, 5], [1, 8], [3, 8], [5, 8], [7, 8], [1, 10], [3, 10], [7, 10], [9, 10], [1, 3], [2, 3], [1, 6], [5, 6]] as const);
     label = `${numerator}/${denominator}`;
     value = numerator / denominator;
+    // An odd denominator has no whole-number half, so both are written over double the denominator.
+    const scale = denominator % 2 === 0 ? 1 : 2;
+    const top = numerator * scale;
+    const bottom = denominator * scale;
+    const half = bottom / 2;
+    const below = value < 0.5;
+    const other = below ? top : bottom - top;
+    const closest = Math.abs(top - half) < other ? "one half" : below ? "zero" : "one whole";
+    const start = scale === 1 ? `One half is ${half}/${bottom}. ` : `${label} is the same as ${top}/${bottom}, and one half is ${half}/${bottom}. `;
+    explanation = start + compare(scale === 1 ? label : `${top}/${bottom}`, `${Math.abs(top - half)}/${bottom}`, `${other}/${bottom}`, below ? "zero" : "one whole", closest);
   } else {
     const percent = randIntWhere(2, 98, (p) => Math.abs(p - 25) > 4 && Math.abs(p - 75) > 4 && p !== 50);
     value = percent / 100;
     label = form === 1 ? `${percent}%` : String(value);
+    const below = percent < 50;
+    const other = below ? percent : 100 - percent;
+    const closest = Math.abs(percent - 50) < other ? "one half" : below ? "zero" : "one whole";
+    const show = (hundredths: number) => (form === 1 ? `${hundredths}%` : String(hundredths / 100));
+    const otherName = below ? `zero (${show(0)})` : `one whole (${show(100)})`;
+    explanation = `${label} is ${show(Math.abs(percent - 50))} away from one half (${show(50)}) and ${show(other)} away from ${otherName}, so it is closest to ${closest}.`;
   }
   // The benchmarks are named in words, so a half is not the one fraction among whole numbers.
   const answer = value < 0.25 ? "Zero" : value > 0.75 ? "One whole" : "One half";
@@ -1321,6 +1342,7 @@ function year5BenchmarkClosest(): MultipleChoiceQuestion {
     answer,
     options: shuffle(["Zero", "One half", "One whole"]),
     helper: "Estimate the position. You do not need exact conversion.",
+    explanation,
   };
 }
 
@@ -16863,7 +16885,7 @@ function generateGenericQuestion(
           steps: ["Find the constant increase.", "Keep the rule going for 3 more terms."],
         });
       },
-      () => typed("The ones digits of consecutive multiples of 5 alternate between 5 and what digit?", 0, "Continue the ones-digit pattern: 5, 0, 5, 0.", "Type the digit"),
+      () => typed("The ones digits of consecutive multiples of 5 alternate between 5 and what digit?", 0, "Write the first few multiples of 5 and look at their ones digits.", "Type the digit"),
       () => {
         const step = randInt(6, 12);
         const position = randInt(3, 9);
@@ -20842,7 +20864,7 @@ function generateGenericQuestion(
         answer: String(shaded * 10),
         acceptedAnswers: [`${shaded * 10}%`],
         // The method, never the answer: one shaded part's percentage would be the answer (ALL-J01).
-        helper: "Share 100% equally between the 10 parts, then count the shaded parts.",
+        helper: "Share 100% equally between all the equal parts, then count the shaded parts.",
         placeholder: "Type the percentage",
         visual: { type: "decimal_model", model: "tenths_bar", numerator: shaded, denominator: 10 },
       };
@@ -20864,7 +20886,7 @@ function generateGenericQuestion(
       prompt: `A pizza is cut into ${parts} equal slices. Sam eats ${count} ${count === 1 ? "slice" : "slices"}. What percentage did Sam eat?`,
       answer: String(count * each),
       acceptedAnswers: [`${count * each}%`],
-      helper: `The whole pizza is 100%. Share 100% equally between the ${parts} slices.`,
+      helper: "The whole pizza is 100%. Share 100% equally between all the slices.",
       placeholder: "Type the percentage",
     };
   }

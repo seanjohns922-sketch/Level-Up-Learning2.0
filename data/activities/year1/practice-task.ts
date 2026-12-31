@@ -250,6 +250,8 @@ export type PracticeTask = (
       options: string[];
       answer: string;
       feedback?: { correct: string; wrong: string };
+      /** Level 5 lessons: the hint bar's method line (what to look at, never the result). See lib/level5-lesson-hint.ts. */
+      hint?: string;
       // Optional apparatus drawn above the options (used by Chance Hollow).
       visual?: ChanceVisual;
       // Optional picture for each option, keyed by the option text.
@@ -3150,6 +3152,8 @@ export type PracticeTask = (
       items: Array<{ id: string; label: string; category: string }>;
       categories: Array<{ id: string; label: string; color: string }>;
       feedback: { correct: string; wrong: string };
+      /** Level 5 lessons: the hint bar's method line (what to look at, never the result). See lib/level5-lesson-hint.ts. */
+      hint?: string;
     }
   | {
       // Statistica Level 1 — tally marks (AC9M1ST01). "record": tap to add tally
@@ -3167,6 +3171,8 @@ export type PracticeTask = (
       options?: Array<{ id: string; label: string }>;
       correctOptionIds?: string[];
       feedback: { correct: string; wrong: string };
+      /** Level 5 lessons: the hint bar's method line (what to look at, never the result). See lib/level5-lesson-hint.ts. */
+      hint?: string;
     }
   | {
       // Statistica Level 1 — one-to-one object displays and picture graphs
@@ -3200,6 +3206,8 @@ export type PracticeTask = (
       /** Level 5 dot-plot mode: two boxes (the second may stay empty); the child types every mode, in any order. */
       allModes?: boolean;
       feedback: { correct: string; wrong: string };
+      /** Level 5 lessons: the hint bar's method line (what to look at, never the result). See lib/level5-lesson-hint.ts. */
+      hint?: string;
     }
   | {
       // Statistica Level 1 — order categories by frequency by tapping the
@@ -4174,7 +4182,8 @@ export type PracticeTask = (
   difficulty?: Difficulty;
   /**
    * One step of a sequence that must be shown in order, such as "decide the measurement, then solve it
-   * for the same garden" (Level 5 Measurelands Week 5 Lesson 3): the lesson never skips it as a repeat.
+   * for the same garden" (Level 5 Measurelands Week 5 Lesson 3), or a slot the lesson's own rotation
+   * places (Level 5 Week 8 park missions): the lesson never skips it as a repeat.
    */
   inSequence?: boolean;
 };

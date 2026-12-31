@@ -50,7 +50,8 @@ import ComboActivation from "@/components/lesson/ComboActivation";
 import BrainBreakStage from "@/components/brain-breaks/BrainBreakStage";
 import { pickBrainBreak, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { getBrainBreakSchedule, type BrainBreakFrequency } from "@/lib/brain-break-settings";
-import { isPracticeTaskSafe } from "@/lib/task-safety";
+import { isLevel5LessonId, level5LessonHint } from "@/lib/level5-lesson-hint";
+import { pickLessonTask, rememberLessonTask } from "@/lib/lesson-task-repeats";
 import ChanceVisual from "@/components/chance-hollow/ChanceVisual";
 import ChanceLineBoard, { ChanceOutcomeHoops } from "@/components/chance-hollow/ChanceLineBoard";
 import { chanceLinePlan } from "@/lib/chance-level3-hands-on";
@@ -69,11 +70,8 @@ type AudioPickTask = Extract<PracticeTask, { kind: "audioPick" }>;
 type NumberHuntTask = Extract<PracticeTask, { kind: "numberHunt" }>;
 type GroupCountVisualTask = Extract<PracticeTask, { kind: "groupCountVisual" }>;
 
-type Scalar = string | number | boolean | null;
 
 const DEFAULT_LESSON_SCORE_TARGET = 10;
-const RECENT_TASK_WINDOW = 6;
-const NEXT_TASK_REROLLS = 8;
 
 type MeasurelandsLessonStage =
   | "intro"
@@ -308,96 +306,6 @@ function getPracticeTaskSpeechText(task: PracticeTask) {
   return level1Speech(task) || getPracticeTaskPrompt(task).replace(/_{2,}/g, "how many").replace(/\s*\((\w+) → (\w+)\)/, ", $1 to $2");
 }
 
-function normalizeScalar(value: unknown): Scalar | undefined {
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-    return value;
-  }
-  if (value === null) return null;
-  return undefined;
-}
-
-function stableSerialize(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map((entry) => stableSerialize(entry)).join(",")}]`;
-  }
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, entry]) => entry !== undefined)
-      .sort(([left], [right]) => left.localeCompare(right));
-    return `{${entries
-      .map(([key, entry]) => `${key}:${stableSerialize(entry)}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-
-function buildPracticeTaskRepeatKey(task: PracticeTask) {
-  const keyData: Record<string, unknown> = { kind: task.kind };
-  for (const [key, rawValue] of Object.entries(task as Record<string, unknown>)) {
-    if (
-      key === "feedback" ||
-      key === "introPrompt" ||
-      key === "speakText" ||
-      key === "difficulty"
-    ) {
-      continue;
-    }
-    if (key === "prompt") {
-      const promptValue = normalizeScalar(rawValue);
-      if (promptValue !== undefined) keyData.prompt = promptValue;
-      continue;
-    }
-    if (key === "config") {
-      continue;
-    }
-    const scalarValue = normalizeScalar(rawValue);
-    if (scalarValue !== undefined) {
-      keyData[key] = scalarValue;
-      continue;
-    }
-    if (Array.isArray(rawValue)) {
-      keyData[key] = rawValue;
-      continue;
-    }
-    if (rawValue && typeof rawValue === "object") {
-      keyData[key] = rawValue;
-    }
-  }
-  return stableSerialize(keyData);
-}
-
-function buildPracticeTaskTargetKey(task: PracticeTask) {
-  const targetFields = [
-    "targetNumber",
-    "target",
-    "count",
-    "answer",
-    "total",
-    "start",
-    "shownNumeral",
-    "shownQuantity",
-  ] as const;
-  const parts: string[] = [task.kind];
-  const scene = (task as Record<string, unknown>).scene;
-  if (typeof scene === "string" && scene.trim()) {
-    parts.push(`scene:${scene}`);
-  }
-  for (const field of targetFields) {
-    const value = (task as Record<string, unknown>)[field];
-    if (typeof value === "number") {
-      parts.push(`${field}:${value}`);
-    }
-  }
-  if (task.kind === "order3") {
-    parts.push(`numbers:${[...task.numbers].sort((a, b) => a - b).join("-")}`);
-    parts.push(`direction:${task.direction}`);
-  }
-  if (task.kind === "groundSequence") {
-    parts.push(`sequence:${task.sequence.join("-")}`);
-  }
-  return parts.join("|");
-}
-
 type LiveLessonContext = {
   level: string;
   strand: string;
@@ -568,27 +476,7 @@ export function PracticeRunner({
     elapsedSeconds: number;
     difficulty: Difficulty;
   }) => {
-    let fallbackTask: PracticeTask | null = null;
-    for (let attempt = 0; attempt < NEXT_TASK_REROLLS; attempt += 1) {
-      const candidate = getTask(ctx);
-      if (!isPracticeTaskSafe(candidate)) {
-        continue;
-      }
-      candidate.difficulty = ctx.difficulty;
-      // A step of a sequence (decide, then solve the same garden) is shown in order, never rerolled away.
-      if (candidate.inSequence) return candidate;
-      const repeatKey = buildPracticeTaskRepeatKey(candidate);
-      const targetKey = buildPracticeTaskTargetKey(candidate);
-      if (!fallbackTask) fallbackTask = candidate;
-      const repeatedTask = recentTaskKeysRef.current.includes(repeatKey);
-      const repeatedTarget = recentTargetKeysRef.current.includes(targetKey);
-      if (repeatedTask || repeatedTarget) {
-        continue;
-      }
-      return candidate;
-    }
-    const emergency = fallbackTask ?? getTask(ctx);
-    return isPracticeTaskSafe(emergency) ? emergency : null;
+    return pickLessonTask(getTask, ctx, { tasks: recentTaskKeysRef.current, targets: recentTargetKeysRef.current });
   }, [getTask]);
 
   // React's development checks run this initializer twice; the first task is kept, so the second call
@@ -961,10 +849,9 @@ export function PracticeRunner({
     if (finished || advancingTaskRef.current) return;
     advancingTaskRef.current = true;
     setIsAdvancingTask(true);
-    const currentRepeatKey = buildPracticeTaskRepeatKey(task);
-    const currentTargetKey = buildPracticeTaskTargetKey(task);
-    recentTaskKeysRef.current = [currentRepeatKey, ...recentTaskKeysRef.current].slice(0, RECENT_TASK_WINDOW);
-    recentTargetKeysRef.current = [currentTargetKey, ...recentTargetKeysRef.current].slice(0, RECENT_TASK_WINDOW);
+    const recent = rememberLessonTask({ tasks: recentTaskKeysRef.current, targets: recentTargetKeysRef.current }, task);
+    recentTaskKeysRef.current = recent.tasks;
+    recentTargetKeysRef.current = recent.targets;
 
     const ctx = makeCtx();
     const generated = generateLessonTask(ctx);
@@ -1240,11 +1127,9 @@ export function PracticeRunner({
           ? ((task as McqTask).feedback?.wrong ?? null)
           : ((task as McqTask).feedback?.correct ?? null)
         : null;
-  // Level 5: before an answer, the bar's hint is the method line, never the "Correct. …" line,
-  // which names the answer.
-  const hudHint = /^y5-/.test(liveContext?.lessonId ?? "") && task.kind === "mcq" && status !== "correct"
-    ? ((task as McqTask).feedback?.wrong ?? null)
-    : hint;
+  // Level 5: until the answer is right, the bar's hint is the task's method line, never its feedback
+  // (the "Correct. …" line names the answer and the wrong line is the worked explanation).
+  const hudHint = isLevel5LessonId(liveContext?.lessonId) && status !== "correct" && hint ? level5LessonHint(task) : hint;
   const statusMessage =
     status === "correct"
       ? hint ?? (completionMode === "time_only" ? "✓ Correct! Keep going!" : "✓ Correct! Keep going!")

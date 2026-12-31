@@ -2074,7 +2074,7 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         return typed(
           `Complete the missing factor pair for ${set.n}.`,
           missingPair[1]!,
-          `Every branch must multiply to make ${set.n}. Use the known factor on the incomplete branch.`,
+          "Every branch must multiply to make the number at the top. Use the known factor on the incomplete branch.",
           tree,
         );
       }
@@ -2082,7 +2082,7 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         return typed(
           "Find the missing factor partner.",
           partner,
-          `Find the whole number that multiplies by ${aFactor} to make ${set.n}.`,
+          "Find the whole number that multiplies by the known factor to make the product.",
           unknownVisual("Build a factor pair", `${aFactor} × □`, `${set.n}`),
         );
       }

@@ -272,7 +272,8 @@ for (const lessonId of ["y4-chance-w1-l1", "y4-chance-w1-l2", "y4-chance-w1-l3",
     for (const option of task.options.filter((text) => text.endsWith("came up most often in this investigation"))) {
       assert.equal(option, task.answer, `y5-chance-w6-l3 offers a true "most often" verdict as a wrong choice: "${option}" for ${counts.join("/")}`);
       assert.equal(counts.filter((count) => count === top).length, 1, `y5-chance-w6-l3 names a winner for a tied chart: ${counts.join("/")}`);
-      assert.ok(option.startsWith(labels[counts.indexOf(top)]!), `y5-chance-w6-l3 "most often" names the wrong bar: "${option}" for ${counts.join("/")}`);
+      // A die face reads "The 3 came up…"; a colour "Gold came up…".
+      assert.ok(option.replace(/^The (?=\d )/, "").startsWith(`${labels[counts.indexOf(top)]!} `), `y5-chance-w6-l3 "most often" names the wrong bar: "${option}" for ${counts.join("/")}`);
     }
   }
   // W1 L2 die lists never repeat a number; W1 L2 no longer repeats the coin item as its first activity.
