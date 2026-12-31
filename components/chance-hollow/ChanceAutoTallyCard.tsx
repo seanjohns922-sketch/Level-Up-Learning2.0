@@ -98,6 +98,9 @@ function TallyTable({ labels, tally, title }: { labels: Task["labels"]; tally: T
   );
 }
 
+/** "Will two trials of the same experiment match exactly?": the child's prediction, in words. */
+const MATCH_PREDICTIONS = { no: "No — they will be different", yes: "Yes — they will match exactly" } as const;
+
 /** The keys of whatever came up most in one run (more than one when they tied). */
 function runTopKeys(labels: Task["labels"], tally: Tally): string[] {
   const max = Math.max(...labels.map((l) => tally[l.key] ?? 0));
@@ -171,11 +174,13 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
       const topKey = labels.find((l) => (tallies[0]![l.key] ?? 0) === max)?.key ?? "";
       correctAnswer = nameOf(topKey);
     } else {
-      wasRight = (prediction === "yes") === trialsIdentical();
-      correctAnswer = trialsIdentical() ? "Yes — they matched" : "No — they differed";
+      // Marked against what is likely, not the luck of this run: two runs of the same experiment are
+      // rarely exactly the same, so "different" is the sensible prediction even when these two matched.
+      wasRight = prediction === "no";
+      correctAnswer = MATCH_PREDICTIONS.no;
     }
-    // Level 4 reports the colour the child picked, in words, as their answer.
-    const response = markDesign ? nameOf(prediction ?? "") : JSON.stringify({ prediction, tallies });
+    // The child's prediction, in words.
+    const response = markDesign || mode === "predictMost" ? nameOf(prediction ?? "") : MATCH_PREDICTIONS[prediction === "yes" ? "yes" : "no"];
     setPredictionRight(wasRight);
     if (wasRight) onCorrect(response); else onWrong(response, correctAnswer);
   }
@@ -189,7 +194,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
     const target = mode === "least" ? Math.min(...counts) : Math.max(...counts);
     const ok = (tallies[0]![key] ?? 0) === target;
     const correctKey = labels.find((l) => (tallies[0]![l.key] ?? 0) === target)?.key ?? key;
-    if (ok) onCorrect(JSON.stringify({ selected: key, tallies })); else onWrong(JSON.stringify({ selected: key, tallies }), nameOf(correctKey));
+    if (ok) onCorrect(nameOf(key)); else onWrong(nameOf(key), nameOf(correctKey));
   }
   function answerCompare(id: string) {
     if (settled) return;
@@ -197,7 +202,8 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
     const identical = labels.every((l) => (tallies[0]![l.key] ?? 0) === (tallies[1]![l.key] ?? 0));
     const correctId = identical ? "identical" : "varied";
     const correctLabel = compareOptions.find((option) => option.id === correctId)?.label ?? correctId;
-    if (id === correctId) onCorrect(JSON.stringify({ selected: id, tallies })); else onWrong(JSON.stringify({ selected: id, tallies }), correctLabel);
+    const chosen = compareOptions.find((option) => option.id === id)?.label ?? id;
+    if (id === correctId) onCorrect(chosen); else onWrong(chosen, correctLabel);
   }
 
   const comparisonOutcome = labels[0]!;
@@ -212,14 +218,15 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
       return;
     }
     setSettled(true);
-    onWrong(id, frequencyOptions.find((option) => option.id === frequencyComparisonId)?.label);
+    onWrong(frequencyOptions.find((option) => option.id === id)?.label ?? id, frequencyOptions.find((option) => option.id === frequencyComparisonId)?.label);
   }
 
   function answerInterpretation(id: string) {
     if (settled) return;
     setSettled(true);
-    if (id === "variation") onCorrect(JSON.stringify({ selected: id, tallies }));
-    else onWrong(JSON.stringify({ selected: id, tallies }), interpretationOptions.find((option) => option.id === "variation")?.label);
+    const chosen = interpretationOptions.find((option) => option.id === id)?.label ?? id;
+    if (id === "variation") onCorrect(chosen);
+    else onWrong(chosen, interpretationOptions.find((option) => option.id === "variation")?.label);
   }
 
   const compareOptions = [
@@ -302,7 +309,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
                   <ReadAloudBtn text="First, predict: will the two trials come out exactly the same?" />
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {([["no", "No — they will be different"], ["yes", "Yes — they will match exactly"]] as const).map(([id, label]) => (
+                  {(["no", "yes"] as const).map((id) => [id, MATCH_PREDICTIONS[id]] as const).map(([id, label]) => (
                     <button key={id} type="button" onClick={() => predict(id)} className="flex items-center justify-between gap-3 rounded-lg border-2 border-[#e0d3f2] bg-white px-4 py-3 text-left font-black text-[#3a2f52] transition hover:border-[#6d3f9c]">
                       <span>{label}</span>
                       <OptionReadAloudButton text={label} />
@@ -319,6 +326,14 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
                   : <>You predicted the trials would be <span className="text-[#6d3f9c]">{prediction === "yes" ? "the same" : "different"}</span>.</>}
               </p>
               {markDesign ? <p className="text-base font-bold text-[#5a416f]">{runTopLine(labels, tallies[0]!)}</p> : null}
+              {/* "Will they match?" is marked on what is likely: a rare exact match is said to be luck. */}
+              {mode === "predictMatch" && settled ? (
+                <p className={`rounded-lg px-3 py-2 text-base font-black ${predictionRight ? "bg-[#e9f7ee] text-[#1d6b3a]" : "bg-[#fdf0f0] text-[#9a2f2f]"}`}>
+                  {trialsIdentical()
+                    ? "These two trials matched, but that is rare luck: two runs are almost never exactly the same."
+                    : "The two trials came out differently, as two runs of the same experiment almost always do."}
+                </p>
+              ) : null}
               {/* Why the prediction was right, even when this run came out differently. */}
               {markDesign && settled && predictionRight && task.feedback?.correct ? (
                 <p className="rounded-lg bg-[#e9f7ee] px-3 py-2 text-base font-black text-[#1d6b3a]">

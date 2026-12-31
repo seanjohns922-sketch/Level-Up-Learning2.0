@@ -440,7 +440,7 @@ const chanceEvent: Builder = (t, ctx) => {
 };
 const chanceTally: Builder = (t) => show(null, ({
   most: "Read the tally: the longest row of marks is the result that happened most.",
-  compareTrials: "Chance results change from trial to trial, even with the same spinner and the same number of spins.",
+  compareTrials: "Chance results change from trial to trial, even with the same chance tool and the same number of tries.",
   predictMatch: "Two trials of the same experiment rarely come out exactly the same: chance changes each result.",
 } as Record<string, string>)[t.mode] ?? "Record one tally mark for each result, then count the marks.");
 

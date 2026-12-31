@@ -3,6 +3,7 @@
 import AustralianCoin from "./AustralianCoin";
 
 import { useEffect, useRef, useState } from "react";
+import { useLessonLevel } from "@/lib/level1-look";
 import { Check, FastForward, Minus, Plus, RotateCw } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -97,6 +98,10 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
 
   const finished = done >= spins;
   const nameOf = (key: string) => labels.find((l) => l.key === key)?.name ?? "that one";
+  // Level 3 reads the result off the coin, die or spinner itself: nothing names or lights up where it
+  // landed, and a tap on the wrong one is a wrong answer.
+  const readResult = useLessonLevel() === 3;
+  const countsText = (counts: Record<string, number>) => labels.map((l) => `${l.name}: ${counts[l.key] ?? 0}`).join(", ");
   const actionWord = tool === "coin" ? "Flip" : tool === "die" ? "Roll" : "Spin";
 
   function act() {
@@ -130,8 +135,8 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
 
   function record(key: string) {
     if (busy || !landed || finished) return;
-    // A mis-tap just nudges — it must not end the task, so we do not call onWrong.
-    if (key !== landed) { if (assessmentMode) onWrong(JSON.stringify({ selected: key, landed, tallies, done })); else setNudge(true); return; }
+    // A mis-tap is wrong in a quiz and in Level 3 (where the child reads the result); elsewhere it nudges.
+    if (key !== landed) { if (assessmentMode || readResult) onWrong(nameOf(key), nameOf(landed)); else setNudge(true); return; }
     setNudge(false);
     setTallies((t) => ({ ...t, [key]: (t[key] ?? 0) + 1 }));
     setLanded(null);
@@ -201,7 +206,7 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
     const allMatch = distinctKeys.every((k) => (entry[k] ?? 0) === actualCount(k));
     const totalEntered = distinctKeys.reduce((sum, k) => sum + (entry[k] ?? 0), 0);
     if (allMatch) { setTallyDone(true); complete(entry, { entry, results }, 500); }
-    else if (assessmentMode) onWrong(JSON.stringify({ entry, results }));
+    else if (assessmentMode) onWrong(countsText(entry), countsText(Object.fromEntries(distinctKeys.map((k) => [k, actualCount(k)]))));
     else setTallyNudge(totalEntered !== spins ? "count" : "wrong");
   }
   function chip(key: string) {
@@ -283,12 +288,12 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
         ) : (
           <div className="space-y-2">
             <p className="text-sm font-bold text-[#3a2f52]" role="status">
-              {finished ? "All done — nice tallying!" : landed ? `It landed on ${nameOf(landed)}. Tap ${nameOf(landed)} to record it.` : `Press ${actionWord}, then record where it lands.`}
+              {finished ? "All done — nice tallying!" : landed ? (readResult ? "Where did it land? Tap it to record a tally." : `It landed on ${nameOf(landed)}. Tap ${nameOf(landed)} to record it.`) : `Press ${actionWord}, then record where it lands.`}
             </p>
             {nudge && landed ? <p className="text-sm font-bold text-[#c74f4b]">That is not where it landed — tap {nameOf(landed)}.</p> : null}
             <div className="grid gap-2 sm:grid-cols-2">
               {labels.map((l) => {
-                const active = landed === l.key;
+                const active = landed === l.key && !readResult;
                 return (
                   <div key={l.key} className="flex items-center gap-2">
                     <button

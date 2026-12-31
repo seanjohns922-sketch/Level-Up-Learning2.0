@@ -145,27 +145,27 @@ export function chanceHollowSuccessCriteria(levelNumber: number, week: number, l
     "1-2": [
       "use likely for something that has a good chance",
       "use unlikely for something that has a small chance",
-      "compare two chance events",
+      "use a spinner or die to decide",
     ],
     "1-3": [
       "choose a chance word",
       "give a reason for my choice",
-      "use chance words in a sentence",
+      "use the spinner or counters as my reason",
     ],
     "2-1": [
-      "spot chance events around me",
-      "tell what could happen",
-      "use chance words for real events",
+      "compare everyday events",
+      "find the most likely event",
+      "find the least likely event",
     ],
     "2-2": [
-      "sort event cards by chance",
+      "sort event cards into likely and unlikely",
       "check if a chance word makes sense",
-      "explain one sorted choice",
+      "put each card in the right pile",
     ],
     "2-3": [
       "give a reason for a chance word",
       "use evidence from the event",
-      "change my answer when the evidence changes",
+      "choose the reason that matches the event",
     ],
     "3-1": [
       "name possible outcomes",
@@ -173,24 +173,24 @@ export function chanceHollowSuccessCriteria(levelNumber: number, week: number, l
       "choose a matching outcome",
     ],
     "3-2": [
-      "list every possible outcome",
+      "choose the list with every possible outcome",
       "check that no outcomes are missing",
-      "use the tool to support my list",
+      "use the chance tool to check the list",
     ],
     "3-3": [
-      "match an event to its outcomes",
-      "reject outcomes that cannot happen",
-      "explain why an outcome matches",
+      "spot an outcome that cannot happen",
+      "use the chance tool to check",
+      "tell possible results from impossible ones",
     ],
     "4-1": [
-      "make a prediction before testing",
-      "use outcomes to support my prediction",
+      "predict where a spinner lands most",
+      "use the biggest share to predict",
       "say why my prediction is sensible",
     ],
     "4-2": [
-      "run a simple chance experiment",
-      "record what happens",
+      "read what a test result shows",
       "compare the result with my prediction",
+      "remember that a less likely result can still happen",
     ],
     "4-3": [
       "say if my prediction matched",
@@ -198,9 +198,9 @@ export function chanceHollowSuccessCriteria(levelNumber: number, week: number, l
       "remember that possible outcomes can surprise us",
     ],
     "5-1": [
-      "run repeated chance trials",
-      "record each result carefully",
-      "count how often each outcome happens",
+      "plan repeated chance trials",
+      "know to record every result",
+      "expect about the same of each outcome on a fair tool",
     ],
     "5-2": [
       "record results with tally marks",
@@ -208,9 +208,9 @@ export function chanceHollowSuccessCriteria(levelNumber: number, week: number, l
       "find the outcome that happened most often",
     ],
     "5-3": [
-      "compare repeated trial results",
-      "find what stayed the same or changed",
-      "use results to describe chance",
+      "run many trials quickly",
+      "read the tally",
+      "find what happened most often",
     ],
     "6-1": [
       "repeat the same experiment",
@@ -218,13 +218,13 @@ export function chanceHollowSuccessCriteria(levelNumber: number, week: number, l
       "describe variation between trials",
     ],
     "6-2": [
-      "compare class chance results",
-      "find similarities and differences",
-      "talk about variation using evidence",
+      "read combined class results",
+      "use close counts to tell outcomes are about equally likely",
+      "tell a fair chance tool from an unfair one",
     ],
     "6-3": [
+      "compare two groups' results",
       "explain why repeated results can vary",
-      "use tally evidence in my explanation",
       "connect variation to chance",
     ],
   };
