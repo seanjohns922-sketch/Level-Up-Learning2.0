@@ -225,61 +225,81 @@ function IntroScene({ task, onCorrect }: { task: NavTask; onCorrect: () => void 
   const from = task.fromDate ?? 10;
   const to = task.toDate;
   const path = to ? Array.from({ length: Math.max(0, to - from) }, (_, i) => from + 1 + i) : undefined;
+  // Level 2 sets the event calendar beside the guide's words and Start, so Start fits an iPad screen.
+  const besideCalendar = useLessonLevel() === 2 && Boolean(task.events?.length);
+  const guide = (
+    <div className={`${besideCalendar ? "" : "mb-4 "}flex items-start gap-4 rounded-[26px] border border-[rgba(167,139,250,0.22)] bg-[rgba(109,40,217,0.08)] p-4`}>
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#6d28d9,#4c1d95)] text-white shadow-[0_10px_24px_rgba(109,40,217,0.24)]">
+        <Compass className="h-8 w-8" />
+      </div>
+      <div className="space-y-2">
+        <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
+        <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
+          {task.events?.length ? "Start at today. Count forward to the event." : "Dates move in order. We can step forward and back."}
+        </p>
+        <p className="text-base font-semibold leading-relaxed text-[#5f4725]">
+          {task.events?.length ? "Do not count today as day one." : "If today is the 10th, the next date is 11."}
+        </p>
+      </div>
+    </div>
+  );
+  const startButton = (
+    <div data-intro-start className={`${besideCalendar ? "" : "mt-5 "}flex justify-center`}>
+      <button
+        type="button"
+        onClick={onCorrect}
+        className="rounded-full px-6 py-3 text-lg font-black uppercase tracking-[0.12em] text-[#fff8e1] shadow-[0_16px_32px_rgba(180,120,20,0.22)] transition hover:-translate-y-0.5"
+        style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96), rgba(214,184,108,0.92))" }}
+      >
+        Start
+      </button>
+    </div>
+  );
+  const eventCalendar = (
+    <CalendarGrid
+      days={task.days}
+      startWeekday={task.startWeekday}
+      monthLabel={task.monthLabel}
+      start={from}
+      endDate={to}
+      pathDates={path}
+      events={task.events}
+    />
+  );
   return (
     <Shell badge={task.badgeLabel ?? "Meazurex Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[30px] border border-[rgba(214,184,108,0.36)] bg-[rgba(255,248,232,0.98)] p-5 shadow-[0_18px_38px_rgba(180,120,20,0.08)]">
-        <div className="mb-4 flex items-start gap-4 rounded-[26px] border border-[rgba(167,139,250,0.22)] bg-[rgba(109,40,217,0.08)] p-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#6d28d9,#4c1d95)] text-white shadow-[0_10px_24px_rgba(109,40,217,0.24)]">
-            <Compass className="h-8 w-8" />
-          </div>
-          <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
-            <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
-              {task.events?.length ? "Start at today. Count forward to the event." : "Dates move in order. We can step forward and back."}
-            </p>
-            <p className="text-base font-semibold leading-relaxed text-[#5f4725]">
-              {task.events?.length ? "Do not count today as day one." : "If today is the 10th, the next date is 11."}
-            </p>
-          </div>
-        </div>
-        {task.events?.length ? (
-          <CalendarGrid
-            days={task.days}
-            startWeekday={task.startWeekday}
-            monthLabel={task.monthLabel}
-            start={from}
-            endDate={to}
-            pathDates={path}
-            events={task.events}
-          />
+        {besideCalendar ? (
+          <CalendarBeside calendar={eventCalendar}>
+            {guide}
+            {startButton}
+          </CalendarBeside>
         ) : (
-          <div className="flex items-center justify-center gap-3 rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-5">
-            {[9, 10, 11].map((n, i) => (
-              <div key={n} className="flex items-center gap-3">
-                <div
-                  className="flex h-16 w-16 items-center justify-center rounded-[18px] border-2 text-3xl font-black text-[#2c1c07]"
-                  style={{
-                    borderColor: n === 10 ? "rgba(180,120,20,0.85)" : "rgba(214,184,108,0.5)",
-                    background: n === 10 ? "rgba(214,184,108,0.34)" : "rgba(255,255,255,0.9)",
-                  }}
-                >
-                  {n}
-                </div>
-                {i < 2 ? <ArrowRight className="h-7 w-7 text-[#b4781e]" strokeWidth={3} /> : null}
+          <>
+            {guide}
+            {task.events?.length ? (
+              eventCalendar
+            ) : (
+              <div className="flex items-center justify-center gap-3 rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-5">
+                {[9, 10, 11].map((n, i) => (
+                  <div key={n} className="flex items-center gap-3">
+                    <div
+                      className="flex h-16 w-16 items-center justify-center rounded-[18px] border-2 text-3xl font-black text-[#2c1c07]"
+                      style={{
+                        borderColor: n === 10 ? "rgba(180,120,20,0.85)" : "rgba(214,184,108,0.5)",
+                        background: n === 10 ? "rgba(214,184,108,0.34)" : "rgba(255,255,255,0.9)",
+                      }}
+                    >
+                      {n}
+                    </div>
+                    {i < 2 ? <ArrowRight className="h-7 w-7 text-[#b4781e]" strokeWidth={3} /> : null}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+            {startButton}
+          </>
         )}
-        <div data-intro-start className="mt-5 flex justify-center">
-          <button
-            type="button"
-            onClick={onCorrect}
-            className="rounded-full px-6 py-3 text-lg font-black uppercase tracking-[0.12em] text-[#fff8e1] shadow-[0_16px_32px_rgba(180,120,20,0.22)] transition hover:-translate-y-0.5"
-            style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96), rgba(214,184,108,0.92))" }}
-          >
-            Start
-          </button>
-        </div>
       </div>
     </Shell>
   );
@@ -291,7 +311,7 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
   return (
     <Shell badge={task.badgeLabel ?? (direction === "next" ? "What Comes Next?" : "What Came Before?")} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <NumberPath from={task.fromDate ?? 1} direction={direction} />
-      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={task.fromDate} />
+      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={task.fromDate} />}>
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
           <button
@@ -305,6 +325,7 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
           </button>
         ))}
       </div>
+      </CalendarBeside>
     </Shell>
   );
 }
@@ -312,22 +333,30 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
 /* ── Activity C: calendar explorer — jump one week later/earlier (tap the date) ── */
 function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const earlier = task.direction === "earlier";
+  const levelTwo = useLessonLevel() === 2;
+  const tip = (
+    <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-2 rounded-full border border-[rgba(167,139,250,0.34)] bg-[rgba(109,40,217,0.08)] px-4 py-2 text-sm font-black text-[#5b21b6]">
+      {earlier ? <ArrowUp className="h-5 w-5" strokeWidth={3} /> : <ArrowDown className="h-5 w-5" strokeWidth={3} />}
+      One week {earlier ? "earlier" : "later"} is one row {earlier ? "up" : "down"}.
+    </div>
+  );
   return (
     <Shell badge={task.badgeLabel ?? "Calendar Explorer"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* The lesson's tip; a quiz asks for the date without it. */}
-      {assessmentMode ? null : (
-        <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-2 rounded-full border border-[rgba(167,139,250,0.34)] bg-[rgba(109,40,217,0.08)] px-4 py-2 text-sm font-black text-[#5b21b6]">
-          {earlier ? <ArrowUp className="h-5 w-5" strokeWidth={3} /> : <ArrowDown className="h-5 w-5" strokeWidth={3} />}
-          One week {earlier ? "earlier" : "later"} is one row {earlier ? "up" : "down"}.
-        </div>
-      )}
-      <CalendarGrid
-        days={task.days}
-        startWeekday={task.startWeekday}
-        monthLabel={task.monthLabel}
-        start={task.fromDate}
-        onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong())}
-      />
+      {assessmentMode || levelTwo ? null : tip}
+      <CalendarBeside
+        calendar={
+          <CalendarGrid
+            days={task.days}
+            startWeekday={task.startWeekday}
+            monthLabel={task.monthLabel}
+            start={task.fromDate}
+            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong())}
+          />
+        }
+      >
+        {levelTwo && !assessmentMode ? tip : null}
+      </CalendarBeside>
     </Shell>
   );
 }
@@ -364,22 +393,37 @@ function DaysAnswer({ id, response, setResponse, submit }: { id: string; respons
 }
 
 /**
+ * Level 2 sets the calendar beside its choices, typed count or tip, so the whole question and its
+ * Next button fit an iPad screen (1180x820). Other levels keep the calendar above them.
+ */
+function CalendarBeside({ calendar, children }: { calendar: React.ReactNode; children: React.ReactNode }) {
+  const levelTwo = useLessonLevel() === 2;
+  // Nothing to set beside it (a quiz's tap-the-date question): the calendar stays centred.
+  if (!levelTwo || !children) return <>{calendar}{children}</>;
+  return (
+    <div className="grid items-center gap-4 md:grid-cols-[420px_1fr]">
+      {/* A block wrapper, so the calendar fills its column instead of shrinking to its numbers. */}
+      <div>{calendar}</div>
+      <div className="flex flex-col gap-4">{children}</div>
+    </div>
+  );
+}
+
+/**
  * A count-the-days scene's calendar, how-to line and typed count. A lesson keeps a running count
- * above the calendar and numbers each tapped date. A Level 2 weekly quiz shows no count (the child
- * counts) and sets the how-to line and typed count beside the calendar so it fits an iPad screen.
+ * and numbers each tapped date; a weekly quiz shows no count (the child counts). Level 2 sets the
+ * count, how-to line and typed count beside the calendar so they fit an iPad screen.
  */
 function CountDaysLayout({ status, wide = false, calendar, howTo, answer }: { status: string; wide?: boolean; calendar: (numbered: boolean) => React.ReactNode; howTo: string; answer: React.ReactNode }) {
   const quiz = useQuizPicks();
   const levelTwo = useLessonLevel() === 2;
-  if (quiz && levelTwo) {
+  if (levelTwo) {
     return (
-      <div className="grid items-center gap-4 md:grid-cols-[420px_1fr]">
-        <div>{calendar(false)}</div>
-        <div className="flex flex-col gap-4">
-          <div className="text-center text-base font-bold text-[#5f4725]">{howTo}</div>
-          {answer}
-        </div>
-      </div>
+      <CalendarBeside calendar={calendar(!quiz)}>
+        {quiz ? null : <div className="self-center rounded-full border border-[rgba(214,184,108,0.5)] bg-[rgba(255,252,245,0.95)] px-4 py-2 text-center text-base font-black text-[#7c4a12]">{status}</div>}
+        <div className="text-center text-base font-bold text-[#5f4725]">{howTo}</div>
+        {answer}
+      </CalendarBeside>
     );
   }
   return (
@@ -434,7 +478,7 @@ function WhichCountScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrec
   const path = Array.from({ length: Math.max(0, to - from) }, (_, i) => from + 1 + i);
   return (
     <Shell badge={task.badgeLabel ?? "Which Count Is Correct?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} events={task.events} />
+      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} events={task.events} />}>
       <div className="grid grid-cols-2 gap-3">
         {(task.options ?? [answer, answer + 1]).map((value) => (
           <button
@@ -448,6 +492,7 @@ function WhichCountScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrec
           </button>
         ))}
       </div>
+      </CalendarBeside>
     </Shell>
   );
 }
@@ -516,16 +561,11 @@ function EventOptionButton({
  * clue (next, furthest away, or exact days until). ── */
 function EventChoiceScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: () => void }) {
   const from = task.fromDate ?? 1;
+  const levelTwo = useLessonLevel() === 2;
   return (
     <Shell badge={task.badgeLabel ?? "Plan My Week"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <CalendarGrid
-        days={task.days}
-        startWeekday={task.startWeekday}
-        monthLabel={task.monthLabel}
-        start={from}
-        events={task.events}
-      />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} events={task.events} />}>
+      <div className={`grid grid-cols-1 gap-3 ${levelTwo ? "" : "sm:grid-cols-3"}`}>
         {(task.textOptions ?? []).map((label) => {
           const event = (task.events ?? []).find((item) => item.label === label);
           return (
@@ -538,6 +578,7 @@ function EventChoiceScene({ task, onCorrect, onWrong }: { task: NavTask; onCorre
           );
         })}
       </div>
+      </CalendarBeside>
     </Shell>
   );
 }
@@ -549,12 +590,7 @@ function DateLabelScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect
   const answer = task.correctAnswer ?? event?.date;
   return (
     <Shell badge={task.badgeLabel ?? "Label the Date"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <CalendarGrid
-        days={task.days}
-        startWeekday={task.startWeekday}
-        monthLabel={task.monthLabel}
-        events={task.events}
-      />
+      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} events={task.events} />}>
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
           <button
@@ -568,6 +604,7 @@ function DateLabelScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect
           </button>
         ))}
       </div>
+      </CalendarBeside>
     </Shell>
   );
 }
@@ -604,17 +641,22 @@ function WeekdayScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: 
 function MissingDateScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Missing Date"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <CalendarGrid
-        days={task.days}
-        startWeekday={task.startWeekday}
-        monthLabel={task.monthLabel}
-        start={task.fromDate}
-        events={task.events}
-        onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(`The ${ordinalDate(date)}`))}
-      />
-      <div className="text-center text-sm font-bold text-[#5f4725]">
-        Use the clue, then tap the date that solves the mystery.
-      </div>
+      <CalendarBeside
+        calendar={
+          <CalendarGrid
+            days={task.days}
+            startWeekday={task.startWeekday}
+            monthLabel={task.monthLabel}
+            start={task.fromDate}
+            events={task.events}
+            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(`The ${ordinalDate(date)}`))}
+          />
+        }
+      >
+        <div className="text-center text-sm font-bold text-[#5f4725]">
+          Use the clue, then tap the date that solves the mystery.
+        </div>
+      </CalendarBeside>
     </Shell>
   );
 }

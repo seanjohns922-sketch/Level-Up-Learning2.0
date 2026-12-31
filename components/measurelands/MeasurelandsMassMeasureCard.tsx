@@ -199,6 +199,8 @@ const scaleSpeech = (item: { label: string; cubes: number }, withCount: boolean)
 
 /* ── Intro / teaching ── */
 function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void }) {
+  // Level 2 sets the teaching scales side by side, so Start Measuring fits an iPad screen.
+  const besideScales = useLessonLevel() === 2 && (task.teachingItems?.length ?? 0) > 1;
   return (
     <Shell badge={task.badgeLabel ?? "Meazurex Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[30px] border border-[rgba(214,184,108,0.36)] bg-[rgba(255,248,232,0.98)] p-5 shadow-[0_18px_38px_rgba(180,120,20,0.08)]">
@@ -214,10 +216,14 @@ function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className={besideScales ? "grid gap-4 sm:grid-cols-2" : "space-y-4"}>
           {(task.teachingItems ?? []).map((item, idx) => (
             <div key={idx} className="rounded-[26px] border border-[rgba(214,184,108,0.28)] bg-[rgba(255,252,245,0.92)] p-3">
-              <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
+              {besideScales ? (
+                <div className="mx-auto max-w-[280px]"><BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact /></div>
+              ) : (
+                <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
+              )}
               {item.caption ? <div className="mt-2 text-center text-sm font-bold text-[#5f4725]">{item.caption}</div> : null}
             </div>
           ))}

@@ -49,7 +49,8 @@ const BEST_BY_SIZE: Record<1 | 2 | 3, string> = { 1: "ruler", 2: "tape", 3: "whe
 const DISTRACTORS_BY_SIZE: Record<1 | 2 | 3, string[]> = {
   1: ["wheel", "feet"],
   2: ["ruler", "wheel"],
-  3: ["ruler", "tape"],
+  // Not the tape measure: it can measure a hallway or a court, just more slowly than a trundle wheel.
+  3: ["ruler", "cubes"],
 };
 
 type LessonMemory = { introShown: boolean; cursor: number; lastObjectId: string | null };
