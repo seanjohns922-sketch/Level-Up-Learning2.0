@@ -14,4 +14,4 @@ MEASUREMENT7_WEEKS.forEach((w,i)=>{
 const csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n')+'\n';
 const path='public/curriculum/measurement-level7-scope-and-sequence.csv';
 if(process.argv.includes('--check'))assert.equal(fs.readFileSync(path,'utf8'),csv);else fs.writeFileSync(path,csv);
-console.log('PASS Measurement Level 7 scope: 36 lessons, 11 quizzes, the modelling task and the existing Week 12 post-test.');
+console.log('PASS Measurement Level 7 scope: 36 lessons, 11 quizzes and the existing Week 12 post-test.');

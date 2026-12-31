@@ -24,6 +24,8 @@ export default function Measurement7SkillGuide({week,lesson,onContinue,review=fa
    <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-bold text-amber-900">Worked example</h3><ReadAloudBtn text={`${example.prompt} ${steps.join(' ')} Answer: ${answer}.`}/></div>
    <p className="mb-3 font-semibold"><MathFormattedText text={example.prompt}/></p>
    {week===10&&lesson===2&&<Measurement7PolygonExample/>}
+   {/* Week 9 Lesson 1 demonstrates the angle sum: the three corners torn off and placed along a straight line. */}
+   {week===9&&lesson===1&&<div className="mb-4"><Year7MeasurementAssessmentVisual visual={{type:'measurement_year7_panel',task:'triangleAngles',values:[70,45,65],description:'Tear the three corners off a paper triangle and place them side by side. They fill a straight line: 180°.',labels:['torn','A:70°','B:45°','C:65°']}}/></div>}
    <div className={example.measurementVisual?'@container':''}><div className={example.measurementVisual?'grid items-center gap-4 @3xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]':''}>
     {example.measurementVisual&&<div className="min-w-0"><Year7MeasurementAssessmentVisual visual={example.measurementVisual}/></div>}
     <p className={`text-xl font-bold ${example.measurementVisual?'mt-3 @3xl:mt-0':'mt-3'}`}><MathFormattedText text={`Answer: ${answer}`}/></p>

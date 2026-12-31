@@ -10,8 +10,13 @@ const checks=[];
 const check=(name,fn)=>{fn();checks.push(name);};
 
 check('exterior angles have no interior-angle diagram',()=>{
- // The angle panels cannot draw an exterior angle, so x would sit on an interior corner.
- for(const {w,l,q} of all)if(/exterior angle/i.test(q.prompt)&&q.tier!=='reasoning')assert.ok(!q.measurementVisual||!['triangleAngles','quadAngles','polygonAngles'].includes(q.measurementVisual.task),`W${w}L${l}: ${q.prompt}`);
+ // An exterior-angle question shows the exterior-angle drawing (the base extended past a corner) or no angle panel,
+ // never a plain triangle where x would sit on an interior corner.
+ for(const {w,l,q} of all)if(/exterior angle/i.test(q.prompt)&&q.tier!=='reasoning'){const v=q.measurementVisual;assert.ok(!v||!['triangleAngles','quadAngles','polygonAngles'].includes(v.task)||(v.task==='triangleAngles'&&v.labels?.includes('exterior')),`W${w}L${l}: ${q.prompt}`);}
+ // Week 9 Lesson 3 (exterior angles) always draws its exterior angle (L7-ML-02).
+ for(const role of ['fast_thinking','apply_create'])for(const q of draws(9,3,role))assert.ok(q.measurementVisual?.labels?.includes('exterior'),q.prompt);
+ // Week 9 Lesson 1 asks no exterior-angle question: that skill is Lesson 3's.
+ for(const role of ROLES)for(const q of draws(9,1,role))assert.ok(!/exterior/i.test(q.prompt),q.prompt);
 });
 
 check('reasons are not the uniquely longest choice and do not repeat one sentence',()=>{

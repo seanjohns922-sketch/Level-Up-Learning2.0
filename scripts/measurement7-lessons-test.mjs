@@ -32,7 +32,7 @@ function expected(key,q){
   if(/running track is [\d.]+ m around/.test(p))return a/3.14;
   if(/bicycle wheel has diameter/.test(p))return Math.round(b*100/(3.14*a));
   if(/co-interior angle it makes with the bottom shelf/.test(p))return 180-a;
-  if(/What is the interior angle next to it/.test(p))return 180-a;
+  if(/The ramp meets the ground at/.test(p))return 90-a;
   if(/two base angles of \d+°\. Find the exterior angle at the apex/.test(p))return 2*a;
   if(/The two interior angles opposite it are equal/.test(p))return a/2;
   if(/quadrilateral has angles of/.test(p))return 360-a-b-c;
@@ -65,7 +65,7 @@ function expected(key,q){
  case 22:{if(A){const [k1,m1]=lin(vis.angleLabels[0]),[k2,m2]=lin(vis.angleLabels[1]);return vis.relation==='cointerior'?(180-m1-m2)/(k1+k2):(m2-m1)/(k1-k2);}const [k,m]=lin(vis.angleLabels[1]),t=vis.relation==='cointerior'?180-vis.values[0]:vis.values[0];return (t-m)/k;}
  case 23:return A?(p.includes('co-interior')?180-a-b:a-b):(p.includes('co-interior')?180-a:a);
  case 24:return ['aboveLeft','belowRight'].includes(vis.anglePositions[1])?180-vis.values[0]:vis.values[0];
- case 25:return A?a+b:180-a-b;
+ case 25:return 180-a-b; // the application places torn corners on a straight line
  case 26:return A?180-(180-a)/2:(180-a)/2;
  case 27:return A?a-b:a+b;
  case 28:return A?180-(360-a-b-c):360-a-b-c;
@@ -96,7 +96,7 @@ function reasonOk(key,q){
  case 11:return has('1000 cm³ equals 1 L');
  case 12:return has('holds half as much')||ans.startsWith(`${n[0]/2} cm³`);
  case 13:return q.prompt.includes('curved distance')?ans==='The circumference.':q.prompt.includes('centre of a circle to a point')?ans==='A radius.':Number(ans)===Number(q.prompt.match(/diameter (\d+) cm/)[1])/2;
- case 14:{if(q.prompt.startsWith('Ancient')){const best=q.options.reduce((x,y)=>Math.abs(PI_TABLE[y]-Math.PI)<Math.abs(PI_TABLE[x]-Math.PI)?y:x);return ans===best;}return has('Circumference divided by diameter','Measurements are estimates');}
+ case 14:{if(q.prompt.startsWith('Ancient')){const best=q.options.reduce((x,y)=>Math.abs(PI_TABLE[y]-Math.PI)<Math.abs(PI_TABLE[x]-Math.PI)?y:x);return ans===best;}return has('Circumference divided by diameter has the same value','Measurements are estimates');}
  case 15:return ans===`${n[0]} × π`;
  case 16:return has('needs diameter','It needs the diameter');
  case 17:return has('Divide circumference by twice pi')||ans===`${n[0]} ÷ (2 × 3.14)`;
@@ -107,7 +107,7 @@ function reasonOk(key,q){
  case 24:return (has('because the rails are still parallel')&&ans.includes(`${n[0]}°`))||has('not parallel, because alternate angles would be equal');
  case 25:return has('sum to 180')||ans===`180 − ${n[0]} − ${n[1]}`;
  case 26:return has('divide by 2','Halve what is left');
- case 27:return has('after subtracting the adjacent')||ans===`${n[0]} − ${n[1]}`;
+ case 27:return has('remains of 180° after subtracting the adjacent')||ans===`${n[0]} − ${n[1]}`;
  case 28:return has('two triangles')||ans===`360 − ${n[0]} − ${n[1]} − ${n[2]}`;
  case 29:return has('− 2');
  case 30:{if(q.prompt.startsWith('What is each')){const sides={pentagon:5,hexagon:6,octagon:8}[q.prompt.match(/regular (\w+)/)[1]];return ans.startsWith(`${(sides-2)*180/sides}°`);}return has('Only if its interior angles are all equal');}
