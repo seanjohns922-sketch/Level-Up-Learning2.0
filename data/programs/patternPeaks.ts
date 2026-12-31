@@ -143,7 +143,8 @@ const level4Seeds: WeekSeed[] = [
     topic: "Multiplication Fact Patterns",
     purpose: "Represent and explain multiplication facts to 10 x 10 and their related division facts.",
     lessons: [
-      lesson("Read the Fact Grid", "Use arrays and a fact grid to locate facts, symmetry and related products.", "Illuminated fact grid", "AC9M4A02"),
+      // L4-PP-01: the lesson shows arrays, never a times-table grid, so it is named for the array.
+      lesson("Read the Array", "Use arrays to read facts, turn them around and find related products.", "Illuminated array", "AC9M4A02"),
       lesson("Connect Related Facts", "Derive unfamiliar facts by doubling, halving or using a nearby known fact.", "Fact-link climbing wall", "AC9M4A02"),
       lesson("Reveal the Division Facts", "Use a known product to state and explain its related division facts.", "Reversible array gate", "AC9M4A02"),
     ],

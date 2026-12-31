@@ -1155,21 +1155,21 @@ function year4Question(
   }
 
   // Week 5 — "Multiplication Fact Patterns". Each lesson targets its own idea:
-  // L1 reads the fact grid (symmetry + related products), L2 derives a fact from
+  // L1 reads the array (symmetry + related products), L2 derives a fact from
   // known nearby facts, L3 reveals the related division facts.
   if (week === 5) {
     // Derived facts use n up to 9: with n = 10 the tens fact itself is the quickest route (PP4-16).
     const n = lessonNumber === 2 ? rand(3, 9) : rand(4, 10);
 
     if (lessonNumber === 1) {
-      // Read the Fact Grid — symmetry (a×b = b×a) and related products. A square array
+      // Read the Array — symmetry (a×b = b×a) and related products. A square array
       // would make the turned fact the same fact, so the factors always differ.
       const factor = drawOtherThan(3, 9, n);
       const product = factor * n;
       const visual = { type: "array" as const, rows: factor, columns: n };
       if (role === "apply_create") {
         return typed(
-          `The grid shows ${factor} × ${n} = ${product}. What is ${factor} × ${n + 1}?`,
+          `The array shows ${factor} × ${n} = ${product}. What is ${factor} × ${n + 1}?`,
           product + factor,
           `One more column adds ${factor} more to ${product}.`,
           visual,
@@ -1178,17 +1178,17 @@ function year4Question(
       if (role === "reasoning") {
         return mcq(
           `Why do ${factor} × ${n} and ${n} × ${factor} give the same product?`,
-          "The array is the same grid, just turned on its side",
+          "It is the same array, just turned on its side",
           ["Because the two numbers are added", "Because the larger factor always wins"],
-          "Rows become columns when you rotate the grid — the product does not change.",
+          "Rows become columns when you turn the array — the product does not change.",
           visual,
         );
       }
       return mcq(
-        "Which fact shows the same product on the grid, turned on its side?",
+        "Which fact shows the same product with the array turned on its side?",
         `${n} × ${factor} = ${product}`,
         [`${factor} + ${n} = ${product}`, `${factor} × ${n + 1} = ${product}`],
-        "Symmetry on the fact grid: a × b = b × a.",
+        "Turn the array and the product stays the same: a × b = b × a.",
         visual,
       );
     }
@@ -1372,6 +1372,16 @@ function year4Question(
           product,
           "Start from a fact you know well, then adjust.",
           visual,
+        );
+      }
+      // The 4s and 8s as facts of their own (AC9M4A02, L4-PP-02): double the 2s to get the 4s, double the 4s to get the 8s.
+      if (rand(0, 1) === 0) {
+        const [from, to] = rand(0, 2) === 0 ? [2, 4] : [4, 8];
+        return typed(
+          `Double the ${from}s to get the ${to}s. ${from} × ${n} = ${from * n}. What is ${to} × ${n}?`,
+          to * n,
+          `${to} is double ${from}, so ${to} × ${n} is double ${from} × ${n}.`,
+          { type: "array" as const, rows: to, columns: n },
         );
       }
       return typed(

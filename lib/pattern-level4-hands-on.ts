@@ -1,4 +1,4 @@
-// Pattern Peaks Level 4 hands-on rules (Weeks 1-2, unknowns): which lesson questions go on the balance
+// Pattern Peaks Level 4 hands-on rules (Weeks 1-3, unknowns): which lesson questions go on the balance
 // and which fill the inverse bar model before the answer is typed. Reuses Level 3's balance and bar
 // model. Pure functions only, so the integrity script can check every question. The question data
 // itself is never changed: these rules only read it, and the typed answer is the question's own.
@@ -29,18 +29,38 @@ const MISSING_PART = [
   new RegExp(`^Use the inverse to find the unknown in ${N} \\+ □ = ${N}\\.$`),
 ];
 const THREE_PARTS = new RegExp(`^${N} \\+ ${N} \\+ □ = ${N}\\. Type the unknown\\.$`);
+/** Week 3 (L4-PP-03): "T − □ = R. Type the missing part." (or "… can be written as R + □ = T. Type the unknown."). */
+const SUBTRACTION_PART = new RegExp(`^${N} − □ = ${N}(?:\\. Type the (?:missing part|unknown)| can be written as \\d+ \\+ □ = \\d+\\. Type the unknown)\\.$`);
+/** Week 3: "□ − K = R. Type the missing whole." */
+const SUBTRACTION_WHOLE = new RegExp(`^□ − ${N} = ${N}\\. Type the missing whole\\.$`);
 const WHOLE = new RegExp(`^${N} \\+ ${N} = □\\. Type the unknown\\.$`);
 
 const nums = (match: RegExpExecArray) => match.slice(1).filter((v) => v !== undefined).map(Number);
 const bar = (steps: Array<{ sign: "+" | "-"; from: number; change: number; result: number }>, answer: number): PatternHandsOn =>
   ({ kind: "bar", steps, response: { type: "number", answer } });
 
-/** The hands-on plan for a Level 4 Weeks 1-2 Pattern Peaks question, or null when it keeps its usual card. */
+/** The hands-on plan for a Level 4 Weeks 1-3 Pattern Peaks question, or null when it keeps its usual card. */
 export function patternLevel4HandsOn(lessonId: string, question: QuestionLike): PatternHandsOn | null {
   const lesson = patternLevel4Lesson(lessonId);
-  if (!lesson || lesson.week > 2 || question.kind !== "typed_response" || typeof question.answer !== "string" || !/^\d+$/.test(question.answer)) return null;
+  if (!lesson || lesson.week > 3 || question.kind !== "typed_response" || typeof question.answer !== "string" || !/^\d+$/.test(question.answer)) return null;
   const answer = Number(question.answer);
   const prompt = question.prompt;
+
+  // Week 3 subtraction unknowns fill the part-part-whole bar, as Weeks 1-2 do (L4-PP-03): the whole and one
+  // part known (take the part away from the whole), or both parts known (add them for the whole).
+  if (lesson.week === 3) {
+    const part = SUBTRACTION_PART.exec(prompt);
+    if (part) {
+      const [total, rest] = nums(part) as [number, number];
+      return total - rest === answer ? bar([{ sign: "-", from: total, change: rest, result: answer }], answer) : null;
+    }
+    const whole = SUBTRACTION_WHOLE.exec(prompt);
+    if (whole) {
+      const [taken, rest] = nums(whole) as [number, number];
+      return taken + rest === answer ? bar([{ sign: "+", from: taken, change: rest, result: answer }], answer) : null;
+    }
+    return null;
+  }
 
   for (const [index, pattern] of BALANCE.entries()) {
     const match = pattern.exec(prompt);
