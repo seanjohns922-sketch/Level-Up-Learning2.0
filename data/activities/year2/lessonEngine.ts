@@ -1204,7 +1204,11 @@ function year5FractionJump(mode: FractionJumpMode): NumberLinePlaceQuestion {
     startParts = forward
       ? randInt(denominator + 1, denominator * maxWhole - jumpParts - 1)
       : randInt(Math.max(jumpParts + 1, denominator + 1), denominator * maxWhole - 1);
-    if (startParts % denominator === 0) return year5FractionJump(mode);
+    // Whole numbers are labelled on this line, so the jump must land between them, or the label would
+    // show the answer (L5-NN-J01). A start on a whole number is fine: the story already states it, and
+    // halves can only land between whole numbers from one.
+    const landParts = forward ? startParts + jumpParts : startParts - jumpParts;
+    if (landParts % denominator === 0) return year5FractionJump(mode);
   }
   const simplest = mode !== "fraction_jump_same";
   const start = fractionJumpLabel(startParts, denominator, simplest);
@@ -16543,13 +16547,14 @@ function generateGenericQuestion(
           [5, "all are odd", "all end in 0 or 5", "second"],
           [10, "all are even", "all end in 0", "both"],
         ] as const);
-        const both = "Both are correct";
-        const onlyFirst = `Only “${first}” is correct`;
-        const onlySecond = `Only “${second}” is correct`;
+        // The statements are labelled A and B, so every choice is as short as the answer (X-ALL-01).
+        const both = "A and B are both true";
+        const onlyFirst = "Only A is true";
+        const onlySecond = "Only B is true";
         return year5Choice(
-          `Multiples of ${step}\nWhich statement is true?`,
+          `Multiples of ${step}\nA: ${first}\nB: ${second}\nWhich is true?`,
           answer === "first" ? onlyFirst : answer === "second" ? onlySecond : both,
-          [onlyFirst, onlySecond, both, "Neither is correct"],
+          [onlyFirst, onlySecond, both, "Neither is true"],
           { helper: "Test which statement always works and which works only sometimes." }
         );
       },
@@ -20560,7 +20565,8 @@ function generateGenericQuestion(
         prompt: `The bar is one whole, cut into 10 equal parts. ${shaded} ${shaded === 1 ? "part is" : "parts are"} shaded. What percentage is shaded?`,
         answer: String(shaded * 10),
         acceptedAnswers: [`${shaded * 10}%`],
-        helper: "Each part is 10% of the whole.",
+        // The method, never the answer: one shaded part's percentage would be the answer (ALL-J01).
+        helper: "Share 100% equally between the 10 parts, then count the shaded parts.",
         placeholder: "Type the percentage",
         visual: { type: "decimal_model", model: "tenths_bar", numerator: shaded, denominator: 10 },
       };
@@ -20582,7 +20588,7 @@ function generateGenericQuestion(
       prompt: `A pizza is cut into ${parts} equal slices. Sam eats ${count} ${count === 1 ? "slice" : "slices"}. What percentage did Sam eat?`,
       answer: String(count * each),
       acceptedAnswers: [`${count * each}%`],
-      helper: `The whole pizza is 100%, so each slice is ${each}%.`,
+      helper: `The whole pizza is 100%. Share 100% equally between the ${parts} slices.`,
       placeholder: "Type the percentage",
     };
   }

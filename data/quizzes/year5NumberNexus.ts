@@ -193,7 +193,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       if (index === 1) return typed(id, lesson, "What is the seventh positive multiple of 8?", 56, "Count 7 equal jumps of 8: 7 × 8 = 56.");
       if (index === 2) return choice(id, lesson, "Which list increases by 6 each time?", "23, 29, 35, 41", ["23, 30, 37, 44", "23, 35, 47, 59", "23, 28, 33, 38"], "23, 29, 35, 41: each term is 6 more than the one before.");
       if (index === 3) return typed(id, lesson, "How much does this pattern increase each time: 40, 65, 90, 115?", 25, "65 − 40 = 25, and every step is the same.");
-      return choice(id, lesson, "Multiples of 9: which statement is true?", "Only “digit sum is a multiple of 9” is correct", ["Only “all are odd” is correct", "Both are correct", "Neither is correct"],
+      // The statements are labelled A and B, so every choice is as short as the answer (X-ALL-01).
+      return choice(id, lesson, "Multiples of 9. A: all are odd. B: the digit sum is a multiple of 9. Which is true?", "Only B is true", ["Only A is true", "A and B are both true", "Neither is true"],
         "18 is a multiple of 9 and it is even, so “all are odd” is false. The digits of every multiple of 9 add to a multiple of 9.");
     }
 
