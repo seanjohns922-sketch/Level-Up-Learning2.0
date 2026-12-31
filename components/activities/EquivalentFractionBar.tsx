@@ -42,10 +42,13 @@ export default function EquivalentFractionBar({
   questionData,
   onCorrect,
   onWrong,
+  hideHint = false,
 }: {
   questionData: Question;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;
+  /** A weekly quiz gives no help, so the "use the same whole bar" line is left out (only the Level 6 quiz has these). */
+  hideHint?: boolean;
 }) {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [pickedAnswer, setPickedAnswer] = useState<"yes" | "no" | null>(null);
@@ -62,9 +65,11 @@ export default function EquivalentFractionBar({
         </h2>
         <ReadAloudBtn text={questionData.prompt} />
       </div>
-      <p className="mt-2 text-sm text-slate-600">
-        Use the same whole bar to compare how much is shaded.
-      </p>
+      {hideHint ? null : (
+        <p className="mt-2 text-sm text-slate-600">
+          Use the same whole bar to compare how much is shaded.
+        </p>
+      )}
 
       {isMatch ? (
         <>

@@ -460,6 +460,7 @@ function LessonRendererInner({
           questionData={safeQuestion as EquivalentFractionYesNoQuestion}
           onCorrect={onCorrect}
           onWrong={onWrong}
+          hideHint={renderMode === "quiz"}
         />
       );
     }

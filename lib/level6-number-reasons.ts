@@ -379,7 +379,9 @@ function ordering(question: Question): string | null {
     const parsed = order.map((value) => parseFrac(value));
     if (parsed.every(Boolean)) {
       const d = parsed.reduce((acc, f) => lcm(acc, f!.d), 1);
-      if (d <= 60) return `With denominator ${d}: ${order.map((value, i) => `${value} = ${(parsed[i]!.n * d) / parsed[i]!.d}/${d}`).join(", ")}. Smallest to largest: ${order.join(", ")}.`;
+      // A fraction already in the shared denominator is not renamed ("5/4", not "5/4 = 5/4").
+      const renamed = (value: string, f: Frac) => { const text = `${(f.n * d) / f.d}/${d}`; return text === value ? value : `${value} = ${text}`; };
+      if (d <= 60) return `With denominator ${d}: ${order.map((value, i) => renamed(value, parsed[i]!)).join(", ")}. Smallest to largest: ${order.join(", ")}.`;
     }
   }
   return `From smallest to largest: ${order.join(", ")}.`;
