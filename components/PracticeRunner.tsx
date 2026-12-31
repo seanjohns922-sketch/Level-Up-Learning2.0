@@ -1053,7 +1053,7 @@ export function PracticeRunner({
     const resolvedCorrectAnswer =
       correctAnswerOverride != null && String(correctAnswerOverride).trim()
         ? String(correctAnswerOverride)
-        : getPracticeTaskCorrectAnswer(task);
+        : getPracticeTaskCorrectAnswer(task, studentAnswer == null ? null : String(studentAnswer));
     const mistake: MistakeReviewItem = {
       id: `${resumeLessonKey ?? "lesson"}-mistake-${questionNumber}`,
       questionNumber,

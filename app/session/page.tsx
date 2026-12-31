@@ -6403,7 +6403,7 @@ function buildQuizQuestionResults(
       correctAnswer = q.moneyEnough?.answer ?? "correct";
     } else if (q.kind === "lessonActivity" || q.kind === "practiceTask") {
       const result = quizLessonActivityResults[q.id];
-      const taskAnswer = q.practiceTask ? practiceTaskAnswerLabel(q.practiceTask) : null;
+      const taskAnswer = q.practiceTask ? practiceTaskAnswerLabel(q.practiceTask, result?.response) : null;
       correctAnswer = q.questionData && "answer" in q.questionData ? String(q.questionData.answer) : taskAnswer;
       selectedAnswer = result?.attempted
         ? (q.practiceTask && result.response ? practiceTaskChoiceLabel(q.practiceTask, result.response) : result.response) ??
@@ -6443,9 +6443,9 @@ function buildQuizQuestionResults(
 }
 
 /** The answer a child would recognise for a quiz task, or null when there is no single answer to show. */
-function practiceTaskAnswerLabel(task: PracticeTask): string | null {
+function practiceTaskAnswerLabel(task: PracticeTask, response?: string | null): string | null {
   try {
-    return level1Answer(task);
+    return level1Answer(task, response);
   } catch {
     return null;
   }

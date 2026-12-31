@@ -49,8 +49,9 @@ export function chosenOptionLabel(task: PracticeTask, answer: string): string {
   return readableOptionLabel(task, answer) ?? answer;
 }
 
-export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null {
-  const level1 = level1Answer(task);
+/** [response]: the child's answer, for the few tasks whose right answer depends on it (a chosen sorting rule). */
+export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: string | null): string | null {
+  const level1 = level1Answer(task, response);
   if (level1) return level1;
   if (isStarpathGridTask(task)) return starpathGridAnswer(task);
   if (task.kind === "starpathComposite") return compositeAnswerWords(task);
@@ -379,7 +380,7 @@ export type PracticeTaskReview = { studentAnswer: string | null; correctAnswer: 
 export function practiceTaskReview(task: PracticeTask, recorded?: RecordedReviewAnswer | null): PracticeTaskReview {
   let taskAnswer: string | null = null;
   try {
-    taskAnswer = getPracticeTaskCorrectAnswer(task);
+    taskAnswer = getPracticeTaskCorrectAnswer(task, recorded?.studentAnswer);
   } catch {
     taskAnswer = null;
   }

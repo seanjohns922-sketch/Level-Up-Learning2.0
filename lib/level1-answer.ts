@@ -45,8 +45,11 @@ function fullRoute(t: Record<string, any>) { // eslint-disable-line @typescript-
   return moves.join(", ");
 }
 
-/** A true, child-readable answer for each Level 1 and Level 2 question. Teaching screens return null. */
-export function level1Answer(task: PracticeTask): string | null {
+/**
+ * A true, child-readable answer for each Level 1 and Level 2 question. Teaching screens return null.
+ * [response]: what the child gave, where the right answer depends on it (the hoop-sort rule they chose).
+ */
+export function level1Answer(task: PracticeTask, response?: string | null): string | null {
   const t = task as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   if (t.scene === "intro") return null;
   const optionLabel = () => (t.options ?? []).find((o: { id: string }) => o.id === t.correctOptionId)?.label ?? null;
@@ -196,7 +199,9 @@ export function level1Answer(task: PracticeTask): string | null {
     // The answer to the question asked about the collected data (STAT1-01), not the counts.
     case "starpathRouteCompare": return `Route ${t.shorter ? "B" : "A"}`;
     case "starpathHoopSort": {
-      const rule = t.rules[t.rules.length - 1];
+      // The rule the child sorted by: its hoop names start their answer ("Round: ... Corners: ...").
+      const chosen = response ? t.rules.find((r: { hoops: { label: string }[] }) => r.hoops.every((hoop) => response.includes(`${hoop.label}:`))) : undefined;
+      const rule = chosen ?? t.rules[t.rules.length - 1];
       const name = (shape: string) => (shape === "trapezoid" ? "trapezium" : shape.endsWith("triangle") ? "triangle" : shape);
       return rule.hoops.map((hoop: { id: string; label: string }) => `${hoop.label}: ${t.shapes.filter((shape: { id: string }) => rule.groupOf[shape.id] === hoop.id).map((shape: { shape: string }) => name(shape.shape)).join(", ")}`).join(". ");
     }
