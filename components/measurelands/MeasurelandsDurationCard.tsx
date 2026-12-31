@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQuizPicks } from "@/lib/quiz-picks";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { MEASURELANDS_HANDS_ON_LEVEL } from "@/lib/measurelands-level3-hands-on";
 import { useLessonLevel } from "@/lib/level1-look";
@@ -36,11 +37,11 @@ function ActivityHero({ activity }: { activity: { label: string; emoji: string }
   );
 }
 
-function Choices({ options, correct, cols, onCorrect, onWrong }: { options: string[]; correct?: string; cols: string; onCorrect: () => void; onWrong: () => void }) {
+function Choices({ options, correct, cols, onCorrect, onWrong }: { options: string[]; correct?: string; cols: string; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <div className={`grid gap-3 ${cols}`}>
       {options.map((o) => (
-        <button key={o} type="button" onClick={() => (o === correct ? onCorrect() : onWrong())} className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 text-center text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
+        <button key={o} type="button" onClick={() => (o === correct ? onCorrect() : onWrong(o))} className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 text-center text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
           <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={o} /></span>{o}
         </button>
       ))}
@@ -68,7 +69,7 @@ function IntroScene({ task, onCorrect }: { task: DurTask; onCorrect: () => void 
   );
 }
 
-function UnitFactScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
+function UnitFactScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Time Facts"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex items-center justify-center gap-3 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] px-6 py-5">
@@ -80,7 +81,7 @@ function UnitFactScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect:
   );
 }
 
-function SortScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
+function SortScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const dragSort = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const [placed, setPlaced] = useState<Record<string, DurUnit>>({});
@@ -101,7 +102,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () 
       const next = { ...placed, [selected]: bin };
       setPlaced(next); setSelected(null);
       if (Object.keys(next).length === items.length) onCorrect();
-    } else { setWrong(selected); setSelected(null); onWrong(); window.setTimeout(() => setWrong(null), 600); }
+    } else { setWrong(selected); setSelected(null); onWrong(`${selected} in ${bin}`); window.setTimeout(() => setWrong(null), 600); }
   };
   const renderBin = ({ bin, glyph }: { bin: DurUnit; glyph: string }) => (
     <button type="button" onClick={() => pick(bin)} className={`flex min-h-[120px] flex-col gap-1 rounded-[20px] border-2 p-2 text-left transition ${selected ? "border-[#b4781e] bg-[rgba(214,184,108,0.14)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
@@ -120,7 +121,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () 
   );
 }
 
-function SpotMistakeScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
+function SpotMistakeScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Does That Make Sense?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.activity ? <ActivityHero activity={task.activity} /> : null}
@@ -136,7 +137,7 @@ function medalFor(rankDist: number) {
   return { emoji: "👍", title: "Good try!", sub: "Now you know how long it takes." };
 }
 
-function EstimateScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
+function EstimateScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const unit = task.estimateUnit ?? "min";
   const actual = task.estimateValue ?? 0;
   const opts = task.estimateOptions ?? [];
@@ -157,13 +158,13 @@ function EstimateScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect:
   );
 }
 
-function ContextEstimateScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
+function ContextEstimateScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const parts = (task.sentence ?? "It takes about ___.").split("___");
   const pick = (o: string) => {
     if (o === task.correctOption) { setChosen(o); setWrong(null); onCorrect(); }
-    else { setWrong(o); onWrong(); window.setTimeout(() => setWrong(null), 600); }
+    else { setWrong(o); onWrong(o); window.setTimeout(() => setWrong(null), 600); }
   };
   return (
     <Shell badge={task.badgeLabel ?? "Complete the Estimation"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -186,16 +187,16 @@ function ContextEstimateScene({ task, onCorrect, onWrong }: { task: DurTask; onC
   );
 }
 
-function CompareScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.compareItems ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Which Takes Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="grid grid-cols-2 gap-3">{items.map((it) => (<button key={it.label} type="button" onClick={() => (it.label === task.correctLabel ? onCorrect() : onWrong())} className="flex flex-col items-center gap-2 rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] px-4 py-5 transition hover:-translate-y-0.5 active:scale-[0.98]"><span className="text-[58px] leading-none">{it.emoji}</span><span className="text-lg font-black text-[#2c1c07]">{it.label}</span><span className="rounded-full bg-[rgba(91,33,182,0.1)] px-4 py-1 text-lg font-black text-[#5b21b6]">{durationAmount(it.value, it.unit)}</span></button>))}</div>
+      <div className="grid grid-cols-2 gap-3">{items.map((it) => (<button key={it.label} type="button" onClick={() => (it.label === task.correctLabel ? onCorrect() : onWrong(it.label))} className="flex flex-col items-center gap-2 rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] px-4 py-5 transition hover:-translate-y-0.5 active:scale-[0.98]"><span className="text-[58px] leading-none">{it.emoji}</span><span className="text-lg font-black text-[#2c1c07]">{it.label}</span><span className="rounded-full bg-[rgba(91,33,182,0.1)] px-4 py-1 text-lg font-black text-[#5b21b6]">{durationAmount(it.value, it.unit)}</span></button>))}</div>
     </Shell>
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.compareItems ?? [];
   const [tapped, setTapped] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -205,7 +206,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: ()
     const item = items.find((i) => i.label === label)!;
     const smallest = remaining.reduce((a, b) => (toSeconds(a.value, a.unit) <= toSeconds(b.value, b.unit) ? a : b));
     if (item.label === smallest.label) { const next = [...tapped, label]; setTapped(next); setWrong(null); if (next.length === items.length) onCorrect(); }
-    else { setWrong(label); onWrong(); window.setTimeout(() => setWrong(null), 600); }
+    else { setWrong(label); onWrong(`${label} next`); window.setTimeout(() => setWrong(null), 600); }
   };
   return (
     <Shell badge={task.badgeLabel ?? "Order by Duration"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -222,21 +223,58 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: ()
   );
 }
 
-function HowMuchLongerScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
-  const items = task.compareItems ?? [];
+/** The typed answer for a duration ("? minutes") and its keypad; a wrong answer is reported with its unit. */
+function DurationPad({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [entry, setEntry] = useState("");
   const [shake, setShake] = useState(false);
-  const submit = () => { if (entry === "") return; if (Number(entry) === task.answerValue) onCorrect(); else { setShake(true); onWrong(); window.setTimeout(() => setShake(false), 400); setEntry(""); } };
+  const submit = () => { if (entry === "") return; if (Number(entry) === task.answerValue) onCorrect(); else { setShake(true); onWrong(task.answerUnit ? durationAmount(Number(entry), task.answerUnit) : entry); window.setTimeout(() => setShake(false), 400); setEntry(""); } };
+  return (
+    <div className="space-y-3">
+      <div className={`flex items-center justify-center gap-2 rounded-[22px] border-2 border-[rgba(180,120,20,0.5)] bg-[#fffaf0] px-5 py-3 ${shake ? "animate-pulse" : ""}`}><span className="min-w-[80px] text-center text-3xl font-black text-[#2c1c07]">{entry || "?"}</span><span className="text-2xl font-black text-[#a98b52]">{task.answerUnit ? UNIT_WORD[task.answerUnit] : ""}</span></div>
+      <div className="mx-auto grid max-w-[320px] grid-cols-3 gap-2">{["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "ok"].map((k) => (<button key={k} type="button" onClick={() => (k === "clear" ? setEntry("") : k === "ok" ? submit() : setEntry((e) => (e.length < 4 ? e + k : e)))} className={`min-h-[52px] rounded-[16px] border-2 text-xl font-black transition active:scale-[0.96] ${k === "ok" ? "border-[#0f766e] bg-[rgba(15,118,110,0.14)] text-[#0f766e]" : k === "clear" ? "border-[rgba(192,86,78,0.5)] bg-[#fdeaea] text-[#b0453d]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-[#2c1c07]"}`}>{k === "clear" ? "⌫" : k === "ok" ? "✓" : k}</button>))}</div>
+    </div>
+  );
+}
+
+function HowMuchLongerScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const items = task.compareItems ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "How Much Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-2 gap-3">{items.map((it) => (<div key={it.label} className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(214,184,108,0.45)] bg-[rgba(255,252,245,0.96)] px-4 py-3"><span className="text-[52px] leading-none">{it.emoji}</span><span className="text-base font-black text-[#2c1c07]">{it.label}</span><span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-lg font-black text-[#5b21b6]">{durationAmount(it.value, it.unit)}</span></div>))}</div>
-      <div className={`flex items-center justify-center gap-2 rounded-[22px] border-2 border-[rgba(180,120,20,0.5)] bg-[#fffaf0] px-5 py-3 ${shake ? "animate-pulse" : ""}`}><span className="min-w-[80px] text-center text-3xl font-black text-[#2c1c07]">{entry || "?"}</span><span className="text-2xl font-black text-[#a98b52]">{task.answerUnit ? UNIT_WORD[task.answerUnit] : ""}</span></div>
-      <div className="mx-auto grid max-w-[320px] grid-cols-3 gap-2">{["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "ok"].map((k) => (<button key={k} type="button" onClick={() => (k === "clear" ? setEntry("") : k === "ok" ? submit() : setEntry((e) => (e.length < 4 ? e + k : e)))} className={`min-h-[52px] rounded-[16px] border-2 text-xl font-black transition active:scale-[0.96] ${k === "ok" ? "border-[#0f766e] bg-[rgba(15,118,110,0.14)] text-[#0f766e]" : k === "clear" ? "border-[rgba(192,86,78,0.5)] bg-[#fdeaea] text-[#b0453d]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-[#2c1c07]"}`}>{k === "clear" ? "⌫" : k === "ok" ? "✓" : k}</button>))}</div>
+      <DurationPad task={task} onCorrect={onCorrect} onWrong={onWrong} />
     </Shell>
   );
 }
 
-export function MeasurelandsDurationCard({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: () => void }) {
+/**
+ * "How many minutes are in 3 hours?" (Level 3 Week 5 Lesson 3). The lesson draws one block per hour,
+ * each "60 minutes", so the child adds the unit fact once per block; the weekly quiz asks with no blocks.
+ */
+function ConvertScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const quiz = useQuizPicks();
+  const convert = task.convert;
+  if (!convert || !task.answerUnit) return null;
+  const each = durationAmount(convert.per, task.answerUnit);
+  return (
+    <Shell badge={task.badgeLabel ?? "Change the Unit"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
+        {quiz ? <div className="hidden lg:block" /> : (
+          <div className="flex flex-wrap justify-center gap-3 rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-[rgba(255,252,245,0.96)] p-4" data-convert-blocks={convert.count}>
+            {Array.from({ length: convert.count }, (_, index) => (
+              <div key={index} className="flex min-w-[118px] flex-col items-center gap-1 rounded-[20px] border-2 border-[rgba(91,33,182,0.35)] bg-white px-3 py-3">
+                <span className="text-lg font-black text-[#2c1c07]">1 {convert.from}</span>
+                <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-base font-black text-[#5b21b6]">{each}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <DurationPad task={task} onCorrect={onCorrect} onWrong={onWrong} />
+      </div>
+    </Shell>
+  );
+}
+
+export function MeasurelandsDurationCard({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "unitFact": return <UnitFactScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
@@ -247,6 +285,7 @@ export function MeasurelandsDurationCard({ task, onCorrect, onWrong }: { task: D
     case "compareLonger": return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "order": return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "howMuchLonger": return <HowMuchLongerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "convert": return <ConvertScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     default: // chooseUnit + bestEstimate — activity hero + text choices.
       return (
         <Shell badge={task.badgeLabel ?? "Time Trails"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>

@@ -266,7 +266,9 @@ export function FractionShadeScene({ task, onCorrect, onWrong }: { task: Task; o
 }
 
 export function MeasurelandsFractionTurnCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: () => void; onWrong: (answer?: string) => void }) {
-  const dial = useLessonLevel() === 2;
+  // Levels 2 and 3 turn the hand round the dial before naming the turn.
+  const level = useLessonLevel();
+  const dial = level === 2 || level === 3;
   if (task.scene === "shade") return (
     <div className="measurelands-shell space-y-4">
       <div className="rounded-[28px] border border-amber-200 bg-[#fffaf0] p-5 shadow-sm">
@@ -288,7 +290,7 @@ export function MeasurelandsFractionTurnCard({ task, onCorrect, onWrong }: { tas
       </div>
       <div className="grid grid-cols-2 gap-3">
         {task.options.map((option) => (
-          <button key={option} type="button" onClick={() => option === task.correctOption ? onCorrect() : onWrong()} className="relative min-h-20 rounded-2xl border-2 border-violet-200 bg-white px-4 text-lg font-black text-slate-900">
+          <button key={option} type="button" onClick={() => option === task.correctOption ? onCorrect() : onWrong(option)} className="relative min-h-20 rounded-2xl border-2 border-violet-200 bg-white px-4 text-lg font-black text-slate-900">
             <span className="absolute right-2 top-2"><OptionReadAloudButton text={option} /></span>{option}
           </button>
         ))}

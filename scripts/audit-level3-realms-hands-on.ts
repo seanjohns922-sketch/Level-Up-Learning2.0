@@ -57,7 +57,8 @@ for (const [id, task] of measureTasks) {
     assert.equal(snapMinute(hands.minute, granularity), task.targetMinute, `${id}: the minute hand must be able to stop on ${task.targetMinute}`);
     assert.equal(hourFromHandAngle(hands.hour, task.targetMinute), ((task.targetHour - 1) % 12) + 1, `${id}: the hour hand must read ${task.targetHour}`);
     if (Math.abs(hands.minute - hands.hour) > 20) assert.equal(grabbedHand(hands.minute, 0.8, hands), "minute");
-    count(week === 6 ? "clock hands" : "clock hands (other week)");
+    // Week 8 Lesson 2 reviews Week 6 Lesson 3, so it builds the time too.
+    count(week === 6 || id.startsWith("y3-measurement-w8-l2") ? "clock hands" : "clock hands (other week)");
   }
   if ((task.kind === "unitChoice" || task.kind === "massUnit" || task.kind === "capacity" || task.kind === "duration") && task.scene === "sort") {
     const labels = (task.items ?? []).map((item) => item.label);

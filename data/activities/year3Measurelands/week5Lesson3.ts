@@ -1,19 +1,19 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { SEC_ACTIVITIES, MIN_ACTIVITIES, HR_ACTIVITIES, ALL_ACTIVITIES, UNIT_WORD, durationAmount, toSeconds, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
+import { SEC_ACTIVITIES, MIN_ACTIVITIES, HR_ACTIVITIES, ALL_ACTIVITIES, UNIT_WORD, capitalise, durationAmount, toSeconds, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 import { drawWithoutRepeats } from "./quizDraw";
 
-// ── Measurelands · L3 · Week 5 · Lesson 3 — "Compare Duration" (Compare) ──
-// AC9M3M03: compare and reason about how long activities take.
-// THREE rotating activities: compareLonger · order · howMuchLonger (typed).
+// ── Measurelands · L3 · Week 5 · Lesson 3 — "Compare Durations" (Compare) ──
+// AC9M3M03: compare and reason about how long activities take, using the relationships between units.
+// FOUR rotating activities: compareLonger · order · howMuchLonger (typed) · convert (typed).
 
 type DurTask = Extract<PracticeTask, { kind: "duration" }>;
 type Item = { label: string; event: string; emoji: string; value: number; unit: DurUnit };
 
-type Mem = { introShown: boolean; cursor: number };
+type Mem = { introShown: boolean; cursor: number; conversions: number };
 const mem = new Map<string, Mem>();
-const ROTATION: Array<"compareLonger" | "order" | "howMuchLonger"> = ["compareLonger", "order", "howMuchLonger", "compareLonger", "howMuchLonger", "order"];
+const ROTATION: Array<"compareLonger" | "order" | "howMuchLonger" | "convert"> = ["compareLonger", "convert", "order", "howMuchLonger", "convert", "compareLonger", "howMuchLonger", "convert", "order"];
 
-function get(id: string): Mem { const e = mem.get(id); if (e) return e; const c: Mem = { introShown: false, cursor: 0 }; mem.set(id, c); return c; }
+function get(id: string): Mem { const e = mem.get(id); if (e) return e; const c: Mem = { introShown: false, cursor: 0, conversions: Math.floor(Math.random() * CONVERSIONS.length) }; mem.set(id, c); return c; }
 function randInt(n: number) { return Math.floor(Math.random() * n); }
 function shuffle<T>(a: T[]): T[] { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j]!, b[i]!]; } return b; }
 
@@ -57,16 +57,48 @@ function buildHowMuchLonger(_m: Mem): DurTask {
   return { kind: "duration", scene: "howMuchLonger", prompt: `How much longer does ${hi.event} take than ${lo.event}?`, speakText: `How much longer does ${hi.event} take than ${lo.event}? Type your answer in ${UNIT_WORD[unit]}.`, badgeLabel: "How Much Longer?", compareItems: [hi, lo], answerValue: diff, answerUnit: unit, options: shuffle(opts).map((n) => durationAmount(n, unit)), correctOption: answer, feedback: { correct: `Yes — ${hi.value} − ${lo.value} = ${answer}.`, wrong: `Take away: ${hi.value} − ${lo.value} = ${answer}.` } };
 }
 
+// AC9M3M03 "use the relationship between units": 1 minute = 60 seconds, 1 hour = 60 minutes, 1 day = 24 hours.
+const CONVERSIONS = [
+  { from: "minute", to: "s", per: 60, counts: [2, 3, 4, 5] },
+  { from: "hour", to: "min", per: 60, counts: [2, 3, 4, 5] },
+  { from: "day", to: "hr", per: 24, counts: [2, 3] },
+] as const;
+
+/** "How many minutes are in 2 hours?": typed, so the child uses the unit fact (60, 60 or 24) each time. */
+function buildConvert(m: Mem): DurTask {
+  const conversion = CONVERSIONS[m.conversions % CONVERSIONS.length]!;
+  m.conversions += 1;
+  const count = conversion.counts[randInt(conversion.counts.length)]!;
+  const answer = count * conversion.per;
+  const fact = `1 ${conversion.from} is ${durationAmount(conversion.per, conversion.to)}`;
+  return {
+    kind: "duration", scene: "convert",
+    prompt: `How many ${UNIT_WORD[conversion.to]} are in ${count} ${conversion.from}s?`,
+    speakText: `How many ${UNIT_WORD[conversion.to]} are in ${count} ${conversion.from}s? Type your answer in ${UNIT_WORD[conversion.to]}.`,
+    badgeLabel: "Change the Unit",
+    convert: { count, from: conversion.from, per: conversion.per },
+    answerValue: answer, answerUnit: conversion.to,
+    correctOption: durationAmount(answer, conversion.to),
+    feedback: {
+      correct: `Yes — ${fact}, so ${count} ${conversion.from}s is ${durationAmount(answer, conversion.to)}.`,
+      wrong: `${capitalise(fact)}. Add ${conversion.per} for each ${conversion.from}: ${Array(count).fill(conversion.per).join(" + ")} = ${answer}.`,
+    },
+  };
+}
+
 export function generateY3MeasurelandsWeek5Lesson3Task(lessonId: string, _d: Difficulty): PracticeTask {
   const m = get(lessonId);
   if (!m.introShown) { m.introShown = true; return buildIntro(); }
   const a = ROTATION[m.cursor % ROTATION.length]!; m.cursor += 1;
   if (a === "order") return buildOrder(m);
   if (a === "howMuchLonger") return buildHowMuchLonger(m);
+  if (a === "convert") return buildConvert(m);
   return buildCompareLonger(m);
 }
 export function resetY3MeasurelandsWeek5Lesson3TaskSessionState() { mem.clear(); }
 export function buildY3MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
-  const s: Mem = { introShown: true, cursor: 0 };
-  return drawWithoutRepeats(() => [buildCompareLonger(s), buildHowMuchLonger(s), buildCompareLonger(s), buildHowMuchLonger(s), buildCompareLonger(s)]);
+  return drawWithoutRepeats(() => {
+    const s: Mem = { introShown: true, cursor: 0, conversions: Math.floor(Math.random() * CONVERSIONS.length) };
+    return [buildCompareLonger(s), buildConvert(s), buildHowMuchLonger(s), buildCompareLonger(s), buildConvert(s)];
+  });
 }

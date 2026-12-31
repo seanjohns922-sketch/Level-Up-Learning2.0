@@ -7,6 +7,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { ClockFace } from "@/components/measurelands/MeasurelandsAnalogClockCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 
 type ClockTask = Extract<PracticeTask, { kind: "clockMinute" }>;
 
@@ -59,29 +60,60 @@ function IntroScene({ task, onCorrect }: { task: ClockTask; onCorrect: () => voi
   );
 }
 
-function ReadScene({ task, onCorrect, onWrong, clockSize }: { task: ClockTask; onCorrect: () => void; onWrong: () => void; clockSize?: number }) {
+/** A typed time, "4:07" or "4.07", as hour and minute; null when it is not a time. */
+export function typedClockTime(text: string): { hour: number; minute: number } | null {
+  const match = /^(\d{1,2})\s*[:.]\s*(\d{2})$/.exec(text.trim());
+  if (!match) return null;
+  const [hour, minute] = [Number(match[1]), Number(match[2])];
+  return hour >= 1 && hour <= 12 && minute <= 59 ? { hour, minute } : null;
+}
+
+/**
+ * Read the clock, then type the time (Level 3 Week 6): to the exact minute in Lessons 2 and 3, so the
+ * minute marks matter. "4:07" and "4.07" are both right; anything else is wrong and shown as typed.
+ */
+function ReadScene({ task, onCorrect, onWrong, clockSize }: { task: ClockTask; onCorrect: () => void; onWrong: (answer?: string) => void; clockSize?: number }) {
+  const check = ([typed]: string[]) => {
+    const time = typedClockTime(typed ?? "");
+    if (time && time.hour === task.targetHour && time.minute === task.targetMinute) onCorrect();
+    else onWrong(time ? digital(time.hour, time.minute) : typed);
+  };
   return (
     <Shell badge={task.badgeLabel ?? "Read the Clock"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <ClockPanel hour={task.targetHour} minute={task.targetMinute} size={clockSize} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(task.options ?? []).map((o) => (
-          <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : onWrong())} className="relative flex min-h-[66px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>
-            <span className="absolute right-1 top-1 z-10"><OptionReadAloudButton text={o} /></span>{o}
-          </button>
-        ))}
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_280px] sm:items-center">
+        <ClockPanel hour={task.targetHour} minute={task.targetMinute} size={clockSize} />
+        <SlimTypedAnswer tone="measure" label="Type the time" units={[""]} placeholder="h:mm" ready waitingNote="" onSubmit={check} />
       </div>
     </Shell>
   );
 }
 
-function MatchClockScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: () => void; onWrong: () => void }) {
+/** Level 3 Week 6 Lesson 2: the clock shows quarter past, half past or quarter to; choose its name. */
+function TimeWordsScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  return (
+    <Shell badge={task.badgeLabel ?? "Time Words"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+        <ClockPanel hour={task.targetHour} minute={task.targetMinute} size={210} />
+        <div className="grid grid-cols-1 gap-3">
+          {(task.options ?? []).map((o) => (
+            <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : onWrong(o))} className="relative flex min-h-[60px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-10 text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
+              <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={o} /></span>{o}
+            </button>
+          ))}
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function MatchClockScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [wrong, setWrong] = useState<string | null>(null);
   return (
     <Shell badge={task.badgeLabel ?? "Find the Clock"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex items-center justify-center gap-3"><span className="text-base font-black text-[#a98b52]">Find</span> <DigitalChip text={task.askDigital ?? ""} big /></div>
       <div className="grid grid-cols-3 gap-2">
         {(task.clockOptions ?? []).map((c) => (
-          <button key={c.id} type="button" onClick={() => (c.id === task.correctClockId ? onCorrect() : (setWrong(c.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`touch-manipulation rounded-[22px] border-2 p-1 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === c.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
+          <button key={c.id} type="button" onClick={() => (c.id === task.correctClockId ? onCorrect() : (setWrong(c.id), onWrong(`The clock showing ${digital(c.hour, c.minute)}`), window.setTimeout(() => setWrong(null), 600)))} className={`touch-manipulation rounded-[22px] border-2 p-1 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === c.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
             <ClockFace hour={c.hour} minute={c.minute} size={150} />
           </button>
         ))}
@@ -90,14 +122,14 @@ function MatchClockScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorr
   );
 }
 
-function SpotTimeScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: () => void; onWrong: () => void }) {
+function SpotTimeScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Is That Right?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <ClockPanel hour={task.targetHour} minute={task.targetMinute} size={200} />
       <div className="flex items-center justify-center gap-3 rounded-[24px] border-2 border-[rgba(214,184,108,0.58)] bg-[#fffaf0] px-5 py-3 shadow-sm"><span className="text-3xl">🧑‍🏫</span><span className="text-lg font-black text-[#2c1c07]">Professor Gauge says it&apos;s</span> <DigitalChip text={task.claimedTime ?? ""} /></div>
       <div className="grid grid-cols-2 gap-3">
         {(task.options ?? []).map((o) => (
-          <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : onWrong())} className="relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"><span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={o} /></span>{o}</button>
+          <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : onWrong(o))} className="relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"><span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={o} /></span>{o}</button>
         ))}
       </div>
     </Shell>
@@ -125,7 +157,7 @@ function DragClock({ hour, minute, granularity, size, onChange }: { hour: number
   );
 }
 
-function BuildScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: () => void; onWrong: () => void }) {
+function BuildScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const step = task.minuteStep ?? 5;
   const [hour, setHour] = useState(12);
   const [minute, setMinute] = useState(0);
@@ -136,7 +168,7 @@ function BuildScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: 
   const bumpHour = (delta: number) => set(((hour - 1 + delta + 12) % 12) + 1, minute);
   const bumpMinute = (delta: number) => set(hour, (minute + delta + 60) % 60);
   // A real Check: the time built is marked once, right or wrong, like every other answer.
-  const check = () => { if (checked) return; setChecked(true); if (done) onCorrect(); else onWrong(); };
+  const check = () => { if (checked) return; setChecked(true); if (done) onCorrect(); else onWrong(digital(hour, minute)); };
   // The lesson's own read-aloud names the old buttons; the hands are dragged now.
   const speech = (task.speakText ?? task.prompt).replace(" using the hour and minute buttons", " by dragging the hands");
   return (
@@ -163,12 +195,13 @@ function BuildScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: 
   );
 }
 
-export function MeasurelandsClockMinuteCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: ClockTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean }) {
+export function MeasurelandsClockMinuteCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: ClockTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean }) {
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "matchClock": return <MatchClockScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "spotTime": return <SpotTimeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "build": return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "timeWords": return <TimeWordsScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     default: return (
       <div className={assessmentMode ? "measurelands-clock-assessment" : undefined}>
         <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} clockSize={assessmentMode ? 180 : undefined} />

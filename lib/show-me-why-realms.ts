@@ -205,11 +205,11 @@ const COMPARE_DIALS: Record<MassItem["unit"], MassDial[]> = {
 const readableOn = (dial: MassDial, masses: number[]) => masses.every((m) => onStep(m, dial.minorStep ?? dial.majorStep / 5) && m * 36 >= dial.max && m < dial.max);
 const massScale: Builder = (t, ctx) => {
   const o: MassItem | undefined = t.object;
-  if (t.scene === "read" && o) return show({ kind: "dial", dials: dialsOf([o], massScaleConfig(o.unit, o.mass), () => "right") }, `Follow the needle from 0 and read the mark it stops at: ${withUnit(o.mass, o.unit)}.`);
+  if (t.scene === "read" && o) return show({ kind: "dial", dials: dialsOf([o], massScaleConfig(o.unit, t.dialMass ?? o.mass), () => "right") }, `Follow the needle from 0 and read the mark it stops at: ${withUnit(o.mass, o.unit)}.`);
   // Every scale on the object's dial, named by letter, as the task draws them.
   if (t.scene === "match" && o && t.scales) {
     const scales: (MassItem & { id: string })[] = t.scales.map((s: { id: string; mass: number; unit: MassItem["unit"] }, i: number) => ({ ...s, label: `Scale ${String.fromCharCode(65 + i)}` }));
-    return show({ kind: "dial", dials: dialsOf(scales, massScaleConfig(o.unit, o.mass), (s) => tone(s.id === t.correctOptionId, isPick(ctx, s.id))) }, `Read each needle. Only one stops at ${withUnit(o.mass, o.unit)}.`);
+    return show({ kind: "dial", dials: dialsOf(scales, massScaleConfig(o.unit, t.dialMass ?? o.mass), (s) => tone(s.id === t.correctOptionId, isPick(ctx, s.id))) }, `Read each needle. Only one stops at ${withUnit(o.mass, o.unit)}.`);
   }
   if (t.scene === "realistic" && o) return sensible(t, ctx, `Think how heavy a ${o.label} feels in your hands: about ${withUnit(o.mass, o.unit)}.`);
   const items: (MassItem & { label: string })[] = t.items ?? [];
@@ -253,6 +253,10 @@ const durationL3: Builder = (t, ctx) => {
   if (t.scene === "order" && items.length) { const ordered = [...items].sort((a, b) => base(a.value, a.unit) - base(b.value, b.unit)); return show({ kind: "train", cars: ordered.map((i) => ({ label: `${i.emoji ?? ""} ${i.label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) })) }, `Compare the times in the same unit: ${then(ordered.map((i) => i.label))}.`); }
   if (t.scene === "howMuchLonger" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.value, stops: [a.value], answer: "gap", unit: a.unit }, `Count up from ${timeAmount(b.value, b.unit)} to ${timeAmount(a.value, a.unit)}: ${a.value} − ${b.value} = ${timeAmount(t.answerValue, t.answerUnit)}.`); }
   if (t.scene === "unitFact") return sensible(t, ctx, "1 minute is 60 seconds. 1 hour is 60 minutes. 1 day is 24 hours.");
+  if (t.scene === "convert" && t.convert) {
+    const { count, from, per } = t.convert;
+    return show({ kind: "jumps", start: 0, stops: Array.from({ length: count }, (_, i) => per * (i + 1)), unit: t.answerUnit }, `1 ${from} is ${timeAmount(per, t.answerUnit)}. Jump ${per} for each ${from}: ${Array.from({ length: count }, (_, i) => per * (i + 1)).join(", ")}. ${count} ${from}s is ${timeAmount(t.answerValue, t.answerUnit)}.`);
+  }
   if (t.scene === "estimate" && t.activity && t.estimateValue) return pick(t.activity, (t.estimateOptions ?? []).map((n: number) => timeAmount(n, t.estimateUnit)), timeAmount(t.estimateValue, t.estimateUnit), ctx, `Picture doing it and count: about ${timeAmount(t.estimateValue, t.estimateUnit)}.`);
   if (["contextEstimate", "spotMistake"].includes(t.scene)) return sensible(t, ctx, `${t.statement ?? (t.sentence ? t.sentence.replace("___", "…") : "")} Picture how long it really takes: ${lower(t.correctOption)}.`.trim());
   return null;
@@ -264,6 +268,10 @@ const clockMinute: Builder = (t, ctx) => {
   if (t.scene === "matchClock" && t.clockOptions) return show({ kind: "clock", clocks: t.clockOptions.map((c: { id: string; hour: number; minute: number }) => ({ hour: c.hour, minute: c.minute, label: `${c.hour}:${String(c.minute).padStart(2, "0")}`, tone: tone(c.id === t.correctClockId, isPick(ctx, c.id)) })) }, line);
   if (t.scene === "spotTime") return show({ kind: "clock", clocks: [right] }, `${line} So "${t.claimedTime}" is ${norm(t.correctOption).startsWith("yes") ? "right" : "wrong"}.`);
   if (t.scene === "read" || t.scene === "build") return show({ kind: "clock", clocks: [right] }, line);
+  if (t.scene === "timeWords") {
+    const where = t.targetMinute === 15 ? "a quarter of the way round, to the 3" : t.targetMinute === 30 ? "half way round, to the 6" : "three quarters of the way round, to the 9";
+    return show({ kind: "clock", clocks: [right] }, `The minute hand has gone ${where}. ${right.label} is ${t.correctOption}.`);
+  }
   return null;
 };
 

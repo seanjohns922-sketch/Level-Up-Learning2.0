@@ -11,7 +11,7 @@ import { MeasurelandsScale } from "@/components/measurelands/MeasurelandsScale";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import DragPiece from "@/components/drag/DragPiece";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, readingOf, weighTypedTask } from "@/lib/measurelands-level4-6-hands-on";
-import { typedQuantityMatches } from "@/lib/typed-answers";
+import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import { massScaleConfig, massScaleDisplay, readsToMinorMarks } from "@/lib/measuring-scales";
 
 type MassScaleTask = Extract<PracticeTask, { kind: "massScale" }>;
@@ -126,7 +126,7 @@ function ChoiceGrid({
   options: string[];
   correct?: string;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   const [wrong, setWrong] = useState<string | null>(null);
   return (
@@ -141,7 +141,7 @@ function ChoiceGrid({
               if (option === correct) onCorrect();
               else {
                 setWrong(option);
-                onWrong();
+                onWrong(option);
                 window.setTimeout(() => setWrong(null), 650);
               }
             }}
@@ -168,7 +168,7 @@ function DifferenceNumberPad({
 }: {
   task: MassScaleTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<"idle" | "wrong">("idle");
@@ -208,7 +208,7 @@ function DifferenceNumberPad({
       return;
     }
     setStatus("wrong");
-    onWrong();
+    onWrong(typedQuantityWords(typed, unit));
   };
 
   return (
@@ -327,7 +327,7 @@ function IntroScene({ task, onCorrect }: { task: MassScaleTask; onCorrect: () =>
  * swings to its mass, and the child types the reading off the dial. Typed "150", "150 g" and
  * "150 grams" are all the reading the choices marked as right; anything else is wrong.
  * ───────────────────────────────────────────────────────────────────────────*/
-function TypedWeighScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: () => void }) {
+function TypedWeighScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [onPan, setOnPan] = useState(false);
   if (!weighTypedTask(task)) return null;
   const item = task.object;
@@ -335,7 +335,7 @@ function TypedWeighScene({ task, onCorrect, onWrong }: { task: MassScaleTask; on
   const check = ([typed]: string[]) => {
     if (!onPan) return;
     if (typedQuantityMatches(typed ?? "", reading.value, reading.unit)) onCorrect();
-    else onWrong();
+    else onWrong(typedQuantityWords(typed ?? "", reading.unit));
   };
   return (
     <Shell badge={task.badgeLabel ?? "Read the Scale"} prompt={task.prompt} speakText={task.speakText}>
@@ -373,10 +373,35 @@ function TypedWeighScene({ task, onCorrect, onWrong }: { task: MassScaleTask; on
   );
 }
 
-function ReadScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: () => void }) {
-  const typed = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && weighTypedTask(task);
+/* ── Level 3: read the dial, then type the reading ──
+ * The needle often sits between two numbers, so the child counts on along the marks. "350", "350 g"
+ * and "350 grams" are all right; a wrong reading is reported with its unit ("300 g").
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TypedReadScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const item = task.object;
+  if (!item) return null;
+  const check = ([typed]: string[]) => {
+    if (typedQuantityMatches(typed ?? "", item.mass, item.unit)) onCorrect();
+    else onWrong(typedQuantityWords(typed ?? "", item.unit));
+  };
+  return (
+    <Shell badge={task.badgeLabel ?? "Read the Scale"} prompt={task.prompt} speakText={task.speakText}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
+        <div className="rounded-[28px] border border-[rgba(214,184,108,0.45)] bg-white p-3 shadow-sm">
+          <ScaleView item={item} display={task.scaleType} dialMass={task.dialMass} size={260} />
+        </div>
+        <SlimTypedAnswer tone="measure" label={`How much does the ${item.label} weigh?`} units={[item.unit]} ready waitingNote="" onSubmit={check} />
+      </div>
+    </Shell>
+  );
+}
+
+function ReadScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const level = useLessonLevel();
+  const typed = level === MEASURELANDS_L4_HANDS_ON_LEVEL && weighTypedTask(task);
   const item = task.object;
   if (typed) return <TypedWeighScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (level === MEASURELANDS_HANDS_ON_LEVEL) return <TypedReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (!item) return null;
   return (
     <Shell badge={task.badgeLabel ?? "Read the Scale"} prompt={task.prompt} speakText={task.speakText}>
@@ -393,7 +418,7 @@ function ReadScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrec
   );
 }
 
-function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: () => void }) {
+function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const item = task.object;
   const scales = task.scales ?? [];
   const [wrong, setWrong] = useState<string | null>(null);
@@ -417,7 +442,7 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
               if (scale.id === task.correctOptionId) onCorrect();
               else {
                 setWrong(scale.id);
-                onWrong();
+                onWrong(`${label} (${massLabel(candidate)})`);
                 window.setTimeout(() => setWrong(null), 650);
               }
             }}
@@ -431,7 +456,7 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
               size={260}
               precision={task.precision}
               display={scale.scaleType}
-              dialMass={item.mass}
+              dialMass={task.dialMass ?? item.mass}
               frame={faces ? "face" : "whole"}
             />
             <div className="text-center text-lg font-black text-[#2c1c07]">{label}</div>
@@ -455,7 +480,7 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
   );
 }
 
-function MultiObjectScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: () => void }) {
+function MultiObjectScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "difference" && typeof task.answerValue === "number") {
     return (
@@ -485,7 +510,7 @@ function MultiObjectScene({ task, onCorrect, onWrong }: { task: MassScaleTask; o
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const ordered = task.orderedLabels ?? [];
   const [position, setPosition] = useState(0);
@@ -501,7 +526,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
       return;
     }
     setWrong(label);
-    onWrong();
+    onWrong(`${label} next`);
     window.setTimeout(() => setWrong(null), 650);
   };
 
@@ -545,7 +570,7 @@ export function MeasurelandsMassScaleCard({
 }: {
   task: MassScaleTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "read") return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

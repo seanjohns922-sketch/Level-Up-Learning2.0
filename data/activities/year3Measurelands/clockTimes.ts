@@ -11,23 +11,10 @@ export function pickTime(step: number): { hour: number; minute: number } {
   return { hour: 1 + randInt(12), minute: randInt(60 / step) * step };
 }
 
-// Distractors are kept ≥5 minutes apart (or an hour off) so every option is
+// Clock distractors are kept ≥5 minutes apart (or an hour off) so every clock is
 // visibly different on an analog face — you can't tell 9:14 from 9:15 by eye.
 function candidates(h: number, m: number, _step: number): Array<[number, number]> {
   return [[h, m + 5], [h, m - 5], [h, m + 10], [h, m - 10], [h + 1, m], [h - 1, m]].map(([hh, mm]) => [normHour(hh), normMin(mm)] as [number, number]);
-}
-
-/** 4 digital options (correct + 3 plausible near-misses), shuffled. */
-export function readOptions(h: number, m: number, step: number): string[] {
-  const correct = digital(h, m);
-  const set = new Set([correct]);
-  const opts = [correct];
-  for (const [hh, mm] of shuffle(candidates(h, m, step))) {
-    const d = digital(hh, mm);
-    if (!set.has(d)) { set.add(d); opts.push(d); }
-    if (opts.length === 4) break;
-  }
-  return shuffle(opts);
 }
 
 /** 3 analog clock options (correct + 2 distractors) with stable ids, shuffled. */

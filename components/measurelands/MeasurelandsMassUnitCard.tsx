@@ -119,7 +119,7 @@ function ChoiceGrid({
   options: string[];
   correct?: string;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   const [wrong, setWrong] = useState<string | null>(null);
   return (
@@ -134,7 +134,7 @@ function ChoiceGrid({
               if (option === correct) onCorrect();
               else {
                 setWrong(option);
-                onWrong();
+                onWrong(option);
                 window.setTimeout(() => setWrong(null), 650);
               }
             }}
@@ -195,7 +195,7 @@ function IntroScene({ task, onCorrect }: { task: MassUnitTask; onCorrect: () => 
   );
 }
 
-function ChooseUnitScene({ task, onCorrect, onWrong }: { task: MassUnitTask; onCorrect: () => void; onWrong: () => void }) {
+function ChooseUnitScene({ task, onCorrect, onWrong }: { task: MassUnitTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Grams or Kilograms?"} prompt={task.prompt} speakText={task.speakText}>
       {task.object ? (
@@ -235,7 +235,7 @@ function ChooseUnitScene({ task, onCorrect, onWrong }: { task: MassUnitTask; onC
   );
 }
 
-function SortScene({ task, onCorrect, onWrong }: { task: MassUnitTask; onCorrect: () => void; onWrong: () => void }) {
+function SortScene({ task, onCorrect, onWrong }: { task: MassUnitTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const dragSort = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const [selected, setSelected] = useState<string | null>(null);
@@ -263,7 +263,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: MassUnitTask; onCorrect
     }
     setWrong(selected);
     setSelected(null);
-    onWrong();
+    onWrong(`${selected} in ${unit === "g" ? "grams" : "kilograms"}`);
     window.setTimeout(() => setWrong(null), 650);
   };
 
@@ -331,7 +331,7 @@ export function MeasurelandsMassUnitCard({
 }: {
   task: MassUnitTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "sort") return <SortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

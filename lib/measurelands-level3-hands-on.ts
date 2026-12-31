@@ -67,3 +67,24 @@ export function rightAngleSide(turn: number): "inside" | "on the edge of" | "out
   return turn < 90 ? "inside" : "outside";
 }
 
+
+/** Words for a compare-with-a-right-angle answer, as the review shows it. */
+export const RIGHT_ANGLE_COMPARE_WORDS = { smaller: "Smaller than a right angle", equal: "A right angle", larger: "Larger than a right angle" } as const;
+
+/** An angle named by how it compares with a right angle and a straight line (Level 3 has no angle names). */
+export function angleTurnWords(turn: number): string {
+  if (Math.abs(turn - 180) < RIGHT_ANGLE_TOLERANCE) return "the straight angle";
+  if (rightAngleSide(turn) === "on the edge of") return "the right angle";
+  if (turn < 90) return "the angle smaller than a right angle";
+  return turn < 180 ? "the angle larger than a right angle" : "the angle larger than a straight line";
+}
+
+/** A figure in "Which one is an angle?", in words: what the child picked or should have picked. */
+export function angleFigureWords(figure: { kind?: "angle" | "line" | "ray" | "apart" }): string {
+  switch (figure.kind ?? "angle") {
+    case "apart": return "Two lines that do not meet";
+    case "ray": return "One line from a point";
+    case "line": return "A straight line";
+    default: return "Two lines that meet at a point";
+  }
+}

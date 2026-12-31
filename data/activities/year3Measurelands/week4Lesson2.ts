@@ -2,29 +2,35 @@ import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-
 import { ALL_CAP_OBJECTS, type CapObject } from "@/data/activities/year3Measurelands/capacityObjects";
 import { withArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
-import { nearOptions } from "./nearOptions";
 
 // ── Measurelands · L3 · Week 4 · Lesson 2 — "Read the Jug" (Read) ──
 // AC9M3M02: read a measuring jug (an instrument with labelled markings).
 // THREE rotating activities: readJug · matchJug · whichJug.
 
 type CapTask = Extract<PracticeTask, { kind: "capacity" }>;
-type JugSpec = { unit: "mL" | "L"; max: number; majorStep: number; values: number[] };
+/**
+ * `between`: water levels on an unnumbered mark, so the child counts on from the number below (AC9M3M02:
+ * reading the marks is the skill); `onNumber`: the lesson's one warm-up reading, on a numbered mark.
+ * `apart`: how far apart the three jugs of a match task are, so each reads clearly differently.
+ */
+type JugSpec = { unit: "mL" | "L"; max: number; majorStep: number; minorStep: number; between: number[]; onNumber: number[]; apart: number };
 
 const JUGS: JugSpec[] = [
-  { unit: "mL", max: 1000, majorStep: 250, values: [250, 500, 750, 1000] },
-  { unit: "mL", max: 500, majorStep: 100, values: [100, 200, 300, 400, 500] },
-  { unit: "L", max: 6, majorStep: 1, values: [1, 2, 3, 4, 5] },
+  { unit: "mL", max: 1000, majorStep: 250, minorStep: 50, between: [100, 150, 200, 300, 350, 400, 450, 550, 600, 650, 700, 800, 850, 900], onNumber: [250, 500, 750], apart: 150 },
+  { unit: "mL", max: 500, majorStep: 100, minorStep: 50, between: [150, 250, 350, 450], onNumber: [100, 200, 300, 400], apart: 100 },
+  { unit: "L", max: 6, majorStep: 2, minorStep: 1, between: [1, 3, 5], onNumber: [2, 4], apart: 2 },
 ];
 
-type LessonMemory = { introShown: boolean; cursor: number; recent: string[] };
+const jugOf = (spec: JugSpec) => ({ unit: spec.unit, max: spec.max, majorStep: spec.majorStep, minorStep: spec.minorStep });
+
+type LessonMemory = { introShown: boolean; cursor: number; recent: string[]; warmedUp: boolean };
 const lessonMemory = new Map<string, LessonMemory>();
 const ROTATION: Array<"readJug" | "matchJug" | "whichJug"> = ["readJug", "matchJug", "whichJug", "readJug", "whichJug", "matchJug"];
 
 function getMemory(id: string): LessonMemory {
   const e = lessonMemory.get(id);
   if (e) return e;
-  const c: LessonMemory = { introShown: false, cursor: 0, recent: [] };
+  const c: LessonMemory = { introShown: false, cursor: 0, recent: [], warmedUp: false };
   lessonMemory.set(id, c);
   return c;
 }
@@ -42,33 +48,35 @@ function buildIntro(): CapTask {
   };
 }
 
-function buildReadJug(memory: LessonMemory): CapTask {
+/** The reading is typed; `onNumber` is the lesson's warm-up, with the water on a numbered mark. */
+function buildReadJug(memory: LessonMemory, onNumber = false): CapTask {
   const spec = choose(JUGS);
-  const value = choose(spec.values);
-  const step = spec.majorStep;
-  const numberOptions = nearOptions(value, { step, min: step, max: spec.max });
+  const value = choose(onNumber ? spec.onNumber : spec.between);
   memory.recent = [`${value}${spec.unit}`];
   return {
     kind: "capacity", scene: "readJug",
     prompt: "How much liquid is in the jug?",
     speakText: "How much liquid is in the jug? Read where the water reaches on the scale.",
     badgeLabel: "Read the Jug",
-    jug: { value, unit: spec.unit, max: spec.max, majorStep: spec.majorStep },
-    numberOptions,
+    jug: { value, ...jugOf(spec) },
     correctNumber: value,
     readUnit: spec.unit,
-    // quiz-compatible MCQ mirror:
-    options: shuffle(numberOptions).map((n) => `${n} ${spec.unit}`),
     correctOption: `${value} ${spec.unit}`,
-    feedback: { correct: `Yes — the water is at ${value} ${spec.unit}.`, wrong: `Read the scale where the top of the water is — the ${value} ${spec.unit} mark.` },
+    feedback: {
+      correct: `Yes — the water is at ${value} ${spec.unit}.`,
+      wrong: onNumber
+        ? `The top of the water is on the ${value} ${spec.unit} number.`
+        : `The water is between two numbers. Each mark is ${spec.minorStep} ${spec.unit}: count on from the number below to ${value} ${spec.unit}.`,
+    },
   };
 }
 
 function buildMatchJug(_memory: LessonMemory): CapTask {
   const spec = choose(JUGS);
-  const vals = shuffle(spec.values).slice(0, 3);
+  const vals: number[] = [];
+  for (const value of shuffle(spec.between)) if (vals.length < 3 && vals.every((other) => Math.abs(other - value) >= spec.apart)) vals.push(value);
   const target = choose(vals);
-  const jugs = shuffle(vals.map((v, i) => ({ id: `j${i}`, value: v, unit: spec.unit, max: spec.max, majorStep: spec.majorStep })));
+  const jugs = shuffle(vals.map((v, i) => ({ id: `j${i}`, value: v, ...jugOf(spec) })));
   const correct = jugs.find((j) => j.value === target)!;
   return {
     kind: "capacity", scene: "matchJug",
@@ -110,12 +118,15 @@ export function generateY3MeasurelandsWeek4Lesson2Task(lessonId: string, _d: Dif
   m.cursor += 1;
   if (a === "matchJug") return buildMatchJug(m);
   if (a === "whichJug") return buildWhichJug(m);
-  return buildReadJug(m);
+  const warmUp = !m.warmedUp;
+  m.warmedUp = true;
+  return buildReadJug(m, warmUp);
 }
 export function resetY3MeasurelandsWeek4Lesson2TaskSessionState() { lessonMemory.clear(); }
 export function buildY3MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
   return drawWithoutRepeats(() => {
-    const s: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    // The quiz always reads between the numbered marks.
+    const s: LessonMemory = { introShown: true, cursor: 0, recent: [], warmedUp: true };
     return [buildReadJug(s), buildWhichJug(s), buildReadJug(s), buildWhichJug(s), buildReadJug(s)];
   });
 }

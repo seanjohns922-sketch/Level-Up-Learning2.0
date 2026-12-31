@@ -665,7 +665,7 @@ function IntroScene({ task, onCorrect }: { task: RulerTask; onCorrect: () => voi
 }
 
 /* ── Activity A — Start at Zero: tap the mark we start measuring from ── */
-function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
+function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [wrongValue, setWrongValue] = useState<number | "edge" | null>(null);
   const marks = task.tickOptions ?? [0, 1, 2];
   const handle = (value: number | "edge") => {
@@ -673,7 +673,7 @@ function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
       onCorrect();
     } else {
       setWrongValue(value);
-      onWrong();
+      onWrong(value === "edge" ? "The end of the ruler" : `The ${value} mark`);
     }
   };
   return (
@@ -758,7 +758,7 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: Rule
               <button
                 key={option}
                 type="button"
-                onClick={() => (option === task.correctDetectiveAnswer ? onCorrect() : onWrong())}
+                onClick={() => (option === task.correctDetectiveAnswer ? onCorrect() : onWrong(option))}
                 className="relative flex min-h-[76px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 text-center text-lg font-black leading-tight text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 <span className="absolute right-2 top-2 z-10">
@@ -773,7 +773,7 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: Rule
             key={value}
             type="button"
             disabled={asleep}
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(`${value} cm`))}
             className="relative flex min-h-[76px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-45 sm:text-3xl"
           >
             <span className="absolute right-2 top-2 z-10">
@@ -793,7 +793,7 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode }: { task: Rule
 const COMPARE_RULERS_PX = 290;
 /** The tallest a picture on those rulers is drawn (units); the objects asked are long and thin, so few reach it. */
 const COMPARE_PICTURE_MAX_H = 70;
-function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const objects = task.compareObjects ?? [];
   const differenceOptions = task.differenceOptions ?? [];
   const isDifferenceQuestion = differenceOptions.length > 0;
@@ -818,14 +818,14 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
             onClick={() => {
               if (!isDifferenceQuestion) {
                 if (obj.label === task.correctLabel) onCorrect();
-                else onWrong();
+                else onWrong(obj.label);
               }
             }}
             onKeyDown={(event) => {
               if (!isDifferenceQuestion && (event.key === "Enter" || event.key === " ")) {
                 event.preventDefault();
                 if (obj.label === task.correctLabel) onCorrect();
-                else onWrong();
+                else onWrong(obj.label);
               }
             }}
             className={`relative rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] text-left ${fit ? "p-2" : "p-3"} ${
@@ -859,7 +859,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
             <button
               key={value}
               type="button"
-              onClick={() => (value === task.correctDifference ? onCorrect() : onWrong())}
+              onClick={() => (value === task.correctDifference ? onCorrect() : onWrong(`${value} cm`))}
               className="relative flex min-h-[76px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] sm:text-3xl"
             >
               <span className="absolute right-2 top-2 z-10">
@@ -940,7 +940,7 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
 }
 
 /* ── L4 W1 L3 — Order the Measurements: tap shortest → longest ── */
-function OrderScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const objects = task.orderObjects ?? [];
   const target = [...objects].sort((a, b) => a.lengthCm - b.lengthCm).map((o) => o.label);
   const [picked, setPicked] = useState<string[]>([]);
@@ -952,7 +952,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: 
     const idx = next.length - 1;
     if (target[idx] !== label) {
       setBad(true);
-      onWrong();
+      onWrong(`${idx === 0 ? "Started with" : "Then"} the ${label}`);
       setTimeout(() => { setPicked([]); setBad(false); }, 700);
       return;
     }
@@ -1002,7 +1002,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: 
 }
 
 /* ── L4 W1 L3 — Measurement Detective: tap the reading that is wrong ── */
-function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
+function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const objects = task.claimObjects ?? [];
   const [wrongPick, setWrongPick] = useState<string | null>(null);
   return (
@@ -1015,7 +1015,7 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
               key={obj.label}
               role="button"
               tabIndex={0}
-              onClick={() => (obj.isWrong ? onCorrect() : (setWrongPick(obj.label), onWrong()))}
+              onClick={() => (obj.isWrong ? onCorrect() : (setWrongPick(obj.label), onWrong(`The ${obj.label}`)))}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -1023,7 +1023,7 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
                     onCorrect();
                   } else {
                     setWrongPick(obj.label);
-                    onWrong();
+                    onWrong(`The ${obj.label}`);
                   }
                 }
               }}
@@ -1156,7 +1156,7 @@ function UnitChoices({
   cols: string;
   withTool?: boolean;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   return (
     <div className={`grid gap-3 ${cols}`}>
@@ -1166,7 +1166,7 @@ function UnitChoices({
           <button
             key={option}
             type="button"
-            onClick={() => (option === correct ? onCorrect() : onWrong())}
+            onClick={() => (option === correct ? onCorrect() : onWrong(option))}
             className="relative flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 text-center text-lg font-black leading-tight text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-2 top-2 z-10">
@@ -1215,7 +1215,7 @@ function MetreIntroScene({ task, onCorrect }: { task: UnitTask; onCorrect: () =>
 }
 
 /* ── W2 L2 Activity B — Sort objects into the cm / m bins (tap-to-sort) ── */
-function UnitSortScene({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect: () => void; onWrong: () => void }) {
+function UnitSortScene({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const dragSort = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const [placed, setPlaced] = useState<Record<string, "cm" | "m">>({});
@@ -1242,7 +1242,7 @@ function UnitSortScene({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect
     } else {
       setWrong(selected);
       setSelected(null);
-      onWrong();
+      onWrong(`${selected} in ${bin === "cm" ? "centimetres" : "metres"}`);
       window.setTimeout(() => setWrong(null), 600);
     }
   };
@@ -1306,7 +1306,7 @@ function UnitSortScene({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect
 }
 
 /* ── W2 L2 Activity C — Spot Professor Gauge's wrong unit ── */
-function SpotMistakeScene({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect: () => void; onWrong: () => void }) {
+function SpotMistakeScene({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Professor Gauge's Mistake"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.object ? <ObjectHero object={task.object} /> : null}
@@ -1325,7 +1325,7 @@ function SpotMistakeScene({ task, onCorrect, onWrong }: { task: UnitTask; onCorr
   );
 }
 
-export function MeasurelandsMetreCard({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsMetreCard({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   if (task.scene === "intro") return <MetreIntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "sort") return <UnitSortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "spotMistake") return <SpotMistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
@@ -1391,7 +1391,7 @@ function EstimateIntroScene({ task, onCorrect }: { task: EstimateTask; onCorrect
   );
 }
 
-function EstimateFlowScene({ task, onCorrect, onWrong }: { task: EstimateTask; onCorrect: () => void; onWrong: () => void }) {
+function EstimateFlowScene({ task, onCorrect, onWrong }: { task: EstimateTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const unit = task.unit ?? "cm";
   const object = task.object ?? { label: "object", icon: "📦", length: 10 };
   const unitWord = unit === "cm" ? "Centimetres" : "Metres";
@@ -1475,7 +1475,7 @@ function EstimateFlowScene({ task, onCorrect, onWrong }: { task: EstimateTask; o
   );
 }
 
-export function MeasurelandsEstimateCard({ task, onCorrect, onWrong }: { task: EstimateTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsEstimateCard({ task, onCorrect, onWrong }: { task: EstimateTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   if (task.scene === "intro") return <EstimateIntroScene task={task} onCorrect={onCorrect} />;
   return <EstimateFlowScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }

@@ -1194,6 +1194,8 @@ export type PracticeTask = (
       /** Level 4: read partial graduations (0.5 kg, 50 g) with a coarser minor
        *  step and an analog dial by default. */
       precision?: boolean;
+      /** Draw the dial a mass this size would use (Level 3 reads every kilogram on the 0-20 kg dial). */
+      dialMass?: number;
       object?: { label: string; emoji: string; mass: number; unit: "g" | "kg" };
       items?: Array<{ label: string; emoji: string; mass: number; unit: "g" | "kg" }>;
       scales?: Array<{ id: string; mass: number; unit: "g" | "kg"; scaleType?: "dial" | "digital" }>;
@@ -1896,12 +1898,13 @@ export type PracticeTask = (
       /** "spotMistake": Professor Gauge's capacity claim. */
       statement?: string;
       /** "readJug": a single jug to read; number options are in `numberOptions`. */
-      jug?: { value: number; unit: "mL" | "L"; max: number; majorStep: number };
+      /** `minorStep`: the unnumbered marks (Level 3 reads between the numbers on them); default majorStep/5. */
+      jug?: { value: number; unit: "mL" | "L"; max: number; majorStep: number; minorStep?: number };
       numberOptions?: number[];
       correctNumber?: number;
       readUnit?: "mL" | "L";
       /** "matchJug": several jugs; tap the one that matches the asked amount. */
-      jugs?: Array<{ id: string; value: number; unit: "mL" | "L"; max: number; majorStep: number }>;
+      jugs?: Array<{ id: string; value: number; unit: "mL" | "L"; max: number; majorStep: number; minorStep?: number }>;
       correctJugId?: string;
       /** "compareMore"/"order"/"howMuchMore": measured containers to reason about. */
       compareItems?: Array<{ label: string; emoji: string; value: number; unit: "mL" | "L" }>;
@@ -2090,7 +2093,10 @@ export type PracticeTask = (
         | "contextEstimate"
         | "compareLonger"
         | "order"
-        | "howMuchLonger";
+        | "howMuchLonger"
+        | "convert";
+      /** "convert" (Level 3 Week 5 Lesson 3): `count` of the bigger unit, each `per` of `answerUnit`. */
+      convert?: { count: number; from: "minute" | "hour" | "day"; per: number };
       /** The familiar activity (emoji MATCHES the label). */
       activity?: { label: string; emoji: string };
       /** Text MCQ options + the correct one (chooseUnit / spotMistake / bestEstimate). */
@@ -2112,7 +2118,7 @@ export type PracticeTask = (
       compareItems?: Array<{ label: string; emoji: string; value: number; unit: "s" | "min" | "hr" }>;
       correctLabel?: string;
       orderedLabels?: string[];
-      /** "howMuchLonger": the typed numeric answer + unit (same unit, no conversions). */
+      /** "howMuchLonger" (same unit) and "convert": the typed numeric answer + unit. */
       answerValue?: number;
       answerUnit?: "s" | "min" | "hr";
       feedback?: { correct: string; wrong: string };
@@ -2125,7 +2131,8 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
-      scene: "intro" | "read" | "matchClock" | "spotTime" | "build";
+      /** "timeWords" (Level 3 Week 6 Lesson 2): name a quarter past, half past or quarter to time in words. */
+      scene: "intro" | "read" | "matchClock" | "spotTime" | "build" | "timeWords";
       /** The target time (hour 1–12, minute 0–59). Hour hand is proportional. */
       targetHour: number;
       targetMinute: number;

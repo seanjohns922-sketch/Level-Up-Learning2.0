@@ -19,7 +19,8 @@ export default function UnitSortHoops<U extends string>({ items, bins, trayLabel
   bins: UnitBin<U>[];
   trayLabel: string;
   onCorrect: () => void;
-  onWrong: () => void;
+  /** The child's answer in words: the card and the hoop it was put in ("spoon in Kilograms"). */
+  onWrong: (answer?: string) => void;
 }) {
   const [placement, setPlacement] = useState<Record<string, string>>({});
   const [wrong, setWrong] = useState<string | null>(null);
@@ -32,7 +33,7 @@ export default function UnitSortHoops<U extends string>({ items, bins, trayLabel
     if (!item) return;
     if (item.unit !== unit) {
       setWrong(label);
-      onWrong();
+      onWrong(`${label} in ${bins.find((bin) => bin.unit === unit)?.title ?? unit}`);
       window.setTimeout(() => setWrong((current) => (current === label ? null : current)), WRONG_FLASH_MS);
       return;
     }

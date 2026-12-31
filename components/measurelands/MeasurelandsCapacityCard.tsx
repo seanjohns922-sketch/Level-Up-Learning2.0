@@ -11,7 +11,7 @@ import { MeasurelandsJug } from "@/components/measurelands/MeasurelandsJug";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import DragPiece from "@/components/drag/DragPiece";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, pourTypedTask } from "@/lib/measurelands-level4-6-hands-on";
-import { typedQuantityMatches } from "@/lib/typed-answers";
+import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { jugMinorStep } from "@/lib/measuring-scales";
 
@@ -57,14 +57,14 @@ function ObjectHero({ object, sub }: { object: { label: string; emoji: string };
   );
 }
 
-function Choices({ options, correct, cols, onCorrect, onWrong }: { options: string[]; correct?: string; cols: string; onCorrect: () => void; onWrong: () => void }) {
+function Choices({ options, correct, cols, onCorrect, onWrong }: { options: string[]; correct?: string; cols: string; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <div className={`grid gap-3 ${cols}`}>
       {options.map((option) => (
         <button
           key={option}
           type="button"
-          onClick={() => (option === correct ? onCorrect() : onWrong())}
+          onClick={() => (option === correct ? onCorrect() : onWrong(option))}
           className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 text-center text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
         >
           <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={option} /></span>
@@ -93,7 +93,7 @@ function IntroScene({ task, onCorrect }: { task: CapTask; onCorrect: () => void 
   );
 }
 
-function SortScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+function SortScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const dragSort = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const [placed, setPlaced] = useState<Record<string, "mL" | "L">>({});
@@ -119,7 +119,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () 
     } else {
       setWrong(selected);
       setSelected(null);
-      onWrong();
+      onWrong(`${item.label} in ${bin === "mL" ? "millilitres" : "litres"}`);
       window.setTimeout(() => setWrong(null), 600);
     }
   };
@@ -155,7 +155,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () 
   );
 }
 
-function SpotMistakeScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+function SpotMistakeScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Does That Make Sense?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.object ? <ObjectHero object={task.object} /> : null}
@@ -173,7 +173,7 @@ function SpotMistakeScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
  * it rises to its level, and the child types the reading off the marks. Typed "2.5", "2.5 L" and
  * "2.5 litres" are all the reading the choices marked as right; anything else is wrong.
  * ───────────────────────────────────────────────────────────────────────────*/
-function TypedPourScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+function TypedPourScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [poured, setPoured] = useState(false);
   if (!pourTypedTask(task)) return null;
   const jug = task.jug;
@@ -181,7 +181,7 @@ function TypedPourScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect
   const check = ([typed]: string[]) => {
     if (!poured) return;
     if (typedQuantityMatches(typed ?? "", task.correctNumber, unit)) onCorrect();
-    else onWrong();
+    else onWrong(typedQuantityWords(typed ?? "", unit));
   };
   return (
     <Shell badge={task.badgeLabel ?? "Read the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -224,9 +224,36 @@ function TypedPourScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect
   );
 }
 
-function ReadJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
-  const typed = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && pourTypedTask(task);
+/* ── Level 3: read the jug, then type the reading ──
+ * The water often sits between two numbers, so the child counts on along the marks. "350", "350 mL"
+ * and "350 millilitres" are all right; a wrong reading is reported with its unit ("300 mL").
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TypedReadJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const jug = task.jug;
+  if (!jug || typeof task.correctNumber !== "number") return null;
+  const unit = task.readUnit ?? jug.unit;
+  const answer = task.correctNumber;
+  const check = ([typed]: string[]) => {
+    if (typedQuantityMatches(typed ?? "", answer, unit)) onCorrect();
+    else onWrong(typedQuantityWords(typed ?? "", unit));
+  };
+  return (
+    <Shell badge={task.badgeLabel ?? "Read the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
+        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+          <MeasurelandsJug value={jug.value} unit={jug.unit} max={jug.max} majorStep={jug.majorStep} minorStep={jug.minorStep} size={240} />
+        </div>
+        <SlimTypedAnswer tone="measure" label="How much water is in the jug?" units={[unit]} ready waitingNote="" onSubmit={check} />
+      </div>
+    </Shell>
+  );
+}
+
+function ReadJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const level = useLessonLevel();
+  const typed = level === MEASURELANDS_L4_HANDS_ON_LEVEL && pourTypedTask(task);
   if (typed) return <TypedPourScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (level === MEASURELANDS_HANDS_ON_LEVEL) return <TypedReadJugScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   const jug = task.jug!;
   return (
     <Shell badge={task.badgeLabel ?? "Read the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -240,7 +267,7 @@ function ReadJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: 
       ) : null}
       <div className="grid grid-cols-3 gap-3">
         {(task.numberOptions ?? []).map((n) => (
-          <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : onWrong())} className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
+          <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : onWrong(`${n} ${task.readUnit}`))} className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={`${n} ${task.readUnit}`} /></span>
             {n} {task.readUnit}
           </button>
@@ -250,7 +277,7 @@ function ReadJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: 
   );
 }
 
-function MatchJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+function MatchJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [wrong, setWrong] = useState<string | null>(null);
   return (
     <Shell badge={task.badgeLabel ?? "Match the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -259,10 +286,10 @@ function MatchJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect:
           <button
             key={j.id}
             type="button"
-            onClick={() => (j.id === task.correctJugId ? onCorrect() : (setWrong(j.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))}
+            onClick={() => (j.id === task.correctJugId ? onCorrect() : (setWrong(j.id), onWrong(`The jug at ${j.value} ${j.unit}`), window.setTimeout(() => setWrong(null), 600)))}
             className={`rounded-[24px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === j.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}
           >
-            <MeasurelandsJug value={j.value} unit={j.unit} max={j.max} majorStep={j.majorStep} minorStep={jugMinorStep(j.unit, task.precision)} size={task.precision ? 280 : 150} />
+            <MeasurelandsJug value={j.value} unit={j.unit} max={j.max} majorStep={j.majorStep} minorStep={j.minorStep ?? jugMinorStep(j.unit, task.precision)} size={task.precision ? 280 : 150} />
           </button>
         ))}
       </div>
@@ -270,13 +297,13 @@ function MatchJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect:
   );
 }
 
-function CompareScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.compareItems ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Which Holds More?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-2 gap-3">
         {items.map((it) => (
-          <button key={it.label} type="button" onClick={() => (it.label === task.correctLabel ? onCorrect() : onWrong())} className="flex flex-col items-center gap-2 rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] px-4 py-5 transition hover:-translate-y-0.5 active:scale-[0.98]">
+          <button key={it.label} type="button" onClick={() => (it.label === task.correctLabel ? onCorrect() : onWrong(it.label))} className="flex flex-col items-center gap-2 rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] px-4 py-5 transition hover:-translate-y-0.5 active:scale-[0.98]">
             <span className="text-[60px] leading-none">{it.emoji}</span>
             <span className="text-lg font-black text-[#2c1c07]">{it.label}</span>
             <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-4 py-1 text-xl font-black text-[#5b21b6]">{it.value} {it.unit}</span>
@@ -287,7 +314,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: 
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.compareItems ?? [];
   const [tapped, setTapped] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -304,7 +331,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
       if (next.length === items.length) onCorrect();
     } else {
       setWrong(label);
-      onWrong();
+      onWrong(`${item.value} ${item.unit} next`);
       window.setTimeout(() => setWrong(null), 600);
     }
   };
@@ -332,7 +359,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
   );
 }
 
-function HowMuchMoreScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+function HowMuchMoreScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.compareItems ?? [];
   const [entry, setEntry] = useState("");
   const [shake, setShake] = useState(false);
@@ -343,7 +370,7 @@ function HowMuchMoreScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
     if (Number(entry) === task.answerValue) onCorrect();
     else {
       setShake(true);
-      onWrong();
+      onWrong(typedQuantityWords(entry, task.answerUnit ?? ""));
       window.setTimeout(() => setShake(false), 400);
       setEntry("");
     }
@@ -392,7 +419,7 @@ function HowMuchMoreScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
   );
 }
 
-export function MeasurelandsCapacityCard({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsCapacityCard({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   switch (task.scene) {
     case "intro":
       return <IntroScene task={task} onCorrect={onCorrect} />;

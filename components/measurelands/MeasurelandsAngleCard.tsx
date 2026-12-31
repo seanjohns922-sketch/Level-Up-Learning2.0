@@ -6,7 +6,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
-import { rightAngleSide } from "@/lib/measurelands-level3-hands-on";
+import { angleFigureWords, angleTurnWords, RIGHT_ANGLE_COMPARE_WORDS, rightAngleSide } from "@/lib/measurelands-level3-hands-on";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, RIGHT_ANGLE_TESTER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import { MeasurelandsAngle } from "@/components/measurelands/MeasurelandsAngle";
 
@@ -126,7 +126,7 @@ function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => voi
 }
 
 /* ── Pick the correct figure ── */
-function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const figs = task.figures ?? [];
   return (
@@ -139,7 +139,7 @@ function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorre
       ) : null}
       <div className="grid grid-cols-3 gap-3">
         {figs.map((f) => (
-          <button key={f.id} type="button" onClick={() => (f.id === task.correctId ? onCorrect() : (setWrong(f.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`flex flex-col items-center rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === f.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
+          <button key={f.id} type="button" onClick={() => (f.id === task.correctId ? onCorrect() : (setWrong(f.id), onWrong(angleFigureWords(f)), window.setTimeout(() => setWrong(null), 600)))} className={`flex flex-col items-center rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === f.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
             {f.emoji ? <span className="text-2xl">{f.emoji}</span> : null}
             <AngleTile fig={f} arc={figs.every((g) => (g.kind ?? "angle") === "angle")} size={150} />
             {f.label ? <span className="text-sm font-black text-[#2c1c07]">{f.label}</span> : null}
@@ -151,7 +151,7 @@ function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorre
 }
 
 /* ── Compare to a right angle (benchmark overlay) ── */
-function CompareRightScene({ task, onCorrect, onWrong, assessmentMode }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function CompareRightScene({ task, onCorrect, onWrong, assessmentMode }: { task: AngleTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const [bench, setBench] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const level = useLessonLevel();
@@ -163,7 +163,7 @@ function CompareRightScene({ task, onCorrect, onWrong, assessmentMode }: { task:
   const quiet = assessmentMode && level === MEASURELANDS_L4_HANDS_ON_LEVEL;
   const pick = (choice: "smaller" | "equal" | "larger") => {
     if (choice === task.correctCompare) onCorrect();
-    else { setWrong(choice); onWrong(); window.setTimeout(() => setWrong(null), 600); }
+    else { setWrong(choice); onWrong(RIGHT_ANGLE_COMPARE_WORDS[choice]); window.setTimeout(() => setWrong(null), 600); }
   };
   const btn = (id: "smaller" | "equal" | "larger", label: string) => (
     <button type="button" disabled={asleep} onClick={() => pick(id)} className={`min-h-[64px] rounded-[22px] border-2 px-3 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-45 ${wrong === id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>{label}</button>
@@ -233,7 +233,7 @@ function RightAngleTester({ angle, placed, quiet, onPlace }: { angle: NonNullabl
 }
 
 /* ── Order angles smallest → largest ── */
-function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const figs = task.figures ?? [];
   const target = [...figs].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)).map((f) => f.id);
   const [picked, setPicked] = useState<string[]>([]);
@@ -241,14 +241,14 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
   const tap = (id: string) => {
     if (picked.includes(id)) return;
     const next = [...picked, id];
-    if (target[next.length - 1] !== id) { setBad(true); onWrong(); window.setTimeout(() => { setPicked([]); setBad(false); }, 700); return; }
+    if (target[next.length - 1] !== id) { setBad(true); onWrong(`${next.length === 1 ? "Started with" : "Then"} ${angleTurnWords(figs.find((f) => f.id === id)?.turn ?? 0)}`); window.setTimeout(() => { setPicked([]); setBad(false); }, 700); return; }
     setPicked(next);
     if (next.length === figs.length) onCorrect();
   };
   return (
     <Shell badge={task.badgeLabel ?? "Order the Angles"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex items-center justify-between px-1 text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]"><span>◄ Smallest turn</span><span>Largest turn ►</span></div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className={`grid gap-3 ${figs.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
         {figs.map((f) => {
           const order = picked.indexOf(f.id); const done = order >= 0;
           return (
@@ -264,7 +264,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
 }
 
 /* ── Classify (name the angle) ── */
-function ClassifyScene({ task, onCorrect, onWrong, assessmentMode }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function ClassifyScene({ task, onCorrect, onWrong, assessmentMode }: { task: AngleTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const [bench, setBench] = useState(false);
   const a = task.angle ?? { turn: 45 };
@@ -285,7 +285,7 @@ function ClassifyScene({ task, onCorrect, onWrong, assessmentMode }: { task: Ang
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {(task.options ?? []).map((o) => (
-          <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrong(o), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[62px] items-center justify-center rounded-[22px] border-2 px-3 text-lg font-black capitalize text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
+          <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrong(o), onWrong(o), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[62px] items-center justify-center rounded-[22px] border-2 px-3 text-lg font-black capitalize text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={`${o} angle`} /></span>{o}
           </button>
         ))}
@@ -294,7 +294,7 @@ function ClassifyScene({ task, onCorrect, onWrong, assessmentMode }: { task: Ang
   );
 }
 
-export function MeasurelandsAngleCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean }) {
+export function MeasurelandsAngleCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: AngleTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean }) {
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "pickAngle": return <PickAngleScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

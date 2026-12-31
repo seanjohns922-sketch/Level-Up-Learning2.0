@@ -5,6 +5,7 @@ import { level1Answer } from "@/lib/level1-answer";
 import { isStarpathGridTask, starpathGridAnswer } from "@/lib/starpath-answer-words";
 import { compositeAnswerWords } from "@/data/activities/starpath/level4/composite";
 import { POUR_SAME_ID } from "@/data/activities/prepMeasurelands/pour";
+import { angleFigureWords, angleTurnWords, RIGHT_ANGLE_COMPARE_WORDS } from "@/lib/measurelands-level3-hands-on";
 
 // Option cards report the chosen option's id ("n20", "b"); the child should see its label.
 /** A measuring path in words: "Snake, 7 blocks". */
@@ -187,8 +188,12 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
     const right = task.rulerOptions?.find((option) => option.correct);
     if (right) return `The ruler that reads ${right.claim} cm`;
   }
-  // Level 4 "How much longer is the spoon?" (precision rulers) is answered with the difference, not the longer object's name.
-  if (task.kind === "rulerMeasure" && task.precision && typeof task.correctDifference === "number") return `${task.correctDifference} cm`;
+  // "How much longer is the spoon?" is answered with the difference, not the longer object's name.
+  if (task.kind === "rulerMeasure" && typeof task.correctDifference === "number") return `${task.correctDifference} cm`;
+  // "Where should we start measuring?": the mark, in words.
+  if (task.kind === "rulerMeasure" && task.scene === "startZero" && typeof task.correctTick === "number") return `The ${task.correctTick} mark`;
+  const level3 = measurementLevel3Answer(task);
+  if (level3) return level3;
   // A ruler reading is a length in centimetres: "13 cm", not "13".
   if (task.kind === "rulerMeasure" && typeof task.correctAnswer === "number") return `${task.correctAnswer} cm`;
   if (task.kind === "perimeterCalc") return perimeterAnswer(task);
@@ -200,6 +205,30 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
     }
   }
   return statisticaChoiceAnswer(task);
+}
+
+/** Level 3 Measurelands answers that are a choice of pictures, a sort or an order, in words. */
+function measurementLevel3Answer(task: PracticeTask): string | null {
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  if (task.kind === "massScale" && task.scene === "match" && task.scales) {
+    const index = task.scales.findIndex((scale) => scale.id === task.correctOptionId);
+    const scale = task.scales[index];
+    return scale ? `Scale ${String.fromCharCode(65 + index)} (${scale.mass} ${scale.unit})` : null;
+  }
+  if (task.kind === "massScale" && task.scene === "order" && task.orderedLabels?.length) return `Lightest first: ${task.orderedLabels.join(", then ")}`;
+  if (task.kind === "massUnit" && task.scene === "sort" && task.items?.length) {
+    const sorted = (unit: "g" | "kg") => task.items!.filter((item) => item.unit === unit).map((item) => item.label).join(", ");
+    return `Grams: ${sorted("g")}. Kilograms: ${sorted("kg")}.`;
+  }
+  if (task.kind === "angleQuest" && task.scene === "pickAngle") {
+    const right = task.figures?.find((figure) => figure.id === task.correctId);
+    return right ? angleFigureWords(right) : null;
+  }
+  if (task.kind === "angleQuest" && task.scene === "compareRight" && task.correctCompare) return RIGHT_ANGLE_COMPARE_WORDS[task.correctCompare];
+  if (task.kind === "angleQuest" && task.scene === "order" && task.figures?.length) {
+    return capital([...task.figures].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)).map((figure) => angleTurnWords(figure.turn ?? 0)).join(", then "));
+  }
+  return null;
 }
 
 /**

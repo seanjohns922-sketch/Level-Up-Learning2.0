@@ -1,25 +1,39 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
-import { nearOptions } from "./nearOptions";
 
 // Measurelands · Level 3 · Week 3 · Lesson 2 — Read the Scale.
 // AC9M3M01/AC9M3M02: read formal mass from marked scales.
 
 type MassScaleTask = Extract<PracticeTask, { kind: "massScale" }>;
 type MassItem = NonNullable<MassScaleTask["object"]>;
-type LessonMemory = { introShown: boolean; cursor: number; recent: string[] };
+type LessonMemory = { introShown: boolean; cursor: number; recent: string[]; warmedUp: boolean };
 
-const SCALE_OBJECTS: MassItem[] = [
-  { label: "apple", emoji: "🍎", mass: 250, unit: "g" },
-  { label: "loaf of bread", emoji: "🍞", mass: 500, unit: "g" },
-  { label: "small book", emoji: "📕", mass: 750, unit: "g" },
-  { label: "bag of sugar", emoji: "🛍️", mass: 1, unit: "kg" },
-  { label: "rock", emoji: "🪨", mass: 2, unit: "kg" },
-  { label: "backpack", emoji: "🎒", mass: 5, unit: "kg" },
+// The 0-1000 g dial numbers every 250 g and marks every 50 g; the 0-20 kg dial numbers every 5 kg and
+// marks every 1 kg. A reading on a numbered mark prints its own answer, so these objects all sit
+// between the numbers (AC9M3M02: reading the unnumbered marks is the skill).
+const BETWEEN_MARK_OBJECTS: MassItem[] = [
+  { label: "orange", emoji: "🍊", mass: 150, unit: "g" },
+  { label: "apple", emoji: "🍎", mass: 200, unit: "g" },
+  { label: "tin of beans", emoji: "🥫", mass: 400, unit: "g" },
+  { label: "pineapple", emoji: "🍍", mass: 900, unit: "g" },
+  { label: "small book", emoji: "📕", mass: 350, unit: "g" },
+  { label: "loaf of bread", emoji: "🍞", mass: 650, unit: "g" },
   { label: "suitcase", emoji: "🧳", mass: 12, unit: "kg" },
+  { label: "bicycle", emoji: "🚲", mass: 13, unit: "kg" },
   { label: "dog", emoji: "🐕", mass: 18, unit: "kg" },
+  { label: "watermelon", emoji: "🍉", mass: 4, unit: "kg" },
 ];
+
+// The lesson's warm-up reading sits on a numbered mark, so the child first sees how a number is read.
+const ON_NUMBER_OBJECTS: MassItem[] = [
+  { label: "packet of pasta", emoji: "🍝", mass: 500, unit: "g" },
+  { label: "bag of flour", emoji: "🛍️", mass: 750, unit: "g" },
+  { label: "bag of dog food", emoji: "🦴", mass: 15, unit: "kg" },
+];
+
+/** The object's dial: kilograms are always read on the 0-20 kg dial, whose 1 kg marks carry no number. */
+const KG_DIAL_MASS = 20;
 
 const ROTATION: Array<"read" | "match" | "realistic"> = [
   "read",
@@ -35,7 +49,7 @@ const lessonMemory = new Map<string, LessonMemory>();
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
   if (existing) return existing;
-  const created: LessonMemory = { introShown: false, cursor: 0, recent: [] };
+  const created: LessonMemory = { introShown: false, cursor: 0, recent: [], warmedUp: false };
   lessonMemory.set(lessonId, created);
   return created;
 }
@@ -57,7 +71,7 @@ function massLabel(item: Pick<MassItem, "mass" | "unit">) {
   return `${item.mass} ${item.unit}`;
 }
 
-function pickObject(memory: LessonMemory, pool = SCALE_OBJECTS): MassItem {
+function pickObject(memory: LessonMemory, pool = BETWEEN_MARK_OBJECTS): MassItem {
   for (let attempt = 0; attempt < 50; attempt += 1) {
     const object = pool[randInt(pool.length)]!;
     if (!memory.recent.includes(object.label)) {
@@ -69,11 +83,15 @@ function pickObject(memory: LessonMemory, pool = SCALE_OBJECTS): MassItem {
   return pool[randInt(pool.length)]!;
 }
 
-/** `onDial`: the masses are drawn as needles, so 1000 g (the 0-1000 g dial's top) is left out too. */
-function distractorMasses(object: MassItem, { onDial = false } = {}): MassItem[] {
-  // Never 20 kg, or 1000 g on a dial: the needle would sit on top of the 0.
-  const near = object.unit === "g" ? nearOptions(object.mass, { step: 250, min: 250, max: onDial ? 750 : 1000 }) : nearOptions(object.mass, { max: 19 });
-  return near.filter((mass) => mass !== object.mass).map((mass) => ({ ...object, mass }));
+/** Two other between-mark masses on the same dial, far enough apart to tell at a glance (a match task). */
+function otherDialMasses(object: MassItem): number[] {
+  const marks = object.unit === "g" ? [150, 200, 300, 350, 400, 450, 550, 600, 650, 700, 800, 850, 900] : [2, 3, 4, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19];
+  const apart = object.unit === "g" ? 150 : 3;
+  const picked: number[] = [];
+  for (const mass of shuffle(marks)) {
+    if (picked.length < 2 && [object.mass, ...picked].every((other) => Math.abs(other - mass) >= apart)) picked.push(mass);
+  }
+  return picked;
 }
 
 function buildIntroTask(): MassScaleTask {
@@ -87,9 +105,10 @@ function buildIntroTask(): MassScaleTask {
   };
 }
 
-function buildReadTask(memory: LessonMemory): MassScaleTask {
-  const object = pickObject(memory);
-  const options = shuffle([object, ...distractorMasses(object)]).map(massLabel);
+/** The reading is typed (AC9M3M02: read the scale); `onNumber` is the lesson's warm-up on a numbered mark. */
+function buildReadTask(memory: LessonMemory, onNumber = false): MassScaleTask {
+  const object = onNumber ? ON_NUMBER_OBJECTS[randInt(ON_NUMBER_OBJECTS.length)]! : pickObject(memory);
+  const between = object.unit === "g" ? "Count on in 50s from the number before it." : "Count on in 1s from the number before it.";
   return {
     kind: "massScale",
     scene: "read",
@@ -98,19 +117,19 @@ function buildReadTask(memory: LessonMemory): MassScaleTask {
     badgeLabel: "Read the Scale",
     // Read from the dial's marks: a kilogram scale is digital by default and would print the answer.
     scaleType: "dial",
+    ...(object.unit === "kg" ? { dialMass: KG_DIAL_MASS } : {}),
     object,
-    options,
     correctOption: massLabel(object),
     feedback: {
       correct: `Yes — the scale reads ${massLabel(object)}.`,
-      wrong: `Read the scale carefully. It shows ${massLabel(object)}.`,
+      wrong: onNumber ? `The needle points at the ${massLabel(object)} number.` : `The needle is between two numbers. ${between} It shows ${massLabel(object)}.`,
     },
   };
 }
 
 function buildMatchTask(memory: LessonMemory): MassScaleTask {
   const object = pickObject(memory);
-  const scales = shuffle([object, ...distractorMasses(object, { onDial: true })]).map((scale, index) => ({
+  const scales = shuffle([object, ...otherDialMasses(object).map((mass) => ({ ...object, mass }))]).map((scale, index) => ({
     id: `${scale.mass}-${scale.unit}-${index}`,
     mass: scale.mass,
     unit: scale.unit,
@@ -125,6 +144,7 @@ function buildMatchTask(memory: LessonMemory): MassScaleTask {
     prompt: `Find ${massLabel(object)}.`,
     speakText: `Which scale shows ${massLabel(object)} for the ${object.label}?`,
     badgeLabel: "Match the Scale",
+    ...(object.unit === "kg" ? { dialMass: KG_DIAL_MASS } : {}),
     object,
     scales,
     correctOptionId: correct.id,
@@ -171,7 +191,9 @@ export function generateY3MeasurelandsWeek3Lesson2Task(
   memory.cursor += 1;
   if (activity === "match") return buildMatchTask(memory);
   if (activity === "realistic") return buildRealisticTask(memory);
-  return buildReadTask(memory);
+  const warmUp = !memory.warmedUp;
+  memory.warmedUp = true;
+  return buildReadTask(memory, warmUp);
 }
 
 export function resetY3MeasurelandsWeek3Lesson2TaskSessionState() {
@@ -180,7 +202,8 @@ export function resetY3MeasurelandsWeek3Lesson2TaskSessionState() {
 
 export function buildY3MeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
   return drawWithoutRepeats(() => {
-    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    // The quiz always reads between the numbered marks.
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [], warmedUp: true };
     return [
       buildReadTask(seed),
       buildMatchTask(seed),
