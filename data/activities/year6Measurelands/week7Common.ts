@@ -33,6 +33,9 @@ const two = (title: string, emoji: string, badge: string, facts: string[], first
   feedback: { correct: "Solved — right maths, right answer.", wrong: why },
 });
 
+/** A weekly quiz gives no help, so its card badge names no method ("Convert, Then Solve" answers "What should you do first?"). */
+export const quizBadge = (task: InvestigationTask): InvestigationTask => ({ ...task, badgeLabel: "Investigation" });
+
 /** Lesson 1: area or perimeter of a rectangle, chosen from the story, then worked out. */
 export function areaOrPerimeterSolve(): InvestigationTask {
   const L = choose([6, 8, 9, 12, 15]), W = choose([3, 4, 5, 7]), area = L * W, per = 2 * (L + W);

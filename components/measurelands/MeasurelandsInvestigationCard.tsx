@@ -25,7 +25,7 @@ function typedAnswer(answer: string): { value: string; gap: string; unit: string
  * the next part opens, and the whole investigation is right only if every part is. A number answer is
  * typed, and the part's strategy chip is hidden, so the quiz does not name the maths to use.
  */
-export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: InvestigationTask; onCorrect: () => void; onWrong: () => void; weeklyQuiz?: boolean }) {
+export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: InvestigationTask; onCorrect: () => void; onWrong: (studentAnswer?: string, correctAnswer?: string) => void; weeklyQuiz?: boolean }) {
   const parts = task.parts ?? [];
   const reflection = task.reflection;
   const [idx, setIdx] = useState(0);
@@ -47,7 +47,8 @@ export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weekly
       setTyped("");
       if (idx + 1 < parts.length) setIdx(idx + 1);
       else if (nextSolved.every((answer, i) => answer === parts[i]?.answer)) onCorrect();
-      else onWrong();
+      // The quiz review lists every part: the child's answers, then the right ones.
+      else onWrong(nextSolved.join(" | "), parts.map((p) => p.answer).join(" | "));
       return;
     }
     if (o === part.answer) {

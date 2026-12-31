@@ -179,7 +179,20 @@ const MEASURELANDS: Rule[] = [
   { realm: "measurement", levels: [6], kind: "metricConvert", scenes: ["compare"], tag: "strategy note", where: "MeasurelandsMetricConvertCard", text: "\"Convert to the same unit, then compare.\"" },
   // In a weekly quiz the card hides each part's strategy chip ("Part 1 of 3" instead), but still prints a part's note.
   { realm: "measurement", levels: [6], kind: "investigation", tag: "strategy note", where: "MeasurelandsInvestigationCard", text: "part notes", when: (t) => Array.isArray(t.parts) && t.parts.some((part) => isItem(part) && Boolean(text(part.note))) },
+  // The card's top badge stays in a quiz: "Convert, Then Solve" answers Part 1's "What should you do first?".
+  { realm: "measurement", levels: ALL, kind: "investigation", tag: "strategy note", where: "MeasurelandsInvestigationCard badge", text: "badge", when: (t) => strategyBadge(t) },
 ];
+
+/** A badge that names a method, or a word of a part's answer ("Area" when Part 1 asks area or perimeter). */
+const METHOD_WORDS = /\b(convert|conversion|change|multiply|divide|add|subtract|split|estimate|round)\b|[×÷]/i;
+function strategyBadge(task: Item): boolean {
+  const badge = text(task.badgeLabel);
+  if (!badge) return false;
+  if (METHOD_WORDS.test(badge)) return true;
+  const answers = (Array.isArray(task.parts) ? task.parts.filter(isItem) : []).map((part) => text(part.answer).toLowerCase());
+  const words = badge.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+  return words.some((word) => answers.some((answer) => new RegExp(`\\b${word}\\b`).test(answer)));
+}
 
 function isDigitalKg(task: Item): boolean {
   const scales = [task, ...(Array.isArray(task.options) ? task.options.filter(isItem) : [])];
@@ -218,7 +231,7 @@ export function quizHelpOf(draw: Draw, task: Item): QuizHelp[] {
     for (const rule of MEASURELANDS) {
       if (rule.kind !== task.kind || !rule.levels.includes(draw.level) || (rule.scenes && !rule.scenes.includes(scene))) continue;
       if (rule.when && !rule.when(task, draw)) continue;
-      found.push(help(rule.tag, rule.where, rule.text === "note" ? text(task.note) : rule.text));
+      found.push(help(rule.tag, rule.where, rule.text === "note" ? text(task.note) : rule.text === "badge" ? text(task.badgeLabel) : rule.text));
     }
   }
   if (sessionQuiz && draw.realm === "number" && draw.level <= 2) found.push(...numberScreenHelp(draw.item, draw));

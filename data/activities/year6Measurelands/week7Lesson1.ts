@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { areaOrPerimeterSolve, convertThenSolve, CONVERT_SOLVE_COUNT, gaugeStrategy, gaugeConvert, shuffle } from "@/data/activities/year6Measurelands/week7Common";
+import { areaOrPerimeterSolve, convertThenSolve, CONVERT_SOLVE_COUNT, gaugeStrategy, gaugeConvert, quizBadge, shuffle } from "@/data/activities/year6Measurelands/week7Common";
 import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 1 — "Choose the Strategy" ─────────
@@ -39,9 +39,9 @@ export function buildY6MeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
   const [j1, j2, j3] = shuffle(Array.from({ length: CONVERT_SOLVE_COUNT }, (_, i) => i));
   return distinctQuizTasks([
     () => gaugeStrategy(true),
-    () => convertThenSolve(j1),
+    () => quizBadge(convertThenSolve(j1)),
     () => gaugeStrategy(false),
-    () => convertThenSolve(j2),
-    () => convertThenSolve(j3),
+    () => quizBadge(convertThenSolve(j2)),
+    () => quizBadge(convertThenSolve(j3)),
   ]);
 }
