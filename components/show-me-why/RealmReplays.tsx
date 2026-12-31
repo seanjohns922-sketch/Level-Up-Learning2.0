@@ -110,6 +110,7 @@ export function JugReplay({ plan }: P<"jug">) {
           <div key={i} className="flex flex-col items-center gap-1">
             <div className="relative h-36 w-24 overflow-hidden rounded-b-2xl rounded-t-md border-4 bg-white/10" style={{ borderColor: jug.tone ? toneOf(jug.tone) : "rgba(255,255,255,0.7)" }}>
               <span className={`${styles.growY} absolute inset-x-0 bottom-0 block bg-sky-400/90`} style={{ ...at(300 + i * 500), height: `${(jug.value / jug.max) * 100}%` }} />
+              {jug.minor ? Array.from({ length: Math.floor(jug.max / jug.minor) + 1 }, (_, k) => k * jug.minor!).filter((m) => m % jug.step !== 0).map((m) => <span key={`minor-${m}`} className="absolute left-0 block h-0.5 w-1.5 bg-white/80" style={{ bottom: `calc(${(m / jug.max) * 100}% - 1px)` }} />) : null}
               {marks.map((m) => <span key={m} className="absolute left-0 flex items-center gap-1" style={{ bottom: `calc(${(m / jug.max) * 100}% - 7px)` }}><span className="block h-0.5 w-3 bg-white" /><span className="text-[10px] font-black text-white">{fmt(m)}</span></span>)}
             </div>
             <span className={`${styles.pop} text-lg font-black`} style={{ ...at(900 + i * 500), color: toneOf(jug.tone) }}>{fmt(jug.value)} {jug.unit}</span>

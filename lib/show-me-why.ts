@@ -112,7 +112,8 @@ export type ReplayPlan =
   /** Objects laid along a centimetre ruler from the 0 mark (or from a wrong start, shown first). */
   | { kind: "ruler"; rulerCm: number; things: { label: string; icon?: string; lengthCm: number; tone?: Tone }[]; wrongStart?: number }
   /** Measuring jugs with their scale; the water rises to each reading. */
-  | { kind: "jug"; jugs: { value: number; max: number; step: number; unit: string; label?: string; tone?: Tone }[] }
+  /** `minor`: unnumbered marks between the numbered `step`s, as the task's own jug draws them. */
+  | { kind: "jug"; jugs: { value: number; max: number; step: number; minor?: number; unit: string; label?: string; tone?: Tone }[] }
   /** Kitchen-scale dials drawn as the task's scale (full circle, 0 at the top, a mark every `minorStep`, five spaces between numbers unless set, and a long mark every `midStep` when set); the needle turns to each mass. */
   | { kind: "dial"; dials: { value: number; unit: "g" | "kg"; max: number; majorStep: number; minorStep?: number; midStep?: number; clearMinorTicks: boolean; label?: string; icon?: string; tone?: Tone }[] }
   /** Angles opened from one arm; a right-angle corner is laid on each (inside, on the edge, outside). */

@@ -1215,8 +1215,10 @@ export function Year2LessonEngine({
     const answerText = (answer: string) => (isLevelFourNumber ? fractionModelChoiceText(currentQuestion, answer) : isLevelTwoNumber ? fractionPictureWords(currentQuestion, answer) : answer);
     const shownStep = isLevelFourNumber ? step : undefined;
     const submittedAnswer = shownStep?.entered ?? answerText(studentAnswer?.trim() || "Submitted response");
+    // Level 3 money typed in dollars and cents reads as money on the sheet: "$3.25", not "3.25".
+    const typedMoney = level3Plan && "response" in level3Plan && level3Plan.response.type === "money" ? `$${level3Plan.response.answer.toFixed(2)}` : null;
     // Level 2 built, shaded and picked answers show the real answer, never "See the worked correction" (L2-NN-J05).
-    const correctAnswer = answerText((isLevelTwoNumber ? level2CorrectAnswer(currentQuestion) : null) ?? getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction");
+    const correctAnswer = answerText(typedMoney ?? (isLevelTwoNumber ? level2CorrectAnswer(currentQuestion) : null) ?? getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction");
     // Level 2 money choices read "$13" on the sheet, as they did on the buttons, not a bare 13.
     const moneyPrefix = isLevelTwoNumber ? (currentQuestion as { optionPrefix?: string } | null)?.optionPrefix : undefined;
     const asShown = (value: string) => (moneyPrefix && /^\d/.test(value) ? `${moneyPrefix}${value}` : value);

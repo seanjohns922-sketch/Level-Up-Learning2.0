@@ -253,7 +253,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
           const order = picked.indexOf(f.id); const done = order >= 0;
           return (
             <button key={f.id} type="button" onClick={() => tap(f.id)} className={`relative flex flex-col items-center rounded-[22px] border-2 p-2 transition ${done ? "border-[#5b21b6] bg-[rgba(91,33,182,0.08)]" : bad ? "border-[#C0564E] bg-[rgba(252,224,224,0.4)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`}>
-              <AngleTile fig={f} size={150} />
+              <AngleTile fig={f} size={figs.length === 4 ? 210 : 150} />
               {done ? <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#5b21b6] text-xs font-black text-white">{order + 1}</span> : null}
             </button>
           );
