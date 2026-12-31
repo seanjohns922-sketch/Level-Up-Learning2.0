@@ -29,5 +29,7 @@ export function checkIndependentTaskMath(q, check) {
  if(q.kind==='mixed_word_problem'&&q.mode==='money_equivalence'&&q.visual?.pieces)answer(q.visual.pieces.reduce((s,p)=>s+p.value,0)*100);
  if(q.visual?.type==='receipt'&&/total cost/.test(q.prompt))answer(q.visual.lines.reduce((s,l)=>s+l.price*l.quantity,0));
  if(q.visual?.type==='australian_money'&&q.visual.itemPrice!==undefined&&/change/.test(q.prompt))answer(q.visual.pieces.reduce((s,p)=>s+p.value,0)-q.visual.itemPrice*(q.visual.quantity??1));
- if(q.kind==='fractionTurn'&&q.scene==='fraction')check(q.correctOption===({2:'one half',4:'one quarter',8:'one eighth'}[q.parts])&&q.shadedParts===1,'unit fraction answer');
+ // A whole cut into parts of different sizes is "not equal parts"; an equal whole is a unit fraction (L2-ML-01).
+ if(q.kind==='fractionTurn'&&q.scene==='fraction')check(q.correctOption===(q.sizes&&new Set(q.sizes).size>1?'not equal parts':{2:'one half',4:'one quarter',8:'one eighth'}[q.parts])&&q.shadedParts===1,'unit fraction answer');
+ if(q.kind==='fractionTurn'&&q.scene==='shade')check(Number.isInteger(q.shadeTarget)&&q.shadeTarget>0&&q.shadeTarget<q.parts&&q.correctOption===`${q.shadeTarget} of ${q.parts} slices`,'shade target');
 }
