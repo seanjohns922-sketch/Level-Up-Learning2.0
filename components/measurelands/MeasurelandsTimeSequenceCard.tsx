@@ -182,11 +182,18 @@ const slotCars = (task: TimeTask): Car[] =>
 
 /** Which event happened yesterday (or first, today, tomorrow)? Drag the flag to its carriage, or tap the carriage. */
 function FlagTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
-  const [flag, setFlag] = useState<string | null>(null);
   const cars = slotCars(task);
+  // A weekly quiz puts the flag wherever the child puts it, right or wrong, and keeps it after Back
+  // or Next. A lesson takes only the right carriage.
+  const quiz = useQuizPicks();
+  const [flag, setFlag] = useKeptQuizWork<string | null>(quiz, (saved) => savedPick(saved, cars.map((car) => car.key)), null);
   function choose(key: string) {
     const event = cars.find((car) => car.key === key)?.event;
     if (flag || !event) return;
+    if (quiz) {
+      setFlag(key);
+      return event.label === task.correctTextOption ? onCorrect() : onWrong(event.label);
+    }
     if (event.label !== task.correctTextOption) return onWrong(event.label);
     setFlag(key);
     window.setTimeout(onCorrect, 750);
@@ -256,11 +263,18 @@ function BuildTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorre
 
 /** What happens tomorrow? Tomorrow's carriage is empty and unnamed; drag an event card into it, or tap the card. */
 function NextTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
-  const [placed, setPlaced] = useState<string | null>(null);
+  // A weekly quiz puts the child's card in tomorrow's carriage, right or wrong, and keeps it after
+  // Back or Next. A lesson takes only the right card.
+  const quiz = useQuizPicks();
+  const [placed, setPlaced] = useKeptQuizWork<string | null>(quiz, (saved) => savedPick(saved, task.textOptions ?? []), null);
   const icons = task.optionIcons ?? {};
   const cars: Car[] = [...slotCars(task), { key: "next", day: null, event: placed ? { label: placed, icon: icons[placed] ?? "" } : undefined }];
   function choose(value: string) {
     if (placed) return;
+    if (quiz) {
+      setPlaced(value);
+      return value === task.correctTextOption ? onCorrect() : onWrong(value);
+    }
     if (value !== task.correctTextOption) return onWrong(value);
     setPlaced(value);
     window.setTimeout(onCorrect, 750);
