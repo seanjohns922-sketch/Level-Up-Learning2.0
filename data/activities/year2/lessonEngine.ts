@@ -7689,8 +7689,9 @@ function buildYear3FractionCompare(mode: "symbol_compare" | "visual_compare" | "
     mode,
     leftFraction,
     rightFraction,
-    // "Which fraction is bigger?" offers the two fractions, so its answer is the bigger fraction itself.
-    answer: mode === "symbol_compare" ? symbol : bigger,
+    // Both modes store the symbol that is true (left ☐ right); "Which fraction is bigger?" shows the two
+    // fractions as its choices and marks the one the symbol points to (FractionCompare).
+    answer: symbol,
   };
 }
 

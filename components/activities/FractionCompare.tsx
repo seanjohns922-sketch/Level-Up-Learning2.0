@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { FractionCompareQuestion } from "@/data/activities/year2/lessonEngine";
+import { visualCompareAnswer } from "@/lib/lesson-answer";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { FractionText, MathFormattedText } from "@/components/FractionText";
 
@@ -61,6 +62,10 @@ export default function FractionCompare({
       : isTapSide
       ? []
       : ["true", "false"];
+
+  // "Which fraction is bigger?" offers the fractions themselves; its stored answer is the symbol that is
+  // true, so the right choice is the fraction that symbol points to.
+  const rightOption = questionData.mode === "visual_compare" ? visualCompareAnswer(questionData) : questionData.answer;
 
   function chooseSide(side: "left" | "right") {
     setPicked(side);
@@ -133,7 +138,7 @@ export default function FractionCompare({
           </div>
           <button
             type="button"
-            onClick={() => (picked === questionData.answer ? onCorrect?.() : onWrong?.(picked ?? undefined))}
+            onClick={() => (picked === rightOption ? onCorrect?.() : onWrong?.(picked ?? undefined))}
             disabled={!picked}
             className="mt-4 w-full rounded-2xl bg-emerald-600 px-5 py-3 font-black text-white hover:bg-emerald-700 disabled:opacity-40"
           >

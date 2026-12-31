@@ -4,9 +4,14 @@ import { level7Answer } from "@/lib/level7-answer";
 import { numberOrderCorrectOrder, type NumberLineQuestion, type Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fmt, numberLineDisplay, roundTo } from "@/lib/number-line-scale";
 
+/** "Which fraction is bigger?" stores the true symbol (left ☐ right); its answer is the fraction it points to. */
+export const visualCompareAnswer = (question: { answer: string; leftFraction: string; rightFraction: string }) =>
+  question.answer === ">" ? question.leftFraction : question.answer === "<" ? question.rightFraction : question.answer;
+
 export function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
   if(question?.kind==='multiple_choice'){const spec=level7Answer(question);if(spec)return spec.expected;}
   if (!question) return null;
+  if (question.kind === "fraction_compare" && question.mode === "visual_compare") return visualCompareAnswer(question);
   if ("correctAnswers" in question && Array.isArray(question.correctAnswers)) {
     return question.correctAnswers.join(", ");
   }

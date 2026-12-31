@@ -1,3 +1,4 @@
+import { visualCompareAnswer } from "@/lib/lesson-answer";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -131,8 +132,9 @@ for (const week of YEAR3_PROGRAM) {
           const [left, right] = [question.leftFraction, question.rightFraction].map((text) => text.split("/").map(Number) as [number, number]);
           assert(left[1]! <= 5 && right[1]! <= 5 && (left[0] === 1 && right[0] === 1 ? left[1] !== right[1] : left[1] === right[1] && left[0] !== right[0]), `${lesson.id} compares ${question.leftFraction} and ${question.rightFraction}.`);
           const bigger = left[0]! / left[1]! > right[0]! / right[1]! ? question.leftFraction : question.rightFraction;
-          if (question.mode === "visual_compare") assert.equal(question.answer, bigger, `${lesson.id} "Which fraction is bigger?" marks ${question.answer}.`);
-          if (question.mode === "symbol_compare") assert.equal(question.answer, bigger === question.leftFraction ? ">" : "<", `${lesson.id} marks the wrong symbol.`);
+          if (question.mode !== "true_false") assert.equal(question.answer, bigger === question.leftFraction ? ">" : "<", `${lesson.id} marks the wrong symbol.`);
+          // "Which fraction is bigger?" offers the two fractions; the one marked right is the bigger one.
+          if (question.mode === "visual_compare") assert.equal(visualCompareAnswer(question), bigger, `${lesson.id} "Which fraction is bigger?" marks the smaller fraction.`);
         }
         if (question.kind === "build_the_whole" && question.mode !== "pick_whole") {
           // Copy the part: the strip is full at `denominator` copies, and the answer must be what it shows.
