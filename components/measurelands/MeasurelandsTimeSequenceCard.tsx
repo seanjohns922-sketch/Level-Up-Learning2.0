@@ -11,8 +11,8 @@ import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEv
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import SortHoops from "@/components/drag/SortHoops";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
-import { useQuizCardWork, useQuizPicks } from "@/lib/quiz-picks";
-import { movePlacement, savedPlacement } from "@/lib/sort-placement";
+import { savedPick, useKeptQuizWork, useQuizCardWork, useQuizPicks } from "@/lib/quiz-picks";
+import { movePlacement, savedOrder, savedPlacement } from "@/lib/sort-placement";
 
 // Level 1 Week 7 (yesterday, today, tomorrow). The days train shows day names, never the time words,
 // and the question names today, so the child works out which day is yesterday or tomorrow.
@@ -121,9 +121,10 @@ function IntroScene({ task, onCorrect }: { task: TimeTask; onCorrect: () => void
 
 /* ── Words only: "What does yesterday mean?" and "Today is Wednesday. Swimming was on Tuesday. When was swimming?" ── */
 function TextChoiceScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
-  // A weekly quiz shows the child's pick as chosen, right or wrong, without marking it.
+  // A weekly quiz shows the child's pick as chosen, right or wrong, without marking it, and shows
+  // it again when the child comes back with Back or Next.
   const quiz = useQuizPicks();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useKeptQuizWork<string | null>(quiz, (saved) => savedPick(saved, task.textOptions ?? []), null);
   function choose(value: string) {
     if (quiz) {
       if (chosen) return;
@@ -208,16 +209,26 @@ function FlagTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrec
 function BuildTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.buildItems ?? [];
   const expected = task.orderedWhen ?? [];
-  const [placed, setPlaced] = useState<string[]>([]);
-  const [locked, setLocked] = useState(false);
+  // A weekly quiz puts the child's card on the train even when it is the wrong day (the first card
+  // off its day is the answer), and keeps the train after Back or Next.
+  const quiz = useQuizPicks();
+  const [placed, setPlaced] = useKeptQuizWork(quiz, savedOrder, []);
   const byLabel = (label: string) => items.find((it) => it.label === label);
+  const offDay = (cards: readonly string[]) => cards.some((label, i) => byLabel(label)?.when !== expected[i]);
+  const [locked, setLocked] = useState(() => quiz && placed.length > 0 && (placed.length === expected.length || offDay(placed)));
   const dayOf = (when: When) => items.find((it) => it.when === when)?.day ?? null;
   function pick(label: string) {
     if (locked || placed.includes(label)) return;
     const item = byLabel(label);
     if (!item) return;
     const next = expected[placed.length]!;
-    if (item.when !== next) return onWrong(`${label}: ${dayOf(next)}`);
+    if (item.when !== next) {
+      if (quiz) {
+        setPlaced([...placed, label]);
+        setLocked(true);
+      }
+      return onWrong(`${label}: ${dayOf(next)}`);
+    }
     const nowPlaced = [...placed, label];
     setPlaced(nowPlaced);
     if (nowPlaced.length === expected.length) {

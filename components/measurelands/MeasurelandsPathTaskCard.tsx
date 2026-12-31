@@ -1,6 +1,8 @@
 "use client";
 
 import { useEarlyHandsOn, useLessonLevel, useLevel1Look } from "@/lib/level1-look";
+import { useKeptQuizWork, useLevelOneQuiz } from "@/lib/quiz-picks";
+import { savedOrder } from "@/lib/sort-placement";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import DragPiece from "@/components/drag/DragPiece";
@@ -599,8 +601,10 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Measur
   const unitPx = commonPathUnit(task.paths ?? []);
   const paths = task.paths ?? [];
   const expected = task.correctOrderIds ?? [];
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [locked, setLocked] = useState(false);
+  // A Level 1 weekly quiz keeps the child's order on the podium once it is recorded, and after Back or Next.
+  const keep = useLevelOneQuiz();
+  const [selectedIds, setSelectedIds] = useKeptQuizWork(keep, savedOrder, []);
+  const [locked, setLocked] = useState(() => keep && expected.length > 0 && selectedIds.length === expected.length);
   const handsOn = useEarlyHandsOn();
   const labelOf = (id: string) => paths.find((candidate) => candidate.id === id)?.objectLabel ?? id;
 
@@ -612,13 +616,12 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Measur
     const correct = expected.every((expectedId, idx) => next[idx] === expectedId);
     setLocked(true);
     window.setTimeout(() => {
-      if (correct) {
-        onCorrect();
-      } else {
+      if (correct) return onCorrect();
+      if (!keep) {
         setSelectedIds([]);
         setLocked(false);
-        onWrong(next.map(labelOf).join(", "));
       }
+      onWrong(next.map(labelOf).join(", "));
     }, 350);
   }
 

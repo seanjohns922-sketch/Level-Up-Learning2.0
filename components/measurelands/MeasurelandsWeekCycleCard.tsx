@@ -11,7 +11,8 @@ import { Engine, Wheels } from "@/components/measurelands/MeasurelandsDaysTrain"
 import { useLessonLevel } from "@/lib/level1-look";
 import { WEEK_DAYS } from "@/lib/measurelands-ground-scenes";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
-import { useQuizPicks } from "@/lib/quiz-picks";
+import { savedPick, useKeptQuizWork, useLevelOneQuiz, useQuizPicks } from "@/lib/quiz-picks";
+import { savedOrder } from "@/lib/sort-placement";
 
 type WeekTask = Extract<PracticeTask, { kind: "weekCycle" }>;
 type DayCard = { id: string; imageSrc?: string; label: string };
@@ -598,8 +599,10 @@ function WhichBiggerScene({ task, onCorrect, onWrong, assessmentMode }: { task: 
 function MonthBuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const weeks = task.monthWeeks ?? [];
   const expected = task.orderedIds ?? [];
-  const [placed, setPlaced] = useState<string[]>([]);
-  const [locked, setLocked] = useState(false);
+  // A Level 1 weekly quiz keeps the child's month once it is recorded, and after Back or Next.
+  const keep = useLevelOneQuiz();
+  const [placed, setPlaced] = useKeptQuizWork(keep, savedOrder, []);
+  const [locked, setLocked] = useState(() => keep && expected.length > 0 && placed.length === expected.length);
   const byId = (id: string) => weeks.find((w) => w.id === id);
   const tray = weeks.filter((w) => !placed.includes(w.id));
 
@@ -611,8 +614,9 @@ function MonthBuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: W
     const ok = expected.every((eid, i) => next[i] === eid);
     setLocked(true);
     window.setTimeout(() => {
-      if (ok) onCorrect();
-      else { setPlaced([]); setLocked(false); onWrong(next.map((id) => byId(id)?.label ?? id).join(", ")); }
+      if (ok) return onCorrect();
+      if (!keep) { setPlaced([]); setLocked(false); }
+      onWrong(next.map((id) => byId(id)?.label ?? id).join(", "));
     }, 450);
   }
 
@@ -715,8 +719,10 @@ function TrainCard({ card }: { card: DayCard }) {
 function TrainBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const expected = task.orderedIds ?? [];
-  const [picked, setPicked] = useState<string[]>([]);
-  const [locked, setLocked] = useState(false);
+  // A Level 1 weekly quiz keeps the child's train once it is recorded, and after Back or Next.
+  const keep = useLevelOneQuiz();
+  const [picked, setPicked] = useKeptQuizWork(keep, savedOrder, []);
+  const [locked, setLocked] = useState(() => keep && expected.length > 0 && picked.length === expected.length);
   const byId = (id: string) => items.find((d) => d.id === id);
   function pick(id: string) {
     if (locked || picked.includes(id)) return;
@@ -726,8 +732,9 @@ function TrainBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorre
     const correct = expected.every((eid, i) => next[i] === eid);
     setLocked(true);
     window.setTimeout(() => {
-      if (correct) onCorrect();
-      else { setPicked([]); setLocked(false); onWrong(next.map((id) => byId(id)?.label ?? id).join(", ")); }
+      if (correct) return onCorrect();
+      if (!keep) { setPicked([]); setLocked(false); }
+      onWrong(next.map((id) => byId(id)?.label ?? id).join(", "));
     }, 400);
   }
   return (
@@ -749,25 +756,28 @@ function TrainBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorre
 function TrainGapScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const cars = task.scene === "next" ? [...(task.sequence ?? []), null] : task.strip ?? [];
   const gap = cars.findIndex((card) => card === null);
-  const [placed, setPlaced] = useState<DayCard | null>(null);
-  // A weekly quiz shows the child's pick on the train, right or wrong, without marking it.
+  const choices = task.choices ?? [];
+  // A weekly quiz shows the child's pick on the train, right or wrong, without marking it, and
+  // shows it again when the child comes back with Back or Next.
   const quiz = useQuizPicks();
+  const [placedId, setPlacedId] = useKeptQuizWork<string | null>(quiz, (saved) => savedPick(saved, choices.map((card) => card.id)), null);
+  const placed = choices.find((card) => card.id === placedId) ?? null;
   function choose(card: DayCard) {
     if (placed) return;
     const right = card.id === task.correctOptionId;
     if (quiz) {
-      setPlaced(card);
+      setPlacedId(card.id);
       return right ? onCorrect() : onWrong(card.label);
     }
     if (!right) return onWrong(card.label);
-    setPlaced(card);
+    setPlacedId(card.id);
     window.setTimeout(onCorrect, 750);
   }
   return (
     <Shell badge={task.badgeLabel ?? (task.scene === "next" ? "What Comes Next?" : "Missing Day")} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <Train cars={cars.map((card, i) => (i === gap ? placed : card))} nextGap={placed ? -1 : gap} />
       {placed ? null : <div className="grid grid-cols-3 gap-3">
-        {(task.choices ?? []).map((d) => (
+        {choices.map((d) => (
           <div key={d.id} className="relative flex justify-center">
             <DragPiece label={`Put ${d.label} on the train`} accepts={(target) => target === PODIUM_NEXT} onPlace={() => choose(d)} className="rounded-2xl"><TrainCard card={d} /></DragPiece>
             <OptionReadAloudButton text={d.label} className="absolute right-1 top-1 z-10" />

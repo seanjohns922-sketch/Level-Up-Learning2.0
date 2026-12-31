@@ -5,6 +5,8 @@ import { Compass, Check, Scale } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { useEarlyHandsOn, useLessonLevel, useLevel1Look, useLevel1Pick } from "@/lib/level1-look";
+import { useKeptQuizWork, useLevelOneQuiz } from "@/lib/quiz-picks";
+import { savedOrder } from "@/lib/sort-placement";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
@@ -347,8 +349,10 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
   const items = task.items ?? [];
   const showCount = !assessmentMode;
   const expected = task.orderedIds ?? [];
-  const [picked, setPicked] = useState<string[]>([]);
-  const [locked, setLocked] = useState(false);
+  // A Level 1 weekly quiz keeps the child's order on the podium once it is recorded, and after Back or Next.
+  const keep = useLevelOneQuiz();
+  const [picked, setPicked] = useKeptQuizWork(keep, savedOrder, []);
+  const [locked, setLocked] = useState(() => keep && expected.length > 0 && picked.length === expected.length);
   const handsOn = useEarlyHandsOn();
   const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
 
@@ -360,8 +364,9 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
     const correct = expected.every((eid, i) => next[i] === eid);
     setLocked(true);
     window.setTimeout(() => {
-      if (correct) onCorrect();
-      else { setPicked([]); setLocked(false); onWrong(next.map(labelOf).join(", ")); }
+      if (correct) return onCorrect();
+      if (!keep) { setPicked([]); setLocked(false); }
+      onWrong(next.map(labelOf).join(", "));
     }, 350);
   }
 

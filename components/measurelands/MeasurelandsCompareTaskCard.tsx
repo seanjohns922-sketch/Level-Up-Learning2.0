@@ -6,6 +6,8 @@ import { Volume2, School, House, Sunrise, Sun, Sunset, Moon, Star, CalendarDays,
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
+import { useGroundQuiz, useKeptQuizWork } from "@/lib/quiz-picks";
+import { savedOrder } from "@/lib/sort-placement";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { WEEK_DAYS, dayTrailOnOptions, usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
 import { DayBand } from "@/components/measurelands/DayCues";
@@ -647,8 +649,10 @@ function OrderScene({
             : ["Smallest Capacity", "Next", "Next", "Largest Capacity"]
           : orderedIds.map((_, i) => `#${i + 1}`);
 
-  const [placed, setPlaced] = useState<string[]>([]);
-  const [locked, setLocked] = useState(false);
+  // A Ground weekly quiz keeps the child's order in its slots after Back or Next.
+  const keep = useGroundQuiz();
+  const [placed, setPlaced] = useKeptQuizWork(keep, savedOrder, []);
+  const [locked, setLocked] = useState(() => keep && slotCount > 0 && placed.length === slotCount);
   const [shake, setShake] = useState(false);
 
   const byId = (id: string) => task.objects.find((o) => o.id === id)!;
@@ -672,7 +676,7 @@ function OrderScene({
 
   function removeFromSlot(index: number) {
     if (locked) return;
-    setPlaced((current) => current.filter((_, i) => i !== index));
+    setPlaced(placed.filter((_, i) => i !== index));
   }
 
   const allCorrect = locked && placed.every((pid, i) => pid === orderedIds[i]);
