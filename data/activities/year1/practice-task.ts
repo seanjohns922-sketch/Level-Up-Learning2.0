@@ -377,6 +377,8 @@ export type PracticeTask = (
       total: number;
       initialWinning: number;
       targetLabel: string;
+      /** "percent": the target is shown only as a percentage, so it is changed to a fraction before building. */
+      targetForm?: "percent";
       sourceWinning?: number;
       // When true, after the build is fixed the child spins their repaired
       // device 10 times against Chanzia's to see who lands more winning outcomes.
@@ -400,6 +402,9 @@ export type PracticeTask = (
       kind: "chanceModelDebugger";
       prompt: string;
       scenario: string;
+      /** The heading over the scenario and the check button's words (default "Simulation brief", "Run diagnostic"). */
+      briefLabel?: string;
+      checkLabel?: string;
       machines: { id: string; title: string; detail: string; fair: boolean }[];
       answerId: string;
       reason: string;
@@ -2318,8 +2323,8 @@ export type PracticeTask = (
       speakText?: string;
       badgeLabel?: string;
       scene: "intro" | "find" | "which" | "mistake";
-      /** The angle diagram: sectors that sum to 180 (line) or 360 (point). */
-      diagram?: { type: "line" | "point"; sectors: Array<{ deg: number; label: string; unknown?: boolean }> };
+      /** The angle diagram: sectors that sum to 180 (line) or 360 (point); "cross" is two straight lines crossing (four sectors, a blank label is left unnamed). */
+      diagram?: { type: "line" | "point" | "cross"; sectors: Array<{ deg: number; label: string; unknown?: boolean }> };
       /** "find": the unknown angle (degrees) + the total (180 / 360). */
       answerDeg?: number;
       total?: number;
@@ -3085,6 +3090,8 @@ export type PracticeTask = (
       // resulting 2D section, and asks about the slice shape or prism/pyramid behaviour.
       kind: "starpathCrossSection";
       mode: "sliceShape" | "sliceChange" | "predict" | "prism" | "constant" | "explain";
+      /** A fixed cut that is not parallel to the base: straight up and down, or tilted. Absent = the horizontal slider cut. */
+      cut?: "upright" | "angled";
       prompt: string;
       speakText: string;
       target: number;
