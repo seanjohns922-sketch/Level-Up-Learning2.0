@@ -66,6 +66,7 @@ import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { prepareSpeechText, speak, useAutoReadSetting, useSpeakState, useSpeechInteractionReady } from "@/lib/speak";
 import { Volume2, Sparkles, Zap, Check, Gem, Square, ArrowRight } from "lucide-react";
 import { getSkillCoaching, resolveCoachingKey } from "@/lib/skill-coaching";
+import { level7QuizCoachTip } from "@/lib/level7-coach-tips";
 import { isFinalProgramWeek } from "@/lib/program-weeks";
 import { buildPostTestRoute } from "@/lib/assessment-routes";
 import { practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
@@ -8897,6 +8898,9 @@ function SessionPage({
           ? `y5-w${week}-l${weakestLessonBreakdown.lessonNumber}`
           : null
       : null;
+    // Level 7 Number and Measurelands quizzes get a Year 7 tip for the week (the keyword fallback gave Prep-level tips).
+    const level7Tip = year === "Year 7" ? level7QuizCoachTip(quizRealmId, Number(week)) : undefined;
+    if (level7Tip) return level7Tip;
     return getSkillCoaching(resolveCoachingKey({ realmId: quizRealmId, lessonId: weakestLessonId ?? quizLessonId, topicLabels: labels })).tip;
   }, [weakestLessonBreakdown, lessonBreakdown, quizLessonId, quizRealmId, year, week]);
 
