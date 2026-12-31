@@ -148,6 +148,12 @@ function objectLabel(objectType: GroundObjectType) {
   return "dots";
 }
 
+/** The object's name for a count: "1 robot token", "3 robot tokens". */
+function countLabel(objectType: GroundObjectType, count: number) {
+  const label = objectLabel(objectType);
+  return count === 1 ? label.replace(/s$/, "") : label;
+}
+
 /** The collected thing, singular for one: "1 token", "3 tokens". */
 function collectLabel(objectType: GroundObjectType, count: number) {
   const label = objectType === "energy_orbs" ? "orbs" : objectType === "robot_tokens" ? "tokens" : objectLabel(objectType);
@@ -728,7 +734,7 @@ export function createGroundHearQuantityTask(lessonId: string): GroundMatchTask 
     options,
     correctOptionId: options.find((option) => option.quantity === target)!.id,
     feedback: {
-      correct: `Correct — ${numberWord(target)} matches ${target} objects.`,
+      correct: `Correct — ${numberWord(target)} matches ${target} ${target === 1 ? "object" : "objects"}.`,
       wrong: "Count the objects, then match them to the number you hear.",
     },
   };
@@ -856,7 +862,7 @@ export function createGroundThreeWayMatchTask(lessonId: string): GroundMatchTask
     options,
     correctOptionId,
     feedback: {
-      correct: `Correct — ${numberWord(target)}, ${target} and ${target} ${objectLabel(objectType)} match.`,
+      correct: `Correct — ${numberWord(target)}, ${target} and ${target} ${countLabel(objectType, target)} match.`,
       wrong: `Find the pair where the number and ${objectLabel(objectType)} are the same.`,
     },
   };

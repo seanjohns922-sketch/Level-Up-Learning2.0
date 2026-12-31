@@ -338,10 +338,11 @@ function createMatchSameTotalTask(lessonId: string, difficulty: Difficulty): Pra
 function createNumbotBuildTask(lessonId: string, difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   const target = pickTarget(memory, difficulty);
+  const cells = target === 1 ? "energy cell" : "energy cells";
   return createSingleBuildTask({
     lessonId,
-    prompt: `Numbot says: build ${target} energy cells!`,
-    speakText: `Numbot says: build ${numberWord(target)} energy cells.`,
+    prompt: `Numbot says: build ${target} ${cells}!`,
+    speakText: `Numbot says: build ${numberWord(target)} ${cells}.`,
     target,
     objectType: "energy_orbs",
     feedback: { correct: "Perfect number build!", wrong: "Build the same total Numbot asked for." },

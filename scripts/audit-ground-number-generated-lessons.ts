@@ -32,6 +32,16 @@ type Option = { id: string; kind?: string; numeral?: number };
 type Group = { id: string; quantity: number };
 const say = (n: number) => new RegExp(`(^|[^0-9])${n}([^0-9]|$)|\\b${WORDS[n]}\\b`, "i");
 
+// The plural names Ground counts things with ("1 objects", "1 and 1 gems match"), and "are 1" / "were one".
+const ONE_WITH_PLURAL = /(^|[^0-9.,])(1|one) (objects|items|things|gems|stars|blocks|dots|glowing dots|tokens|robot tokens|gold tokens|orbs|energy orbs|number orbs|glowing orbs|energy cells|cells|crystals|robots|cubes|bolts|planets|rockets|counters|coins|beads|apples)\b/i;
+const ARE_ONE = /\b(are|were) (1|one)\b(?! more| less| fewer)/i;
+/** Every string in a task: prompt, spoken text, options and feedback. */
+function textLines(value: unknown, lines: string[] = []): string[] {
+  if (typeof value === "string") lines.push(value);
+  else if (value && typeof value === "object") for (const child of Object.values(value)) textLines(child, lines);
+  return lines;
+}
+
 let checks = 0;
 // Hands-on interactions reached per lesson, so a pattern cannot quietly drop out of the lessons it was approved for.
 const handsOn = new Map<string, Set<string>>();
@@ -105,6 +115,11 @@ for (let week = 1; week <= 12; week += 1) {
         assert(!new RegExp(`\\b${WORDS[t.targetNumber]}\\b`, "i").test(String(t.speakText ?? "")), `${label} reads the answer word aloud: "${t.speakText}".`);
       }
       assert(!/\b(six|sixteen)s\b/i.test(String(t.speakText ?? "")), `${label} says "${t.speakText}" (the plural is "sixes").`);
+      // A count of 1 reads "1 object", "there is 1": checked in every line the child sees or hears, feedback included.
+      for (const line of textLines(task)) {
+        assert(!ONE_WITH_PLURAL.test(line), `${label} puts a plural after 1: "${line}".`);
+        assert(!ARE_ONE.test(line), `${label} says "are" with a count of 1: "${line}".`);
+      }
       const lessonKey = `${week}.${lesson}`;
       if (t.kind === "groundSequence" || t.kind === "groundOrderTap") reach("counting order", lessonKey);
       if (t.kind === "groundMatch") {
