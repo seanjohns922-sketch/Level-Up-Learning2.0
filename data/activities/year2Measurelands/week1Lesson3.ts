@@ -23,7 +23,8 @@ const TOOLS: Record<string, { label: string; reach: number }> = {
 // Object pool (wide from day one), each with a size 1=small, 2=medium, 3=large.
 const whyToolIs = (label: string) => (label.endsWith("s") ? `Why are ${label.toLowerCase()}` : `Why is a ${label.toLowerCase()}`);
 
-type Obj = { id: string; label: string; size: 1 | 2 | 3 };
+/** `distractors`: wrong tools for this object when the size's usual ones would also do the job. */
+type Obj = { id: string; label: string; size: 1 | 2 | 3; distractors?: string[] };
 const OBJECTS: Obj[] = [
   { id: "eraser", label: "Eraser", size: 1 },
   { id: "pencil", label: "Pencil", size: 1 },
@@ -35,7 +36,9 @@ const OBJECTS: Obj[] = [
   { id: "desk", label: "Desk", size: 2 },
   { id: "door", label: "Door", size: 2 },
   { id: "bed", label: "Bed", size: 2 },
-  { id: "classroom", label: "Classroom", size: 2 },
+  // A classroom is a big space: a trundle wheel is the standard tool for it. A tape measure would also
+  // do, so its wrong choices are tools that truly cannot (a ruler, cubes).
+  { id: "classroom", label: "Classroom", size: 3, distractors: ["ruler", "cubes"] },
   { id: "car", label: "Car", size: 2 },
   { id: "playground", label: "Playground", size: 3 },
   { id: "oval", label: "School Oval", size: 3 },
@@ -117,7 +120,7 @@ function buildIntroTask(): ToolTask {
 function buildBestTask(memory: LessonMemory): ToolTask {
   const obj = pickObject(memory);
   const best = BEST_BY_SIZE[obj.size];
-  const tools = shuffle([best, ...DISTRACTORS_BY_SIZE[obj.size]].map(toolOption));
+  const tools = shuffle([best, ...(obj.distractors ?? DISTRACTORS_BY_SIZE[obj.size])].map(toolOption));
   return {
     kind: "toolChoice",
     scene: "best",
