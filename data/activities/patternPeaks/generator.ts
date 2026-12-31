@@ -513,7 +513,7 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
     if (lessonNumber === 1 && role === "reasoning") {
       const off = pick([-3, -2, -1, 1, 2, 3].filter((change) => d + change > 0));
       const answer = off > 0 ? "The right side" : "The left side";
-      return mcq("Are the sides equal? If not, which side is worth more?", answer, [off > 0 ? "The left side" : "The right side", "Both sides are worth the same"], "Work out each side, then compare.", balanceVisual("Which side is heavier?", `${a} + ${b}`, `${c} + ${d + off}`));
+      return mcq("Are the sides equal? If not, which side is worth more?", answer, [off > 0 ? "The left side" : "The right side", "Both sides are worth the same"], "Work out each side, then compare.", { ...balanceVisual("Which side is heavier?", `${a} + ${b}`, `${c} + ${d + off}`), relation: "?" });
     }
     if (lessonNumber === 2 && role === "fast_thinking") {
       // The usual slip: reading "=" as "write the answer next", so the total is carried on (a + b = total + c).

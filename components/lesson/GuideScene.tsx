@@ -148,7 +148,8 @@ function Balance({ p }: { p: Extract<ScenePart, { type: "balance" }> }) {
 /** Two sides of a number sentence on a pan balance: level when they are equal, tipped to the bigger side. */
 function EqualBalance({ p }: { p: Extract<ScenePart, { type: "equalBalance" }> }) {
   const tilt = Math.max(-10, Math.min(10, (p.rightValue - p.leftValue) * 2));
-  const pan = (text: string, x: number) => <g><path d={`M${x - 46} 62h92l-12 16h-68z`} fill={MINT} stroke={INK} strokeWidth="3" /><text x={x} y="54" textAnchor="middle" fontSize="20" fontWeight="900" fill={INK}>{text}</text></g>;
+  // Each side is written on its pan, below the beam and the hanging strings, so nothing crosses it.
+  const pan = (text: string, x: number) => <g><path d={`M${x - 50} 62h100l-10 30h-80z`} fill={MINT} stroke={INK} strokeWidth="3" /><text x={x} y="84" textAnchor="middle" fontSize="19" fontWeight="900" fill={INK}>{text}</text></g>;
   return <svg viewBox="0 0 280 150" className="w-72" role="img" aria-label={`${p.left} on one side, ${p.right} on the other`}>
     <path d="M140 40v86M100 128h80" stroke={INK} strokeWidth="7" strokeLinecap="round" />
     <g style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "140px 40px" }}>

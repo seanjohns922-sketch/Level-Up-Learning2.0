@@ -98,7 +98,7 @@ export function BalanceEquationCardVisual({
       <div className="mt-4 grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
         <EquationSide label="Left side" value={visual.left} unknownSymbol={visual.unknownSymbol} answer={answer} />
         <div className="text-center text-3xl font-black text-cyan-600 drop-shadow-[0_0_10px_rgba(34,211,238,0.35)]">
-          =
+          {visual.relation ?? "="}
         </div>
         <EquationSide label="Right side" value={visual.right} unknownSymbol={visual.unknownSymbol} answer={answer} />
       </div>
@@ -186,7 +186,7 @@ export function BracketEquationCardVisual({
       <div className="mt-4 grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
         <EquationSide label="Left side" value={visual.left} unknownSymbol={unknownSymbol} accent="gold" answer={answer} />
         <div className="text-center text-3xl font-black text-cyan-600 drop-shadow-[0_0_10px_rgba(34,211,238,0.35)]">
-          =
+          {visual.relation ?? "="}
         </div>
         <EquationSide label="Right side" value={visual.right} unknownSymbol={unknownSymbol} answer={answer} />
       </div>
