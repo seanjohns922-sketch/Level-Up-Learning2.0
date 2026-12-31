@@ -6,10 +6,9 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
-import { useLessonLevel } from "@/lib/level1-look";
+import { useLessonLevel, useLevel1Pick } from "@/lib/level1-look";
 import { useQuizPicks } from "@/lib/quiz-picks";
 import { ordinal, theDate } from "@/lib/date-words";
-
 
 type NavTask = Extract<PracticeTask, { kind: "calendarNavigate" }>;
 
@@ -97,8 +96,9 @@ function CalendarGrid({
   tappedOrder?: number[];
   /** Familiar events shown on the calendar. */
   events?: Array<{ date: number; label: string; icon: string }>;
-  /** Level 1 tap-a-date and step scenes: the START tag sits inside its own cell, so it never
-   *  covers the date above or below (one week earlier or later is the answer). */
+  /** Tap-a-date and step scenes: at Level 1 the START tag sits inside its own cell, so it never
+   *  covers the date above or below (one week earlier or later is the answer). Other levels and
+   *  tests keep their own tags. */
   insetTags?: boolean;
   onTapDate?: (date: number) => void;
   /** A date ringed so the child can find it ("What day of the week is the 15th?"). */
@@ -112,8 +112,10 @@ function CalendarGrid({
     ...Array.from({ length: startWeekday }, () => null),
     ...Array.from({ length: days }, (_, i) => i + 1),
   ];
+  const level = useLessonLevel();
   // Level 2 (L2-ML-J04): bigger event markers, and the start and finish tags stay on one line.
-  const levelTwo = useLessonLevel() === 2;
+  const levelTwo = level === 2;
+  const inset = insetTags && level === 1;
   const pathSet = new Set(pathDates ?? []);
   const eventByDate = new Map((events ?? []).map((event) => [event.date, event]));
   return (
@@ -167,7 +169,7 @@ function CalendarGrid({
               type="button"
               onClick={() => (tappable ? onTapDate?.(date) : undefined)}
               disabled={!tappable}
-              className={`relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default ${insetTags ? "flex-col gap-0.5 leading-none" : ""}`}
+              className={`relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default ${inset ? "flex-col gap-0.5 leading-none" : ""}`}
               style={{
                 borderColor: border,
                 background,
@@ -186,7 +188,7 @@ function CalendarGrid({
                   {EVENT_ICON[event.icon] ?? event.icon}
                 </span>
               ) : null}
-              {isStart && insetTags ? (
+              {isStart && inset ? (
                 <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#b4781e] px-1.5 py-0.5 text-[9px] font-black uppercase leading-none text-[#fff8e1] shadow">start</span>
               ) : isStart ? (
                 <span className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#b4781e] py-0.5 font-black uppercase text-[#fff8e1] shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>start</span>
@@ -314,6 +316,8 @@ function IntroScene({ task, onCorrect }: { task: NavTask; onCorrect: () => void 
 /* ── Activity A/B: what comes next / what came before (number MCQ) ── */
 function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: (response?: string) => void }) {
   const direction = task.scene === "before" ? "before" : "next";
+  // Level 1 reports the date the child picked; other levels and tests report what they always did.
+  const pick = useLevel1Pick();
   return (
     <Shell badge={task.badgeLabel ?? (direction === "next" ? "What Comes Next?" : "What Came Before?")} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <NumberPath from={task.fromDate ?? 1} direction={direction} />
@@ -323,7 +327,7 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(theDate(value)))}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(pick(theDate(value))))}
             className="relative flex min-h-[80px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-4xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -340,6 +344,7 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
 function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavTask; onCorrect: () => void; onWrong: (response?: string) => void; assessmentMode: boolean }) {
   const earlier = task.direction === "earlier";
   const levelTwo = useLessonLevel() === 2;
+  const pick = useLevel1Pick();
   const tip = (
     <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-2 rounded-full border border-[rgba(167,139,250,0.34)] bg-[rgba(109,40,217,0.08)] px-4 py-2 text-sm font-black text-[#5b21b6]">
       {earlier ? <ArrowUp className="h-5 w-5" strokeWidth={3} /> : <ArrowDown className="h-5 w-5" strokeWidth={3} />}
@@ -358,7 +363,7 @@ function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavT
             monthLabel={task.monthLabel}
             start={task.fromDate}
             insetTags
-            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(theDate(date)))}
+            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(pick(theDate(date))))}
           />
         }
       >
