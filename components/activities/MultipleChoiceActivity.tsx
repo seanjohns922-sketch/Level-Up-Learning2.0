@@ -408,7 +408,9 @@ export default function MultipleChoiceActivity({
           rotatable={questionData.visual.rotatable}
           splitAfterColumns={questionData.visual.splitAfterColumns}
           leftOver={questionData.visual.leftOver}
-          title="Grouped set model"
+          noHelp={questionData.visual.noHelp}
+          hideCount={questionData.visual.hideCount}
+          title={questionData.visual.title ?? "Grouped set model"}
         />
       ) : null}
       {questionData.visual?.type === "rule_box" ? (

@@ -1797,6 +1797,9 @@ export default function TypedResponseActivity({
     orderingAnswerParts.length >= 4 &&
     /Type the numbers from (smallest to largest|largest to smallest)/i.test(questionData.prompt) &&
     orderingAnswerParts.every((part) => /^\d+$/.test(part));
+  // An ordered answer with a set number of boxes (every factor of a number) leaves the spare ones empty.
+  const orderingBoxCount = isOrderingResponse ? Math.max(orderingAnswerParts.length, questionData.answerBoxes ?? 0) : 0;
+  const hasSpareBoxes = orderingBoxCount > orderingAnswerParts.length;
   // One fraction box cannot hold an answer such as "15/36 and 14/36", so those use the typed field.
   const answerHasSeveralFractions = (questionData.answer.match(/\d+\s*\/\s*\d+/g) ?? []).length > 1;
   const isFractionInput = declaredInputType === "fraction" && !answerHasSeveralFractions;
@@ -1917,8 +1920,9 @@ export default function TypedResponseActivity({
   const [buildGroupsRemainder, setBuildGroupsRemainder] = useState("");
   const [buildGroupsFeedback, setBuildGroupsFeedback] = useState("");
   const [orderedInputs, setOrderedInputs] = useState<string[]>(
-    isOrderingResponse ? Array.from({ length: orderingAnswerParts.length }, () => "") : []
+    Array.from({ length: orderingBoxCount }, () => "")
   );
+  const filledOrderedInputs = orderedInputs.filter((value) => value.trim());
   const [digitInputs, setDigitInputs] = useState<string[]>(
     writtenMethod
       ? Array.from({ length: writtenMethod.answerLength }, () => "")
@@ -2061,7 +2065,7 @@ export default function TypedResponseActivity({
     setBuildGroupsRemainder("");
     setBuildGroupsFeedback("");
     setOrderedInputs(
-      isOrderingResponse ? Array.from({ length: orderingAnswerParts.length }, () => "") : []
+      Array.from({ length: orderingBoxCount }, () => "")
     );
     setDigitInputs(
       writtenMethod
@@ -2871,7 +2875,7 @@ export default function TypedResponseActivity({
       : writtenMethod
       ? normalize(normalizedDigitAnswer())
       : isOrderingResponse
-      ? orderedInputs.map(normalizeOrderingNumber).join(",")
+      ? filledOrderedInputs.map(normalizeOrderingNumber).join(",")
       : normalize(typed);
     const rawExpected = isOrderingResponse
       ? orderingAnswerParts.join(",")
@@ -2893,9 +2897,9 @@ export default function TypedResponseActivity({
         return value === normalizedOption || isEquivalentNumberSequence(typed, answerOption);
       });
     if (matchesAcceptedAnswer) {
-      onCorrect?.(isOrderingResponse ? orderedInputs.join(", ") : typed);
+      onCorrect?.(isOrderingResponse ? filledOrderedInputs.join(", ") : typed);
     } else {
-      onWrong?.(isOrderingResponse ? orderedInputs.join(", ") : typed);
+      onWrong?.(isOrderingResponse ? filledOrderedInputs.join(", ") : typed);
     }
   }
 
@@ -2937,7 +2941,7 @@ export default function TypedResponseActivity({
       : "Check answer";
   // Structured controls keep their own state; the plain typed field stays empty.
   const answerReady = isOrderingResponse
-    ? orderedInputs.length === orderingAnswerParts.length && orderedInputs.every(value => value.trim())
+    ? (hasSpareBoxes ? filledOrderedInputs.length > 0 : orderedInputs.length === orderingAnswerParts.length && orderedInputs.every(value => value.trim()))
     : isMultiStepMethod || isDiscountStepMethod || isPercentStructuredMethod
       ? Boolean(percentMethodInputs[percentMethodStep]?.trim())
       : isRelatedDenominatorWorking
@@ -3009,6 +3013,8 @@ export default function TypedResponseActivity({
           rotatable={questionData.visual.rotatable}
           splitAfterColumns={questionData.visual.splitAfterColumns}
           coveredColumns={questionData.visual.coveredColumns}
+          noHelp={questionData.visual.noHelp}
+          hideCount={questionData.visual.hideCount}
           title={arrayTitle}
         />
       ) : null}
@@ -3829,7 +3835,7 @@ export default function TypedResponseActivity({
                     // Pattern Peaks' only ordered answer is every factor of a number (PP5-14): box numbers
                     // such as 1, 2, 3, 4 would read as factors, so its boxes show "?".
                     placeholder={isPattern ? "?" : `${index + 1}`}
-                    className="min-w-[120px] flex-1 rounded-xl border border-gray-300 px-4 py-3 text-lg font-bold text-gray-900 outline-none focus:border-teal-500"
+                    className={`${hasSpareBoxes ? "w-0 min-w-[72px]" : "min-w-[120px]"} flex-1 rounded-xl border border-gray-300 px-4 py-3 text-lg font-bold text-gray-900 outline-none focus:border-teal-500`}
                   />
                 ))}
               </div>

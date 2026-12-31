@@ -336,7 +336,8 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       if (lesson === 1) {
         const rows = [3, 4, 6, 2, 5][variant]!;
         const columns = [7, 9, 4, 8, 6][variant]!;
-        return typed("Turn the array. What product stays unchanged?", rows * columns, { type: "array", rows, columns, rotatable: true });
+        // No-help quiz: no "3 rows of 7" count under the array (PP5-04); the child counts it.
+        return typed("Turn the array. What product stays unchanged?", rows * columns, { type: "array", rows, columns, rotatable: true, noHelp: true });
       }
       if (lesson === 3) {
         const quotient = [5, 2, 6, 3, 4][variant]!;
@@ -353,13 +354,14 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       const extra = ([[3, 2, 5, 4, 3], [4, 6, 2, 5, 3], [5, 3, 4, 2, 6]] as const)[lesson - 1]![variant]!;
       const total = factor * (10 + extra);
       if (lesson === 1) {
-        // The lesson's split array, cut after ten columns. Most items ask for the whole; the parts are
-        // named by where they sit, not by colour (PP5-16).
-        const splitArray = { type: "array" as const, rows: factor, columns: 10 + extra, splitAfterColumns: 10 };
+        // The lesson's split array. No-help quiz: it arrives whole, with no part products or equation,
+        // and the child cuts it after ten columns, as the lesson taught. Most items ask for the whole;
+        // the parts are named by where they sit, not by colour (PP5-16).
+        const splitArray = { type: "array" as const, rows: factor, columns: 10 + extra, splitAfterColumns: 10, noHelp: true };
         const part = (["total", "second", "total", "first", "total"] as const)[variant]!;
-        if (part === "second") return typed("The array is cut after 10 columns. How many dots are in the second part?", factor * extra, splitArray);
-        if (part === "first") return typed("The array is cut after 10 columns. How many dots are in the first part?", factor * 10, splitArray);
-        return typed("Find the total number of dots in the split array.", total, splitArray);
+        if (part === "second") return typed("Cut the array after 10 columns. How many dots are in the second part?", factor * extra, splitArray);
+        if (part === "first") return typed("Cut the array after 10 columns. How many dots are in the first part?", factor * 10, splitArray);
+        return typed("Cut the array after 10 columns. How many dots are in the whole array?", total, splitArray);
       }
       if (lesson === 2) return typed("Use the ten fact to finish.", total, { type: "expression_flow", title: "Build from friendly numbers", cards: [{ tokens: [`${factor} × 10 = ${factor * 10}`, "so", `${factor} × ${10 + extra}`], result: "?" }] });
       return typed("Find the hidden part.", extra, { type: "expression_flow", title: "Find the hidden factor", cards: [{ tokens: [`${factor} × 10`, "+", `${factor} × ?`, "=", String(total)] }] });

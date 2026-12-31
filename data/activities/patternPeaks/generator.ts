@@ -2086,11 +2086,13 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           unknownVisual("Build a factor pair", `${aFactor} × □`, `${set.n}`),
         );
       }
-      // Find every value that works (PP5-14): every factor of a smaller number, typed in order.
+      // Find every value that works (PP5-14): every factor of a smaller number, typed in order. There are
+      // always ten boxes (no number here has more than eight factors), so the boxes never say when the
+      // list is complete; the child leaves the spare ones empty.
       const n = pick([12, 18, 20, 24, 28, 30, 32]);
       const factors = Array.from({ length: n }, (_, index) => index + 1).filter((value) => n % value === 0);
-      return typed(
-        `Find every factor of ${n}. Type the numbers from smallest to largest.`,
+      const question = typed(
+        `Find every factor of ${n}. Type the numbers from smallest to largest. Leave any spare boxes empty.`,
         factors.join(", "),
         `Test each whole number in order, starting from 1. Every factor has a partner that multiplies to make ${n}.`,
         // Boxes, not "?": the answer goes in the ordered boxes below, not on the card.
@@ -2098,6 +2100,7 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         undefined,
         `The factor pairs of ${n} are ${factors.slice(0, Math.ceil(factors.length / 2)).map((value) => `${value} × ${n / value}`).join(", ")}.`,
       );
+      return question.kind === "typed_response" ? { ...question, answerBoxes: 10 } : question;
     }
 
     if (lessonNumber === 2) {

@@ -1241,7 +1241,7 @@ function year5RemainderStory(draw: ReturnType<typeof year5RemainderDraw>, withAr
       options: shuffle([answer, `${groups} ${story.unit}`, `${groups} r${left} ${story.unit}`, `${groups - 1} ${story.unit}`]),
       helper: "Use the wording to decide what to do with the remainder.",
       explanation: `${total} ÷ ${size} = ${groups} r${left}. The ${left} left over still need a place, so ${groups + 1} ${story.unit}.`,
-      ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left } }),
+      ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left, hideCount: true, title: "Array" } }),
     };
   }
   if (kind === 1) {
@@ -1256,7 +1256,7 @@ function year5RemainderStory(draw: ReturnType<typeof year5RemainderDraw>, withAr
       options: shuffle([answer, `${groups} ${story.unit}, ${otherLeft} left over`, `${groups + 1} ${story.unit}, 0 left over`, left === groups ? `${groups - 1} ${story.unit}, ${left + size} left over` : `${left} ${story.unit}, ${groups} left over`]),
       helper: "Use the wording to decide what to do with the remainder.",
       explanation: `${total} ÷ ${size} = ${groups} r${left}: ${groups} full ${story.unit} and ${left} left over.`,
-      ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left } }),
+      ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left, hideCount: true, title: "Array" } }),
     };
   }
   const things = pickOne(SHARE_STORIES);
@@ -1268,7 +1268,7 @@ function year5RemainderStory(draw: ReturnType<typeof year5RemainderDraw>, withAr
     options: shuffle([answer, `${groups} r${left} each`, `${groups + 1} each`, `${groups - 1} each`]),
     helper: "Use the wording to decide what to do with the remainder.",
     explanation: `${total} ÷ ${size} = ${groups} r${left}. Each child gets ${groups}; the ${left} left over cannot be shared out whole.`,
-    ...(withArray && { visual: { type: "array" as const, rows: size, columns: groups, leftOver: left } }),
+    ...(withArray && { visual: { type: "array" as const, rows: size, columns: groups, leftOver: left, hideCount: true, title: "Array" } }),
   };
 }
 
@@ -4086,6 +4086,15 @@ export type MultipleChoiceQuestion = {
         leftOver?: number;
         /** Rows are shown but a cover hides how many are in each row, so the columns are found, not counted. */
         coveredColumns?: boolean;
+        /**
+         * A no-help weekly quiz (Level 5 Pattern Peaks): no rows-and-columns count, and a split array arrives
+         * whole, with no part products or equation, for the child to cut.
+         */
+        noHelp?: boolean;
+        /** No "4 rows of 6 and 5 more" count under the array, when that count is the answer. */
+        hideCount?: boolean;
+        /** The array's heading, when "Grouped set model" is not what it shows. */
+        title?: string;
       }
     | MABVisualData
     | DecimalVisualData
@@ -4147,6 +4156,11 @@ export type TypedResponseQuestion = {
   acceptedAnswers?: string[];
   /** The typed answer must show exactly this many decimal places: "Write 2.35 to thousandths" wants 2.350 (L5-2). */
   decimalPlaces?: number;
+  /**
+   * An ordered answer ("every factor of 30") gets this many boxes whatever its length, and the child
+   * leaves the spare ones empty, so the number of boxes never says how many numbers there are.
+   */
+  answerBoxes?: number;
   helper?: string;
   // Shown only after a wrong answer (the helper stays as the always-visible
   // subtitle). Use it to reveal a rule that must not be given away up front.
@@ -4168,6 +4182,15 @@ export type TypedResponseQuestion = {
         leftOver?: number;
         /** Rows are shown but a cover hides how many are in each row, so the columns are found, not counted. */
         coveredColumns?: boolean;
+        /**
+         * A no-help weekly quiz (Level 5 Pattern Peaks): no rows-and-columns count, and a split array arrives
+         * whole, with no part products or equation, for the child to cut.
+         */
+        noHelp?: boolean;
+        /** No "4 rows of 6 and 5 more" count under the array, when that count is the answer. */
+        hideCount?: boolean;
+        /** The array's heading, when "Grouped set model" is not what it shows. */
+        title?: string;
       }
     | MABVisualData
     | DecimalVisualData
@@ -19805,7 +19828,7 @@ function generateGenericQuestion(
           "Ignore the remainder and keep 6 groups",
           "6 groups",
         ],
-        visual: { type: "array" as const, rows: 6, columns: 5, leftOver: 4 },
+        visual: { type: "array" as const, rows: 6, columns: 5, leftOver: 4, hideCount: true, title: "Array" },
       },
       {
         prompt: "34 apples are packed into bags of 5. How many full bags, and how many are left over?",
@@ -19816,7 +19839,7 @@ function generateGenericQuestion(
           "6 bags, 4 left over",
           "Ignore the 4 left over",
         ],
-        visual: { type: "array" as const, rows: 6, columns: 5, leftOver: 4 },
+        visual: { type: "array" as const, rows: 6, columns: 5, leftOver: 4, hideCount: true, title: "Array" },
       },
       {
         prompt: "How many lollies does each child get when 34 lollies are shared equally between 5 children?",
@@ -19828,7 +19851,7 @@ function generateGenericQuestion(
           "7 each",
           "Round up to 7 each",
         ],
-        visual: { type: "array" as const, rows: 5, columns: 6, leftOver: 4 },
+        visual: { type: "array" as const, rows: 5, columns: 6, leftOver: 4, hideCount: true, title: "Array" },
       },
       {
         prompt: "How many rows are needed if 47 students are seated in rows of 6?",
@@ -19839,7 +19862,7 @@ function generateGenericQuestion(
           "7 rows, 5 left over",
           "Ignore the remainder and keep 7 rows",
         ],
-        visual: { type: "array" as const, rows: 7, columns: 6, leftOver: 5 },
+        visual: { type: "array" as const, rows: 7, columns: 6, leftOver: 5, hideCount: true, title: "Array" },
       },
       {
         prompt: "68 oranges are packed into crates of 6. How many full crates, and how many are left over?",

@@ -127,7 +127,13 @@ export function LessonHUDRail({
         </div>
       </div>
 
-      {hint && hintOpen ? (
+      {hint && hintOpen && levelNumber === 5 ? (
+        // Level 5 keeps the open hint to one line, with Read beside it, so a lesson's last choice still fits on screen.
+        <div className="mt-2 flex items-center gap-3 rounded-xl border px-4 py-2 text-[17px] font-medium leading-snug text-white" style={{ background: theme.tint, borderColor: theme.tintEdge }}>
+          <div className="min-w-0 flex-1"><MathFormattedText text={hint} /></div>
+          <ReadAloudBtn text={hint} />
+        </div>
+      ) : hint && hintOpen ? (
         <div className="mt-2 rounded-xl border px-4 py-3 text-[17px] font-medium leading-relaxed text-white" style={{ background: theme.tint, borderColor: theme.tintEdge }}>
           <div className="mb-2 flex justify-end">
             <ReadAloudBtn text={hint} />

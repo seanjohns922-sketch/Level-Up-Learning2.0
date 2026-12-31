@@ -467,12 +467,14 @@ for (const activity of levelFiveFactorClues.activities ?? []) {
     const question = generatePatternPeaksQuestion(5, levelFiveFactorClues, activity);
     assert.equal(question.kind, "typed_response", "Use Factor Clues retained a multiple-choice recognition task.");
     // Find every value that works (PP5-14, 31 Dec): every factor of n, typed in order in the ordered
-    // boxes, so the card itself holds no "?" answer slot.
-    const every = /^Find every factor of (\d+)\. Type the numbers from smallest to largest\.$/.exec(question.prompt);
+    // boxes, so the card itself holds no "?" answer slot. There are always ten boxes, more than any
+    // factor list here, so the boxes never tell the child how many factors there are.
+    const every = /^Find every factor of (\d+)\. Type the numbers from smallest to largest\. Leave any spare boxes empty\.$/.exec(question.prompt);
     if (every) {
       const n = Number(every[1]);
       const factors = Array.from({ length: n }, (_, index) => index + 1).filter((value) => n % value === 0);
       assert.equal(question.answer, factors.join(", "), `Use Factor Clues lists the wrong factors of ${n}.`);
+      assert.ok("answerBoxes" in question && question.answerBoxes === 10 && factors.length < 10, `Use Factor Clues gives ${n} a box for each factor.`);
       assert.equal(countInlineMathAnswerSlots(question.visual), 0, "The every-factor card must not hold its own answer slot.");
       continue;
     }
