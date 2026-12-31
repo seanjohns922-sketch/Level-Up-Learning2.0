@@ -63,7 +63,15 @@ function auditTask(lessonId: string, task: PracticeTask) {
       } else {
         check(Boolean(task.categoriesB) && task.categoriesB!.every((c) => inRange(c.count)), `${lessonId}: ${task.mode} needs a valid second data set`);
         const fb = task.categoriesB!.map((c) => c.count);
-        if (task.mode === "variation") {
+        if (task.mode === "investigateAgain") {
+          // Week 6 Lesson 2: two classes' results for one survey; the answer must be true of both graphs.
+          const more = fb.flatMap((value, i) => (value > fa[i]! ? [`c${i}`] : []));
+          const topA = argmax(fa), topB = argmax(fb);
+          check(fa.filter((v) => v === fa[topA]).length === 1 && fb.filter((v) => v === fb[topB]).length === 1, `${lessonId}: each class needs one clear favourite`);
+          if (/MORE/.test(task.prompt)) check(more.length === 1 && answer === more[0], `${lessonId}: exactly one category has more in Class 4B, and it is the answer`);
+          else if (/same favourite/.test(task.prompt)) check(answer === (topA === topB ? "same" : "different"), `${lessonId}: the same-favourite answer must match both graphs`);
+          else check(answer === `c${topB}`, `${lessonId}: Class 4B's favourite must be its tallest column`);
+        } else if (task.mode === "variation") {
           check(variance(fa) !== variance(fb), `${lessonId}: variation sets must differ in spread`);
           check(answer === (variance(fa) > variance(fb) ? "a" : "b"), `${lessonId}: variation answer must be the more-spread set`);
         } else {

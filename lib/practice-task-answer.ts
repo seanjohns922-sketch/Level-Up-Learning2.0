@@ -471,7 +471,10 @@ export function reviewQuestionContext(task: PracticeTask): string | null {
   }
   if (task.kind === "statisticaDisplayStudio") return task.question;
   if ((task.kind === "statisticaGraph" || task.kind === "statisticaInference" || task.kind === "statisticaShape") && task.categories?.length) {
-    return task.categories.map((category) => `${category.label}: ${category.count}`).join(", ");
+    const counts = (categories: typeof task.categories) => categories.map((category) => `${category.label}: ${category.count}`).join(", ");
+    // Two groups side by side ("which group …?"): both groups' data, each with its name (ST4-21).
+    if (task.kind === "statisticaShape" && task.categoriesB?.length) return `${task.setLabelA ?? "Set A"}: ${counts(task.categories)}. ${task.setLabelB ?? "Set B"}: ${counts(task.categoriesB)}`;
+    return counts(task.categories);
   }
   return null;
 }

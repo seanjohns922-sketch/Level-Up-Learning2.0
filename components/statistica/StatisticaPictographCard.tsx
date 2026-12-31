@@ -31,6 +31,13 @@ function Symbol({ label, color, half = false, size = SIZE }: { label: string; co
 }
 
 // Render the symbols for one row given a value and the key (units per symbol).
+/** A row's symbols in words, as a Year 4 child reads them: "2 and a half symbols", not "2.5 symbols" (ST4-12). */
+function symbolWords(count: number): string {
+  const whole = Math.floor(count);
+  if (count === whole) return `${whole} ${whole === 1 ? "symbol" : "symbols"}`;
+  return whole === 0 ? "half a symbol" : `${whole} and a half symbols`;
+}
+
 function symbolsFor(value: number, keyUnits: number) {
   const whole = Math.floor(value / keyUnits);
   const remainder = value - whole * keyUnits;
@@ -63,11 +70,15 @@ function SourceFrequencies({ rows }: { rows: NonNullable<Task["sourceFrequencies
 /** The key legend, the heart of a many-to-one display. */
 function KeyLegend({ task }: { task: Task }) {
   return (
+    <>
+    {/* Level 4 pictographs carry a title, as a real graph does (L4-ST-03). */}
+    {task.title ? <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#fff0c7]" data-plot-title>{task.title}</div> : null}
     <div className="mb-3 flex items-center justify-center gap-2 rounded-lg border border-[#f2bc45]/30 bg-[#f2bc45]/10 px-3 py-1.5">
       <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#f2bc45]/80">Key</span>
       <DataIcon name={task.symbolLabel} color={KEY_SYMBOL_COLOR} size={SIZE} />
       <span className="text-sm font-black text-white">= {task.keyUnits} {task.unitNoun}</span>
     </div>
+    </>
   );
 }
 
@@ -104,7 +115,7 @@ function DragPictographBuild({ task, onCorrect, onWrong }: Props) {
     const built = halves.map((h) => h / 2);
     if (task.categories.every((_, i) => built[i] === targets[i])) { onCorrect(JSON.stringify(built)); return; }
     // Each row is named ("River: 6 symbols"), so the child can see which row is wrong.
-    const rows = (counts: number[]) => task.categories.map((c, i) => `${c.label}: ${counts[i]} ${counts[i] === 1 ? "symbol" : "symbols"}`).join(", ");
+    const rows = (counts: number[]) => task.categories.map((c, i) => `${c.label}: ${symbolWords(counts[i]!)}`).join(", ");
     onWrong(rows(built), rows(targets));
   }
   // Half a symbol is only a whole number of units when the key is even (no build total needs one).

@@ -1,3 +1,4 @@
+import { quizAttemptRound } from "@/lib/weekly-quiz-contract";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 
@@ -521,6 +522,106 @@ export function investigationTask(round: number, target: number): PracticeTask {
   };
 }
 
+// ── Which display shows this best? (AC9M4ST02, L4-ST-01) ─────────────────────
+// A data job and the four displays Level 4 knows. Each job needs one display's feature: a tally keeps count
+// as it happens, a key lets one picture stand for many, a scale reads exact numbers, a list keeps names.
+type DisplayJob = { job: string; data: string; best: "tally" | "picto" | "column" | "list" };
+const DISPLAY_JOBS: DisplayJob[] = [
+  { job: "Keep count of birds as they land, one at a time", data: "magpie, galah, magpie, rosella, …", best: "tally" },
+  { job: "Count each colour of car as it drives past the school", data: "red, white, white, blue, …", best: "tally" },
+  { job: "Show 120 students' favourite pets with pictures", data: "Dog 40, Cat 30, Fish 20, Bird 30", best: "picto" },
+  { job: "Show 300 votes for the school mascot with pictures", data: "Koala 120, Emu 90, Wombat 90", best: "picto" },
+  { job: "Read the exact number of goals each team scored", data: "Hawks 23, Owls 17, Kites 31", best: "column" },
+  { job: "Read the exact number of laps each house ran", data: "Red 45, Blue 38, Gold 52", best: "column" },
+  { job: "Remember which fruit each friend chose", data: "Ava: apple, Ben: pear, Kai: apple", best: "list" },
+  { job: "Remember who is bringing each thing to the picnic", data: "Mia: rug, Leo: drinks, Zoe: fruit", best: "list" },
+  { job: "Keep count of each team's goals during the match", data: "Hawks, Owls, Hawks, Hawks, …", best: "tally" },
+  { job: "Show 200 library books borrowed by each class with pictures", data: "4A 60, 4B 80, 4C 60", best: "picto" },
+  { job: "Read the exact number of tickets each class sold", data: "4A 36, 4B 29, 4C 44", best: "column" },
+  { job: "Remember which sport each friend plays", data: "Noah: soccer, Isla: netball, Jack: cricket", best: "list" },
+];
+const DISPLAY_WHY: Record<DisplayJob["best"], string> = {
+  tally: "a tally adds one mark each time, so it keeps count as things happen",
+  picto: "a pictograph's key lets one picture stand for many, so big counts fit",
+  column: "a column graph's scale lets you read each exact number",
+  list: "only a list keeps each person's name with their choice",
+};
+export function displayChoiceTask(round: number, target: number): PracticeTask {
+  const job = pick(DISPLAY_JOBS, round * 5);
+  return {
+    kind: "statisticaClassify", target,
+    prompt: "Which display shows this data best?",
+    speakText: "Think about the job. Does it need counting as things happen, a key for big counts, exact numbers, or names?",
+    variable: job.job, examples: job.data,
+    options: rotate([
+      { id: "tally", label: "Tally marks" },
+      { id: "picto", label: "Pictograph with a key" },
+      { id: "column", label: "Column graph" },
+      { id: "list", label: "List of names" },
+    ], round),
+    correctOptionIds: [job.best],
+    feedback: { correct: `Yes — ${DISPLAY_WHY[job.best]}.`, wrong: `For this job, ${DISPLAY_WHY[job.best]}.` },
+  };
+}
+
+// ── Investigate Again: two surveys side by side (AC9M4ST03, L4-ST-02) ────────
+// Class 4A's results beside Class 4B's for the same question, on one scale: the child compares the two
+// data sets (their favourites, a category's two counts) instead of re-running Lesson 1.
+// In each pair exactly one category has more in Class 4B than in 4A, and each class has one clear
+// favourite (the same favourite in half the pairs).
+const AGAIN_PAIRS = [
+  [[8, 5, 3, 6], [4, 9, 3, 6]],
+  [[3, 7, 9, 2], [3, 5, 9, 6]],
+  [[6, 2, 8, 5], [6, 2, 4, 9]],
+  [[5, 9, 4, 3], [2, 9, 4, 7]],
+  [[7, 3, 5, 9], [8, 3, 5, 6]],
+  [[2, 6, 9, 4], [2, 6, 8, 7]],
+];
+export function investigateAgainTask(round: number, target: number): PracticeTask {
+  const survey = pick(INVEST_SURVEYS, round * 3);
+  const [a, b] = pick(AGAIN_PAIRS, round) as [number[], number[]];
+  const cats = (freq: number[]) => survey.cats.map((label, i) => ({ id: `c${i}`, label, color: survey.colors[i]!, count: freq[i]! }));
+  const [catsA, catsB] = [cats(a), cats(b)];
+  const top = (freq: number[]) => freq.indexOf(Math.max(...freq));
+  const [topA, topB] = [top(a), top(b)];
+  const kind = round % 3;
+  // 0: Class 4B's favourite; 1: a category Class 4B chose more often; 2: was the favourite the same?
+  const moreIndex = b.findIndex((value, i) => value > a[i]!);
+  const categoryOptions = rotate(survey.cats.map((label, i) => ({ id: `c${i}`, label })), round);
+  const base = {
+    kind: "statisticaShape" as const, target, display: "columns" as const,
+    title: survey.q.replace(/\?$/, ""),
+    categories: catsA, categoriesB: catsB, setLabelA: "Class 4A", setLabelB: "Class 4B",
+    speakText: "The same question was asked in two classes. Read both graphs and compare the results.",
+  };
+  if (kind === 1) {
+    return {
+      ...base, mode: "investigateAgain",
+      prompt: "Investigate again: which did MORE students choose in Class 4B than in Class 4A?",
+      options: categoryOptions,
+      correctOptionIds: [`c${moreIndex}`],
+      feedback: { correct: `Yes — ${survey.cats[moreIndex]} has ${b[moreIndex]} in Class 4B and ${a[moreIndex]} in Class 4A.`, wrong: "Compare each column in Class 4B with the same column in Class 4A." },
+    };
+  }
+  if (kind === 2) {
+    const same = topA === topB;
+    return {
+      ...base, mode: "investigateAgain",
+      prompt: "Investigate again: did both classes have the same favourite?",
+      options: rotate([{ id: "same", label: `Yes, both chose ${survey.cats[topA]} most` }, { id: "different", label: "No, the classes chose different favourites" }], round),
+      correctOptionIds: [same ? "same" : "different"],
+      feedback: { correct: same ? `Yes — ${survey.cats[topA]} is the tallest column in both classes.` : `Yes — Class 4A chose ${survey.cats[topA]} most, Class 4B chose ${survey.cats[topB]} most.`, wrong: "Find the tallest column in each class, then compare them." },
+    };
+  }
+  return {
+    ...base, mode: "investigateAgain",
+    prompt: "Investigate again: what was Class 4B's favourite?",
+    options: categoryOptions,
+    correctOptionIds: [`c${topB}`],
+    feedback: { correct: `Yes — ${survey.cats[topB]} is Class 4B's tallest column (${b[topB]}).`, wrong: `Look at the Class 4B graph only: its tallest column is ${survey.cats[topB]}.` },
+  };
+}
+
 // ── Lesson map (18 lessons, 6 weeks) — leads with many-to-one + distribution ──
 const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W1 Many-to-One Displays — the key, reading rows, calculating totals
@@ -539,17 +640,30 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W4 Distribution Shape — where it concentrates, its shape, comparing shapes
   "y4-statistics-w4-l1": [shapeConcentratedTask, colReadTask, shapeSpreadTask],
   "y4-statistics-w4-l2": [shapeSpreadTask, shapeConcentratedTask, colInferenceTask],
-  "y4-statistics-w4-l3": [shapeCompareMixedTask, shapeConcentratedTask, colReadTask],
+  // Week 4 and Week 5 Lesson 3 each have a "Which display shows this data best?" task (L4-ST-01).
+  "y4-statistics-w4-l3": [shapeCompareMixedTask, shapeConcentratedTask, displayChoiceTask],
   // W5 Variation — spread, more vs less variation, comparing data sets
   "y4-statistics-w5-l1": [shapeVariationTask, shapeConcentratedTask, colReadTask],
   "y4-statistics-w5-l2": [shapeVariationTask, shapeCompareMixedTask, colInferenceTask],
-  "y4-statistics-w5-l3": [shapeCompareMixedTask, shapeVariationTask, shapeSpreadTask],
+  "y4-statistics-w5-l3": [shapeCompareMixedTask, shapeVariationTask, displayChoiceTask],
   // W6 Investigation — L1 & L2 run the full design->predict->represent->analyse
   // cycle (one investigation per go, ~3-4 min); L3 is quick review practice.
   "y4-statistics-w6-l1": [investigationTask, investigationTask, investigationTask],
-  "y4-statistics-w6-l2": [investigationTask, investigationTask, investigationTask],
+  // L2 "Investigate Again" compares a second class's data with the first (L4-ST-02).
+  "y4-statistics-w6-l2": [investigateAgainTask, investigationTask, investigateAgainTask],
   "y4-statistics-w6-l3": [colReadTask, pictoReadTask, colDiffTask],
 };
+
+/**
+ * Every Level 4 graph carries its title (L4-ST-03): the data's name that starts the question ("Books
+ * borrowed each day"). Generators Level 6 reuses stay as they are; the title is added here, at Level 4.
+ */
+const TITLED_KINDS = new Set<PracticeTask["kind"]>(["statisticaPictograph", "statisticaGraph", "statisticaInference", "statisticaShape"]);
+function titled(task: PracticeTask): PracticeTask {
+  if (!TITLED_KINDS.has(task.kind) || ("title" in task && task.title)) return task;
+  const title = /^(.+?)[.:]\s/.exec(task.prompt)?.[1];
+  return title && title !== "Your data" ? ({ ...task, title } as PracticeTask) : task;
+}
 
 function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
   let t = 10;
@@ -557,11 +671,11 @@ function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
   // rounds start after it; otherwise the first practice question could repeat the teaching one.
   const rounds = [seed + 3, seed + 1, seed + 2];
   return {
-    teaching: () => gens[0](seed, ++t),
+    teaching: () => titled(gens[0](seed, ++t)),
     activities: [
-      () => gens[0](rounds[0]++, ++t),
-      () => gens[1](rounds[1]++, ++t),
-      () => gens[2](rounds[2]++, ++t),
+      () => titled(gens[0](rounds[0]++, ++t)),
+      () => titled(gens[1](rounds[1]++, ++t)),
+      () => titled(gens[2](rounds[2]++, ++t)),
     ],
   };
 }
@@ -602,7 +716,8 @@ function asQuizTask(task: PracticeTask): PracticeTask {
   return { ...quizTask, hideBuildTargets: true, sourceFrequencies: quizTask.categories.map(({ label, count }) => ({ label, count })) };
 }
 
-function weekQuiz(week: number, seen: Set<string>): PracticeTask[] {
+/** [shift] moves every round along for a later attempt's own questions (L4-ALL-J01); 0 is the fixed quiz. */
+function weekQuiz(week: number, seen: Set<string>, shift = 0): PracticeTask[] {
   const data = new Set<string>();
   const buildData = new Set<string>();
   const answers = new Map<string, number>();
@@ -613,22 +728,26 @@ function weekQuiz(week: number, seen: Set<string>): PracticeTask[] {
     const gens = LESSON_GENS[`y4-statistics-w${week}-l${lesson}`]!;
     return Array.from({ length: 5 }, (_, variant) => {
       const target = (lesson - 1) * 5 + variant + 1;
-      let round = 40 + week * 11 + lesson * 5 + variant;
+      let round = 40 + week * 11 + lesson * 5 + variant + shift;
       let task = gens[variant % 3]!(round, target);
       for (let tries = 0; clashes(task) && tries < 40; tries++) task = gens[variant % 3]!(round += 13, target);
       seen.add(questionKey(task));
       data.add(dataKey(task));
       if (isBuild(task)) buildData.add(dataKey(task));
       answers.set(numberAnswerOf(task), (answers.get(numberAnswerOf(task)) ?? 0) + 1);
-      return asQuizTask(task);
+      return asQuizTask(titled(task));
     });
   });
 }
 
-export function buildStatisticaLevel4WeeklyQuiz(week: number): PracticeTask[] {
+/**
+ * A Level 4 week's quiz for one attempt (L4-ALL-J01): each attempt draws its own questions, the same on
+ * every build of that attempt; attempt 0 is the fixed quiz that tests and teacher review use.
+ */
+export function buildStatisticaLevel4WeeklyQuiz(week: number, attempt = 0): PracticeTask[] {
   if (!Number.isInteger(week) || week < 1 || week > 5) throw new Error(`[StatisticaLevel4Quiz] No weekly quiz for Week ${week}.`);
-  // Earlier weeks are built first so no question repeats one from an earlier week's quiz.
+  // Earlier weeks (their fixed quizzes) are built first so no question repeats one from an earlier week's quiz.
   const seen = new Set<string>();
   for (let earlier = 1; earlier < week; earlier++) weekQuiz(earlier, seen);
-  return weekQuiz(week, seen);
+  return weekQuiz(week, seen, quizAttemptRound(attempt));
 }

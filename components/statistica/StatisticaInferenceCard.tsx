@@ -40,7 +40,8 @@ export default function StatisticaInferenceCard({ task, onCorrect, onWrong }: { 
           <StatisticaPlot categories={task.categories} display={task.display} title={task.title} dense />
           <StatisticaPlot categories={second.categories} display={second.display} title={second.title} dense />
         </div>
-      : <StatisticaPlot categories={task.categories} display={task.display} dense={beside} />;
+      // Level 4 prints every graph's title (L4-ST-03); other levels draw the single graph as before.
+      : <StatisticaPlot categories={task.categories} display={task.display} dense={beside} title={level === 4 ? task.title : undefined} />;
 
   // Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
   function submitTyped(text: string) {

@@ -3319,6 +3319,8 @@ export type PracticeTask = (
       // Statistica Level 3 — read a data display and choose the conclusion the
       // data supports (AC9M3ST02/ST03 "make inferences in context").
       kind: "statisticaInference";
+      /** Level 4: the graph's title, drawn above it (L4-ST-03). */
+      title?: string;
       prompt: string;
       speakText: string;
       target: number;
@@ -3342,6 +3344,8 @@ export type PracticeTask = (
       // "calc": total from symbols x key; "compare": how many more; "build": add
       // whole symbols (each = keyUnits) until every row matches its frequency.
       kind: "statisticaPictograph";
+      /** Level 4: the graph's title, drawn above it (L4-ST-03). */
+      title?: string;
       mode: "read" | "calc" | "compare" | "build";
       prompt: string;
       speakText: string;
@@ -3364,7 +3368,10 @@ export type PracticeTask = (
       // "compare"/"variation" show two data sets side by side. A column display
       // plus a multiple-choice judgement about the distribution.
       kind: "statisticaShape";
-      mode: "concentrated" | "spread" | "variation" | "compare";
+      /** Level 4: the graph's title, drawn above it (L4-ST-03). */
+      title?: string;
+      /** "investigateAgain" (Level 4 W6 L2): the same survey in two classes, compared side by side. */
+      mode: "concentrated" | "spread" | "variation" | "compare" | "investigateAgain";
       prompt: string;
       speakText: string;
       target: number;
