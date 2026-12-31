@@ -47,24 +47,29 @@ export function StatisticaRankCard({ task, onCorrect, onWrong }: { task: RankTas
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
-      <StatisticaPlot categories={task.categories} display={pictures ? "pictures" : "columns"} title={task.title} onColumnClick={choose} selectedIds={order} />
-      <div className="mx-auto grid max-w-lg grid-cols-3 gap-2" aria-label="Ranked order">
-        {task.categories.map((_, index) => {
-          const category = task.categories.find((item) => item.id === order[index]);
-          return (
-            <div key={index} className="relative">
-              <button type="button" disabled={!category || settled} onClick={() => !settled && setOrder((current) => current.filter((__, i) => i !== index))} className="min-h-16 w-full rounded-lg border-2 border-dashed border-[#b9caaa] bg-[#fffaf0] p-2 pr-9 text-center text-sm font-black text-[#244531] disabled:opacity-100">
-                <span className="block text-[10px] uppercase text-[#c65b1a]">{index + 1}</span>
-                {category?.label ?? (pictures ? "Tap a column" : "Tap a bar")}
-              </button>
-              <OptionReadAloudButton text={`${index + 1}. ${category?.label ?? "Empty position"}`} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex justify-center gap-2">
-        <button type="button" onClick={() => setOrder([])} disabled={settled || order.length === 0} aria-label="Reset order" className="grid h-12 w-12 place-items-center rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531] disabled:opacity-40"><RotateCcw className="h-5 w-5" /></button>
-        <SubmitButton disabled={settled || order.length !== task.categories.length} onClick={submit} />
+      {/* Level 1: the ranked slots and Check sit beside the graph, so they stay on an iPad screen. */}
+      <div className={pictures ? "grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_300px]" : "space-y-4"}>
+        <StatisticaPlot categories={task.categories} display={pictures ? "pictures" : "columns"} title={task.title} onColumnClick={choose} selectedIds={order} />
+        <div className="space-y-4">
+          <div className={pictures ? "grid gap-2" : "mx-auto grid max-w-lg grid-cols-3 gap-2"} aria-label="Ranked order">
+            {task.categories.map((_, index) => {
+              const category = task.categories.find((item) => item.id === order[index]);
+              return (
+                <div key={index} className="relative">
+                  <button type="button" disabled={!category || settled} onClick={() => !settled && setOrder((current) => current.filter((__, i) => i !== index))} className="min-h-16 w-full rounded-lg border-2 border-dashed border-[#b9caaa] bg-[#fffaf0] p-2 pr-9 text-center text-sm font-black text-[#244531] disabled:opacity-100">
+                    <span className="block text-[10px] uppercase text-[#c65b1a]">{index + 1}</span>
+                    {category?.label ?? (pictures ? "Tap a column" : "Tap a bar")}
+                  </button>
+                  <OptionReadAloudButton text={`${index + 1}. ${category?.label ?? "Empty position"}`} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex justify-center gap-2">
+            <button type="button" onClick={() => setOrder([])} disabled={settled || order.length === 0} aria-label="Reset order" className="grid h-12 w-12 place-items-center rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531] disabled:opacity-40"><RotateCcw className="h-5 w-5" /></button>
+            <SubmitButton disabled={settled || order.length !== task.categories.length} onClick={submit} />
+          </div>
+        </div>
       </div>
     </div>
   );
