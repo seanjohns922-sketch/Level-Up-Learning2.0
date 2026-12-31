@@ -1,3 +1,4 @@
+import { level6WorkedReason } from "@/lib/level6-number-reasons";
 import type { Lesson } from "@/data/programs/year1";
 import type { ActivityType, LessonActivity } from "@/data/programs/types";
 import { LEVEL8_LESSON_MODE } from "@/lib/level8-config";
@@ -26001,7 +26002,16 @@ export function generateQuestion(
 
   const postValidation = validateLessonActivityIntentForLevel(level, lesson, activity, question);
   assertPolicyValidation(postValidation, "post_generate");
-  return question;
+  return withLevel6WorkedReason(lesson, question);
+}
+
+/** Level 6 Number Nexus: a wrong answer shows the question worked out, not the tip shown before it. */
+function withLevel6WorkedReason(lesson: Lesson, question: Year2QuestionData): Year2QuestionData {
+  if (!/^y6-w\d/.test(lesson.id)) return question;
+  const own = (question as { explanation?: unknown }).explanation;
+  if (typeof own === "string" && own.trim()) return question;
+  const reason = level6WorkedReason(question as Parameters<typeof level6WorkedReason>[0]);
+  return reason ? ({ ...question, explanation: reason } as Year2QuestionData) : question;
 }
 
 export function generateQuestionForActivity(
