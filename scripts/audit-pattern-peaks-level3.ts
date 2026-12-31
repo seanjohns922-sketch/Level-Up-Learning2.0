@@ -142,7 +142,8 @@ for (const currentLesson of PATTERN_PEAKS_PROGRAMS["Year 3"][2]!.lessons) {
   const generatedRules = new Set(
     weekThreeQuestions.flatMap((question) => {
       if (!("visual" in question)) return [];
-      if (question.visual?.type === "function_machine_card") return [question.visual.rule];
+      // "Which rule turns 4 into 9?" (Lesson 3) shows the rule as "?": the rule is its answer.
+      if (question.visual?.type === "function_machine_card") return [question.visual.rule === "?" && "answer" in question ? String(question.answer) : question.visual.rule];
       if (question.kind === "multiple_choice" && question.prompt === "Which rule matches every input-output pair?") {
         return [question.answer];
       }
@@ -157,7 +158,8 @@ for (const currentLesson of PATTERN_PEAKS_PROGRAMS["Year 3"][2]!.lessons) {
   for (const question of weekThreeQuestions) {
     if ("visual" in question && question.visual?.type === "input_output_table") {
       assert(
-        question.visual.pairs.every((pair) => Number(pair.input) >= 0 && Number(pair.output) >= 0),
+        // "?" is the output the child finds (Lesson 2); every value shown is a whole number.
+        question.visual.pairs.every((pair) => Number(pair.input) >= 0 && (pair.output === "?" || Number(pair.output) >= 0)),
         `Year 3 Week 3 ${currentLesson.title} generated a negative table value.`,
       );
     }
@@ -728,17 +730,36 @@ for (const week of PATTERN_PEAKS_PROGRAMS["Year 3"]) {
       const total = [...ranks.values()].reduce((sum, count) => sum + count, 0);
       if (total >= 50) assert(Math.max(...ranks.values()) / total <= 0.7, `${currentLesson.title} (${String(activity.config.rotationRole)}): the answer's size gives it away ${JSON.stringify(Object.fromEntries(ranks))}.`);
       if (currentLesson.week === 8 && currentLesson.lesson === 2 && activity.config.rotationRole === "fast_thinking") assert(equalAnswers > 0, "Compare Two Rules never has equal results.");
-      if (currentLesson.week === 5 && activity.config.rotationRole === "fast_thinking") {
-        // PP3-05: "Are both sides equal?" is sometimes No, and the answer matches the balance.
-        let noAnswers = 0;
+      if (currentLesson.week === 5 && activity.config.rotationRole !== "apply_create") {
+        // PP3-05 / L3-PP-01: each Week 5 lesson asks its own question, and every answer matches the sums.
+        // Lesson 1 "Are both sides equal?" and Lesson 2 "True or false?" are each answered both ways.
+        const total = (side: string) => side.split("+").reduce((sum, part) => sum + Number(part), 0);
+        const answers = new Map<string, number>();
         for (let sample = 0; sample < 80; sample += 1) {
           const question = generatePatternPeaksQuestion(3, currentLesson, activity);
-          if (question.kind !== "multiple_choice" || question.visual?.type !== "balance_equation_card") continue;
-          const total = (side: string) => side.split("+").reduce((sum, part) => sum + Number(part), 0);
-          assert.equal(question.answer, total(question.visual.left) === total(question.visual.right) ? "Yes" : "No", `${currentLesson.title}: the balance answer is wrong.`);
-          if (question.answer === "No") noAnswers += 1;
+          if (question.kind !== "multiple_choice") continue;
+          const sentences = question.options.map((option) => option.split(" = "));
+          const visual = question.visual?.type === "balance_equation_card" ? question.visual : null;
+          const role = activity.config.rotationRole;
+          if (currentLesson.lesson === 1 && role === "fast_thinking" && visual) {
+            assert.equal(question.answer, total(visual.left) === total(visual.right) ? "Yes" : "No", `${currentLesson.title}: the balance answer is wrong.`);
+          } else if (currentLesson.lesson === 1 && role === "reasoning" && visual) {
+            const [l, r] = [total(visual.left), total(visual.right)];
+            assert.equal(question.answer, l > r ? "The left side" : r > l ? "The right side" : "Both sides are worth the same", `${currentLesson.title}: the heavier side is wrong.`);
+          } else if (currentLesson.lesson === 2 && role === "fast_thinking" && visual) {
+            assert.equal(question.answer, total(visual.left) === total(visual.right) ? "True" : "False", `${currentLesson.title}: true or false is marked wrongly.`);
+          } else if (currentLesson.lesson === 2 && role === "reasoning" || currentLesson.lesson === 3 && role === "fast_thinking") {
+            // Exactly one sentence is false (Lesson 2) or true (Lesson 3), and it is the answer.
+            const balanced = sentences.filter(([l, r]) => total(l!) === total(r!)).map((s) => s.join(" = "));
+            const wanted = currentLesson.lesson === 2 ? question.options.filter((option) => !balanced.includes(option)) : balanced;
+            assert.deepEqual(wanted, [question.answer], `${currentLesson.title}: "${question.prompt}" has ${wanted.length} right sentences.`);
+          }
+          answers.set(question.answer, (answers.get(question.answer) ?? 0) + 1);
         }
-        assert(noAnswers >= 20 && noAnswers <= 60, `${currentLesson.title}: "Are both sides equal?" is No ${noAnswers} times in 80.`);
+        if (activity.config.rotationRole === "fast_thinking" && currentLesson.lesson < 3) {
+          const no = (answers.get("No") ?? 0) + (answers.get("False") ?? 0);
+          assert(no >= 20 && no <= 60, `${currentLesson.title}: the first question is answered No or False ${no} times in 80.`);
+        }
       }
     }
   }

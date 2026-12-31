@@ -488,6 +488,11 @@ function patternQuestion(lessonId: string, q: Q, ctx: ShowMeWhyContext): ShowMeW
     return show({ kind: "bars", bars: plan.steps.map((s) => (s.sign === "-" ? { parts: [s.change, s.result] as [number, number], unknown: "b" as const } : { parts: [s.from, s.change] as [number, number], unknown: "whole" as const })) }, `Use the inverse: ${step.from} − ${step.change} = ${step.result}, because ${step.change} + ${step.result} = ${step.from}.`);
   }
   const terms = termsOf(q);
+  // "Is Mia right?" / "Which jump breaks her rule?": the strip with its real rule on every jump.
+  if (terms && q.visual?.title === "Check Mia's claim") {
+    const cells = terms.map(Number);
+    return show({ kind: "tape", cells, rule: "×2", given: cells.length }, `Test the claim on every jump: ${cells[0]} + ${cells[0]} = ${cells[1]}, but ${cells[1]} + ${cells[0]} is not ${cells[2]}. Every jump doubles: ${then(cells)}.`);
+  }
   if (terms) {
     const numbers = terms.map((x) => (x === "?" ? null : Number(x)));
     const answer = Number(q.answer);
@@ -522,6 +527,16 @@ const applyRule = (rule: string, n: number): number | null => {
   const k = Number(m[2]);
   return m[1] === "+" ? n + k : m[1] === "×" ? n * k : m[1] === "÷" ? n / k : n - k;
 };
+/** The one-step rule (×k, +k or −k) every complete pair of a table follows, from the first pair; null when none does. */
+function tableRule(pairs: { input: string; output: string }[]): string | null {
+  const full = pairs.filter((p) => p.output !== "?" && p.input !== "?").map((p) => [Number(p.input), Number(p.output)] as const);
+  const [first] = full;
+  if (!first) return null;
+  const [i0, o0] = first;
+  const candidates = [o0 > i0 ? `+${o0 - i0}` : `−${i0 - o0}`, ...(i0 > 0 && o0 % i0 === 0 ? [`×${o0 / i0}`] : [])];
+  return candidates.find((rule) => full.every(([i, o]) => applyRule(rule, i) === o)) ?? null;
+}
+
 /** Pattern Peaks question pictures: decision paths, two-step flows, machines, rule tables, balances, unknown tiles, arrays. */
 function patternVisual(q: Q): ShowMeWhy | null {
   const v = q.visual ?? {};
@@ -533,18 +548,33 @@ function patternVisual(q: Q): ShowMeWhy | null {
       return show({ kind: "decision", value: input, rules: [{ text: `${v.decision} ${v.passLabel}`, holds: even }, ...(even ? [] : [{ text: v.failLabel, holds: true }])], output }, `${input} is ${even ? "even" : "odd"}, so follow the ${even ? "even" : "odd"} path: ${even ? `halve it, ${output}` : `add 1, ${output}`}.`);
     }
     case "function_machine_card": {
-      const input = Number(v.input), out = applyRule(v.rule, input);
-      return out != null ? show({ kind: "tape", cells: [input, out], rule: v.rule.replace(/\s+/g, ""), given: 1 }, `Put ${input} in and apply the rule ${v.rule.replace(/\s+/g, "")}: ${out}.`) : null;
+      // A machine whose rule (or input) is the question: the answer fills the gap.
+      const rule = (v.rule === "?" ? String(q.answer) : v.rule).replace(/\s+/g, "");
+      const input = v.input === "?" ? answer : Number(v.input), out = applyRule(rule, input);
+      if (out == null) return null;
+      const line = v.input === "?" ? `Undo ${rule} from ${v.output}: the input is ${input}, because ${input} ${rule} = ${out}.` : `Put ${input} in and apply the rule ${rule}: ${out}.`;
+      return show({ kind: "tape", cells: [input, out], rule, given: 1 }, line);
     }
     case "input_output_table": {
       const pairs: { input: string; output: string }[] = v.pairs ?? [];
       const outputs = pairs.map((p) => Number(p.output));
       if (/product|increases|doubles/.test(norm(q.prompt)) && outputs.length >= 2) return show({ kind: "tape", cells: outputs, rule: `+${outputs[1] - outputs[0]}`, given: 1 }, `Each time the multiplier goes up by 1, add one more group: ${then(outputs)}.`);
-      const rule = String(q.answer).replace(/\s+/g, "");
-      return show({ kind: "train", cars: pairs.map((p) => ({ label: `${p.input} → ${p.output}`, value: Number(p.input), tone: applyRule(rule, Number(p.input)) === Number(p.output) ? ("right" as const) : undefined })) }, `Test the rule on every pair: ${pairs.map((p) => `${p.input} ${rule} = ${p.output}`).join(", ")}.`);
+      // The rule is the answer, or (a row to check, an output to find) the one every complete pair follows.
+      const asRule = String(q.answer).replace(/\s+/g, "");
+      const named = /\(rule ([^)]+)\)/.exec(String(v.title ?? ""))?.[1]?.replace(/\s+/g, "");
+      const rule = applyRule(asRule, 1) != null ? asRule : named ?? tableRule(pairs);
+      if (!rule) return null;
+      const outOf = (p: { input: string }) => applyRule(rule, Number(p.input));
+      return show({ kind: "train", cars: pairs.map((p) => ({ label: `${p.input} → ${p.output === "?" ? outOf(p) : p.output}`, value: Number(p.input), tone: p.output === "?" || outOf(p) === Number(p.output) ? ("right" as const) : undefined })) }, `Test the rule ${rule} on every pair: ${pairs.map((p) => (p.output === "?" || outOf(p) === Number(p.output) ? `${p.input} ${rule} = ${outOf(p)}` : `${p.input} ${rule} = ${outOf(p)}, not ${p.output}`)).join(", ")}.`);
     }
     case "expression_flow": {
       const cards: { label?: string; tokens: string[]; result?: string }[] = v.cards ?? [];
+      // "Which number sentence is false?": the false one on the balance, both sides worked out.
+      if (v.title === "Test each sentence") {
+        const sides = String(q.answer).split(" = ");
+        const [l, r] = sides.map(evaluate);
+        return l != null && r != null ? show({ kind: "scale", left: { label: sides[0]!, value: l }, right: { label: sides[1]!, value: r, tone: "right" } }, `Work out both sides: ${sides[0]} = ${l} and ${sides[1]} = ${r}. ${l} is not ${r}, so this sentence is false; the others balance.`) : null;
+      }
       if (cards[0]?.label === "Input") {
         let n = Number(cards[0].tokens[0]); const cells = [n], rules: string[] = [];
         for (const card of cards.slice(1)) { const [op, k] = card.tokens; const f = STEP_OP[op]; if (!f) return null; n = f(n, Number(k)); cells.push(n); rules.push(stepLabel(card.tokens)); }

@@ -336,12 +336,18 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
       ],
     };
     if (role === "reasoning") {
-      // Real slips on both sides of the answer: stopping after Step 1 or doubling first (smaller),
-      // adding again or doubling twice (larger).
-      const below = shuffle([input + add, input * 2 + add]);
-      const above = shuffle([output + add, output * 2]);
-      const fromBelow = rand(0, 2);
-      return mcq("Which output follows both steps in order?", output, [...below.slice(0, fromBelow), ...above.slice(0, 2 - fromBelow)], "Complete Step 1 before Step 2.", flow);
+      // "Create and Check" (L3-PP-01): check someone else's run of the algorithm. The claim is right,
+      // or it doubled first, or it left the doubling out; exactly one choice says which.
+      const slip = pick(["right", "doubledFirst", "stopped"] as const);
+      const claim = slip === "right" ? output : slip === "doubledFirst" ? input * 2 + add : input + add;
+      const verdicts = { right: "Yes — both steps are done in order", doubledFirst: "No — the doubling was done first", stopped: "No — the doubling was left out" } as const;
+      return mcq(
+        `Kai ran this algorithm and got ${claim}. Is Kai right?`,
+        verdicts[slip],
+        (Object.keys(verdicts) as Array<keyof typeof verdicts>).filter((key) => key !== slip).map((key) => verdicts[key]),
+        "Run both steps yourself, in order, then compare with Kai's output.",
+        flow,
+      );
     }
     return typed("Follow both steps. What is the final output?", output, "Keep the steps in the stated order.", flow);
   }
@@ -418,17 +424,53 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
     // Every Week 3 lesson practises all three rules. Subtraction starts at 3 or
     // above so Level 3 learners never encounter a negative input or output.
     const operation = pick(operations);
+    const others = operations.filter((item) => item.label !== operation.label);
     const input = rand(Math.max(3, operation.minimumInput), 12);
     const output = operation.apply(input);
     const tableStart = rand(operation.minimumInput, Math.max(operation.minimumInput, 5));
     const pairs: Array<[number, number]> = [tableStart, tableStart + 1, tableStart + 2].map((value) => [value, operation.apply(value)]);
+
+    // Lesson 2 "Discover the Rule" (L3-PP-01): the rule is found from pairs, then used.
+    if (lessonNumber === 2) {
+      if (role === "fast_thinking") {
+        return mcq("Which rule matches every input-output pair?", operation.label, others.map((item) => item.label), "A rule must work for every row, not just one.", tableVisual("Rule decoder", pairs));
+      }
+      if (role === "reasoning") {
+        // 2 -> 4 fits both +2 and ×2; only ×2 fits the later pairs.
+        const start = rand(2, 4);
+        const doubles: Array<[number, number]> = [start, start + 1, start + 3].map((value) => [value, value * 2]);
+        return mcq("Two rules fit the first pair. Which rule fits every pair?", "×2", [`+${start}`, "+5"], "Test each rule on every pair, not just the first.", tableVisual("Test every pair", doubles));
+      }
+      const asked = tableStart + 4;
+      return typed(`Find the rule from the table. What is the output for ${asked}?`, operation.apply(asked), "Work out the rule from the pairs first.", tableVisual("Discover, then use, the rule", [...pairs, [asked, "?"]]));
+    }
+
+    // Lesson 3 "Build a Rule Machine" (L3-PP-01): choose or test the rule a machine needs.
+    if (lessonNumber === 3) {
+      if (role === "fast_thinking") {
+        return mcq(`Which rule turns ${input} into ${output}?`, operation.label, others.map((item) => item.label).filter((label) => operations.find((item) => item.label === label)!.apply(input) !== output), "Try each rule on the input.", machineVisual("Build the machine", input, "?", output));
+      }
+      if (role === "reasoning") {
+        // The pairs fit only the chosen rule; each other rule fails at least one of them.
+        const two: Array<[number, number]> = [input, input + 2].map((value) => [value, operation.apply(value)]);
+        return mcq("Which rule should the machine use to make both outputs?", operation.label, others.map((item) => item.label), "A machine uses one rule for every input. Test it on both.", tableVisual("Build a machine for both", two));
+      }
+      return typed(`The machine uses ${operation.label}. Which input makes ${output}?`, input, "Work backwards: undo the rule.", machineVisual("Test the machine", "?", operation.label, output));
+    }
+
+    // Lesson 1 "Inputs and Outputs": run the machine, and check a whole table of outputs.
     if (role === "fast_thinking") {
       // Wrong choices are real slips: another rule's output, or the input left unchanged.
       const slips = [...new Set([...operations.map((item) => item.apply(input)), input])].filter((value) => value !== output && value > 0);
       return mcq("What output does the machine make?", output, slips.slice(0, 3), "Apply the operation to the input once.", machineVisual("Function machine", input, operation.label, "?"));
     }
     if (role === "reasoning") {
-      return mcq("Which rule matches every input-output pair?", operation.label, operations.filter((item) => item.label !== operation.label).map((item) => item.label), "A rule must work for every row, not just one.", tableVisual("Rule decoder", pairs));
+      // One output in the table is off by 1 or 2; the child runs the rule on every input to find it.
+      const wrongRow = rand(0, 2);
+      const slip = pick([-2, -1, 1, 2].filter((change) => pairs[wrongRow]![1] + change > 0));
+      const shown = pairs.map(([inp, out], row): [number, number] => [inp, row === wrongRow ? out + slip : out]);
+      const rowLabel = ([inp, out]: [number, number]) => `${inp} → ${out}`;
+      return mcq(`The machine uses ${operation.label}. Which row of the table is wrong?`, rowLabel(shown[wrongRow]!), shown.filter((_, row) => row !== wrongRow).map(rowLabel), "Run the rule on every input and compare.", tableVisual(`Check every row (rule ${operation.label})`, shown));
     }
     return typed("Use the rule to calculate the missing output.", output, `Start with ${input}, then apply ${operation.label}.`, machineVisual("Build the output", input, operation.label, "?"));
   }
@@ -466,6 +508,30 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
   if (week === 5) {
     const { a, b, total, c, d } = freshYear3Week5Numbers(lessonNumber);
     const visual = balanceVisual("Keep both sides equal", `${a} + ${b}`, `${c} + ${d}`);
+    // L3-PP-01: each lesson has its own task (Lesson 1 compares the sides, Lesson 2 tests true and false
+    // sentences, Lesson 3 chooses an equivalent sentence); every lesson ends on the balance.
+    if (lessonNumber === 1 && role === "reasoning") {
+      const off = pick([-3, -2, -1, 1, 2, 3].filter((change) => d + change > 0));
+      const answer = off > 0 ? "The right side" : "The left side";
+      return mcq("Which side is worth more?", answer, [off > 0 ? "The left side" : "The right side", "Both sides are worth the same"], "Work out each side, then compare.", balanceVisual("Which side is heavier?", `${a} + ${b}`, `${c} + ${d + off}`));
+    }
+    if (lessonNumber === 2 && role === "fast_thinking") {
+      // The usual slip: reading "=" as "write the answer next", so the total is carried on (a + b = total + c).
+      const form = pick(["running", "swap", "split", "splitOff"] as const);
+      const sentence = form === "running" ? [`${a} + ${b}`, `${total} + ${c}`] : form === "swap" ? [`${a} + ${b}`, `${b} + ${a}`] : form === "split" ? [`${a} + ${b}`, `${c} + ${d}`] : [`${a} + ${b}`, `${c} + ${d + 1}`];
+      const isTrue = form === "swap" || form === "split";
+      return mcq(`True or false? ${sentence[0]} = ${sentence[1]}`, isTrue ? "True" : "False", [isTrue ? "False" : "True"], "Work out both sides before you decide.", balanceVisual("True or false?", sentence[0]!, sentence[1]!));
+    }
+    if (lessonNumber === 2 && role === "reasoning") {
+      // Two true sentences and one false one (off by 1 or 2), so only one choice is false.
+      const off = pick([-2, -1, 1, 2].filter((change) => d + change > 0));
+      const sentences = [`${a} + ${b} = ${b} + ${a}`, `${a} + ${b} = ${c} + ${d}`, `${a} + ${b} = ${c} + ${d + off}`];
+      return mcq("Which number sentence is false?", sentences[2]!, sentences.slice(0, 2), "Work out both sides of every sentence.", promptVisual("Test each sentence", sentences.map((sentence) => ({ tokens: sentence.split(" ") }))));
+    }
+    if (lessonNumber === 3 && role === "fast_thinking") {
+      // Wrong choices: one part off by 1, and the total carried on as a part.
+      return mcq(`Which sentence is equivalent to ${a} + ${b}?`, `${a} + ${b} = ${c} + ${d}`, [`${a} + ${b} = ${c} + ${d + 1}`, `${a} + ${b} = ${total} + ${c}`], "Both sides must make the same total.", balanceVisual("Make it balance", `${a} + ${b}`, `${c} + ?`));
+    }
     if (role === "fast_thinking") {
       // About half the balances are off by 1-3, so "Yes" is not always the answer.
       const off = rand(0, 1) === 0 ? 0 : pick([-3, -2, -1, 1, 2, 3].filter((change) => d + change > 0));
@@ -733,8 +799,30 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
     );
   }
 
+  if (week === 8 && lessonNumber === 3) return year3JustifyAndDiagnose(role);
+
   const mixedWeek = ((lessonNumber - 1) % 3) + 3;
   return year3Question(mixedWeek, lessonNumber, role);
+}
+
+/**
+ * Level 3 Week 8 Lesson 3 "Justify and Diagnose" (L3-PP-01): Mia claims a doubling pattern adds the
+ * first term each time. The child checks the claim, finds the first jump that breaks it, and corrects
+ * the pattern with the real rule.
+ */
+function year3JustifyAndDiagnose(role: RotationRole): Year2QuestionData {
+  const start = pick([2, 3, 4, 5, 10]);
+  const terms = [start, start * 2, start * 4, start * 8];
+  const claim = `add ${start}`;
+  const strip = sequenceVisual("Check Mia's claim", terms, [null, null, null]);
+  if (role === "fast_thinking") {
+    return mcq(`Mia says this pattern is "${claim} each time". Is she right?`, "No — each term doubles", [`Yes — each term adds ${start}`, "No — each term halves"], "Test the claim on every jump, not just the first.", strip);
+  }
+  if (role === "reasoning") {
+    const jump = (index: number) => `${terms[index]} to ${terms[index + 1]}`;
+    return mcq(`Mia says "${claim} each time". Which is the first jump that breaks her rule?`, jump(1), [jump(0), jump(2)], `Try ${claim} on each jump in order.`, strip);
+  }
+  return typed("Correct the pattern with the real rule. What comes next?", terms[3]! * 2, "Find the rule that works for every jump, then use it.", sequenceVisual("Correct the pattern", [...terms, "?"]));
 }
 
 /** A whole number from min to max that is not `avoid`. */

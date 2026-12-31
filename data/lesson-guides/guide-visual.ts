@@ -61,6 +61,8 @@ export type ScenePart = PartBase & (
   | { type: "line"; min: number; max: number; tick: number; labelEvery?: number; jumps?: { from: number; to: number; text?: string; step?: number }[]; marks?: { value: number; text?: string; step?: number; tone?: "answer" | "unknown" }[] }
   | { type: "pictograph"; icon: string; rows: { label: string; n: number; icon?: string; /** One more symbol cut in half. */ half?: boolean }[] }
   | { type: "balance"; object: string; cubes: number; cubeSize?: "big" | "small" }
+  /** A number sentence on a pan balance: each side's expression on its pan; the beam tips to the bigger value. */
+  | { type: "equalBalance"; left: string; right: string; leftValue: number; rightValue: number }
   | { type: "chips"; items: string[]; marked?: number[]; markStep?: number; arrows?: boolean }
   | { type: "visual"; visual: Exclude<GuideVisual, { kind: "scene" }> }
   | { type: "compass"; from: "north" | "east" | "south" | "west"; turns: number; turnStep?: number }
@@ -100,6 +102,7 @@ export function scenePartSpeech(p: ScenePart): string {
     case "line": return `${lead}A number line from ${said(p.min)} to ${said(p.max)}.${(p.jumps ?? []).map((j) => ` A jump from ${said(j.from)} to ${said(j.to)}${j.text ? `, ${j.text}` : ""}.`).join("")}${(p.marks ?? []).map((m) => ` ${m.text ?? said(m.value)} is marked.`).join("")}`;
     case "pictograph": return `${lead}A picture graph. ${p.rows.map((r) => `${r.label}: ${r.n}${r.half ? " and a half" : ""}`).join(", ")}.`;
     case "balance": return `${lead}A balance: ${p.object} on one side and ${plural(p.cubes, "cube")} on the other, level.`;
+    case "equalBalance": return `${lead}A balance with ${p.left} on one side and ${p.right} on the other${p.leftValue === p.rightValue ? ", level" : ""}.`;
     case "chips": return `${lead}${p.items.join(p.arrows ? ", then " : ", ")}${p.marked?.length ? `. Marked: ${p.marked.map((i) => p.items[i]).join(", ")}` : ""}.`;
     case "visual": return lead + guideVisualSpeech(p.visual);
     case "compass": return `${lead}A compass. Starting facing ${p.from}, ${plural(p.turns, "quarter turn")} clockwise.`;

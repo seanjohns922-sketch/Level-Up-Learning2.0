@@ -624,32 +624,44 @@
   }
  },
  "5:1": {
-  "idea": "The equals sign means both sides have the same value.",
-  "example": "9 + 6 = 4 + ? → 15 = 4 + 11",
+  "idea": "The equals sign means both sides have the same value, like a balance that stays level.",
+  "example": "9 + 6 and 8 + 7 → 15 and 15 → balanced",
   "steps": [
-   "Work out the side you know: 9 + 6 = 15.",
-   "The other side must also make 15.",
-   "4 + 11 = 15, so the missing number is 11."
+   "Work out the left side: 9 + 6 = 15.",
+   "Work out the right side: 8 + 7 = 15.",
+   "Both make 15, so the balance is level and the sides are equal."
   ],
-  "tip": "Equals means 'is the same as', not 'write the answer'.",
+  "tip": "Work out each side before you decide.",
   "visual": {
    "kind": "scene",
    "rows": [
     [
      {
-      "type": "text",
-      "text": "9 + 6 = 4 + ?",
+      "type": "equalBalance",
+      "left": "9 + 6",
+      "right": "8 + 7",
+      "leftValue": 15,
+      "rightValue": 15,
       "focus": [
-       1
+       1,
+       2
       ]
      }
     ],
     [
      {
-      "type": "text",
-      "text": "15 = 4 + ?",
-      "step": 2,
+      "type": "chips",
+      "items": [
+       "Left: 15",
+       "Right: 15"
+      ],
+      "marked": [
+       0,
+       1
+      ],
+      "markStep": 2,
       "focus": [
+       1,
        2
       ]
      }
@@ -657,7 +669,7 @@
     [
      {
       "type": "text",
-      "text": "? = 11",
+      "text": "15 = 15, balanced",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -738,8 +750,11 @@
    "rows": [
     [
      {
-      "type": "text",
-      "text": "20 + 11 = 8 + ?",
+      "type": "equalBalance",
+      "left": "20 + 11",
+      "right": "8 + ?",
+      "leftValue": 31,
+      "rightValue": 8,
       "focus": [
        1
       ]
@@ -1192,21 +1207,32 @@
   }
  },
  "8:3": {
-  "idea": "Test a claim and fix it using evidence.",
-  "example": "13 + 9 = 9 + ? → 13, because order doesn't change a sum",
+  "idea": "Test a claim on every step, then fix it with evidence.",
+  "example": "Mia: 5, 10, 20, 40 adds 5 each time → no, it doubles",
   "steps": [
-   "Work out the known side: 22.",
-   "Find the value that makes the other side 22.",
-   "Explain why it works."
+   "Test the first jump: 5 + 5 = 10. It works.",
+   "Test the next jump: 10 + 5 = 15, not 20. The claim breaks here.",
+   "Every jump doubles, so the next term is 40 × 2 = 80."
   ],
-  "tip": "Give a reason, not just the answer.",
+  "tip": "One jump that works is not enough: test them all.",
   "visual": {
    "kind": "scene",
    "rows": [
     [
      {
-      "type": "text",
-      "text": "13 + 9 = 9 + ?",
+      "type": "chips",
+      "items": [
+       "5",
+       "10",
+       "20",
+       "40"
+      ],
+      "arrows": true,
+      "marked": [
+       0,
+       1
+      ],
+      "markStep": 1,
       "focus": [
        1
       ]
@@ -1215,9 +1241,7 @@
     [
      {
       "type": "text",
-      "text": "? = 13",
-      "big": true,
-      "tone": "answer",
+      "text": "10 + 5 = 15, not 20 ✗",
       "step": 2,
       "focus": [
        2
@@ -1227,7 +1251,9 @@
     [
      {
       "type": "text",
-      "text": "Order doesn't change a sum: both make 22",
+      "text": "Rule: × 2. Next: 80",
+      "big": true,
+      "tone": "answer",
       "step": 3,
       "focus": [
        3

@@ -145,6 +145,20 @@ function Balance({ p }: { p: Extract<ScenePart, { type: "balance" }> }) {
   </div>;
 }
 
+/** Two sides of a number sentence on a pan balance: level when they are equal, tipped to the bigger side. */
+function EqualBalance({ p }: { p: Extract<ScenePart, { type: "equalBalance" }> }) {
+  const tilt = Math.max(-10, Math.min(10, (p.rightValue - p.leftValue) * 2));
+  const pan = (text: string, x: number) => <g><path d={`M${x - 46} 62h92l-12 16h-68z`} fill={MINT} stroke={INK} strokeWidth="3" /><text x={x} y="54" textAnchor="middle" fontSize="20" fontWeight="900" fill={INK}>{text}</text></g>;
+  return <svg viewBox="0 0 280 150" className="w-72" role="img" aria-label={`${p.left} on one side, ${p.right} on the other`}>
+    <path d="M140 40v86M100 128h80" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+    <g style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "140px 40px" }}>
+      <path d="M40 40h200" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+      <path d="M50 40v22M230 40v22" stroke={INK} strokeWidth="3" />
+      {pan(p.left, 50)}{pan(p.right, 230)}
+    </g>
+  </svg>;
+}
+
 // Units are drawn to the width of the object above them, so a row really does measure it.
 function Units({ p }: { p: Extract<ScenePart, { type: "units" }> }) {
   const w = p.width / p.n, h = p.unit === "domino" ? 34 : p.unit === "clip" ? 20 : 36;
@@ -291,6 +305,7 @@ function Part({ p, step }: { p: ScenePart; step: Step }) {
     case "line": body = <NumberLineView p={p} step={step} />; break;
     case "pictograph": body = <Pictograph p={p} />; break;
     case "balance": body = <Balance p={p} />; break;
+    case "equalBalance": body = <EqualBalance p={p} />; break;
     case "chips": { const marked = after(p.markStep, step) ? p.marked ?? [] : [];
       body = <div className="flex flex-wrap justify-center gap-1.5">{p.items.map((c, i) => <span key={i} className="flex items-center gap-1.5">{p.arrows && i > 0 && <span className="font-black" style={{ color: TEAL }}>→</span>}<span className="rounded-xl border-2 px-3 py-1.5 text-base font-black transition-colors duration-300" style={{ borderColor: marked.includes(i) ? TEAL : "#c8e6df", background: marked.includes(i) ? TEAL : "#fff", color: marked.includes(i) ? "#fff" : INK }}>{c}</span></span>)}</div>; break; }
     case "compass": body = <Compass p={p} step={step} />; break;

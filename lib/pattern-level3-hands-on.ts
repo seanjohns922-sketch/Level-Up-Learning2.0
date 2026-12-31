@@ -6,7 +6,7 @@ import type { Level3HandsOn } from "@/lib/level3-hands-on";
 type QuestionLike = { kind: string; prompt: string; answer?: unknown; visual?: unknown };
 
 /**
- * W5 L1-L3 and W8 L3 "Complete the equivalent sentence: 22 + 5 = 4 + ?": both sides sit on a balance
+ * W5 L1-L3 "Complete the equivalent sentence: 22 + 5 = 4 + ?": both sides sit on a balance
  * as weights, and the child drags 10, 5 and 1 tiles onto the light side until the beam is level,
  * then types the missing part. W4 L1 "Use the inverse: 31 − 8 = ?" fills the Level 3 bar model.
  */
@@ -37,7 +37,7 @@ export function patternLevel3HandsOn(lessonId: string, question: QuestionLike): 
   if (!lesson || question.kind !== "typed_response" || typeof question.answer !== "string" || !/^\d+$/.test(question.answer)) return null;
   const answer = Number(question.answer);
 
-  if ((lesson.week === 5 || (lesson.week === 8 && lesson.lesson === 3))) {
+  if (lesson.week === 5) {
     const match = EQUIVALENT.exec(question.prompt);
     if (!match) return null;
     const [a, b, known] = [Number(match[1]), Number(match[2]), Number(match[3])];
