@@ -50,12 +50,13 @@ export function nextFitZoom(
   { fit, natural, current, now, holdSmallest = false }: { fit: number; natural: number; current: number; now: number; holdSmallest?: boolean },
 ): FitZoomState {
   const previous = state.zoom;
-  let { ceiling, ceilingNatural } = state;
-  if (ceiling !== null && ceilingNatural !== null && Math.abs(natural - ceilingNatural) > FIT_NATURAL_TOLERANCE) {
+  const { ceiling } = state;
+  if (ceiling !== null && state.ceilingNatural !== null && Math.abs(natural - state.ceilingNatural) > FIT_NATURAL_TOLERANCE) {
     // The content changed: start fresh.
     return nextFitZoom({ ...INITIAL_FIT_ZOOM, zoom: previous }, { fit, natural, current, now, holdSmallest });
   }
-  if (ceiling !== null && ceilingNatural === null && Math.abs(current - ceiling) < 1e-6) ceilingNatural = natural;
+  // Note the content's height the first time it is measured at the settled zoom.
+  const ceilingNatural = ceiling !== null && state.ceilingNatural === null && Math.abs(current - ceiling) < 1e-6 ? natural : state.ceilingNatural;
   const next = ceiling === null ? fit : Math.min(fit, ceiling);
 
   if (next < previous) {
