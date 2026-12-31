@@ -17,6 +17,9 @@ import { getLastProgramWeek } from "@/lib/program-weeks";
 import { practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
 import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-module";
 import { typedQuantityWords } from "@/lib/typed-answers";
+import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
+import { buildLevelOneVoyageQuiz } from "@/data/activities/starpath/level1/voyageQuiz";
+import { buildStatisticaLevel1WeeklyQuiz } from "@/data/activities/statistica/level1";
 
 const root = process.cwd();
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
@@ -162,9 +165,33 @@ for (const [file, report] of [
   ["components/measurelands/MeasurelandsTime24Card.tsx", "onWrong(o)"],
 ] as const) assert.ok(read(file).includes(report), `${file} no longer reports the child's answer.`);
 const voyage = read("components/starpath/StarpathVoyageQuiz.tsx");
-assert.match(voyage, /return reviewAnswerText\(response, task\) \?\? "Incorrect attempt";/, "The realm quiz review can show a raw answer.");
-assert.match(voyage, /return reviewAnswerText\(taskCorrectAnswer\(task\), task\)/, "The realm quiz review can show a raw right answer.");
+const voyageWords = read("lib/voyage-review-answer.ts");
+assert.match(voyage, /import \{ correctAnswerForReview, studentAnswerForReview \} from "@\/lib\/voyage-review-answer";/, "The realm quiz review no longer uses the shared review words.");
+assert.match(voyageWords, /reviewAnswerText\(response, task\) \?\? "Incorrect attempt";/, "The realm quiz review can show a raw answer.");
+assert.match(voyageWords, /reviewAnswerText\(taskCorrectAnswer\(task\), task\)/, "The realm quiz review can show a raw right answer.");
 assert.match(voyage, /getPracticeTaskWrongExplanation\(reviewTask\)/, "The realm quiz review does not use the item's explanation.");
+// Ground and Level 1 Starpath and Level 1 Statistica (every attempt): both review lines are words for
+// every question and every choice, never an id ("pic-5-0") or "See the data model shown in the question".
+const earlyBanks: [string, PracticeTask[]][] = [];
+for (let week = 1; week <= 8; week += 1) earlyBanks.push([`Starpath Ground W${week}`, getStarpathQuizTasks("ground", week) ?? []]);
+for (let attempt = 0; attempt < 3; attempt += 1) for (let week = 1; week <= 8; week += 1) {
+  try { earlyBanks.push([`Starpath L1 W${week} A${attempt}`, buildLevelOneVoyageQuiz(week, attempt)]); } catch { /* no quiz that week */ }
+  earlyBanks.push([`Statistica L1 W${week} A${attempt}`, buildStatisticaLevel1WeeklyQuiz(week, attempt) ?? []]);
+}
+let earlyItems = 0;
+for (const [where, tasks] of earlyBanks) for (const [index, task] of tasks.entries()) {
+  const correct = correctAnswerForReview(task);
+  assert.ok(!/See the data model/.test(correct), `${where} Q${index + 1}: "Correct answer" is the old placeholder.`);
+  assertWords(correct, `${where} Q${index + 1} "Correct answer"`);
+  const placements = ((task as { placements?: { id: string }[] }).placements ?? []).map((placement) => placement.id);
+  for (const id of [...optionIds(task), ...placements]) {
+    const words = studentAnswerForReview(task, id);
+    assert.ok(!OLD_PLACEHOLDERS.test(words), `${where} Q${index + 1} pressed ${id}: "Your answer" is a placeholder.`);
+    assertWords(words, `${where} Q${index + 1} pressed ${id}`);
+  }
+  earlyItems += 1;
+}
+assert.ok(earlyItems > 500, `Only ${earlyItems} Ground and Level 1 realm quiz items were checked.`);
 for (const file of ["app/level8/quiz/page.tsx", "app/level7/quiz/page.tsx"]) assert.ok(fs.existsSync(path.join(root, file)));
 assert.match(read("components/lesson/level8/QuizClient.tsx"), /StarpathVoyageQuiz/, "Level 8 quizzes no longer use the shared quiz review.");
 assert.match(read("components/lesson/cave7/Cave7QuizClient.tsx"), /StarpathVoyageQuiz/, "Level 7 quizzes no longer use the shared quiz review.");

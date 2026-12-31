@@ -64,6 +64,14 @@ function groundChoiceWords(task: PracticeTask, id: string): string | null {
       const planned = getBuildObject(option.objectId).pieces.find((piece) => piece.id === option.swap!.pieceId)?.shape;
       return `Build ${index + 1}: it has a ${option.swap.shape}${planned ? ` where the plan has a ${planned}` : ""}`;
     }
+    case "starpathShapeName": {
+      const option = task.options.find((candidate) => candidate.id === id);
+      return option ? capitalise(option.name) : null;
+    }
+    // Same or different, and what changed (colour, size or shape), read as the buttons do.
+    case "starpathShapeCompare":
+    case "starpathWhatChanged":
+      return /^[a-z ]+$/.test(id) ? capitalise(id) : null;
     case "starpathShapeScene":
       return (task.objects?.includes(id) ?? /^[a-z]+$/.test(id)) ? theObject(id, { capital: true }) : null;
     case "starpathShapeBuilder":
@@ -87,6 +95,9 @@ function groundCorrectWords(task: PracticeTask): string | null {
       return words.every((word): word is string => word != null) ? words.map((word, index) => (index ? word.charAt(0).toLowerCase() + word.slice(1) : word)).join(", then ") : null;
     }
     case "starpathShapeScene": return groundChoiceWords(task, task.correctObjectId);
+    case "starpathShapeName": return groundChoiceWords(task, task.correctOptionId);
+    case "starpathShapeCompare":
+    case "starpathWhatChanged": return groundChoiceWords(task, task.answer);
     case "starpathBuildShapeIdentify": return shapeList(task.targetShapes);
     case "starpathOddOneOut": {
       const shape = task.options.find((option) => option.id === task.oddOptionId)?.shape;
