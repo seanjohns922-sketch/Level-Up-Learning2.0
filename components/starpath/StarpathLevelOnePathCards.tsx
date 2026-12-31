@@ -466,6 +466,9 @@ export function StarpathRouteRecordCard({
   const [moves, setMoves] = useState<Direction[]>([]);
   const [wrong, setWrong] = useState(false);
   const trail = routeTrail(task.start, task.route);
+  // Level 1 lessons and quizzes: the controls sit beside the map, so Send directions stays on an
+  // iPad screen. Tests set no level, so they keep the controls under the map.
+  const beside = useLessonLevel() === 1;
 
   function add(direction: Direction) {
     if (moves.length >= task.route.length) return;
@@ -491,93 +494,95 @@ export function StarpathRouteRecordCard({
       <div className="mb-4 rounded-xl border-2 border-cyan-300 bg-cyan-50 px-4 py-3 text-center text-sm font-black text-indigo-950">
         Read the glowing trail from step 1. Record the same moves for your friend.
       </div>
-      <DirectionGrid cols={task.cols} rows={task.rows}>
-        {trail.map(({ cell, direction, step }) => {
-          const Icon = ARROW_ICON[direction];
-          return (
-            <GridMarker key={`trail-${step}`} cell={cell} cols={task.cols} rows={task.rows} z={8}>
-              <div className="flex h-3/5 w-3/5 items-center justify-center gap-0.5 rounded-lg border border-cyan-200 bg-cyan-300/30 text-cyan-50 shadow-[0_0_16px_rgba(34,211,238,0.45)]">
-                <span className="text-[10px] font-black">{step}</span>
-                <Icon className="h-3 w-3" strokeWidth={3} />
-              </div>
-            </GridMarker>
-          );
-        })}
-        <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={10}>
-          <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
-            <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
-          </div>
-        </GridMarker>
-        <GridMarker cell={task.start} cols={task.cols} rows={task.rows} z={20}>
-          <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
-        </GridMarker>
-      </DirectionGrid>
-
-      <div className="mx-auto mt-4 max-w-xl">
-        <div className={[
-          "mb-3 flex min-h-14 flex-wrap items-center gap-2 rounded-xl border-2 border-dashed bg-violet-50/60 p-2",
-          wrong ? "sp-path-shake border-rose-400" : "border-violet-200",
-        ].join(" ")}>
-          {moves.length === 0 ? (
-            <span className="px-2 text-sm font-semibold text-slate-500">
-              Add the directions shown by the numbered trail.
-            </span>
-          ) : moves.map((direction, index) => {
+      <div className={beside ? "grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_300px]" : undefined}>
+        <DirectionGrid cols={task.cols} rows={task.rows}>
+          {trail.map(({ cell, direction, step }) => {
             const Icon = ARROW_ICON[direction];
             return (
-              <span key={`${direction}-${index}`} className="flex items-center gap-1 rounded-lg border-2 border-violet-200 bg-white px-2.5 py-1.5 text-sm font-black text-indigo-950">
-                <span className="text-xs text-violet-500">{index + 1}</span>
-                <Icon className="h-4 w-4" strokeWidth={2.75} />
+              <GridMarker key={`trail-${step}`} cell={cell} cols={task.cols} rows={task.rows} z={8}>
+                <div className="flex h-3/5 w-3/5 items-center justify-center gap-0.5 rounded-lg border border-cyan-200 bg-cyan-300/30 text-cyan-50 shadow-[0_0_16px_rgba(34,211,238,0.45)]">
+                  <span className="text-[10px] font-black">{step}</span>
+                  <Icon className="h-3 w-3" strokeWidth={3} />
+                </div>
+              </GridMarker>
+            );
+          })}
+          <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={10}>
+            <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
+              <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
+            </div>
+          </GridMarker>
+          <GridMarker cell={task.start} cols={task.cols} rows={task.rows} z={20}>
+            <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
+          </GridMarker>
+        </DirectionGrid>
+
+        <div className={beside ? "w-full" : "mx-auto mt-4 max-w-xl"}>
+          <div className={[
+            "mb-3 flex min-h-14 flex-wrap items-center gap-2 rounded-xl border-2 border-dashed bg-violet-50/60 p-2",
+            wrong ? "sp-path-shake border-rose-400" : "border-violet-200",
+          ].join(" ")}>
+            {moves.length === 0 ? (
+              <span className="px-2 text-sm font-semibold text-slate-500">
+                Add the directions shown by the numbered trail.
               </span>
-            );
-          })}
-        </div>
+            ) : moves.map((direction, index) => {
+              const Icon = ARROW_ICON[direction];
+              return (
+                <span key={`${direction}-${index}`} className="flex items-center gap-1 rounded-lg border-2 border-violet-200 bg-white px-2.5 py-1.5 text-sm font-black text-indigo-950">
+                  <span className="text-xs text-violet-500">{index + 1}</span>
+                  <Icon className="h-4 w-4" strokeWidth={2.75} />
+                </span>
+              );
+            })}
+          </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {(Object.keys(ARROW_ICON) as Direction[]).map((direction) => {
-            const Icon = ARROW_ICON[direction];
-            return (
-              <button
-                key={direction}
-                type="button"
-                disabled={moves.length >= task.route.length}
-                onClick={() => add(direction)}
-                className="flex h-12 min-w-12 items-center justify-center gap-1 rounded-xl border-2 border-violet-300 bg-white px-3 text-indigo-950 transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md active:scale-95 disabled:opacity-30"
-              >
-                <Icon className="h-5 w-5" strokeWidth={2.75} />
-                <span className="text-sm font-black">{DIRECTION_WORD[direction]}</span>
-              </button>
-            );
-          })}
-        </div>
+          <div className={beside ? "grid grid-cols-2 gap-2" : "flex flex-wrap items-center justify-center gap-2"}>
+            {(Object.keys(ARROW_ICON) as Direction[]).map((direction) => {
+              const Icon = ARROW_ICON[direction];
+              return (
+                <button
+                  key={direction}
+                  type="button"
+                  disabled={moves.length >= task.route.length}
+                  onClick={() => add(direction)}
+                  className="flex h-12 min-w-12 items-center justify-center gap-1 rounded-xl border-2 border-violet-300 bg-white px-3 text-indigo-950 transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md active:scale-95 disabled:opacity-30"
+                >
+                  <Icon className="h-5 w-5" strokeWidth={2.75} />
+                  <span className="text-sm font-black">{DIRECTION_WORD[direction]}</span>
+                </button>
+              );
+            })}
+          </div>
 
-        <div className="mt-3 flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMoves((previous) => previous.slice(0, -1))}
-            disabled={moves.length === 0}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700 disabled:opacity-30"
-          >
-            <X className="h-4 w-4" strokeWidth={3} /> Undo
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMoves([]);
-              setWrong(false);
-            }}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700"
-          >
-            <RotateCcw className="h-4 w-4" strokeWidth={3} /> Reset
-          </button>
-          <button
-            type="button"
-            onClick={sendDirections}
-            disabled={moves.length !== task.route.length}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-violet-700 px-6 font-black text-white shadow-lg transition hover:bg-violet-600 active:scale-95 disabled:opacity-40"
-          >
-            <Send className="h-4 w-4" strokeWidth={3} /> Send directions
-          </button>
+          <div className={`mt-3 flex items-center justify-center gap-2 ${beside ? "flex-wrap" : ""}`}>
+            <button
+              type="button"
+              onClick={() => setMoves((previous) => previous.slice(0, -1))}
+              disabled={moves.length === 0}
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700 disabled:opacity-30"
+            >
+              <X className="h-4 w-4" strokeWidth={3} /> Undo
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMoves([]);
+                setWrong(false);
+              }}
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700"
+            >
+              <RotateCcw className="h-4 w-4" strokeWidth={3} /> Reset
+            </button>
+            <button
+              type="button"
+              onClick={sendDirections}
+              disabled={moves.length !== task.route.length}
+              className={`flex min-h-11 items-center gap-1.5 rounded-xl bg-violet-700 px-6 font-black text-white shadow-lg transition hover:bg-violet-600 active:scale-95 disabled:opacity-40 ${beside ? "w-full justify-center" : ""}`}
+            >
+              <Send className="h-4 w-4" strokeWidth={3} /> Send directions
+            </button>
+          </div>
         </div>
       </div>
       {PATH_STYLE}

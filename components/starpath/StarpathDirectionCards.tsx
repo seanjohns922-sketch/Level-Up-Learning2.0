@@ -109,10 +109,12 @@ function ArrowPad({
   onPick,
   wrong,
   disabledDirections,
+  className = "mx-auto mt-5",
 }: {
   onPick: (direction: Direction) => void;
   wrong?: Direction | null;
   disabledDirections?: Direction[];
+  className?: string;
 }) {
   const cellFor: Record<Direction, string> = {
     up: "col-start-2 row-start-1",
@@ -121,7 +123,7 @@ function ArrowPad({
     down: "col-start-2 row-start-3",
   };
   return (
-    <div className="mx-auto mt-5 grid w-44 grid-cols-3 grid-rows-3 gap-2">
+    <div className={`grid w-44 grid-cols-3 grid-rows-3 gap-2 ${className}`}>
       {(Object.keys(DIRECTION_WORD) as Direction[]).map((direction) => {
         const Icon = ARROW_ICON[direction];
         const isDisabled = disabledDirections?.includes(direction) ?? false;
@@ -220,64 +222,69 @@ export function StarpathDirectionPathCard({
           {step && !reached ? <ReadAloudBtn text={step.speakText} size="md" label="Read" className="shrink-0" /> : null}
         </div>
       </div>
-      <div className="relative">
-        <DirectionGrid cols={task.cols} rows={task.rows} surface={task.surface}>
-          {/* Trail */}
-          {task.trail
-            ? visited.slice(0, -1).map((visitedCell, index) => (
-                <GridMarker key={`trail-${index}`} cell={visitedCell} cols={task.cols} rows={task.rows} z={2}>
-                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-300/60 shadow-[0_0_8px_rgba(103,232,249,0.7)]" />
+      {/* The arrows sit beside the grid, so the grid, arrows and Next all stay on an iPad screen. */}
+      <div className="sm:flex sm:items-center sm:justify-center sm:gap-8">
+        <div className="relative sm:min-w-0 sm:max-w-md sm:flex-1">
+          <DirectionGrid cols={task.cols} rows={task.rows} surface={task.surface}>
+            {/* Trail */}
+            {task.trail
+              ? visited.slice(0, -1).map((visitedCell, index) => (
+                  <GridMarker key={`trail-${index}`} cell={visitedCell} cols={task.cols} rows={task.rows} z={2}>
+                    <span className="h-2.5 w-2.5 rounded-full bg-cyan-300/60 shadow-[0_0_8px_rgba(103,232,249,0.7)]" />
+                  </GridMarker>
+                ))
+              : null}
+            {/* Collectible stars */}
+            {(task.collectibles ?? []).map((starCell, index) => {
+              const got = collected.has(cellKey(starCell));
+              return (
+                <GridMarker key={`star-${index}`} cell={starCell} cols={task.cols} rows={task.rows} z={got ? 3 : 6}>
+                  <Star
+                    className={[
+                      "h-1/2 w-1/2 transition",
+                      got ? "scale-125 fill-amber-300 text-amber-400 opacity-40" : "fill-amber-300 text-amber-500",
+                    ].join(" ")}
+                  />
                 </GridMarker>
-              ))
-            : null}
-          {/* Collectible stars */}
-          {(task.collectibles ?? []).map((starCell, index) => {
-            const got = collected.has(cellKey(starCell));
-            return (
-              <GridMarker key={`star-${index}`} cell={starCell} cols={task.cols} rows={task.rows} z={got ? 3 : 6}>
-                <Star
-                  className={[
-                    "h-1/2 w-1/2 transition",
-                    got ? "scale-125 fill-amber-300 text-amber-400 opacity-40" : "fill-amber-300 text-amber-500",
-                  ].join(" ")}
-                />
+              );
+            })}
+            {task.goal ? (
+              <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
+                <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
+                  {task.goal.reveal && !reached ? (
+                    <span className="text-2xl font-black text-amber-300/80">?</span>
+                  ) : (
+                    <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
+                  )}
+                </div>
               </GridMarker>
-            );
-          })}
-          {task.goal ? (
-            <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
-              <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
-                {task.goal.reveal && !reached ? (
-                  <span className="text-2xl font-black text-amber-300/80">?</span>
-                ) : (
-                  <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
-                )}
-              </div>
+            ) : null}
+            <GridMarker cell={cell} cols={task.cols} rows={task.rows} z={20}>
+              <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
             </GridMarker>
-          ) : null}
-          <GridMarker cell={cell} cols={task.cols} rows={task.rows} z={20}>
-            <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
-          </GridMarker>
-        </DirectionGrid>
-        {/* Arrival celebration */}
-        {reached ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="flex flex-col items-center gap-1 rounded-2xl bg-white/90 px-5 py-3 text-center shadow-xl sp-dir-pop">
-              <Sparkles className="h-8 w-8 text-amber-500" />
-              <span className="text-lg font-black text-indigo-950">
-                {task.goal?.reveal ? "Treasure found!" : "You made it!"}
-              </span>
-              {totalStars > 0 ? (
-                <span className="text-sm font-black text-amber-600">{collected.size}/{totalStars} stars collected</span>
-              ) : null}
+          </DirectionGrid>
+          {/* Arrival celebration */}
+          {reached ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="flex flex-col items-center gap-1 rounded-2xl bg-white/90 px-5 py-3 text-center shadow-xl sp-dir-pop">
+                <Sparkles className="h-8 w-8 text-amber-500" />
+                <span className="text-lg font-black text-indigo-950">
+                  {task.goal?.reveal ? "Treasure found!" : "You made it!"}
+                </span>
+                {totalStars > 0 ? (
+                  <span className="text-sm font-black text-amber-600">{collected.size}/{totalStars} stars collected</span>
+                ) : null}
+              </div>
             </div>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
+        <div className="sm:shrink-0">
+          <ArrowPad onPick={pick} wrong={wrong} className="mx-auto mt-5 sm:mt-0" />
+          <p className="mt-3 text-center text-sm font-semibold text-slate-600">
+            Step {Math.min(stepIndex + 1, task.steps.length)} of {task.steps.length}
+          </p>
+        </div>
       </div>
-      <ArrowPad onPick={pick} wrong={wrong} />
-      <p className="mt-3 text-center text-sm font-semibold text-slate-600">
-        Step {Math.min(stepIndex + 1, task.steps.length)} of {task.steps.length}
-      </p>
       {DIR_SHAKE}
     </div>
   );
