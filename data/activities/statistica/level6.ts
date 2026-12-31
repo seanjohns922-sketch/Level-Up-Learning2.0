@@ -937,7 +937,7 @@ export function fairSampleTask(round: number, target: number): PracticeTask {
       { id: "tiny", label: item.tiny },
     ], round),
     correctOptionIds: ["fair"],
-    feedback: { correct: "Yes — that group is big enough and covers everyone the question is about.", wrong: `Ask "${item.fair.toLowerCase()}": one kind of person, or only a few people, cannot speak for the whole group.` },
+    feedback: { correct: "Yes — that group is big enough and covers everyone the question is about.", wrong: `The fair group to ask is "${item.fair}". One kind of person, or only a few people, cannot speak for the whole group.` },
   };
 }
 
