@@ -31,9 +31,16 @@ export default function StatisticaInferenceCard({ task, onCorrect, onWrong }: { 
   const [bracket, setBracket] = useState({ lo: 0, hi: Math.max(0, stacks.length - 1) });
   const stretched = !range || (bracket.lo === lowest && bracket.hi === highest);
   const dotPlot = range || dotPlotDisplay(level, task);
+  const second = task.secondDisplay;
   const plot = dotPlot
     ? <StatisticaDotPlot stacks={stacks} unitLabel={range ? task.prompt.split(":")[0] : undefined} bracket={range && !settled ? { ...bracket, onChange: (lo, hi) => setBracket({ lo, hi }) } : undefined} />
-    : <StatisticaPlot categories={task.categories} display={task.display} dense={beside} />;
+    : second
+      // Two classes, two kinds of graph, side by side: the child reads one category in each.
+      ? <div className="grid gap-3 md:grid-cols-2" data-compare-displays>
+          <StatisticaPlot categories={task.categories} display={task.display} title={task.title} dense />
+          <StatisticaPlot categories={second.categories} display={second.display} title={second.title} dense />
+        </div>
+      : <StatisticaPlot categories={task.categories} display={task.display} dense={beside} />;
 
   // Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
   function submitTyped(text: string) {
@@ -74,7 +81,7 @@ export default function StatisticaInferenceCard({ task, onCorrect, onWrong }: { 
           <SlimTypedAnswer tone="statistica" label="Type your answer" units={[""]} ready={!settled && stretched}
             waitingNote="Drag the bracket's ends to the lowest and the highest dot first." onSubmit={([typed]) => (stretched ? submitTyped(typed ?? "") : undefined)} />
         </div>
-      ) : beside ? (
+      ) : beside || second ? (
         <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">{plot}<div className="space-y-4">{choices}</div></div>
       ) : <>{plot}{choices}</>}
     </div>

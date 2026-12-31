@@ -357,18 +357,48 @@ const starpathMapCreate: Builder = (t) => show(null, (t.constraints ?? []).map((
 const statisticaTable: Builder = (t) => {
   const rows: { id: string; label: string; count: number }[] = t.rows ?? [];
   if (!rows.length) return null;
+  // "Complete the table": the counts that are shown, added, then up to the total.
+  if (t.missingRowId && typeof t.total === "number") {
+    const missing = rows.find((r) => r.id === t.missingRowId);
+    const shown = rows.filter((r) => r.id !== t.missingRowId);
+    const known = shown.reduce((sum, r) => sum + r.count, 0);
+    return missing ? show({ kind: "columns", things: rows.map((r) => ({ label: r.label, value: r.count, tone: r.id === missing.id ? ("right" as const) : undefined })) }, `Add the counts you can see: ${shown.map((r) => r.count).join(" + ")} = ${known}. The total is ${t.total}, so ${missing.label} is ${t.total} − ${known} = ${missing.count}.`) : null;
+  }
   const rightId = t.correctRowId ?? rows.find((r) => r.count === t.answerCount && new RegExp(r.label, "i").test(t.prompt))?.id;
   const right = rows.find((r) => r.id === rightId);
   // A table question is answered from the table, so the help is words only, never a replayed graph (L2-ST-J03).
   const numbers = listAnd(rows.map((r) => `${r.label} ${r.count}`));
   return show(null, right ? (t.mode === "count" ? `The ${right.label} row says ${right.count}.` : `The table says ${numbers}. ${right.label} has the ${/LEAST|FEWEST/.test(t.prompt) ? "fewest" : "most"}.`) : `The table says ${numbers}.`);
 };
+/**
+ * Why a Statistica classification is right, in the card's own terms: a data variable ("Favourite music")
+ * is categorical or numerical by its values; a question ("How many pets does each family have?") is
+ * answered with numbers or with words; "Can we answer this by collecting data?" turns on whether
+ * people's answers vary (the examples then name who we ask, not values).
+ */
+function classifyLine(t: Fields, rightId: string): string {
+  const question = typeof t.variable === "string" && t.variable.trim().endsWith("?");
+  const asked = question ? `"${t.variable}"` : t.variable;
+  if (rightId === "data") return `People give different answers to ${asked}, so we collect data to answer it.`;
+  if (rightId === "fact") return `${asked} has only one right answer, so collecting data from people cannot change it.`;
+  // A display or a question to choose (Weeks 4 and 6): the card's own reason, without its "Yes —".
+  if (rightId !== "numerical" && rightId !== "categorical") return String(t.feedback?.correct ?? "").replace(/^Yes — /, "").replace(/^./, (c: string) => c.toUpperCase());
+  if (question) return rightId === "numerical" ? `The answers to ${asked} are numbers, so we need numerical data.` : `The answers to ${asked} are words that sort into groups, so we need categorical data.`;
+  return rightId === "numerical" ? `${t.variable} is counted with numbers (${t.examples}), so it is numerical.` : `${t.variable} sorts into named groups (${t.examples}), so it is categorical.`;
+}
 const statisticaClassify: Builder = (t, ctx) => {
   const right = (t.options ?? []).find((o: { id: string }) => (t.correctOptionIds ?? []).includes(o.id));
-  return right ? pick({ label: t.variable ?? "Data" }, t.options.map((o: { label: string }) => o.label), right.label, ctx, right.id === "numerical" ? `${t.variable} is counted with numbers (${t.examples}), so it is numerical.` : `${t.variable} sorts into named groups (${t.examples}), so it is categorical.`) : null;
+  return right ? pick({ label: t.variable ?? "Data" }, t.options.map((o: { label: string }) => o.label), right.label, ctx, classifyLine(t, right.id)) : null;
 };
 const statisticaInference: Builder = (t, ctx) => {
   const cats: { id: string; label: string; count: number }[] = t.categories ?? [];
+  // Two displays: the asked category read in each, side by side.
+  if (t.secondDisplay && t.comparedCategoryId) {
+    const label = cats.find((c) => c.id === t.comparedCategoryId)?.label ?? "";
+    const a = cats.find((c) => c.id === t.comparedCategoryId)?.count ?? 0;
+    const b = t.secondDisplay.categories.find((c: { id: string }) => c.id === t.comparedCategoryId)?.count ?? 0;
+    return show({ kind: "columns", things: [{ label: `Class A ${label}`, value: a, tone: a > b ? ("right" as const) : undefined }, { label: `Class B ${label}`, value: b, tone: b > a ? ("right" as const) : undefined }] }, `Count ${label} in Class A's picture graph: ${a}. Read ${label} on Class B's column graph: ${b}. Class ${a > b ? "A" : "B"} had more.`);
+  }
   const right = (t.options ?? []).find((o: { id: string }) => o.id === t.correctOptionId || (t.correctOptionIds ?? []).includes(o.id));
   return cats.length ? show({ kind: "columns", things: cats.map((c) => ({ label: c.label, value: c.count })) }, `Read each column: ${listAnd(cats.map((c) => `${c.label} ${c.count}`))}. ${right ? `The data supports: ${right.label}` : "Choose the sentence the numbers support."}`) : null;
   void ctx;

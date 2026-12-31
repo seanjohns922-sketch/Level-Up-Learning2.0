@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useEarlyHandsOn } from "@/lib/level1-look";
+import { useQuizPicks } from "@/lib/quiz-picks";
 import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
 import { interleaveVotes } from "@/lib/statistica-level1-hands-on";
 import { Check } from "lucide-react";
@@ -73,6 +74,7 @@ function VoteCollect(props: Props) {
 // counter. Once every item is collected, answer a question about the counts.
 function TapCollect(props: Props) {
   const { task } = props;
+  const quiz = useQuizPicks();
   const [collected, setCollected] = useState<Set<string>>(() => new Set());
   const { answer, settled } = useCollectAnswer(props, () => [...collected]);
 
@@ -103,10 +105,13 @@ function TapCollect(props: Props) {
             <div className="my-1 flex min-h-[16px] flex-wrap justify-center gap-[3px]">
               {Array.from({ length: counts[i]! }, (_, k) => <span key={k} className="h-2.5 w-2.5 rounded-full" style={{ background: cat.color }} />)}
             </div>
-            <div className="flex min-h-10 items-center justify-center gap-1">
-              <div className="text-lg font-black leading-none text-[#17281f] tabular-nums">{counts[i]}</div>
-              <OptionReadAloudButton text={`${cat.label}, ${counts[i]} collected`} className="origin-center scale-75" />
-            </div>
+            {/* A weekly quiz keeps the tally dots but no running number: counting them is the child's work. */}
+            {quiz ? null : (
+              <div className="flex min-h-10 items-center justify-center gap-1">
+                <div className="text-lg font-black leading-none text-[#17281f] tabular-nums">{counts[i]}</div>
+                <OptionReadAloudButton text={`${cat.label}, ${counts[i]} collected`} className="origin-center scale-75" />
+              </div>
+            )}
           </div>
         ))}
       </div>

@@ -3234,6 +3234,9 @@ export type PracticeTask = (
       rows: Array<{ id: string; label: string; color: string; count: number }>;
       correctRowId?: string;
       answerCount?: number;
+      /** "Complete the table" (Level 3): this row's frequency shows "?", and a total row gives the whole count. */
+      missingRowId?: string;
+      total?: number;
       feedback: { correct: string; wrong: string };
     }
   | {
@@ -3283,6 +3286,13 @@ export type PracticeTask = (
       target: number;
       display: "columns" | "pictures";
       categories: Array<{ id: string; label: string; color: string; count: number }>;
+      /**
+       * "Compare Displays" (Level 3 Week 4 Lesson 3): a second class's results in another kind of graph,
+       * beside the first; `title` names the first graph and `comparedCategoryId` the category asked about.
+       */
+      title?: string;
+      secondDisplay?: { title: string; display: "columns" | "pictures"; categories: Array<{ id: string; label: string; color: string; count: number }> };
+      comparedCategoryId?: string;
       options: Array<{ id: string; label: string }>;
       correctOptionIds: string[];
       feedback: { correct: string; wrong: string };

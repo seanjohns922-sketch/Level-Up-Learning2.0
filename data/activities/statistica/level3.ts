@@ -375,6 +375,112 @@ export function inferenceTask(round: number, target: number, large = false): Pra
   };
 }
 
+// ── L3-ST-01: one task per lesson for what the lesson's title promises ──────
+
+// W2 L3 "Collect the Data": every answer in a class survey goes into the table, then the table is read.
+export function collectToTableTask(round: number, target: number): PracticeTask {
+  const survey = pick(CAT_SURVEYS, round + 1);
+  const counts = pick(CAT_COUNTS_SMALL, round).slice(0, 3);
+  const categories = survey.cats.slice(0, 3);
+  const askMost = round % 2 === 0;
+  const wanted = askMost ? Math.max(...counts) : Math.min(...counts);
+  const answer = categories[counts.indexOf(wanted)]!;
+  // The answers are dealt out in turn, so the list is mixed, as a class's real answers are.
+  const left = [...counts];
+  const items: Array<{ id: string; label: string; category: string }> = [];
+  while (left.some((n) => n > 0)) left.forEach((n, i) => { if (n > 0) { items.push({ id: `a${items.length}`, label: categories[i]!.label, category: categories[i]!.id }); left[i] = n - 1; } });
+  return {
+    kind: "statisticaCollect", target, items, categories,
+    prompt: `${survey.q} Tap every answer to put it in the table.`,
+    speakText: "Tap each answer. It goes into its row of the table. Then read the table.",
+    question: `Which was chosen the ${askMost ? "MOST" : "FEWEST"}?`,
+    correctOptionIds: [answer.id],
+    feedback: { correct: `Yes — the table shows ${answer.label} with ${wanted}.`, wrong: `Count each row of the table: ${categories.map((c, i) => `${c.label} ${counts[i]}`).join(", ")}.` },
+  };
+}
+
+// W3 L3 "Read & Complete Tables": one count is missing; the total tells how many it must be.
+export function missingCellTask(round: number, target: number): PracticeTask {
+  const { survey, categories } = catCats(round + 4);
+  const rows = categories.slice(0, 4);
+  const missing = pick(rows, round + 1);
+  const total = rows.reduce((sum, row) => sum + row.count, 0);
+  return {
+    kind: "statisticaTable", mode: "count", target, rows, missingRowId: missing.id, total, answerCount: missing.count,
+    prompt: `${survey.q} ${total} ${survey.unit} answered, but one count is missing. How many chose ${missing.label}?`,
+    speakText: "Add the counts you can see, then work out how many more make the total.",
+    feedback: {
+      correct: `Yes — the others make ${total - missing.count}, and ${total - missing.count} + ${missing.count} = ${total}.`,
+      wrong: `Add the counts you can see: ${total - missing.count}. The total is ${total}, so ${missing.label} is ${total} − ${total - missing.count} = ${missing.count}.`,
+    },
+  };
+}
+
+// W4 L1 "Choose a Graph": which display does the job? The other two do not show the class's data at all.
+const DISPLAY_JOBS = [
+  { job: "See at a glance which lunch the class ordered most.", right: { id: "graph", label: "A column graph of every answer" }, why: "the tallest column shows the most at a glance" },
+  { job: "Look up exactly how many students walk to school.", right: { id: "table", label: "A frequency table of the answers" }, why: "each row of a frequency table gives the exact count" },
+  { job: "Keep every student's own answer, one by one.", right: { id: "list", label: "A list of each student's answer" }, why: "a list keeps each person's answer" },
+  { job: "Compare kinds of music by the height of their bars.", right: { id: "graph", label: "A column graph of every answer" }, why: "a column graph shows each count as the height of a bar" },
+] as const;
+const NOT_DISPLAYS = [{ id: "w1", label: "A drawing of the classroom" }, { id: "w2", label: "One student's answer only" }];
+export function chooseDisplayTask(round: number, target: number): PracticeTask {
+  const item = pick([...DISPLAY_JOBS], round);
+  return {
+    kind: "statisticaClassify", target,
+    prompt: "Which display should we use?",
+    speakText: "Read what the display must do, then choose the one that does it.",
+    variable: item.job, examples: "The class survey answers",
+    variableLabel: "What it must do", examplesLabel: "The data",
+    options: rotated([item.right, ...NOT_DISPLAYS], round, 6),
+    correctOptionIds: [item.right.id],
+    feedback: { correct: `Yes — ${item.why}.`, wrong: `Choose a display of the whole class's data: ${item.why}.` },
+  };
+}
+
+// W4 L3 "Compare Displays": one class in a picture graph, another in a column graph; read both.
+export function compareDisplaysTask(round: number, target: number): PracticeTask {
+  const survey = pick(CAT_SURVEYS, round + 2);
+  const cats = survey.cats.slice(0, 3);
+  const a = pick(CAT_COUNTS_SMALL, round).slice(0, 3);
+  const b = pick(CAT_COUNTS_SMALL, round + 3).slice(0, 3);
+  const index = [0, 1, 2].find((i) => a[i] !== b[(i)]) ?? 0;
+  const asked = cats[index]!;
+  const answerId = a[index]! > b[index]! ? "a" : "b";
+  return {
+    kind: "statisticaInference", target, display: "pictures", title: "Class A: picture graph",
+    categories: cats.map((c, i) => ({ ...c, count: a[i]! })),
+    secondDisplay: { title: "Class B: column graph", display: "columns", categories: cats.map((c, i) => ({ ...c, count: b[i]! })) },
+    comparedCategoryId: asked.id,
+    prompt: `${survey.q} Two classes answered. Which class had more choose ${asked.label}?`,
+    speakText: `Count ${asked.label} in the picture graph, then read ${asked.label} on the column graph's scale.`,
+    options: rotated([{ id: "a", label: "Class A (the picture graph)" }, { id: "b", label: "Class B (the column graph)" }, { id: "same", label: "Both classes had the same" }], round, 7),
+    correctOptionIds: [answerId],
+    feedback: { correct: `Yes — Class A had ${a[index]} and Class B had ${b[index]}.`, wrong: `Class A's picture graph shows ${a[index]} for ${asked.label}; Class B's column graph shows ${b[index]}.` },
+  };
+}
+
+// W6 L1 "Plan & Collect": choose the question to ask everyone for the class's investigation.
+const PLANS = [
+  { goal: "Find out how students in our class get to school.", right: "How do you get to school?", wrong: ["How far away is the Moon?", "What is the capital of Australia?"] },
+  { goal: "Find out the class's favourite fruit.", right: "What is your favourite fruit?", wrong: ["How many legs does a spider have?", "What colour is a banana?"] },
+  { goal: "Find out how many pets each family has.", right: "How many pets does your family have?", wrong: ["How many days are in a week?", "What is a pet?"] },
+  { goal: "Find out which sport the class likes best.", right: "Which sport do you like best?", wrong: ["How many players are in a netball team?", "What is the name of our school?"] },
+] as const;
+export function chooseQuestionTask(round: number, target: number): PracticeTask {
+  const plan = pick([...PLANS], round);
+  return {
+    kind: "statisticaClassify", target,
+    prompt: "Which question should we ask everyone?",
+    speakText: "Choose the question whose answers help with the investigation. Different people should give different answers.",
+    variable: plan.goal, examples: "Each student in our class",
+    variableLabel: "Our investigation", examplesLabel: "Who we ask",
+    options: rotated([{ id: "question", label: plan.right }, { id: "w1", label: plan.wrong[0] }, { id: "w2", label: plan.wrong[1] }], round, 8),
+    correctOptionIds: ["question"],
+    feedback: { correct: "Yes — each person gives their own answer, and the answers help the investigation.", wrong: `Ask a question every student can answer differently that helps us ${plan.goal.charAt(0).toLowerCase()}${plan.goal.slice(1, -1)}: "${plan.right}"` },
+  };
+}
+
 // Large-scale reading variants used in Weeks 3-4: same graphs, but the data
 // climbs into the 30-40s so the scale counts by 10s. Build tasks stay small.
 const catColumnReadTaskLg: Gen = (r, t) => catColumnReadTask(r, t, true);
@@ -382,7 +488,7 @@ const catCompareTaskLg: Gen = (r, t) => catCompareTask(r, t, true);
 const numColumnReadTaskLg: Gen = (r, t) => numColumnReadTask(r, t, true);
 const inferenceTaskLg: Gen = (r, t) => inferenceTask(r, t, true);
 
-// ── Lesson map (18 lessons, 6 weeks) — Year 3, no collect/sort ────────────────
+// ── Lesson map (18 lessons, 6 weeks) — Year 3 ──────────────────────────────────
 const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W1 Types of Data — classify + first look at each data type
   "y3-statistics-w1-l1": [classifyTask, catColumnReadTask, catCompareTask],
@@ -391,21 +497,21 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W2 Statistical Questions — pose a question, decide the data, then record it
   "y3-statistics-w2-l1": [questionOfInterestTask, catColumnReadTask, questionOfInterestTask],
   "y3-statistics-w2-l2": [dataNeededTask, tallyRecordTask, dataNeededTask],
-  "y3-statistics-w2-l3": [numTableTask, tableSelectTask, catColumnFrequencyTask],
+  "y3-statistics-w2-l3": [collectToTableTask, tableSelectTask, catColumnFrequencyTask],
   // W3 Frequency Tables — tallies from lists, then table reading and completion (no graphs)
   "y3-statistics-w3-l1": [tallyFromListTask, tallyReadTask, numTableTask],
   "y3-statistics-w3-l2": [tableSelectTask, numTableTask, tableSelectTask],
-  "y3-statistics-w3-l3": [numTableTask, tableSelectTask, numTableTask],
+  "y3-statistics-w3-l3": [numTableTask, missingCellTask, numTableTask],
   // W4 Representing Data — choose, create, compare, conclude (larger data)
-  "y3-statistics-w4-l1": [catColumnReadTaskLg, numColumnReadTaskLg, catCompareTaskLg],
+  "y3-statistics-w4-l1": [chooseDisplayTask, numColumnReadTaskLg, catCompareTaskLg],
   "y3-statistics-w4-l2": [catColumnBuildTask, numColumnBuildTask, numColumnReadTaskLg],
-  "y3-statistics-w4-l3": [catCompareTaskLg, catColumnReadTaskLg, inferenceTaskLg],
+  "y3-statistics-w4-l3": [compareDisplaysTask, catColumnReadTaskLg, inferenceTaskLg],
   // W5 Interpreting Data — evidence, inferences, answers
   "y3-statistics-w5-l1": [numColumnFrequencyTask, rankTask, catColumnReadTask],
   "y3-statistics-w5-l2": [inferenceTask, catClaimTask, gapTask],
   "y3-statistics-w5-l3": [inferenceTask, catCompareTask, numColumnFrequencyTask],
   // W6 Guided Investigation — plan/record -> represent -> report
-  "y3-statistics-w6-l1": [classifyTask, numTableTask, catColumnFrequencyTask],
+  "y3-statistics-w6-l1": [chooseQuestionTask, numTableTask, catColumnFrequencyTask],
   "y3-statistics-w6-l2": [numColumnBuildTask, catColumnBuildTask, inferenceTask],
   "y3-statistics-w6-l3": [inferenceTask, rankTask, catClaimTask],
 };

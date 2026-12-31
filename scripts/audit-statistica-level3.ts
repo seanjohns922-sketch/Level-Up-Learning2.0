@@ -22,6 +22,13 @@ function auditTask(lessonId: string, task: PracticeTask) {
   switch (task.kind) {
     case "statisticaClassify": {
       const ids = new Set(task.options.map((o) => o.id));
+      // L3-ST-01: "Which display should we use?" (W4 L1) and "Which question should we ask everyone?" (W6 L1)
+      // offer three choices; only one does the job, and neither of the others shows the class's data.
+      const chooser = { "What it must do": ["graph", "table", "list"], "Our investigation": ["question"] }[task.variableLabel ?? ""];
+      if (chooser) {
+        check(task.options.length === 3 && task.correctOptionIds.length === 1 && chooser.includes(task.correctOptionIds[0]!) && task.options.filter((o) => chooser.includes(o.id)).length === 1, `${lessonId}: "${task.prompt}" needs exactly one right choice`);
+        break;
+      }
       check(task.options.length === 2 && task.correctOptionIds.length === 1 && ids.has(task.correctOptionIds[0]!), `${lessonId}: classify needs one valid answer`);
       const answers = task.variableLabel === "Question" && task.options.some((o) => o.id === "data") ? ["data", "fact"] : ["categorical", "numerical"];
       check(answers.includes(task.correctOptionIds[0]!), `${lessonId}: classify answer must be ${answers.join("/")}`);
@@ -31,6 +38,12 @@ function auditTask(lessonId: string, task: PracticeTask) {
     }
     case "statisticaInference": {
       const ids = new Set(task.options.map((o) => o.id));
+      // Two displays (W4 L3): the asked category differs between the classes, so one answer is right.
+      if (task.secondDisplay) {
+        const a = task.categories.find((c) => c.id === task.comparedCategoryId)?.count;
+        const b = task.secondDisplay.categories.find((c) => c.id === task.comparedCategoryId)?.count;
+        check(a !== undefined && b !== undefined && a !== b && task.correctOptionIds[0] === (a > b ? "a" : "b") && task.display !== task.secondDisplay.display, `${lessonId}: compare-displays answer does not match the two graphs`);
+      }
       check(task.options.length >= 3 && task.correctOptionIds.length === 1 && ids.has(task.correctOptionIds[0]!), `${lessonId}: inference needs one valid answer among conclusions`);
       check(task.categories.length >= 2 && task.categories.every((c) => inRange(c.count)), `${lessonId}: inference graph counts must be 1..15`);
       break;
@@ -111,6 +124,8 @@ function auditTask(lessonId: string, task: PracticeTask) {
       check(task.rows.length >= 2 && task.rows.every((r) => inRange(r.count)), `${lessonId}: table counts must be 1..15`);
       if (task.mode === "select") check(Boolean(task.correctRowId && task.rows.some((r) => r.id === task.correctRowId)), `${lessonId}: table select needs a real row`);
       else check(Boolean(task.answerCount && task.rows.some((r) => r.count === task.answerCount)), `${lessonId}: table count answer must be shown`);
+      // "Complete the table": the missing count is what the total leaves, and only that row is hidden.
+      if (task.missingRowId) check(task.rows.find((r) => r.id === task.missingRowId)?.count === task.answerCount && task.total === task.rows.reduce((sum, r) => sum + r.count, 0), `${lessonId}: the missing count does not make the total`);
       break;
     }
     default:
@@ -121,7 +136,7 @@ function auditTask(lessonId: string, task: PracticeTask) {
 function family(task: PracticeTask) {
   if (task.kind === "statisticaGraph") return `graph:${task.mode}`;
   if (task.kind === "statisticaTally") return `tally:${task.mode}`;
-  if (task.kind === "statisticaTable") return `table:${task.mode}`;
+  if (task.kind === "statisticaTable") return `table:${task.mode}${task.missingRowId ? ":complete" : ""}`;
   return task.kind.replace("statistica", "").toLowerCase();
 }
 function fingerprint(task: PracticeTask) {

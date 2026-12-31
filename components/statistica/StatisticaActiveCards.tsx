@@ -72,12 +72,12 @@ export function StatisticaRankCard({ task, onCorrect, onWrong }: { task: RankTas
 
 export function StatisticaGapCard(props: { task: GapTask } & ResultProps) {
   const level = useLessonLevel();
-  return level === 1 || level === 2 ? <TypedGap {...props} /> : <TapGap {...props} />;
+  return level === 1 || level === 2 || level === 3 ? <TypedGap {...props} /> : <TapGap {...props} />;
 }
 
 /**
- * Levels 1 and 2 "How many more?" (L1-10, L2-ST-02): the two columns side by side on one baseline, every picture the
- * same, nothing to tap and no counter. The child matches them up by eye and types how many more.
+ * Levels 1, 2 and 3 "How many more?" (L1-10, L2-ST-02, L3-ST-J01): the two columns side by side on one baseline,
+ * every picture the same, nothing to tap and no counter. The child matches them up by eye and types how many more.
  */
 function TypedGap({ task, onCorrect, onWrong }: { task: GapTask } & ResultProps) {
   const [settled, setSettled] = useState(false);
@@ -200,11 +200,17 @@ export function StatisticaTableCard({ task, onCorrect, onWrong }: { task: TableT
             <div key={row.id} className={`relative border-t border-white/10 transition ${chosen === row.id ? "bg-[#ff7b72]/25 ring-2 ring-inset ring-[#ff7b72]" : "bg-[#fffaf0]/5"} ${task.mode === "select" ? "hover:bg-[#fff0c7]/10" : ""}`}>
               <button type="button" disabled={task.mode !== "select" || settled} onClick={() => setChosen(row.id)} className={`grid w-full grid-cols-[1fr_90px] items-center px-4 py-3 pr-14 text-left ${task.mode !== "select" ? "cursor-default" : ""}`}>
                 <span className="flex items-center gap-3 font-black text-white"><span className="h-4 w-4 rounded-sm" style={{ backgroundColor: row.color }} />{row.label}</span>
-                <span className="text-center text-xl font-black text-[#fff0c7]">{row.count}</span>
+                <span className="text-center text-xl font-black text-[#fff0c7]" data-missing-cell={row.id === task.missingRowId || undefined}>{row.id === task.missingRowId ? "?" : row.count}</span>
               </button>
-              <OptionReadAloudButton text={`${row.label}, ${row.count}`} className="absolute right-2 top-1/2 -translate-y-1/2" />
+              <OptionReadAloudButton text={`${row.label}, ${row.id === task.missingRowId ? "missing" : row.count}`} className="absolute right-2 top-1/2 -translate-y-1/2" />
             </div>
           ))}
+          {typeof task.total === "number" ? (
+            <div className="grid grid-cols-[1fr_90px] items-center border-t-2 border-[#f2bc45]/60 bg-[#f2bc45]/10 px-4 py-3 pr-14">
+              <span className="font-black uppercase tracking-wide text-[#fff0c7]">Total</span>
+              <span className="text-center text-xl font-black text-[#fff0c7]">{task.total}</span>
+            </div>
+          ) : null}
         </div>
         {typed ? (
           <label className="mt-4 flex items-center justify-center gap-3 text-lg font-black text-[#fff0c7]">
