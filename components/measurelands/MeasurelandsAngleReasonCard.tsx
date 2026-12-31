@@ -254,16 +254,33 @@ function WhichScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
 function MistakeScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
   const d = task.diagram!;
   const [wrong, setWrong] = useState<string | null>(null);
+  // A Level 6 lesson or weekly quiz puts the diagram beside Gauge's answer and the reasons, so Next stays on an
+  // iPad screen (pre-tests and post-tests set no lesson level, so they keep the stacked layout).
+  const beside = useLessonLevel() === 6;
+  const statement = task.statement ? <div className={`${beside ? "" : "mx-auto mt-1 w-fit "}rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]`}>{task.statement}</div> : null;
+  const reasons = (
+    <div className="grid gap-3">
+      {beside ? statement : null}
+      {(task.reasonOptions ?? []).map((r) => (
+        <button key={r} type="button" onClick={() => (r === task.correctReason ? onCorrect() : (setWrong(r), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[54px] items-center justify-center rounded-[22px] border-2 px-4 text-base font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${beside ? "pr-10 " : ""}${wrong === r ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
+          <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={r} /></span>{r}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <Shell badge={task.badgeLabel ?? "Professor Gauge's Mistake"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className={panel}>{ctxLine(task)}<AngleDiagram type={d.type} sectors={d.sectors} />{task.statement ? <div className="mx-auto mt-1 w-fit rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div> : null}</div>
-      <div className="grid gap-3">
-        {(task.reasonOptions ?? []).map((r) => (
-          <button key={r} type="button" onClick={() => (r === task.correctReason ? onCorrect() : (setWrong(r), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[54px] items-center justify-center rounded-[22px] border-2 px-4 text-base font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === r ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
-            <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={r} /></span>{r}
-          </button>
-        ))}
-      </div>
+      {beside ? (
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px] md:items-center">
+          <div className={panel}>{ctxLine(task)}<AngleDiagram type={d.type} sectors={d.sectors} /></div>
+          {reasons}
+        </div>
+      ) : (
+        <>
+          <div className={panel}>{ctxLine(task)}<AngleDiagram type={d.type} sectors={d.sectors} />{statement}</div>
+          {reasons}
+        </>
+      )}
     </Shell>
   );
 }

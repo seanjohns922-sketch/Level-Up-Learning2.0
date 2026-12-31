@@ -90,7 +90,8 @@ function crossWhich(): AngleTask {
   const opts = shuffle([g.answer, 180 - g.answer, near]);
   return {
     kind: "angleReason", scene: "cross", diagram: { type: "cross", sectors: g.sectors },
-    options: opts, correctNumber: g.answer, total: 360,
+    // answerDeg as well, so the wrong sheet's Correct answer box shows it (a cross is not a "which" scene).
+    options: opts, correctNumber: g.answer, answerDeg: g.answer, total: 360,
     prompt: "Two straight lines cross. What is the missing angle?",
     speakText: "Two straight lines cross. What is the missing angle?",
     badgeLabel: "Crossing Lines",
