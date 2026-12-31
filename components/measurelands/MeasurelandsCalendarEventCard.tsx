@@ -9,6 +9,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsEventBadge, MeasurelandsEventChip } from "@/components/measurelands/MeasurelandsEventBadge";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { theDate } from "@/lib/date-words";
 
 type EventTask = Extract<PracticeTask, { kind: "calendarEvent" }>;
 type EventMark = { date: number; label: string; icon: string };
@@ -157,7 +158,7 @@ function IntroScene({ task, onCorrect }: { task: EventTask; onCorrect: () => voi
 }
 
 /* ── Activity A: when is the event? (number MCQ) ── */
-function WhenScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: () => void }) {
+function WhenScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const asked = task.events?.find((e) => e.label === task.askEventLabel);
   return (
     <Shell badge={task.badgeLabel ?? "When Is the Event?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -168,7 +169,7 @@ function WhenScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: (
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(theDate(value)))}
             className="relative flex min-h-[80px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-4xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -209,7 +210,7 @@ function StickerPlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCo
   );
 }
 
-function PlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: () => void }) {
+function PlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Place the Event"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-[rgba(124,58,237,0.45)] bg-[rgba(124,58,237,0.06)] px-4 py-3">
@@ -220,14 +221,14 @@ function PlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: 
         days={task.days}
         startWeekday={task.startWeekday}
         monthLabel={task.monthLabel}
-        onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong())}
+        onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(theDate(date)))}
       />
     </Shell>
   );
 }
 
 /* ── Activity C: which event comes first/last? (text options) ── */
-function CompareScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Which Comes First?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} events={task.events} />
@@ -238,7 +239,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect
             <button
               key={value}
               type="button"
-              onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong())}
+              onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong(value))}
               className="relative flex min-h-[72px] items-center justify-center gap-2 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
             >
               <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>

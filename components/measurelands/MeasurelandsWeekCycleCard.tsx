@@ -349,7 +349,7 @@ function IntroScene({ task, onCorrect }: { task: WeekTask; onCorrect: () => void
 }
 
 /* ── Activity A: build the week (tap Monday → Sunday) ── */
-function BuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function BuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
@@ -365,7 +365,7 @@ function BuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: (
     setLocked(true);
     window.setTimeout(() => {
       if (correct) onCorrect();
-      else { setPicked([]); setLocked(false); onWrong(); }
+      else { setPicked([]); setLocked(false); onWrong(next.map((id) => byId(id)?.label ?? id).join(", ")); }
     }, 400);
   }
 
@@ -409,7 +409,7 @@ function BuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: (
 }
 
 /* ── Activity B: how many days in a week? ── */
-function CountScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function CountScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   return (
     <Shell badge={task.badgeLabel ?? "How Many Days?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* A quiz asks from memory: the strip of one week's days, under its "1 Week" brace, is the answer. */}
@@ -423,7 +423,7 @@ function CountScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTa
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(String(value)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -436,7 +436,7 @@ function CountScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTa
 }
 
 /* ── Pick a day card from choices (used by "next" and "missing") ── */
-function DayChoiceRow({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function DayChoiceRow({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const largeMonthChoices = (task.choices ?? []).every((choice) => !choice.imageSrc && MONTH_VISUALS[choice.label]);
   return (
     <div className={`grid gap-3 ${largeMonthChoices ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-3"}`}>
@@ -444,7 +444,7 @@ function DayChoiceRow({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect:
         <button
           key={d.id}
           type="button"
-          onClick={() => (d.id === task.correctOptionId ? onCorrect() : onWrong())}
+          onClick={() => (d.id === task.correctOptionId ? onCorrect() : onWrong(d.label))}
           className="relative flex items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] p-3 shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
         >
           <span className="absolute right-1 top-1 z-10"><OptionReadAloudButton text={d.label} /></span>
@@ -456,7 +456,7 @@ function DayChoiceRow({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect:
 }
 
 /* ── Activity C: what comes next? (cycle wraps Sunday → Monday) ── */
-function NextScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function NextScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "What Comes Next?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex flex-wrap items-center justify-center gap-3 rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
@@ -470,7 +470,7 @@ function NextScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: ()
 }
 
 /* ── Quiz: which day is missing from the week strip? ── */
-function MissingScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function MissingScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Missing Day"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
@@ -486,7 +486,7 @@ function MissingScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect:
 }
 
 /* ── Quiz: which group shows one full week? ── */
-function WhichWeekScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function WhichWeekScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Find a Full Week"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-3">
@@ -494,7 +494,7 @@ function WhichWeekScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrec
           <button
             key={g.id}
             type="button"
-            onClick={() => (g.id === task.correctOptionId ? onCorrect() : onWrong())}
+            onClick={() => (g.id === task.correctOptionId ? onCorrect() : onWrong(`Group ${idx + 1}`))}
             className="rounded-[24px] border-2 border-[rgba(214,184,108,0.5)] bg-[rgba(255,252,245,0.92)] p-3 transition hover:-translate-y-0.5"
           >
             <div className="mb-1 text-left text-xs font-black uppercase tracking-[0.16em] text-[#7c3aed]">Group {idx + 1}</div>
@@ -528,7 +528,7 @@ function TextChoiceButtons({ options, onPick }: { options: string[]; onPick: (va
   );
 }
 
-function WeekOrMonthScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function WeekOrMonthScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const options = task.textOptions ?? [];
   const isMonth = task.visualMode === "month";
   return (
@@ -540,13 +540,13 @@ function WeekOrMonthScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorr
       )}
       <TextChoiceButtons
         options={options}
-        onPick={(value) => (value === task.correctTextOption ? onCorrect() : onWrong())}
+        onPick={(value) => (value === task.correctTextOption ? onCorrect() : onWrong(value))}
       />
     </Shell>
   );
 }
 
-function FindWeeksScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function FindWeeksScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   return (
     <Shell badge={task.badgeLabel ?? "Find the Weeks"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* A quiz shows the month's rows with no "Week 1…" labels and no tip to count them. */}
@@ -562,7 +562,7 @@ function FindWeeksScene({ task, onCorrect, onWrong, assessmentMode }: { task: We
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(String(value)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -574,7 +574,7 @@ function FindWeeksScene({ task, onCorrect, onWrong, assessmentMode }: { task: We
   );
 }
 
-function WhichBiggerScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function WhichBiggerScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const options = task.textOptions ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Which Is Bigger?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -587,14 +587,14 @@ function WhichBiggerScene({ task, onCorrect, onWrong, assessmentMode }: { task: 
       )}
       <TextChoiceButtons
         options={options}
-        onPick={(value) => (value === task.correctTextOption ? onCorrect() : onWrong())}
+        onPick={(value) => (value === task.correctTextOption ? onCorrect() : onWrong(value))}
       />
     </Shell>
   );
 }
 
 /* ── Activity A: build a month by stacking 4 week-rows (in date order) ── */
-function MonthBuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function MonthBuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const weeks = task.monthWeeks ?? [];
   const expected = task.orderedIds ?? [];
   const [placed, setPlaced] = useState<string[]>([]);
@@ -611,7 +611,7 @@ function MonthBuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: W
     setLocked(true);
     window.setTimeout(() => {
       if (ok) onCorrect();
-      else { setPlaced([]); setLocked(false); onWrong(); }
+      else { setPlaced([]); setLocked(false); onWrong(next.map((id) => byId(id)?.label ?? id).join(", ")); }
     }, 450);
   }
 

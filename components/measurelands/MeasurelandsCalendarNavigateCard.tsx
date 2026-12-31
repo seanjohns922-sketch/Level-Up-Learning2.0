@@ -8,8 +8,8 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { useLessonLevel } from "@/lib/level1-look";
 import { useQuizPicks } from "@/lib/quiz-picks";
+import { ordinal, theDate } from "@/lib/date-words";
 
-const ordinalDate = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
 type NavTask = Extract<PracticeTask, { kind: "calendarNavigate" }>;
 
@@ -78,6 +78,7 @@ function CalendarGrid({
   pathDates,
   tappedOrder,
   events,
+  insetTags = false,
   onTapDate,
   markDate,
   dayNames = false,
@@ -96,6 +97,9 @@ function CalendarGrid({
   tappedOrder?: number[];
   /** Familiar events shown on the calendar. */
   events?: Array<{ date: number; label: string; icon: string }>;
+  /** Level 1 tap-a-date and step scenes: the START tag sits inside its own cell, so it never
+   *  covers the date above or below (one week earlier or later is the answer). */
+  insetTags?: boolean;
   onTapDate?: (date: number) => void;
   /** A date ringed so the child can find it ("What day of the week is the 15th?"). */
   markDate?: number;
@@ -163,7 +167,7 @@ function CalendarGrid({
               type="button"
               onClick={() => (tappable ? onTapDate?.(date) : undefined)}
               disabled={!tappable}
-              className="relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default"
+              className={`relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default ${insetTags ? "flex-col gap-0.5 leading-none" : ""}`}
               style={{
                 borderColor: border,
                 background,
@@ -175,21 +179,23 @@ function CalendarGrid({
               {date}
               {event ? (
                 <span
-                  className={`absolute left-1/2 flex -translate-x-1/2 items-center justify-center rounded-full bg-white px-1 shadow-[0_4px_10px_rgba(76,29,149,0.16)] ${levelTwo ? "-top-3 h-8 min-w-8 text-lg" : "-top-2 h-6 min-w-6 text-sm"}`}
+                  className={`pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center justify-center rounded-full bg-white px-1 shadow-[0_4px_10px_rgba(76,29,149,0.16)] ${levelTwo ? "-top-3 h-8 min-w-8 text-lg" : "-top-2 h-6 min-w-6 text-sm"}`}
                   aria-label={event.label}
                   title={event.label}
                 >
                   {EVENT_ICON[event.icon] ?? event.icon}
                 </span>
               ) : null}
-              {isStart ? (
-                <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#b4781e] py-0.5 font-black uppercase text-[#fff8e1] shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>start</span>
+              {isStart && insetTags ? (
+                <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#b4781e] px-1.5 py-0.5 text-[9px] font-black uppercase leading-none text-[#fff8e1] shadow">start</span>
+              ) : isStart ? (
+                <span className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#b4781e] py-0.5 font-black uppercase text-[#fff8e1] shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>start</span>
               ) : null}
               {isEnd ? (
-                <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#7c3aed] py-0.5 font-black uppercase text-white shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>finish</span>
+                <span className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#7c3aed] py-0.5 font-black uppercase text-white shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>finish</span>
               ) : null}
               {isTapped && numbered ? (
-                <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#0f766e] text-[10px] font-black text-white shadow">{order + 1}</span>
+                <span className="pointer-events-none absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#0f766e] text-[10px] font-black text-white shadow">{order + 1}</span>
               ) : null}
             </button>
           );
@@ -306,18 +312,18 @@ function IntroScene({ task, onCorrect }: { task: NavTask; onCorrect: () => void 
 }
 
 /* ── Activity A/B: what comes next / what came before (number MCQ) ── */
-function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: () => void }) {
+function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: (response?: string) => void }) {
   const direction = task.scene === "before" ? "before" : "next";
   return (
     <Shell badge={task.badgeLabel ?? (direction === "next" ? "What Comes Next?" : "What Came Before?")} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <NumberPath from={task.fromDate ?? 1} direction={direction} />
-      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={task.fromDate} />}>
+      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={task.fromDate} insetTags />}>
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(theDate(value)))}
             className="relative flex min-h-[80px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-4xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -331,7 +337,7 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
 }
 
 /* ── Activity C: calendar explorer — jump one week later/earlier (tap the date) ── */
-function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavTask; onCorrect: () => void; onWrong: (response?: string) => void; assessmentMode: boolean }) {
   const earlier = task.direction === "earlier";
   const levelTwo = useLessonLevel() === 2;
   const tip = (
@@ -351,7 +357,8 @@ function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavT
             startWeekday={task.startWeekday}
             monthLabel={task.monthLabel}
             start={task.fromDate}
-            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong())}
+            insetTags
+            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(theDate(date)))}
           />
         }
       >
@@ -463,7 +470,7 @@ function BetweenScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: 
       <CountDaysLayout
         status={done ? "Now type how many days you counted." : `Days counted: ${tapped.length}`}
         calendar={(numbered) => <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} tappedOrder={tapped} numbered={numbered} onTapDate={tap} />}
-        howTo={`Start on the ${ordinalDate(from)}. Tap each day after it, up to the ${ordinalDate(to)}, and count the jumps.`}
+        howTo={`Start on the ${ordinal(from)}. Tap each day after it, up to the ${ordinal(to)}, and count the jumps.`}
         answer={<DaysAnswer id="days-between-answer" response={response} setResponse={setResponse} submit={submitAnswer} />}
       />
     </Shell>
@@ -649,7 +656,7 @@ function MissingDateScene({ task, onCorrect, onWrong }: { task: NavTask; onCorre
             monthLabel={task.monthLabel}
             start={task.fromDate}
             events={task.events}
-            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(`The ${ordinalDate(date)}`))}
+            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(theDate(date)))}
           />
         }
       >
@@ -779,7 +786,8 @@ export function MeasurelandsCalendarNavigateCard({
 }: {
   task: NavTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  /** The child's pick in words ("The 13th"), for the wrong-answer sheet and the quiz review. */
+  onWrong: (response?: string) => void;
   assessmentMode?: boolean;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;

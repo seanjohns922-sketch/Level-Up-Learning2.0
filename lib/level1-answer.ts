@@ -1,10 +1,10 @@
 import { tensAndOnes } from "@/data/activities/year1/number-words";
 import { patternTokenName, type PracticeTask, type Year1PatternToken } from "@/data/activities/year1/practice-task";
 import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
+import { ordinal } from "@/lib/date-words";
 
 const then = (items: unknown[]) => items.join(", then ");
 const each = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 /** "Apple" becomes "an apple"; things bought by amount, like juice, take no "a". */
 export const shopItem = (label: string) => { const word = label.toLowerCase(); return ["juice", "chips", "milk"].includes(word) ? word : `${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`; };
 const tokenWords = (ids: string[]) => ids.map((id) => patternTokenName(id as Year1PatternToken)).join(", ");
@@ -133,7 +133,8 @@ export function level1Answer(task: PracticeTask, response?: string | null): stri
       if (t.scene === "build") return then(t.orderedIds.map((id: string) => t.items.find((o: { id: string }) => o.id === id)?.label ?? id[0].toUpperCase() + id.slice(1)));
       if (t.scene === "buildMonth") return then(t.orderedIds.map((id: string) => t.monthWeeks.find((o: { id: string }) => o.id === id).label));
       if (t.scene === "next" || t.scene === "missing") return t.choices.find((c: { id: string }) => c.id === t.correctOptionId)?.label ?? null;
-      if (t.scene === "whichBigger") return t.correctTextOption;
+      if (t.scene === "whichBigger" || t.scene === "weekOrMonth") return t.correctTextOption;
+      if (t.scene === "whichWeek") return `Group ${t.groups.findIndex((g: { id: string }) => g.id === t.correctOptionId) + 1}`;
       return String(t.correctAnswer);
     case "calendarFind":
       if (t.scene === "find") return `The ${ordinal(t.targetDate)}`;

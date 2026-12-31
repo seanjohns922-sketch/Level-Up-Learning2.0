@@ -6,6 +6,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsEventBadge, MeasurelandsEventChip } from "@/components/measurelands/MeasurelandsEventBadge";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { theDate } from "@/lib/date-words";
 
 type CalendarTask = Extract<PracticeTask, { kind: "calendarFind" }>;
 type EventMark = { date: number; label: string; icon: string };
@@ -151,7 +152,7 @@ function IntroScene({ task, onCorrect }: { task: CalendarTask; onCorrect: () => 
 }
 
 /* ── Activity A/C: tap a date on the calendar (find a date / find an event) ── */
-function TapScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect: () => void; onWrong: () => void }) {
+function TapScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const asked = task.scene === "event" ? task.events?.find((e) => e.label === task.askEventLabel) : undefined;
   const target = task.scene === "event" ? asked?.date : task.targetDate;
   return (
@@ -162,14 +163,14 @@ function TapScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect:
         startWeekday={task.startWeekday}
         monthLabel={task.monthLabel}
         events={task.scene === "event" ? task.events : undefined}
-        onTapDate={(date) => (date === target ? onCorrect() : onWrong())}
+        onTapDate={(date) => (date === target ? onCorrect() : onWrong(theDate(date)))}
       />
     </Shell>
   );
 }
 
 /* ── Activity B: read the highlighted date (MCQ) ── */
-function ReadScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect: () => void; onWrong: () => void }) {
+function ReadScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "What Date Is It?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} marked={task.markedDate} events={task.events} />
@@ -178,7 +179,7 @@ function ReadScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(theDate(value)))}
             className="relative flex min-h-[80px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-4xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -191,7 +192,7 @@ function ReadScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect
 }
 
 /* ── Quiz: match a date to its event (text options) ── */
-function MatchScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect: () => void; onWrong: () => void }) {
+function MatchScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "What's On?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} marked={task.markedDate} events={task.events} />
@@ -203,7 +204,7 @@ function MatchScene({ task, onCorrect, onWrong }: { task: CalendarTask; onCorrec
             <button
               key={value}
               type="button"
-              onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong())}
+              onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong(value))}
               className="relative flex min-h-[64px] items-center justify-center gap-2 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
             >
               <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>
@@ -224,7 +225,7 @@ export function MeasurelandsCalendarFindCard({
 }: {
   task: CalendarTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "read") return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
