@@ -845,6 +845,19 @@ export const chanceLessons: LessonFactory[] = [
   review(W.slice(21, 27)),
 ];
 
+const SETUPS: [string, RegExp][] = [["cards", /\bcards?\b/i], ["dice", /\b(?:die|dice)\b/i], ["spinner", /\bspinners?\b/i], ["coins", /\bcoins?\b/i], ["bag", /\b(?:bags?|counters?)\b/i]];
+/**
+ * The device a quiz question is set on (cards, dice, a spinner, coins or a bag), from the first one its prompt names.
+ * A weekly quiz never puts two questions on the same device in a row. Other questions (Venn diagrams, tables) have none.
+ */
+export function chanceQuizSetup(prompt: string) {
+  let first: { name: string; at: number } | undefined;
+  for (const [name, pattern] of SETUPS) {
+    const at = prompt.search(pattern);
+    if (at >= 0 && (!first || at < first.at)) first = { name, at };
+  }
+  return first?.name;
+}
 /** Two coins tossed n times is one experiment: its expected count is asked once per quiz. */
 const twoCoinRun = (n: number) => `Two coins tossed ${n} times`;
 const coinTree=(n:number):Partial<QuestionDraft>=>({chanceVisual:{kind:'branchTree',title:'Coin-toss outcomes',stages:Array.from({length:n},(_,i)=>({label:`Toss ${i+1}`,outcomes:['H','T']}))}});

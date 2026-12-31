@@ -8,8 +8,8 @@ import { measurementLessons, measurementFormAliases } from "./measurement";
 import { spaceLessons, spaceFormAliases, spaceQuizLessons } from "./space";
 import { patternLessons, patternFormAliases } from "./pattern";
 import { statisticsLessons, statisticsFormAliases } from "./statistics";
-import { chanceLessons, chanceFormAliases } from "./chance";
-import { decimalPlacesAsked, question, type LessonFactory } from "./shared";
+import { chanceLessons, chanceFormAliases, chanceQuizSetup } from "./chance";
+import { decimalPlacesAsked, question, type Level8Question, type LessonFactory } from "./shared";
 import { LEVEL8_TEACHING } from "./teaching/guides";
 import { coordinateClear } from "@/lib/level8-coordinate-layout";
 export const LEVEL8_FACTORIES: Record<Level8Realm, LessonFactory[]> = {
@@ -92,27 +92,68 @@ export const level8PromptTemplate = (realm: Level8Realm, prompt: string) =>
   );
 /** A weekly quiz asks one question form at most twice, so no form is drilled across a whole quiz. */
 const LEVEL8_FORM_CAP = 2;
+/**
+ * The order of a lesson's quiz questions in which no two in a row use the same setup (a die, a spinner, cards …),
+ * counting the question before the block. It keeps the picked order when that already works, otherwise it takes the
+ * first order that does. Null when no order works.
+ */
+function spreadOut<Q>(questions: Q[], setup: (q: Q) => string | undefined, before: string | undefined): Q[] | null {
+  const clash = (a: string | undefined, b: string | undefined) => a !== undefined && a === b;
+  const order: Q[] = [], used = questions.map(() => false);
+  const place = (last: string | undefined): boolean => {
+    if (order.length === questions.length) return true;
+    for (let i = 0; i < questions.length; i++) {
+      if (used[i] || clash(setup(questions[i]), last)) continue;
+      used[i] = true;
+      order.push(questions[i]);
+      if (place(setup(questions[i]))) return true;
+      order.pop();
+      used[i] = false;
+    }
+    return false;
+  };
+  return place(before) ? order : null;
+}
+/** Setups a quiz spreads out, by realm. */
+const LEVEL8_QUIZ_SETUP: Partial<Record<Level8Realm, (prompt: string) => string | undefined>> = { chance: chanceQuizSetup };
+/** Fresh picks a lesson may take to find questions whose setups can be spread out. */
+const SPREAD_RETRIES = 40;
 export function level8Quiz(realm: Level8Realm, week: number, attempt = 0) {
   if (!Number.isInteger(week) || week < 1 || week >= LEVEL8_WEEK_COUNTS[realm])
     throw new Error("The final week uses the post-test, not a quiz");
   // A fixed worked example in the week's skill guides is never asked (the picker already skips generated ones).
   // Its wording is also marked as used, so a question keyed by its experiment cannot repeat it either.
   const taken = new Set<string>(LEVEL8_TEACHING[realm][week - 1].flatMap((guide) => (guide.example ? [guide.example.prompt, "prompt:" + guide.example.prompt] : [])));
-  return [1, 2, 3].flatMap((lesson) =>
+  const setupOf = LEVEL8_QUIZ_SETUP[realm], setup = (q: Level8Question) => setupOf?.(q.prompt);
+  const pick = (lesson: number, retry: number, used: Set<string>) =>
     pickLevel7LessonQuiz(
       (_role, seed) => drawLevel8Question(realm, week, lesson, seed, true),
-      810007 + week * 10007 + lesson * 101 + attempt * 1000003,
+      810007 + week * 10007 + lesson * 101 + attempt * 1000003 + retry * 7907,
       // Identical wording reads as the same question whatever the diagram, so a prompt appears once per quiz,
       // and so does an experiment: two questions on one setup give each other's answers away.
       (q) => q.experiment ?? q.prompt,
       `Level 8 ${realm} ${week}/${lesson}`,
-      taken,
+      used,
       (prompt) => level8PromptTemplate(realm, prompt),
       LEVEL8_FORM_CAP,
-    ).map((q, i) => ({
+    );
+  const quiz: (Level8Question & { id: string; lessonTag: 1 | 2 | 3 })[] = [];
+  for (const lesson of [1, 2, 3]) {
+    let picked = setupOf ? undefined : pick(lesson, 0, taken);
+    // A lesson's five questions never use the same setup twice in a row (nor its first after the last lesson's
+    // last). A lesson whose picks cannot be spread out is picked afresh, from the same quiz's unused questions.
+    for (let retry = 0; !picked && retry <= SPREAD_RETRIES; retry++) {
+      const used = new Set(taken), questions = pick(lesson, retry, used);
+      const spread = spreadOut(questions, setup, quiz.length ? setup(quiz[quiz.length - 1]) : undefined);
+      if (!spread && retry < SPREAD_RETRIES) continue;
+      picked = spread ?? questions;
+      used.forEach((key) => taken.add(key));
+    }
+    quiz.push(...picked!.map((q, i) => ({
       ...q,
       id: `y8-${realm}-w${week}-quiz-l${lesson}-${i + 1}`,
       lessonTag: lesson as 1 | 2 | 3,
-    })),
-  );
+    })));
+  }
+  return quiz;
 }

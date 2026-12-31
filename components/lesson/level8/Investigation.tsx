@@ -264,10 +264,10 @@ function CoinLab() {
         </>
       )}
       <p>
-        More trials often bring the estimate closer to 1/2, but do not guarantee
-        an exact match.
+        More trials often bring the estimate closer to the theoretical
+        probability, but do not guarantee an exact match.
       </p>
-      <ReadAloudBtn text="More trials often bring the estimate closer to one half, but do not guarantee an exact match." />
+      <ReadAloudBtn text="More trials often bring the estimate closer to the theoretical probability, but do not guarantee an exact match." />
     </div>
   );
 }
