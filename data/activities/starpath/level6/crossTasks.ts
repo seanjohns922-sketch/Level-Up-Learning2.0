@@ -65,6 +65,48 @@ export function predictTask(round: number, target: number): CrossTask {
   };
 }
 
+// W1 L3 — the cut changes the shape: an upright cut (straight down through the middle) or a tilted
+// cut gives a different section from a horizontal one. Every shape here is exact for the drawn cut:
+// upright through the middle of a prism or cylinder is a rectangle, through a pyramid's or cone's
+// apex a triangle; a tilted cut of a cylinder or cone is an oval, of a prism its base shape stretched
+// (a rectangle stays a rectangle). "Square" is never a distractor for a rectangle (a square is one).
+const UPRIGHT_ORDER = ["cylinder", "sqPyramid", "triPrism", "cone", "rectPrism", "hexPrism"];
+const ANGLED_ORDER = ["cylinder", "triPrism", "cone", "rectPrism", "hexPrism"];
+export function cutSection(objectId: string, cut: "upright" | "angled"): string {
+  const obj = getCrossObject(objectId);
+  if (cut === "upright") return obj.kind === "pyramid" ? "triangle" : "rectangle";
+  return obj.base === "circ" ? "oval" : obj.sectionName;
+}
+const CUT_DISTRACTORS: Record<string, [string, string]> = {
+  rectangle: ["circle", "triangle"], triangle: ["square", "circle"], oval: ["circle", "rectangle"], hexagon: ["rectangle", "circle"],
+};
+export function cutTask(round: number, target: number, cut: "upright" | "angled"): CrossTask {
+  const ids = cut === "upright" ? UPRIGHT_ORDER : ANGLED_ORDER;
+  const obj = getCrossObject(ids[round % ids.length]!);
+  const answer = cutSection(obj.id, cut);
+  // The base's own shape is always a choice when it differs, so the horizontal-cut habit is tested.
+  const [d0, d1] = CUT_DISTRACTORS[answer]!;
+  const base = obj.sectionName === "square" ? "square" : obj.sectionName;
+  const wrongs = base !== answer && base !== "square" && ![d0, d1].includes(base) ? [base, d0] : [d0, d1];
+  const options = order([{ id: "a", label: cap(answer) }, { id: "b", label: cap(wrongs[0]!) }, { id: "c", label: cap(wrongs[1]!) }], round);
+  const how = cut === "upright" ? "straight down through the middle" : "on a tilt";
+  return {
+    kind: "starpathCrossSection", mode: "predict", cut, target, objectId: obj.id,
+    prompt: cut === "upright" ? "This cut goes straight down through the middle. What shape is the cross-section?" : "This cut is tilted. What shape is the cross-section?",
+    speakText: `The cut goes ${how}. Picture the flat face it would make. What shape is it?`,
+    options, correctOptionIds: ["a"],
+    feedback: {
+      correct: `Correct — a cut ${how} of a ${obj.name.toLowerCase()} makes ${answer === "oval" ? "an oval" : `a ${answer}`}.`,
+      wrong: `A cut ${how} of a ${obj.name.toLowerCase()} makes ${answer === "oval" ? "an oval" : `a ${answer}`}${cut === "upright" ? (obj.kind === "pyramid" ? ": it runs from the base up to the point." : ": it runs from the bottom to the top.") : ": the tilt stretches the shape."}`,
+    },
+  };
+}
+/** W1 L3 and its quiz: horizontal, upright and tilted cuts in turn. */
+export function anyCutTask(round: number, target: number): CrossTask {
+  const step = Math.floor(round / 3);
+  return round % 3 === 0 ? predictTask(step, target) : cutTask(step, target, round % 3 === 1 ? "upright" : "angled");
+}
+
 // W2 L1 — Prism or Not?: a right prism has a constant polygonal cross-section
 // (a cylinder has a constant slice but is curved, so it is not a prism).
 export function prismTask(round: number, target: number): CrossTask {

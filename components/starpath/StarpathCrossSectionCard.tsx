@@ -75,6 +75,50 @@ function buildScene(object: CrossObject, t: number): SceneEl[] {
   return els;
 }
 
+/**
+ * A fixed cut that is not parallel to the base, drawn true to the object: an upright plane through
+ * the middle (parallel to the front), or a plane tilted so it rises to the right (height = h0 + k·x).
+ * Every edge of the drawn face lies on the object's surface.
+ */
+const TILT = 0.32;
+function cutFace(object: CrossObject, cut: "upright" | "angled"): SceneEl {
+  const rx = W / 2, ry = 15, mid = YB - H * 0.5;
+  if (object.base === "circ") {
+    if (cut === "upright") {
+      return object.kind === "pyramid"
+        ? { k: "poly", pts: [[CX - rx, YB], [CX + rx, YB], [CX, YT]], fill: COL.cut, op: 0.8, stroke: "#fff" }
+        : { k: "poly", pts: [[CX - rx, YB], [CX + rx, YB], [CX + rx, YT], [CX - rx, YT]], fill: COL.cut, op: 0.8, stroke: "#fff" };
+    }
+    const pts: P[] = [];
+    for (let i = 0; i < 48; i += 1) {
+      const c = Math.cos((i / 48) * Math.PI * 2), sn = Math.sin((i / 48) * Math.PI * 2);
+      if (object.kind === "pyramid") {
+        // Cone: radius shrinks with height, so solve where the tilted plane meets each slanted line.
+        const h0 = H * 0.32, h = (h0 + TILT * rx * c) / (1 + (TILT * rx * c) / H), r = rx * (1 - h / H);
+        pts.push([CX + r * c, YB - h + (ry / rx) * r * sn]);
+      } else {
+        pts.push([CX + rx * c, mid + ry * sn - TILT * rx * c]);
+      }
+    }
+    return { k: "poly", pts, fill: COL.cut, op: 0.8, stroke: "#fff" };
+  }
+  const b0 = baseOutline(object.base, CX, YB, 1);
+  if (object.kind === "pyramid") {
+    // Upright through the apex, parallel to the front: from the middle of each side edge up to the apex.
+    const apex = add([CX, YT], DX * 0.5, DY * 0.5);
+    return { k: "poly", pts: [lerp(b0[0]!, b0[3]!, 0.5), lerp(b0[1]!, b0[2]!, 0.5), apex], fill: COL.cut, op: 0.8, stroke: "#fff" };
+  }
+  if (cut === "upright") {
+    // A vertical plane across the prism: through the middle of the depth (rectangle and triangle), or
+    // through the two side corners (hexagon). Its face runs from the base to the top.
+    const [a, b] = object.base === "hex"
+      ? [b0[5]!, b0[2]!]
+      : object.base === "tri" ? [lerp(b0[0]!, b0[2]!, 0.5), lerp(b0[1]!, b0[2]!, 0.5)] : [lerp(b0[0]!, b0[3]!, 0.5), lerp(b0[1]!, b0[2]!, 0.5)];
+    return { k: "poly", pts: [a, b, [b[0], b[1] - H], [a[0], a[1] - H]], fill: COL.cut, op: 0.8, stroke: "#fff" };
+  }
+  return { k: "poly", pts: baseOutline(object.base, CX, mid, 1).map(([x, y]): P => [x, y - TILT * (x - CX)]), fill: COL.cut, op: 0.8, stroke: "#fff" };
+}
+
 function SceneEls({ els }: { els: SceneEl[] }) {
   return (
     <>
@@ -122,7 +166,12 @@ export default function StarpathCrossSectionCard({ task, onCorrect, onWrong, ass
   const [settled, setSettled] = useState(false);
   // Predict tasks keep the 3D cut and slider, but hide the flat slice drawing until the child commits.
   const hidePreview = assessmentMode;
-  const hideSlice = assessmentMode || (task.mode === "predict" && !settled);
+  // An upright or tilted cut is fixed and drawn on the object; its face is the question, so no slice panel shows.
+  const fixedCut = task.cut;
+  const hideSlice = assessmentMode || Boolean(fixedCut) || (task.mode === "predict" && !settled);
+  const scene = fixedCut
+    ? [...buildScene(object, t).filter((element) => element.fill !== COL.cut), cutFace(object, fixedCut)]
+    : buildScene(object, t).filter((element) => !hidePreview || element.fill !== COL.cut);
 
   function submit() {
     if (settled || !chosen) return;
@@ -136,7 +185,7 @@ export default function StarpathCrossSectionCard({ task, onCorrect, onWrong, ass
       <div className="l6cross-stage mx-auto max-w-md rounded-3xl p-4">
         <div className={hideSlice && !assessmentMode ? "mx-auto grid max-w-[16rem] items-center" : "grid grid-cols-[1.4fr_1fr] items-center gap-3"}>
           <svg viewBox="0 0 208 210" className="h-auto w-full" role="img" aria-label={`${object.name} being sliced`}>
-            <SceneEls els={buildScene(object, t).filter(element => !hidePreview || element.fill !== COL.cut)} />
+            <SceneEls els={scene} />
           </svg>
           {!hideSlice && <div className="text-center">
             <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200/70">The slice</div>
@@ -146,11 +195,12 @@ export default function StarpathCrossSectionCard({ task, onCorrect, onWrong, ass
             </div>
           </div>}
         </div>
-        {!hidePreview && <div className="mt-3">
+        {!hidePreview && !fixedCut && <div className="mt-3">
           <label className="mb-1 block font-sans text-xs font-bold text-white/60">Move the cut up ↑</label>
           <input type="range" min={0} max={100} value={Math.round(t * 100)} onChange={(e) => setT(Number(e.target.value) / 100)} className="w-full" style={{ accentColor: "#22d3ee" }} aria-label="Move the cut plane" />
         </div>}
-        {hidePreview && <p className="text-center text-sm text-white">Imagine a cut parallel to the base, between the base and the top.</p>}
+        {hidePreview && !fixedCut && <p className="text-center text-sm text-white">Imagine a cut parallel to the base, between the base and the top.</p>}
+        {fixedCut && <p className="mt-2 text-center text-sm font-bold text-white/80">{fixedCut === "upright" ? "The yellow cut goes straight down through the middle." : "The yellow cut is tilted."}</p>}
       </div>
 
       <div className="mx-auto grid max-w-md gap-2 sm:grid-cols-2">

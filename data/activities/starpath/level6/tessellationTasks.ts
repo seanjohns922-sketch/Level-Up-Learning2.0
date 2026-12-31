@@ -48,8 +48,9 @@ export function patternRuleTask(round: number, target: number): TessTask {
 export function explainFitTask(round: number, target: number): TessTask {
   const tile = getTile(tessFor(round, 2));
   const options = order([
-    { id: "angles", label: "The angles that meet at a corner add to 360 degrees" },
-    { id: "colour", label: "The tiles are different colours" },
+    // Every reason is about as long as the right one, so length never gives it away (X-ALL-01).
+    { id: "angles", label: "The angles at each corner add to 360°" },
+    { id: "colour", label: "The colours swap at every corner" },
     { id: "size", label: "The tiles get smaller each row" },
   ], round);
   return {
@@ -96,9 +97,9 @@ export function varyTask(round: number, target: number): TessTask {
 export function evidenceTask(round: number, target: number): TessTask {
   const tile = getTile(tessFor(round, 4));
   const options = order([
-    { id: "nogaps", label: "There are no gaps and no overlaps anywhere" },
-    { id: "pretty", label: "The pattern looks nice" },
-    { id: "many", label: "There are lots of tiles" },
+    { id: "nogaps", label: "No gaps and no overlaps anywhere" },
+    { id: "pretty", label: "The colours look neat and even" },
+    { id: "many", label: "It uses a large number of tiles" },
   ], round);
   return {
     ...base("evidence", tile.id, target),

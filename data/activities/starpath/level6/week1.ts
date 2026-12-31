@@ -1,11 +1,11 @@
-import { sliceShapeTask, sliceChangeTask, predictTask } from "./crossTasks";
+import { sliceShapeTask, sliceChangeTask, anyCutTask } from "./crossTasks";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathCrossSection", "starpathCrossSection", "starpathCrossSection"] as const;
 
 export const createSliceSeeTaskSet = () => taskSet([sliceShapeTask, sliceShapeTask, sliceShapeTask], teaching("Cross-sections", "A cross-section is the flat shape a cut makes.", "When you slice straight through an object, the flat face you reveal is its cross-section. Slide the cut to see the 2D shape appear."));
 export const createSliceSequenceTaskSet = () => taskSet([sliceChangeTask, sliceChangeTask, sliceChangeTask], teaching("Parallel Slices", "Compare slices at different heights.", "Take several parallel cuts up the object. Some objects give the same slice every time; others give a slice that keeps changing size."), 20);
-export const createPredictTaskSet = () => taskSet([predictTask, predictTask, predictTask], teaching("Predict the Cut", "Picture the slice before you cut.", "A horizontal cut makes the same shape as the object's base. Picture the base, predict the section, then slide to check."), 30);
+export const createPredictTaskSet = () => taskSet([anyCutTask, anyCutTask, anyCutTask], teaching("Predict the Cut", "The direction of the cut changes the shape.", "A horizontal cut makes the same shape as the object's base. A cut straight down through the middle, or a tilted cut, can make a different shape. Picture the cut, then predict the section."), 30);
 
 export const SLICE_SEE_CONTENT = lessonContent({
   title: "Slice and See",
@@ -35,13 +35,13 @@ export const SLICE_SEQUENCE_CONTENT = lessonContent({
 
 export const PREDICT_CONTENT = lessonContent({
   title: "Predict Before Cutting",
-  brief: "Predict a cross-section from the object's base, then test the prediction.",
-  criteria: ["predict a section before slicing", "use the base to reason", "check a prediction by slicing"],
-  activities: ["Predict the Shape", "Base to Section", "Check by Slicing"],
+  brief: "Predict a cross-section from the object and the direction of the cut.",
+  criteria: ["predict a section before slicing", "use the base to reason", "see how an upright or tilted cut changes the shape"],
+  activities: ["Predict the Shape", "Upright Cut", "Tilted Cut"],
   kinds,
   reflection: "How can you predict a horizontal cross-section?",
   reflectionOptions: ["It matches the object's base", "It is always a circle", "It is always smaller"],
-  skills: ["Predict a section", "Reason from the base", "Verify by slicing"],
+  skills: ["Predict a section", "Reason from the base", "See how the cut's direction changes it"],
   next: "Prism or Not?",
   createTaskSet: createPredictTaskSet,
 });

@@ -16,16 +16,35 @@ function signedPt(round: number, salt = 0): Point {
   return { x: sx * mag, y: sy * magY };
 }
 
-const base = (mode: CartTask["mode"], render: CartTask["render"], target: number): Pick<CartTask, "kind" | "mode" | "render" | "target" | "range"> =>
-  ({ kind: "starpathCartesian", mode, render, target, range: R });
+// Plotting and reading go further out (to 6) and every fourth point sits on an axis, x-axis and y-axis in turn.
+const WIDE_R = 6;
+function widePt(round: number, salt = 0): Point {
+  if ((round + salt) % 4 === 3) {
+    const mag = 2 + (Math.floor((round + salt) / 4) % (WIDE_R - 1));
+    const sign = Math.floor((round + salt) / 8) % 2 ? -1 : 1;
+    return Math.floor((round + salt) / 4) % 2 ? { x: 0, y: sign * mag } : { x: sign * mag, y: 0 };
+  }
+  const mag = 1 + ((round + salt) % (WIDE_R - 1));
+  const magY = 1 + ((round * 2 + salt + 1) % (WIDE_R - 1));
+  const q = (round + salt) % 4;
+  return { x: (q === 0 || q === 3 ? 1 : -1) * mag, y: (q === 0 || q === 1 ? 1 : -1) * magY };
+}
+/** How to reach a point from the origin, said aloud: a point on an axis moves one way only. */
+const countTo = (p: Point) => p.x === 0
+  ? `Stay on the y-axis and count ${Math.abs(p.y)} ${p.y >= 0 ? "up" : "down"}`
+  : p.y === 0 ? `Count ${Math.abs(p.x)} ${p.x >= 0 ? "right" : "left"} along the x-axis`
+  : `Count ${Math.abs(p.x)} ${p.x >= 0 ? "right" : "left"}, then ${Math.abs(p.y)} ${p.y >= 0 ? "up" : "down"}`;
 
-function coordOptions(correct: Point, round: number) {
+const base = (mode: CartTask["mode"], render: CartTask["render"], target: number, range = R): Pick<CartTask, "kind" | "mode" | "render" | "target" | "range"> =>
+  ({ kind: "starpathCartesian", mode, render, target, range });
+
+function coordOptions(correct: Point, round: number, range = R) {
   const cands: Point[] = [correct, { x: correct.y, y: correct.x }, { x: -correct.x, y: correct.y }, { x: correct.x, y: -correct.y }, { x: -correct.x, y: -correct.y }];
   const seen = new Set<string>();
   const list: Point[] = [];
   for (const c of cands) {
     const k = coordLabel(c);
-    if (!seen.has(k) && inRange(c)) { seen.add(k); list.push(c); }
+    if (!seen.has(k) && inRange(c, range)) { seen.add(k); list.push(c); }
     if (list.length >= 3) break;
   }
   const tagged = order(list.map((c, i) => ({ id: `o${i}`, label: coordLabel(c), correct: samePoint(c, correct) })), round);
@@ -40,26 +59,26 @@ const quadOptions = (round: number) => order([
 
 // W3 L1/L2 — plot a signed ordered pair.
 export function plotSignedTask(round: number, target: number): CartTask {
-  const p = signedPt(round);
+  const p = widePt(round);
   return {
-    ...base("plot", "tap", target),
+    ...base("plot", "tap", target, WIDE_R),
     prompt: `Plot the point ${coordLabel(p)}.`,
-    speakText: `Start at the origin. Count ${Math.abs(p.x)} ${p.x >= 0 ? "right" : "left"}, then ${Math.abs(p.y)} ${p.y >= 0 ? "up" : "down"}, and tap that point.`,
+    speakText: `Start at the origin. ${countTo(p)}, and tap that point.`,
     answer: p, points: [],
-    feedback: { correct: "Plotted correctly — across first, then up or down.", wrong: "A negative x goes left; a negative y goes down. Count from the origin." },
+    feedback: { correct: "Plotted correctly — across first, then up or down.", wrong: `Start at the origin. ${countTo(p)}: that is ${coordLabel(p)}.` },
   };
 }
 
 // W3 L1/L2 — read a plotted point (signed).
 export function readSignedTask(round: number, target: number): CartTask {
-  const p = signedPt(round, 1);
-  const { options, correctId } = coordOptions(p, round);
+  const p = widePt(round, 1);
+  const { options, correctId } = coordOptions(p, round, WIDE_R);
   return {
-    ...base("read", "options", target),
+    ...base("read", "options", target, WIDE_R),
     prompt: "What are the coordinates of the star?",
     speakText: "Read how far across the star is (left is negative), then how far up or down. Write the across number first.",
     points: [{ id: "star", x: p.x, y: p.y, kind: "star" }], options, correctOptionIds: [correctId],
-    feedback: { correct: "Correct — across first, then up or down, with the right signs.", wrong: "Check the signs: left of the origin is negative x, below it is negative y." },
+    feedback: { correct: "Correct — across first, then up or down, with the right signs.", wrong: `${countTo(p)} from the origin: the star is at ${coordLabel(p)}.` },
   };
 }
 
