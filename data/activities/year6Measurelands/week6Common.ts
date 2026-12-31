@@ -104,9 +104,9 @@ function crossMistake(): AngleTask {
     kind: "angleReason", scene: "mistake", diagram: { type: "cross", sectors: g.sectors },
     statement: `Gauge says the missing angle is ${wrong}°.`,
     reasonOptions: shuffle(g.opposite
-      ? ["Vertically opposite angles are equal", "His answer is correct", "You must measure to know for sure"]
-      : ["Angles side by side on a line make 180°", "His answer is correct", "You must measure to know for sure"]),
-    correctReason: g.opposite ? "Vertically opposite angles are equal" : "Angles side by side on a line make 180°",
+      ? ["Vertically opposite angles are equal", "Gauge's answer is right after all", "You must measure to know for sure"]
+      : ["Angles beside each other make 180°", "Gauge's answer is right after all", "You must measure to know for sure"]),
+    correctReason: g.opposite ? "Vertically opposite angles are equal" : "Angles beside each other make 180°",
     total: 360,
     prompt: "What is wrong with Professor Gauge's answer?",
     speakText: `Gauge says the missing angle is ${wrong} degrees. What is wrong with that?`,

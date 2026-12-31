@@ -76,7 +76,8 @@ export function gaugeStrategy(): ToolTask {
   const right = fence ? "He found the area, not the perimeter" : "He found the perimeter, not the area";
   return {
     kind: "toolChoice", scene: "whyBad", wrongTool: { label, iconKey: fence ? "m-perimeter" : "m-area" },
-    reasonOptions: shuffle([right, fence ? "He added only two of the sides" : "He multiplied the wrong two sides", "He worked it out correctly"]),
+    // Every choice names a real slip, so none is ruled out by "What went wrong?".
+    reasonOptions: shuffle([right, fence ? "He added only two of the sides" : "He multiplied the wrong two sides", "He forgot to change the units"]),
     correctReason: right,
     prompt: `${fence ? "A fence goes around" : "Turf covers"} a ${L} m × ${W} m yard. Professor Gauge says ${label}. What went wrong?`,
     speakText: `Professor Gauge says ${label}. What went wrong?`,
@@ -96,11 +97,12 @@ export function gaugeConvert(): ToolTask {
   const count = (job.total * job.f) / job.piece;
   const right = "He forgot to change to one unit first";
   return {
-    kind: "toolChoice", scene: "whyBad", wrongTool: { label: `${job.piece} ÷ ${job.total}`, iconKey: "m-convert" },
-    reasonOptions: shuffle([right, "He should have added the two numbers", "He worked it out correctly"]),
+    // Gauge divides the right way round (total ÷ piece) but with mixed units, so forgetting to convert is his only slip.
+    kind: "toolChoice", scene: "whyBad", wrongTool: { label: `${job.total} ÷ ${job.piece}`, iconKey: "m-convert" },
+    reasonOptions: shuffle([right, "He should have added the two numbers", "He divided the wrong way round"]),
     correctReason: right,
-    prompt: `How many ${job.thing}? Professor Gauge worked out ${job.piece} ÷ ${job.total}. What went wrong?`,
-    speakText: `Professor Gauge worked out ${job.piece} divided by ${job.total}. What went wrong?`,
+    prompt: `How many ${job.thing}? Professor Gauge worked out ${job.total} ÷ ${job.piece}. What went wrong?`,
+    speakText: `Professor Gauge worked out ${job.total} divided by ${job.piece}. What went wrong?`,
     badgeLabel: "Professor Gauge's Choice",
     feedback: { correct: "Right — the units must match before you divide.", wrong: `${job.total} ${job.big} = ${job.total * job.f} ${job.small}, then ${job.total * job.f} ÷ ${job.piece} = ${count}.` },
   };
@@ -110,9 +112,9 @@ export function gaugeConvert(): ToolTask {
 export function gaugeUnit(): ToolTask {
   const a = choose([6, 8, 9, 12]), b = choose([3, 4, 5]);
   const job = choose([
-    { label: `${a * b} m`, story: `A rug is ${a} m long and ${b} m wide. Professor Gauge says it covers ${a * b} m of floor.`, right: "Floor covered is an area, so it is in m²", wrongs: ["He should have added the two sides", "He worked it out correctly"], fix: `${a} × ${b} = ${a * b} m², an area.` },
-    { label: `${2 * (a + b)} m²`, story: `A track is ${a} m long and ${b} m wide. Professor Gauge says one lap is ${2 * (a + b)} m².`, right: "A distance around is in m, not m²", wrongs: ["He should have multiplied the sides", "He worked it out correctly"], fix: `${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m, a distance.` },
-    { label: `${a * b} kg`, story: `${a} buckets each pour ${b} L into a tank. Professor Gauge says the tank holds ${a * b} kg.`, right: "Water poured in is a capacity, in L", wrongs: ["He should have added the two numbers", "He worked it out correctly"], fix: `${a} × ${b} = ${a * b} L of water.` },
+    { label: `${a * b} m`, story: `A rug is ${a} m long and ${b} m wide. Professor Gauge says it covers ${a * b} m of floor.`, right: "Floor covered is an area, so it is in m²", wrongs: ["He should have added the two sides", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} m², an area.` },
+    { label: `${2 * (a + b)} m²`, story: `A track is ${a} m long and ${b} m wide. Professor Gauge says one lap is ${2 * (a + b)} m².`, right: "A distance around is in m, not m²", wrongs: ["He should have multiplied the sides", "He forgot to change to one unit first"], fix: `${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m, a distance.` },
+    { label: `${a * b} kg`, story: `${a} buckets each pour ${b} L into a tank. Professor Gauge says the tank holds ${a * b} kg.`, right: "Water poured in is a capacity, in L", wrongs: ["He should have added the two numbers", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} L of water.` },
   ]);
   return {
     kind: "toolChoice", scene: "whyBad", wrongTool: { label: job.label, iconKey: "m-convert" },
@@ -165,7 +167,7 @@ export function playgroundInvestigation(): InvestigationTask {
     facts: [`Play area: ${L} m × ${W} m rectangle`, `Walking path: ${pathKm} km`, "The play area needs a fence and soft-fall surface."],
     parts: [
       { q: "How much soft-fall covers the play area?", strategy: "Area", options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
-      { q: "How much fencing goes around the play area?", strategy: "Perimeter", options: shuffle([`${per} m`, `${area} m²`, `${L} m`]), answer: `${per} m` },
+      { q: "How much fencing goes around the play area?", strategy: "Perimeter", options: shuffle([`${per} m`, `${area} m`, `${L} m`]), answer: `${per} m` },
       { q: `How many metres long is the ${pathKm} km walking path?`, strategy: "Convert", options: shuffle([`${pathM} m`, `${pathKm * 100} m`, `${pathKm * 10} m`]), answer: `${pathM} m` },
     ],
     feedback: { correct: "Playground designed!", wrong: "Choose the right maths for each part." },
@@ -194,9 +196,10 @@ export function towerInvestigation(): InvestigationTask {
     prompt: "Build the observation tower.",
     facts: [`Square base: ${base} m × ${base} m`, `A support brace and the deck meet on a straight line; one angle is ${known}°`, "The square base needs a border on all four sides."],
     parts: [
-      { q: "What is the area of the square base?", strategy: "Area", options: shuffle([`${barea} m²`, `${base * 4} m`, `${base * 2} m²`]), answer: `${barea} m²` },
+      // Each part's choices share one unit (as the playground's do), so the unit never gives the answer away.
+      { q: "What is the area of the square base?", strategy: "Area", options: shuffle([`${barea} m²`, `${base * 4} m²`, `${base * 2} m²`]), answer: `${barea} m²` },
       { q: "What is the missing angle of the brace?", strategy: "Angle", options: shuffle([`${missing}°`, `${360 - known}°`, `${known}°`]), answer: `${missing}°` },
-      { q: "How much border goes around the square base?", strategy: "Perimeter", options: shuffle([`${base * 4} m`, `${barea} m²`, `${base * 2} m`]), answer: `${base * 4} m` },
+      { q: "How much border goes around the square base?", strategy: "Perimeter", options: shuffle([`${base * 4} m`, `${barea} m`, `${base * 2} m`]), answer: `${base * 4} m` },
     ],
     feedback: { correct: "Tower complete — you're a Master of Measurelands!", wrong: "Choose the right maths for each part." },
   };

@@ -223,7 +223,7 @@ function FindScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: (
         <Keypad answer={answer} onCorrect={() => setSolved(true)} onWrong={onWrong} />
       ) : (
         <>
-          <p className="text-center text-base font-black text-[#16a34a]">✓ {d.type === "cross" ? `${answer}°` : `${total} − ${total - answer} = ${answer}°`} — you reasoned it out!</p>
+          <p className="text-center text-base font-black text-[#16a34a]">✓ {total} − {total - answer} = {answer}° — you reasoned it out!</p>
           <div className="flex flex-wrap justify-center gap-3">
             {task.allowCheck && answer <= 180 ? <button type="button" onClick={() => setCheck((v) => !v)} className="min-h-[52px] rounded-[22px] border-2 border-[rgba(214,184,108,0.6)] bg-white px-6 text-base font-black text-[#7c4a12] shadow-sm transition hover:-translate-y-0.5">{check ? "Back to diagram" : "Check with protractor"}</button> : null}
             <button type="button" onClick={onCorrect} className="min-h-[52px] rounded-[22px] border-2 border-[#16a34a] bg-[#16a34a] px-8 text-lg font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5">Next →</button>
@@ -268,6 +268,43 @@ function MistakeScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect
   );
 }
 
+/* ── Level 6 crossing lines: the cross beside its answer, so every control stays on an iPad screen ──
+ * Find: type the missing angle. Which: pick one of three sizes. Mistake: say what is wrong with
+ * Gauge's answer. No "subtract from the total" note: an opposite angle is equal, not subtracted.
+ * ───────────────────────────────────────────────────────────────────────────*/
+function CrossScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+  const d = task.diagram!;
+  const [wrong, setWrong] = useState<string | null>(null);
+  const pick = (choice: string, right: boolean) => (right ? onCorrect() : (setWrong(choice), onWrong(), window.setTimeout(() => setWrong(null), 600)));
+  const choice = (label: string, right: boolean, speak: string) => (
+    <button key={label} type="button" onClick={() => pick(label, right)} className={`relative flex min-h-[56px] items-center justify-center rounded-[22px] border-2 px-10 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === label ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
+      <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={speak} /></span>{label}
+    </button>
+  );
+  return (
+    <Shell badge={task.badgeLabel ?? "Crossing Lines"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px] md:items-center">
+        <div className={panel}>
+          {ctxLine(task)}
+          <AngleDiagram type="cross" sectors={d.sectors} />
+        </div>
+        <div className="grid gap-3">
+          {task.scene === "mistake" ? (
+            <>
+              {task.statement ? <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div> : null}
+              {(task.reasonOptions ?? []).map((reason) => choice(reason, reason === task.correctReason, reason))}
+            </>
+          ) : task.options?.length ? (
+            task.options.map((n) => choice(`${n}°`, n === task.correctNumber, `${n} degrees`))
+          ) : (
+            <MeasureTypedNumber label="What is the missing angle?" unit="°" answer={task.answerDeg ?? 0} onCorrect={onCorrect} onWrong={onWrong} />
+          )}
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
 function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Meazurex Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -285,11 +322,12 @@ function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => voi
 export function MeasurelandsAngleReasonCard({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
   // Level 6 lessons and weekly quizzes turn the ray before typing the missing angle.
   if (turnRayTask(useLessonLevel(), task)) return <TurnRayScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  // Crossing lines are Level 6 only.
+  if (task.diagram?.type === "cross") return <CrossScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "find": return <FindScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "which": return <WhichScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "cross": return task.options?.length ? <WhichScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <FindScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     default: return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   }
 }
