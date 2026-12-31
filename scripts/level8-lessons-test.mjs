@@ -396,3 +396,30 @@ console.log("PASS: raised 3D points are never drawn on the z-axis line.");
   Math.random = realRandom;
 }
 console.log("PASS: practice never repeats a skill guide's worked example.");
+// Decisions of 31 Dec 2026. A quiz never asks two questions in a row on the same dice, spinner, cards, coins or bag;
+// Starpath's Week 2 "Which test?" questions each have a different test as the answer; a move that keeps a measure
+// (the answer is the number in the question) is asked once per quiz.
+{
+  const { chanceQuizSetup } = await import("../data/activities/level8/chance.ts");
+  for (let week = 1; week < LEVEL8_WEEK_COUNTS.chance; week++)
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const setups = level8Quiz("chance", week, attempt).map((q) => chanceQuizSetup(q.prompt));
+      setups.forEach((s, i) => assert(!s || s !== setups[i - 1], `chance w${week} attempt ${attempt}: two ${s} questions in a row`));
+    }
+  const tests = new Set();
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const answers = level8Quiz("space", 2, attempt).filter((q) => /^Which (?:congruence )?test/.test(q.prompt)).map((q) => q.answer);
+    assert.equal(new Set(answers).size, answers.length, `space w2 attempt ${attempt}: "Which test?" answers repeat: ${answers}`);
+    answers.forEach((a) => tests.add(a));
+    for (const week of [1, 3, 4]) {
+      const kept = level8Quiz("space", week, attempt).filter((q) => q.experiment === "What a move keeps");
+      assert(kept.length <= 1, `space w${week} attempt ${attempt}: ${kept.length} "what a move keeps" questions`);
+    }
+  }
+  assert.equal(tests.size, 4, "Week 2 quizzes use all four congruence tests");
+  const cube = level8Question("number", 3, 2, [...Array(400).keys()].find((s) => /small cubes/.test(level8Question("number", 3, 2, s).prompt)));
+  assert.equal(cube.number8Visual?.kind, "cubes", "the cube question has its picture in the lesson");
+  for (let attempt = 0; attempt < 12; attempt++)
+    assert(level8Quiz("number", 3, attempt).every((q) => q.number8Visual?.kind !== "cubes"), "the weekly quiz asks the cube question without its picture");
+}
+console.log("PASS: quiz setups never repeat in a row; Week 2 'Which test?' answers differ; one kept-measure question per quiz; cube picture in lessons only.");
