@@ -15,6 +15,7 @@ type Tally = Record<string, number>;
 
 const FRAME = "#6d3f9c";
 const INK = "#2c2140";
+const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 function pt(cx: number, cy: number, r: number, deg: number): [number, number] {
   const a = ((deg - 90) * Math.PI) / 180;
@@ -78,21 +79,30 @@ function ToolFace({ tool, current, rotation, draw }: { tool: string; current: st
   );
 }
 
-function TallyTable({ labels, tally, title }: { labels: Task["labels"]; tally: Tally; title?: string }) {
+/** [onTap]: a hand-recorded run (Level 4 Week 6): each row is a button that adds one tally mark. */
+function TallyTable({ labels, tally, title, onTap, active = false }: { labels: Task["labels"]; tally: Tally; title?: string; onTap?: (key: string) => void; active?: boolean }) {
   return (
-    <div className="rounded-lg border border-[#e4d8f5] bg-white p-3">
+    <div className={`rounded-lg border bg-white p-3 ${active ? "border-[#6d3f9c] ring-2 ring-[#6d3f9c]/30" : "border-[#e4d8f5]"}`}>
       {title ? <div className="mb-2 text-xs font-black uppercase tracking-wide text-[#6d3f9c]">{title}</div> : null}
       <div className="space-y-1.5">
-        {labels.map((l) => (
-          <div key={l.key} className="flex items-center gap-2">
-            <span className="flex min-w-[70px] items-center gap-1.5 font-black text-[#3a2f52]">
-              {l.colour ? <span className="inline-block h-3.5 w-3.5 rounded-full border border-white shadow" style={{ background: l.colour }} /> : null}
-              <span className="capitalize">{l.name}</span>
-            </span>
-            <TallyMarks n={tally[l.key] ?? 0} />
-            <span className="ml-auto font-mono text-base font-black tabular-nums text-[#6d3f9c]">{tally[l.key] ?? 0}</span>
-          </div>
-        ))}
+        {labels.map((l) => {
+          const row = (
+            <>
+              <span className="flex min-w-[70px] items-center gap-1.5 font-black text-[#3a2f52]">
+                {l.colour ? <span className="inline-block h-3.5 w-3.5 rounded-full border border-white shadow" style={{ background: l.colour }} /> : null}
+                <span className="capitalize">{l.name}</span>
+              </span>
+              <TallyMarks n={tally[l.key] ?? 0} />
+              <span className="ml-auto font-mono text-base font-black tabular-nums text-[#6d3f9c]">{tally[l.key] ?? 0}</span>
+            </>
+          );
+          return onTap ? (
+            <button key={l.key} type="button" onClick={() => onTap(l.key)} aria-label={`Add a tally mark for ${l.name}`} data-tally-row={l.name}
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg border-2 border-[#e0d3f2] px-2 text-left transition hover:border-[#6d3f9c] active:scale-[0.99]">{row}</button>
+          ) : (
+            <div key={l.key} className="flex items-center gap-2">{row}</div>
+          );
+        })}
       </div>
     </div>
   );
@@ -157,15 +167,20 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
   const trials = mode === "compareTrials" || mode === "compareFrequencies" || mode === "predictMatch" ? 2 : 1;
 
   const isPredict = mode === "predictMatch" || mode === "predictMost";
-  // Level 4 marks "which colour will come up most?" against the spinner's parts, not the luck of
-  // one run: the best prediction is the colour with the most parts, even when a run misses it.
-  // Level 5 does the same (CH5-05).
+  // Levels 4 and 5 mark "which colour will come up most?" against the spinner's parts, not the luck of
+  // one run: the best prediction is the colour with the most parts, even when a run misses it
+  // (Level 5 CH5-05; L4-CH-04).
   const lessonLevel = useLessonLevel();
   const markDesign = (lessonLevel === 4 || lessonLevel === 5) && mode === "predictMost";
   // Level 5 lessons only: the released tests keep their choices and recorded responses.
   const level5 = lessonLevel === 5 && !assessmentMode;
   const [choiceOrder] = useState(() => ({ frequency: shuffledIndexes(4), interpretation: shuffledIndexes(4) }));
-  const [phase, setPhase] = useState<"ready" | "predict" | "running" | "answer" | "interpret" | "reveal">(isPredict ? "predict" : "ready");
+  const byHand = Boolean(task.recordByHand);
+  const [phase, setPhase] = useState<"ready" | "predict" | "running" | "recording" | "answer" | "interpret" | "reveal">(isPredict ? "predict" : byHand ? "recording" : "ready");
+  // A hand-recorded run: the result of the latest spin, waiting for its tally mark, and the marks made so far.
+  const [pending, setPending] = useState<string | null>(null);
+  const [recorded, setRecorded] = useState(0);
+  const [tapNote, setTapNote] = useState<string | null>(null);
   const [tallies, setTallies] = useState<Tally[]>(() => Array.from({ length: trials }, () => ({})));
   const [current, setCurrent] = useState<string | null>(null);
   const [rotation, setRotation] = useState(0);
@@ -198,8 +213,35 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
   function predict(value: string) {
     if (phase !== "predict") return;
     setPrediction(value);
-    run("predict");
+    if (byHand) setPhase("recording");
+    else run("predict");
   }
+
+  /** One spin of a hand-recorded run: the result waits until the child taps its tally row. */
+  function spinOnce() {
+    if (phase !== "recording" || pending) return;
+    const key = draw[Math.floor(Math.random() * draw.length)]!;
+    setCurrent(key);
+    setRotation((rot) => rot + 120 + Math.floor(Math.random() * 240));
+    setPending(key);
+    setTapNote(null);
+  }
+
+  function tapTally(key: string) {
+    if (phase !== "recording" || !pending) return;
+    if (key !== pending) {
+      setTapNote(`That ${actionWord} landed on ${nameOf(pending)}. Tap ${nameOf(pending)}'s row.`);
+      return;
+    }
+    const trial = Math.floor(recorded / spins);
+    setTallies((ts) => { const copy = ts.map((m) => ({ ...m })); copy[trial]![key] = (copy[trial]![key] ?? 0) + 1; return copy; });
+    setPending(null);
+    setTapNote(null);
+    const next = recorded + 1;
+    setRecorded(next);
+    if (next >= spins * trials) { setCurrent(null); setPhase(isPredict ? "reveal" : "answer"); }
+  }
+  const recordingTrial = Math.min(trials - 1, Math.floor(recorded / spins));
 
   function checkPrediction() {
     if (settled) return;
@@ -335,7 +377,11 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
           <div className={phase === "running" ? "animate-pulse" : ""}>
             <ToolFace tool={tool} current={current} rotation={rotation} draw={draw} />
           </div>
-          {isPredict ? (
+          {byHand && phase === "recording" ? (
+            <button type="button" onClick={spinOnce} disabled={Boolean(pending)} className="flex h-11 items-center gap-2 rounded-lg bg-[#6d3f9c] px-5 font-black text-white shadow-md transition hover:bg-[#5a3183] active:scale-95 disabled:opacity-40">
+              <Play className="h-5 w-5" /> {cap(actionWord)} ({Math.min(recorded + 1, spins * trials)} of {spins * trials})
+            </button>
+          ) : isPredict ? (
             <span className="text-sm font-bold text-[#6b6280]">{phase === "running" ? "Running…" : phase === "predict" ? "Predict first" : "Experiment run"}</span>
           ) : (
             <button type="button" onClick={() => run("ready")} disabled={phase !== "ready"} className="flex h-11 items-center gap-2 rounded-lg bg-[#6d3f9c] px-5 font-black text-white shadow-md transition hover:bg-[#5a3183] active:scale-95 disabled:opacity-40">
@@ -347,11 +393,13 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
         <div className="space-y-3">
           {trials > 1 ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <TallyTable labels={labels} tally={tallies[0]!} title="Trial 1" />
-              <TallyTable labels={labels} tally={tallies[1]!} title="Trial 2" />
+              {[0, 1].map((trial) => {
+                const recording = byHand && phase === "recording" && recordingTrial === trial;
+                return <TallyTable key={trial} labels={labels} tally={tallies[trial]!} title={`Trial ${trial + 1}`} active={recording} onTap={recording ? tapTally : undefined} />;
+              })}
             </div>
           ) : (
-            <TallyTable labels={labels} tally={tallies[0]!} />
+            <TallyTable labels={labels} tally={tallies[0]!} active={byHand && phase === "recording"} onTap={byHand && phase === "recording" ? tapTally : undefined} />
           )}
 
           {phase === "predict" ? (
@@ -464,6 +512,10 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
                 ))}
               </div>
             </div>
+          ) : phase === "recording" ? (
+            <p className={`text-base font-bold ${tapNote ? "text-[#b4232c]" : "text-[#5a416f]"}`} role="status">
+              {tapNote ?? (pending ? `It landed on ${nameOf(pending)}. Tap ${nameOf(pending)}'s row to add a tally mark.` : `Press ${cap(actionWord)}, then tap the row for what it landed on.`)}
+            </p>
           ) : (
             <p className="text-sm font-bold text-[#6b6280]" role="status">{phase === "ready" ? `Press Auto-${actionWord} to run the experiment.` : "Watching the results build…"}</p>
           )}

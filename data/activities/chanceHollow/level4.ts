@@ -430,17 +430,44 @@ function makePredictMostTask(): PracticeTask {
   const wedges = shuffle([maj.key, maj.key, maj.key, palette[1]!.key, palette[2]!.key]);
   return {
     kind: "chanceAutoTally",
-    prompt: "Predict which colour will come up most, then run the spinner to see if you were right.",
+    prompt: "Predict which colour will come up most, then spin 10 times and record each result.",
     tool: "spinner",
     draw: wedges,
-    spins: 14,
+    spins: 10,
+    // The child records every result with a tally mark (L4-CH-01).
+    recordByHand: true,
     labels: palette.map((p) => ({ key: p.key, name: p.name, colour: p.key })),
     mode: "predictMost",
     // The prediction is marked against the spinner's parts, never the luck of one run (CH4-08).
     feedback: {
       correct: `Yes — ${maj.name} fills 3 of the 5 parts, so it is the most likely colour.`,
-      wrong: `${maj.name} fills 3 of the 5 parts, so ${maj.name} is the most likely colour. One run of 14 spins can still come out differently — that is luck.`,
+      wrong: `${maj.name} fills 3 of the 5 parts, so ${maj.name} is the most likely colour. One run of 10 spins can still come out differently — that is luck.`,
     },
+  };
+}
+
+// L2 "Run and Record" — the same spinner twice, 8 spins each, every result tallied by the child; the
+// spinner changes from task to task (L4-CH-01). Then: did the two runs come out the same?
+const RECORD_SPINNERS: ReadonlyArray<readonly Paint[]> = [
+  [PAL[0]!, PAL[0]!, PAL[0]!, PAL[1]!],
+  [PAL[0]!, PAL[1]!, PAL[0]!, PAL[1]!],
+  [PAL[2]!, PAL[2]!, PAL[3]!, PAL[1]!],
+  [PAL[1]!, PAL[1]!, PAL[3]!, PAL[3]!, PAL[3]!],
+  [PAL[4]!, PAL[2]!, PAL[4]!],
+  [PAL[0]!, PAL[3]!, PAL[2]!, PAL[3]!, PAL[3]!, PAL[2]!],
+];
+function makeRunAndRecordTask(): PracticeTask {
+  const parts = choice(RECORD_SPINNERS);
+  const colours = parts.filter((paint, i) => parts.findIndex((other) => other.k === paint.k) === i);
+  return {
+    kind: "chanceAutoTally",
+    prompt: "Spin 8 times and record each result, then do it again. Did the two runs come out the same?",
+    tool: "spinner",
+    draw: shuffle(parts.map((paint) => paint.k)),
+    spins: 8,
+    recordByHand: true,
+    labels: colours.map((paint) => ({ key: paint.k, name: cap(paint.n), colour: paint.k })),
+    mode: "compareTrials",
   };
 }
 
@@ -590,35 +617,116 @@ function compareSameTask(): PracticeTask {
   };
 }
 
+// ── Tasks for what the post-test asks (L4-CH-02) ─────────────────────────────
+const bagOf = (red: number, blue: number): ChanceVisual => ({ type: "bag", counters: shuffle([...Array(red).fill(RED), ...Array(blue).fill(BLUE)] as string[]) });
+
+/** The three orders a wrong choice can take, beside the right one (least to most likely). */
+function orderOptions(rightOrder: readonly string[]): { options: string[]; answer: string } {
+  const join = (names: readonly string[]) => names.join(", ");
+  const [a, b, c] = rightOrder as [string, string, string];
+  return { answer: join(rightOrder), options: shuffle([join(rightOrder), join([c, b, a]), join([b, a, c]), join([a, c, b])]) };
+}
+
+// W5 L1: order three bags from least to most likely to give red (each bag holds 6 counters).
+function orderBagsTask(): PracticeTask {
+  const reds = shuffle([1, 3, 5]);
+  const names = ["Bag A", "Bag B", "Bag C"];
+  const { options, answer } = orderOptions([...names].sort((x, y) => reds[names.indexOf(x)]! - reds[names.indexOf(y)]!));
+  return {
+    kind: "chanceCompare",
+    prompt: "Order the bags from least likely to most likely to give a red counter.",
+    tools: names.map((label, i) => ({ label, visual: bagOf(reds[i]!, 6 - reds[i]!) })),
+    options,
+    answer,
+    feedback: { correct: "Yes. Fewer red counters out of 6 means less chance of red.", wrong: "Count the red counters in each bag: every bag has 6, so more red means more likely." },
+  };
+}
+
+// W5 L1: order everyday events (weather and more) from least to most likely.
+const EVENT_ORDERS: ReadonlyArray<readonly [string, string, string]> = [
+  ["Snow in Darwin in summer", "Rain in Melbourne this winter", "The sun rising tomorrow"],
+  ["A 40 °C day in Hobart in July", "A sunny day in Perth in summer", "Night coming after today"],
+  ["Snow on Bondi Beach in summer", "A cloudy day in Brisbane this month", "The sun setting tonight"],
+];
+function weatherOrderMaker(): ChanceCase {
+  const events = choice(EVENT_ORDERS);
+  const { options, answer } = orderOptions(events);
+  return {
+    prompt: "Which order goes from least likely to most likely?",
+    answer,
+    options,
+    correct: `Yes. "${events[0]}" is very unlikely, "${events[1]}" is likely and "${events[2]}" is certain.`,
+    wrong: `Start with the least likely: "${events[0]}" almost never happens, and "${events[2]}" is certain.`,
+  };
+}
+
+// W5 L2: bags with different totals. More red counters is not always the better chance.
+const TOTAL_PAIRS: ReadonlyArray<readonly [[number, number], [number, number]]> = [
+  [[2, 2], [3, 3]], [[1, 1], [4, 4]], [[3, 1], [4, 4]], [[2, 1], [3, 3]], [[1, 3], [2, 2]], [[2, 4], [3, 3]],
+];
+function differentTotalsTask(): PracticeTask {
+  const [[ra, ba], [rb, bb]] = choice(TOTAL_PAIRS);
+  const [shareA, shareB] = [ra / (ra + ba), rb / (rb + bb)];
+  const answer = shareA === shareB ? "They are the same" : shareA > shareB ? "Bag A" : "Bag B";
+  return {
+    kind: "chanceCompare",
+    prompt: "Which bag gives a better chance of drawing red?",
+    tools: [{ label: "Bag A", visual: bagOf(ra, ba) }, { label: "Bag B", visual: bagOf(rb, bb) }],
+    options: shuffle(["Bag A", "Bag B", "They are the same", "Red is impossible"]),
+    answer,
+    feedback: {
+      correct: answer === "They are the same" ? `Yes. ${ra} of ${ra + ba} and ${rb} of ${rb + bb} are the same share of red.` : `Yes. Compare red with all the counters: ${ra} of ${ra + ba} against ${rb} of ${rb + bb}.`,
+      wrong: `Count red out of ALL the counters in each bag: ${ra} of ${ra + ba} and ${rb} of ${rb + bb}. More red counters is not always a better chance.`,
+    },
+  };
+}
+
+// W2 L2: two coins tossed together have four outcomes (HH, HT, TH, TT).
+function twoCoinsMaker(): ChanceCase {
+  return {
+    prompt: "Two coins are tossed together. How many different outcomes are possible?",
+    answer: "4",
+    options: ["2", "3", "4", "6"],
+    correct: "Yes. Heads-heads, heads-tails, tails-heads and tails-tails: 4 outcomes.",
+    wrong: "Coin 1 can land heads or tails, and so can coin 2: heads-heads, heads-tails, tails-heads, tails-tails.",
+    visual: { type: "toolPair", tools: [{ type: "coin", face: "heads" }, { type: "coin", face: "tails" }] },
+  };
+}
+
+// W3 L3: the "tails is due" mistake: a coin does not remember what it landed on.
+const DUE_NAMES = ["Jack", "Mia", "Leo", "Ava"];
+function tailsDueMaker(): ChanceCase {
+  const name = choice(DUE_NAMES);
+  const run = randInt(4, 7);
+  const options = ["No, tails still has an even chance", "Yes, tails must come up next", "Yes, heads cannot come up again", "No, heads is now more likely"];
+  return {
+    prompt: `A fair coin landed heads ${run} times in a row. ${name} says tails is due next. Is ${name} right?`,
+    answer: options[0]!,
+    options,
+    correct: "Yes. A coin does not remember earlier tosses: heads and tails still have an even chance.",
+    wrong: "Each toss is new. The coin does not remember, so heads and tails still have an even chance.",
+    visual: { type: "coin", face: "heads" },
+  };
+}
+
 const lessonGens: Record<string, Gen> = {
   "1-1": generated([fairMaker]),
   "1-2": generated([equalChanceMaker]),
   "1-3": generated([explainMaker]),
   "2-1": generated([readToolMaker]),
-  "2-2": generated([countOutcomesMaker]),
+  "2-2": generated([countOutcomesMaker, countOutcomesMaker, twoCoinsMaker]),
   "2-3": randTask([compareOutcomesTask]),
   "3-1": makeDependentChangeTask,
   "3-2": generated([dependentScenarioMaker]),
-  "3-3": makeDependentPredictTask,
+  "3-3": () => (Math.random() < 0.3 ? task(tailsDueMaker()) : makeDependentPredictTask()),
   "4-1": generated([fairCoinGameMaker, fairDieGameMaker, fairSpinnerGameMaker, fairBagGameMaker]),
   "4-2": generated([fixGameMaker]),
   "4-3": makeBuildFairTask,
-  "5-1": randTask([compareChanceTask]),
-  "5-2": randTask([compareSameTask]),
+  "5-1": randTask([compareChanceTask, compareChanceTask, orderBagsTask, () => task(weatherOrderMaker())]),
+  "5-2": randTask([compareSameTask, differentTotalsTask]),
   "5-3": generated([bestPredictionMaker]),
   "6-1": makePredictMostTask,
-  "6-2": () => ({
-    kind: "chanceAutoTally",
-    prompt: "Run the same experiment twice, then decide whether the two runs came out the same.",
-    tool: "spinner",
-    draw: [RED, RED, RED, BLUE],
-    spins: 12,
-    labels: [
-      { key: RED, name: "Red", colour: RED },
-      { key: BLUE, name: "Blue", colour: BLUE },
-    ],
-    mode: "compareTrials",
-  }),
+  "6-2": makeRunAndRecordTask,
   "6-3": generated([expectedActualMaker]),
 };
 

@@ -1,6 +1,6 @@
 import type { ChanceVisual, PracticeTask } from "@/data/activities/year1/practice-task";
 import { assertWeeklyQuizQuestionCount } from "@/lib/weekly-quiz-contract";
-import { balanceChoices, choiceSlot, placeAnswer } from "@/lib/choice-order";
+import { choiceSlot, placeAnswer } from "@/lib/choice-order";
 
 type ChanceLevel = 3 | 4 | 5 | 6;
 type QuizTask = Extract<PracticeTask, { kind: "chanceQuizQuestion" }>;
@@ -148,16 +148,18 @@ function level4(week: number, lesson: number, variant: number): QuizTask {
     const blue = total - red;
     const more = red > blue ? "Red" : "Blue";
     const equal = red === blue;
+    // Lessons 2 and 3: every choice is about as long as the right one, so the longest is never the answer (X-ALL-01).
+    const less = more === "Red" ? "blue" : "red";
     const answer = lesson === 1
       ? (equal ? "Yes, the same chance" : `No, ${more.toLowerCase()} has more chance`)
       : lesson === 2
-        ? (equal ? "Red and blue are equally likely" : `${more} is more likely`)
-        : (equal ? "Red and blue have the same number of equal parts" : `${more} has more of the equal parts`);
+        ? (equal ? "Both colours are equally likely" : `${more} is more likely than ${less}`)
+        : (equal ? "Red and blue have the same number of parts" : `${more} has more of the equal parts than ${less}`);
     const options = lesson === 1
       ? ["Yes, the same chance", "No, red has more chance", "No, blue has more chance", "Red is certain"]
       : lesson === 2
-        ? ["Red and blue are equally likely", "Red is more likely", "Blue is more likely", "Red is certain"]
-        : ["Red and blue have the same number of equal parts", "Red has more of the equal parts", "Blue has more of the equal parts", "The colours do not matter"];
+        ? ["Both colours are equally likely", "Red is more likely than blue", "Blue is more likely than red", "Red will win every single spin"]
+        : ["Red and blue have the same number of parts", "Red has more of the equal parts than blue", "Blue has more of the equal parts than red", "The colours of the parts do not matter here"];
     return question({ prompt: lesson === 1 ? "Do red and blue have the same chance on this spinner?" : lesson === 2 ? "Which statement compares red and blue?" : "Which reason explains the chance of red and blue?", answer, options, correct: `${red} of ${total} parts are red and ${blue} are blue.`, wrong: "Count the equal parts for each colour.", visual: redBlueVisual(red, total) }, variant);
   }
   if (week === 2) {
@@ -605,9 +607,8 @@ export function getChanceHollowWeeklyQuizTasks(level: number, week: number): Pra
   );
   // Choices are written with the answer first; rotating them by the variant still left it first
   // in two of every five questions, so the quiz's answers are spread across the positions.
-  const choices = level === 4
-    ? seededChoices(tasks)
-    : balanceChoices(tasks.map((task) => ({ options: task.options, answer: task.answer })), level + week);
+  // Every level (L4-CH-04, copied from Level 4): answer slots follow the question's wording, never a cycle.
+  const choices = seededChoices(tasks);
   // The read-aloud lists the choices in the order they are shown.
   return assertWeeklyQuizQuestionCount(
     tasks.map((task, index) => ({ ...task, options: choices[index]!, speakText: `${task.prompt} Options: ${choices[index]!.join(", ")}.` })),

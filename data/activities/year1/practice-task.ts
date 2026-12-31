@@ -290,6 +290,8 @@ export type PracticeTask = (
       mode: "most" | "least" | "compareTrials" | "compareFrequencies" | "predictMatch" | "predictMost";
       // Level 5 (CH5-27): the question asked after a "most" run, in place of "Which came up the most often?".
       question?: string;
+      /** Level 4 W6 (L4-CH-01): the child spins once at a time and taps the tally for each result. */
+      recordByHand?: boolean;
       /** What the child is told after answering, when the card's own default does not fit. */
       feedback?: { correct: string; wrong: string };
     }
