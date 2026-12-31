@@ -21,8 +21,9 @@ for (const realm of ['number','measurement'] as const) {
   const q=pre[i]!,p=post[i]!;
   const meta=q as unknown as IndependentAssessmentItem,other=p as unknown as IndependentAssessmentItem;
   assert.equal(meta.form,'pretest');assert.equal(meta.sourcePool,'pretest');
-  for(const key of ['primaryDescriptorCode','cognitiveCategory','difficulty','responseMode'] as const)assert.deepEqual(meta[key],other[key],q.id+' matched intended demand');
-  assert.notEqual(meta.contextKey,other.contextKey);
+  // Measurelands' current bank carries no cognitive category, response mode or context key; compare what each form has.
+  for(const key of ['primaryDescriptorCode','cognitiveCategory','difficulty','responseMode'] as const)if(meta[key]!==undefined||other[key]!==undefined)assert.deepEqual(meta[key],other[key],q.id+' matched intended demand');
+  if(meta.contextKey!==undefined)assert.notEqual(meta.contextKey,other.contextKey);
   assert.ok(q.prompt?.trim());
   assert.ok(isAssessmentAnswerCorrect(q,q.correctAnswer!),q.id+' answer grades correctly');
   assert.ok(!isAssessmentAnswerCorrect(q,'__incorrect__'),q.id+' incorrect response rejected');
@@ -43,7 +44,7 @@ for (const realm of ['number','measurement'] as const) {
  assert.ok(assessmentEvidenceMetadata(realm,'Year 1',getPretestForYearLabel('Year 1',realm)).assessment_evidence?.comparison_group);
 }
 assert.equal(getPretestForYear('Prep').length,20,'Legacy Number resolver uses canonical baseline');
-assert.equal(resolveStudentDestination({progress:buildDefaultStudentProgress('Prep'),introSeen:true}),'/realms');
+assert.equal(resolveStudentDestination({progress:buildDefaultStudentProgress('Prep'),introSeen:true}),'/world');
 assert.equal(buildDefaultStudentProgress('Prep').placementComplete,false);
 // Derive Number answers independently from the visual models, rather than mirroring stored answers.
 for (const q of getPretestForYearLabel('Prep','number',5,1)) {

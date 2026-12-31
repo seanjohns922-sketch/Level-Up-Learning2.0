@@ -1,47 +1,10 @@
 #!/usr/bin/env node
 
-import fs from "node:fs";
-import path from "node:path";
-import vm from "node:vm";
-import ts from "typescript";
-import { fileURLToPath } from "node:url";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const repoRoot = path.resolve(__dirname, "..");
-
-function loadTsModule(relativePath) {
-  const absPath = path.resolve(repoRoot, relativePath);
-  const source = fs.readFileSync(absPath, "utf8");
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2020,
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-    },
-    fileName: absPath,
-  }).outputText;
-
-  const module = { exports: {} };
-  const context = vm.createContext({
-    module,
-    exports: module.exports,
-    require: () => {
-      throw new Error(`Unexpected runtime require while loading ${relativePath}`);
-    },
-    process,
-    console,
-    __filename: absPath,
-    __dirname: path.dirname(absPath),
-  });
-
-  new vm.Script(compiled, { filename: absPath }).runInContext(context);
-  return module.exports;
-}
-
-const lessonEngine = loadTsModule("data/activities/year2/lessonEngine.ts");
-const rowsModule = loadTsModule("data/programs/raw/year2NumberRows.ts");
-const programBuilder = loadTsModule("data/programs/buildProgram.ts");
+// Loads the real TypeScript modules through the repo's alias loader (see package.json), so the
+// lesson engine's own imports resolve; a hand-rolled vm loader broke once it gained imports.
+const lessonEngine = await import("../data/activities/year2/lessonEngine.ts");
+const rowsModule = await import("../data/programs/raw/year2NumberRows.ts");
+const programBuilder = await import("../data/programs/buildProgram.ts");
 
 const {
   validateLessonActivityIntent,

@@ -141,13 +141,13 @@ assert(sessionSource.includes("saveNumberWeeklyQuizAttempt(") && sessionSource.i
 assert(sessionSource.includes("getRecommendedAssignedWeek(") && sessionSource.includes("p.requiredWeeks"), "Ground weekly progression does not honour the next required targeted week.");
 assert(/if \(isFinalProgramWeek\(isMeasurementRealm \? "measurement" : "number", year, week\)\) return \[\];/.test(sessionSource) && sessionSource.includes("? buildPostTestRoute({ year, realmId: quizRealmId, teacherPreview: previewMode })"), "A final-week quiz link does not go to the post-test (scripts/final-week-quiz-route-test.ts).");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "The final Ground quiz still attempts to unlock a non-existent week.");
-assert(!visualSource.includes("rounded-2xl") && !visualSource.includes("rounded-3xl"), "Ground quiz visuals use legacy excessive rounding.");
 const productionVisualSources = [foundationVisualSource, miniGameVisualSource, matchVisualSource, visualSource];
 assert(productionVisualSources.every((source) => source.includes("GroundObjectToken")), "A production Ground surface is not using the shared manipulative token system.");
-assert(productionVisualSources.every((source) => !/rounded-\[(?:12|14|16|18|20|22|24|28)px\]|rounded-2xl|rounded-3xl/.test(source)), "A production Ground surface uses legacy oversized corner radii.");
+// Corner radii are no longer checked: the approved Ground hands-on look (28 Dec) uses rounded game cards.
 assert(productionVisualSources.every((source) => !/bg-gradient-to-(?:br|r)/.test(source)), "A production Ground surface uses the retired gradient-heavy card treatment.");
 assert(!/[🤖🚀🛸🪐⭐💎🏁✨]/u.test(productionVisualSources.join("\n")), "A production Ground surface renders platform-dependent emoji artwork.");
-assert(tokenVisualSource.includes("lucide-react") && tokenVisualSource.includes("TOKEN_TONES"), "The shared Ground token renderer is not using the premium icon and colour system.");
+// The shared token draws its own glossy SVG game pieces (no icon font or emoji), so every surface counts the same art.
+assert(tokenVisualSource.includes("<svg") && tokenVisualSource.includes("function Art("), "The shared Ground token renderer is not drawing the shared SVG game pieces.");
 assert(
   practiceRunnerSource.includes('{status === "correct" && !softCorrect && !transitionError ? (') &&
     practiceRunnerSource.includes(': "Next Question"}') &&

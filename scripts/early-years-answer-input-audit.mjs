@@ -67,7 +67,7 @@ requirePattern(
 );
 requirePattern(
   "components/NumberLineTap.tsx",
-  /e\.pointerType === "touch" \? 24[\s\S]+range \* 0\.025/,
+  /pointerType === "touch" \? 24[\s\S]+range \* 0\.025/,
   "number-line taps must provide a touch-friendly, range-bounded correct zone"
 );
 

@@ -67,7 +67,9 @@ const shapeObjects = read("data/activities/starpath/ground/shape-objects.ts");
 assert.match(renderer, /data-shape-drop/);
 assert.match(renderer, /onPointerMove/);
 assert.match(renderer, /Drag the shape, or tap its planet/);
-assert.match(renderer, /Target shape/);
+// Shape Match drops onto the target silhouette (f28a6729c replaced the "Target shape" label).
+assert.match(renderer, /data-drop-target="silhouette"/);
+assert.match(renderer, /Drag the matching shape here/);
 assert.match(shapeObjects, /label: "Planet"/);
 assert.match(shapeObjects, /label: "Flag"/);
 assert.match(shapeObjects, /label: "Window"/);
