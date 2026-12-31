@@ -233,6 +233,11 @@ export default function MultipleChoiceActivity({
         ? "lg:grid-cols-3"
         : "md:grid-cols-2 xl:grid-cols-4"
     : "";
+  // Level 6 weekly quiz: short integer answers under a number line sit in one row, so Next stays on an iPad screen.
+  const integerLineQuizColumns =
+    renderMode === "quiz" && questionData.visual?.type === "integer_number_line" && !isMultiSelect && longestOptionLength <= 8
+      ? questionData.options.length === 4 ? "grid-cols-4" : questionData.options.length === 3 ? "grid-cols-3" : questionData.options.length === 2 ? "grid-cols-2" : ""
+      : "";
   // Level 7–8 generated questions are written to stand alone; the younger-level rule
   // ("pattern", "quadrant", "new coordinates" need a pattern/grid visual) misfires on
   // a quarter-circle "quadrant" or a car-park bay.
@@ -393,7 +398,7 @@ export default function MultipleChoiceActivity({
       ) : null}
       {/* A Level 6 integer context sits beside its choices (VisualAnswerLayout below), so they fit an iPad screen. */}
       {questionData.visual?.type === "integer_number_line" ? (
-        <IntegerNumberLineVisual visual={questionData.visual} />
+        <IntegerNumberLineVisual visual={questionData.visual} compact={renderMode === "quiz"} />
       ) : null}
       {questionData.visual?.type === "array" ? (
         <ArrayVisual
@@ -494,8 +499,8 @@ export default function MultipleChoiceActivity({
       ) : null}
 
       {number7Pic&&!constructed&&<div className="mt-4"><Number7Picture picture={number7Pic}/></div>}
-      <VisualAnswerLayout visual={questionData.visual?.type === "fraction_number_line" && questionData.visual.besideChoices?<FractionNumberLineVisual visual={questionData.visual} />:questionData.visual?.type === "integer_context"?<IntegerContextVisual visual={questionData.visual} />:questionData.visual?.type === "cartesian_grid"?<CartesianGridVisual visual={questionData.visual} />:questionData.visual?.type === "best_buy_card_comparison"?<BestBuyCardComparisonVisual visual={questionData.visual} revealUnitRates={picked !== null} />:number7Pic&&constructed?<Number7Picture picture={number7Pic}/>:questionData.chance8Visual?<Chance8Visual visual={questionData.chance8Visual}/>:questionData.algebra8Visual?<Algebra8Visual visual={questionData.algebra8Visual}/>:questionData.number8Visual?<Number8Visual visual={questionData.number8Visual}/>:questionData.space8Visual?<Space8Visual visual={questionData.space8Visual}/>:questionData.measurement8Visual?<Year8MeasurementAssessmentVisual visual={questionData.measurement8Visual}/>:questionData.measurementVisual?<Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/>:questionData.cave7Visual?<Cave7Visual visual={questionData.cave7Visual} realm={realmId??"number"}/>:questionData.spaceVisual?<Space7LessonVisual visual={questionData.spaceVisual}/>:undefined}>
-      {constructed?<><Level7AnswerInput key={questionData.prompt+questionData.answer} spec={constructed} initialValue={initialResponse} onEditing={renderMode==='quiz'?()=>{setQuizRecorded(false);onWrong?.('');}:undefined} realm={realmId} disabled={answerLocked||(renderMode==='lesson'&&submitted)} onAnswer={(correct,response)=>{setPicked(response);if(renderMode==='lesson')setSubmitted(true);else setQuizRecorded(true);if(correct)onCorrect?.(response);else onWrong?.(response);}}/>{renderMode==='quiz'&&quizRecorded&&<p role="status" className="mt-3 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-4 py-2 font-bold text-emerald-900">✓ Answer recorded. You can change it before you submit.</p>}</>:<div data-lesson-answer-options className={["mt-6 grid gap-2.5", (questionData.measurementVisual||questionData.cave7Visual||questionData.spaceVisual) && longestOptionLength <= 12 ? "grid-cols-2" : compactOptionColumns].join(" ")}>
+      <VisualAnswerLayout visual={questionData.visual?.type === "fraction_number_line" && questionData.visual.besideChoices?<FractionNumberLineVisual visual={questionData.visual} />:questionData.visual?.type === "integer_context"?<IntegerContextVisual visual={questionData.visual} compact={renderMode === "quiz"} />:questionData.visual?.type === "cartesian_grid"?<CartesianGridVisual visual={questionData.visual} />:questionData.visual?.type === "best_buy_card_comparison"?<BestBuyCardComparisonVisual visual={questionData.visual} revealUnitRates={picked !== null} />:number7Pic&&constructed?<Number7Picture picture={number7Pic}/>:questionData.chance8Visual?<Chance8Visual visual={questionData.chance8Visual}/>:questionData.algebra8Visual?<Algebra8Visual visual={questionData.algebra8Visual}/>:questionData.number8Visual?<Number8Visual visual={questionData.number8Visual}/>:questionData.space8Visual?<Space8Visual visual={questionData.space8Visual}/>:questionData.measurement8Visual?<Year8MeasurementAssessmentVisual visual={questionData.measurement8Visual}/>:questionData.measurementVisual?<Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/>:questionData.cave7Visual?<Cave7Visual visual={questionData.cave7Visual} realm={realmId??"number"}/>:questionData.spaceVisual?<Space7LessonVisual visual={questionData.spaceVisual}/>:undefined}>
+      {constructed?<><Level7AnswerInput key={questionData.prompt+questionData.answer} spec={constructed} initialValue={initialResponse} onEditing={renderMode==='quiz'?()=>{setQuizRecorded(false);onWrong?.('');}:undefined} realm={realmId} disabled={answerLocked||(renderMode==='lesson'&&submitted)} onAnswer={(correct,response)=>{setPicked(response);if(renderMode==='lesson')setSubmitted(true);else setQuizRecorded(true);if(correct)onCorrect?.(response);else onWrong?.(response);}}/>{renderMode==='quiz'&&quizRecorded&&<p role="status" className="mt-3 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-4 py-2 font-bold text-emerald-900">✓ Answer recorded. You can change it before you submit.</p>}</>:<div data-lesson-answer-options className={["mt-6 grid gap-2.5", (questionData.measurementVisual||questionData.cave7Visual||questionData.spaceVisual) && longestOptionLength <= 12 ? "grid-cols-2" : integerLineQuizColumns || compactOptionColumns].join(" ")}>
         {questionData.options.map((option, index) => {
           const isPicked = isMultiSelect
             ? selected.includes(option)

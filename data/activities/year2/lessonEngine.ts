@@ -7865,8 +7865,8 @@ function generateInteractiveQuestion(
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["2 1/6", "13/6", "9/4"],
-          helper: "Notice when two fractions may represent the same size.",
+          fractions: ["2 1/6", "11/5", "9/4"],
+          helper: "Mixed and improper fractions can sit close together.",
         },
         {
           prompt: "Order from smallest to largest.",
@@ -7875,8 +7875,8 @@ function generateInteractiveQuestion(
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["1 5/6", "11/6", "9/5"],
-          helper: "One value may match another exactly.",
+          fractions: ["1 5/6", "7/4", "9/5"],
+          helper: "All three are just under 2. Compare how far each is from 2.",
         },
         {
           prompt: "Order from smallest to largest.",
@@ -7885,7 +7885,7 @@ function generateInteractiveQuestion(
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["7/3", "2 1/4", "9/4"],
+          fractions: ["7/3", "2 1/4", "11/5"],
           helper: "These are all above 2, so compare the extra fraction part carefully.",
         },
         {
@@ -7900,13 +7900,13 @@ function generateInteractiveQuestion(
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["1 2/3", "5/3", "7/4"],
-          helper: "One fraction may be exactly equal to a mixed number.",
+          fractions: ["1 2/3", "8/5", "7/4"],
+          helper: "Compare the part of each one that is past 1.",
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["2 1/4", "9/4", "7/3"],
-          helper: "Use the number line to separate equal and larger values.",
+          fractions: ["2 1/5", "9/4", "7/3"],
+          helper: "Use the number line to see which is furthest right.",
         },
         {
           prompt: "Order from smallest to largest.",
@@ -7920,13 +7920,13 @@ function generateInteractiveQuestion(
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["13/6", "2 1/6", "11/5"],
+          fractions: ["13/6", "2 1/3", "11/5"],
           helper: "Compare the whole numbers, then the leftover parts.",
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["1 3/4", "7/4", "9/5"],
-          helper: "A mixed number and an improper fraction can still be equal.",
+          fractions: ["1 3/4", "5/3", "9/5"],
+          helper: "Change them to the same form if it helps.",
         },
         {
           prompt: "Order from smallest to largest.",
@@ -7935,7 +7935,7 @@ function generateInteractiveQuestion(
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["2 2/5", "12/5", "5/2"],
+          fractions: ["2 2/5", "9/4", "5/2"],
           helper: "All are above 2, so compare how much is beyond 2.",
         },
         {
@@ -10803,7 +10803,7 @@ function generateGenericQuestion(
         prompt: "Which statement is true?",
         answer: "7/8 is greater than 5/6 because it is closer to 1",
         options: [
-          "5/6 is greater than 7/8 because 5 is greater than 7",
+          "5/6 is greater than 7/8 because sixths are bigger pieces than eighths",
           "7/8 is greater than 5/6 because it is closer to 1",
           "5/6 and 7/8 are equal",
         ],
@@ -21149,7 +21149,7 @@ function generateGenericQuestion(
         kind: "typed_response",
         prompt: "Is 20% off then 10% off the same as 30% off? Type Yes or No.",
         answer: "No",
-        helper: "The second discount applies to the new price, not the original.",
+        helper: "Try it on a $100 item: work out both prices and compare.",
         placeholder: "Type the answer",
       },
       {
@@ -21622,8 +21622,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Snack Pack A", price: 27, quantityLabel: "9 bars", unitRateLabel: "Per bar", unitRate: 3, hideUnitRateUntilReveal: true },
-            { label: "Card B", productName: "Snack Pack B", price: 35, quantityLabel: "12 bars", unitRateLabel: "Per bar", unitRate: 35 / 12, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Snack Pack A", price: 27, quantityLabel: "9 bars", unitRateLabel: "Per bar", unitRate: 3, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Snack Pack B", price: 35, quantityLabel: "12 bars", unitRateLabel: "Per bar", unitRate: 35 / 12, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21637,8 +21637,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Battery Pack A", price: 10, quantityLabel: "3 batteries", unitRateLabel: "Per battery", unitRate: 10 / 3, hideUnitRateUntilReveal: true },
-            { label: "Card B", productName: "Battery Pack B", price: 16, quantityLabel: "5 batteries", unitRateLabel: "Per battery", unitRate: 3.2, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Battery Pack A", price: 10, quantityLabel: "3 batteries", unitRateLabel: "Per battery", unitRate: 10 / 3, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Battery Pack B", price: 16, quantityLabel: "5 batteries", unitRateLabel: "Per battery", unitRate: 3.2, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21652,8 +21652,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Juice Pack A", price: 24, quantityLabel: "8 bottles", unitRateLabel: "Per bottle", unitRate: 3, hideUnitRateUntilReveal: true },
-            { label: "Card B", productName: "Juice Pack B", price: 36, quantityLabel: "12 bottles", unitRateLabel: "Per bottle", unitRate: 3, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Juice Pack A", price: 24, quantityLabel: "8 bottles", unitRateLabel: "Per bottle", unitRate: 3, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Juice Pack B", price: 36, quantityLabel: "12 bottles", unitRateLabel: "Per bottle", unitRate: 3, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21667,8 +21667,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Sports Drink A", price: 9, quantityLabel: "3 L", unitRateLabel: "Per L", unitRate: 3, hideUnitRateUntilReveal: true },
-            { label: "Card B", productName: "Sports Drink B", price: 14, quantityLabel: "5 L", unitRateLabel: "Per L", unitRate: 2.8, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Sports Drink A", price: 9, quantityLabel: "3 L", unitRateLabel: "Per L", unitRate: 3, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Sports Drink B", price: 14, quantityLabel: "5 L", unitRateLabel: "Per L", unitRate: 2.8, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21682,8 +21682,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Cereal Box A", price: 9.6, quantityLabel: "600 g", unitRateLabel: "Per 100 g", unitRate: 1.6, hideUnitRateUntilReveal: true, chunkCount: 6, chunkLabel: "100 g" },
-            { label: "Card B", productName: "Cereal Box B", price: 15, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", unitRate: 1.5, hideUnitRateUntilReveal: true, chunkCount: 10, chunkLabel: "100 g" },
+            { label: "First", productName: "Cereal Box A", price: 9.6, quantityLabel: "600 g", unitRateLabel: "Per 100 g", unitRate: 1.6, hideUnitRateUntilReveal: true, chunkCount: 6, chunkLabel: "100 g" },
+            { label: "Second", productName: "Cereal Box B", price: 15, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", unitRate: 1.5, hideUnitRateUntilReveal: true, chunkCount: 10, chunkLabel: "100 g" },
           ],
         },
       },
@@ -21697,8 +21697,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Can Pack A", price: 8, quantityLabel: "4 cans", unitRateLabel: "Per can", unitRate: 2, hideUnitRateUntilReveal: true },
-            { label: "Card B", productName: "Can Pack B", price: 11, quantityLabel: "5 cans", unitRateLabel: "Per can", unitRate: 2.2, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Can Pack A", price: 8, quantityLabel: "4 cans", unitRateLabel: "Per can", unitRate: 2, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Can Pack B", price: 11, quantityLabel: "5 cans", unitRateLabel: "Per can", unitRate: 2.2, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21712,8 +21712,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Rice Bag A", price: 14, quantityLabel: "500 g", unitRateLabel: "Per 100 g", unitRate: 2.8, hideUnitRateUntilReveal: true, chunkCount: 5, chunkLabel: "100 g" },
-            { label: "Card B", productName: "Rice Bag B", price: 25, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", unitRate: 2.5, hideUnitRateUntilReveal: true, chunkCount: 10, chunkLabel: "100 g" },
+            { label: "First", productName: "Rice Bag A", price: 14, quantityLabel: "500 g", unitRateLabel: "Per 100 g", unitRate: 2.8, hideUnitRateUntilReveal: true, chunkCount: 5, chunkLabel: "100 g" },
+            { label: "Second", productName: "Rice Bag B", price: 25, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", unitRate: 2.5, hideUnitRateUntilReveal: true, chunkCount: 10, chunkLabel: "100 g" },
           ],
         },
       },
@@ -21727,8 +21727,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Notebook Pack A", price: 15, quantityLabel: "6 notebooks", unitRateLabel: "Per notebook", unitRate: 2.5, hideUnitRateUntilReveal: true },
-            { label: "Card B", productName: "Notebook Pack B", price: 21, quantityLabel: "8 notebooks", unitRateLabel: "Per notebook", unitRate: 2.625, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Notebook Pack A", price: 15, quantityLabel: "6 notebooks", unitRateLabel: "Per notebook", unitRate: 2.5, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Notebook Pack B", price: 21, quantityLabel: "8 notebooks", unitRateLabel: "Per notebook", unitRate: 2.625, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21742,8 +21742,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Pasta Bag A", price: 7.2, quantityLabel: "400 g", unitRateLabel: "Per 100 g", unitRate: 1.8, hideUnitRateUntilReveal: true, chunkCount: 4, chunkLabel: "100 g" },
-            { label: "Card B", productName: "Pasta Bag B", price: 18, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", unitRate: 1.8, hideUnitRateUntilReveal: true, chunkCount: 10, chunkLabel: "100 g" },
+            { label: "First", productName: "Pasta Bag A", price: 7.2, quantityLabel: "400 g", unitRateLabel: "Per 100 g", unitRate: 1.8, hideUnitRateUntilReveal: true, chunkCount: 4, chunkLabel: "100 g" },
+            { label: "Second", productName: "Pasta Bag B", price: 18, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", unitRate: 1.8, hideUnitRateUntilReveal: true, chunkCount: 10, chunkLabel: "100 g" },
           ],
         },
       },
@@ -21757,8 +21757,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Drink Bottle A", price: 9, quantityLabel: "2 L", unitRateLabel: "Per L", unitRate: 4.5, hideUnitRateUntilReveal: true },
-            { label: "Card B", productName: "Drink Bottle B", price: 19, quantityLabel: "5 L", unitRateLabel: "Per L", unitRate: 3.8, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Drink Bottle A", price: 9, quantityLabel: "2 L", unitRateLabel: "Per L", unitRate: 4.5, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Drink Bottle B", price: 19, quantityLabel: "5 L", unitRateLabel: "Per L", unitRate: 3.8, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21772,8 +21772,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Snack Bars A", price: 20, quantityLabel: "9 bars", unitRateLabel: "Per bar", unitRate: 20 / 9, hideUnitRateUntilReveal: true },
-            { label: "Card B", productName: "Snack Bars B", price: 15, quantityLabel: "7 bars", unitRateLabel: "Per bar", unitRate: 15 / 7, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Snack Bars A", price: 20, quantityLabel: "9 bars", unitRateLabel: "Per bar", unitRate: 20 / 9, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Snack Bars B", price: 15, quantityLabel: "7 bars", unitRateLabel: "Per bar", unitRate: 15 / 7, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21787,8 +21787,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "Card A", productName: "Pasta A", price: 24, quantityLabel: "600 g", unitRateLabel: "Per 100 g", unitRate: 4, hideUnitRateUntilReveal: true, chunkCount: 6, chunkLabel: "100 g" },
-            { label: "Card B", productName: "Pasta B", price: 36, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", unitRate: 3.6, hideUnitRateUntilReveal: true, chunkCount: 10, chunkLabel: "100 g" },
+            { label: "First", productName: "Pasta A", price: 24, quantityLabel: "600 g", unitRateLabel: "Per 100 g", unitRate: 4, hideUnitRateUntilReveal: true, chunkCount: 6, chunkLabel: "100 g" },
+            { label: "Second", productName: "Pasta B", price: 36, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", unitRate: 3.6, hideUnitRateUntilReveal: true, chunkCount: 10, chunkLabel: "100 g" },
           ],
         },
       },
@@ -22104,8 +22104,8 @@ function generateGenericQuestion(
         answer: "No",
         helper: "Compare the price of one item in each pack.",
         visual: bestBuyVisual("Spot the Thinking", [
-          { label: "First", productName: "Battery Pack A", price: 88, quantityLabel: "8 batteries", unitRateLabel: "Per battery", unitRate: 11, hideUnitRateUntilReveal: true },
-          { label: "Second", productName: "Battery Pack B", price: 117, quantityLabel: "13 batteries", unitRateLabel: "Per battery", unitRate: 9, hideUnitRateUntilReveal: true },
+          { label: "First", productName: "Battery Pack A", price: 72, quantityLabel: "8 batteries", unitRateLabel: "Per battery", unitRate: 9, hideUnitRateUntilReveal: true },
+          { label: "Second", productName: "Battery Pack B", price: 143, quantityLabel: "13 batteries", unitRateLabel: "Per battery", unitRate: 11, hideUnitRateUntilReveal: true },
         ]),
       },
       {

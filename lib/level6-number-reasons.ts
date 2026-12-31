@@ -50,6 +50,9 @@ function factorPair(n: number): [number, number] | null {
 const signed = (n: number) => String(n);
 const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 const move = (from: number, by: number) => `Start at ${signed(from)} and move ${Math.abs(by)} ${by >= 0 ? "right" : "left"}: you land on ${signed(from + by)}.`;
+/** An upright scale (a thermometer, a lift, height above and below sea level) moves up and down, not left and right. */
+const moveUpright = (from: number, by: number, unit = "") => `Start at ${signed(from)}${unit} and move ${Math.abs(by)} ${by >= 0 ? "up" : "down"}: you land on ${signed(from + by)}${unit}.`;
+const UPRIGHT = new Set(["temperature", "elevator", "elevation"]);
 
 function fractionSum(prompt: string): string | null {
   const m = prompt.match(/^Solve ((?:\d+ )?\d+\/\d+) ([+-]) ((?:\d+ )?\d+\/\d+)\.$/);
@@ -231,7 +234,9 @@ function integers(question: Question, prompt: string): string | null {
       return `Work backwards from ${start}: undo the ${change >= 0 ? "rise" : "drop"} of ${Math.abs(change)}. ${start} ${change >= 0 ? "−" : "+"} ${Math.abs(change)} = ${start - change}.`;
     }
     if (typeof second === "number") return `${start} then ${change >= 0 ? "+" : "−"}${Math.abs(change)} is ${start + change}, then ${second >= 0 ? "+" : "−"}${Math.abs(second)} is ${start + change + second}.`;
-    if (Number.isFinite(start) && Number.isFinite(change)) return move(start, change);
+    if (Number.isFinite(start) && Number.isFinite(change)) {
+      return UPRIGHT.has(String(visual.context)) ? moveUpright(start, change, visual.context === "temperature" ? "°C" : "") : move(start, change);
+    }
   }
   if (visual.type === "integer_number_line" && typeof visual.startValue === "number" && typeof visual.movement === "number") {
     return move(visual.startValue, visual.movement);
@@ -292,6 +297,33 @@ function bestBuy(question: Question): string | null {
   const unit = (cards[0]?.unitRateLabel ?? "").trim();
   if (cards.length < 2 || !/^per /i.test(unit) || cards.some((card) => typeof card.unitRate !== "number" || !Number.isInteger(Math.round(card.unitRate * 1e6) / 1e4))) return null;
   return `${cards.map((card) => `${card.label}: ${money(card.price)} for ${card.quantityLabel} is ${money(Number(card.unitRate))} ${unit.replace(/^Per/, "per")}`).join(". ")}. Compare the same unit, not the totals.`;
+}
+
+/** "Which is greater: 13/15 or 17/20?": both renamed to one denominator (60ths), or, past 72, each fraction's gap to 1. */
+function fractionCompare(prompt: string, answer: string): string | null {
+  const m = prompt.match(/^Which (?:fraction )?is (greater|larger|bigger|smaller): ((?:\d+ )?\d+\/\d+) or ((?:\d+ )?\d+\/\d+)\?$/);
+  if (!m) return null;
+  const [word, aText, bText] = [m[1]!, m[2]!, m[3]!];
+  const a = parseFrac(aText), b = parseFrac(bText);
+  if (!a || !b) return null;
+  const wantSmaller = word === "smaller";
+  const diff = a.n * b.d - b.n * a.d;
+  const winner = diff === 0 ? null : (diff > 0) !== wantSmaller ? aText : bText;
+  if (winner === null ? !/equal|same/i.test(answer) : winner !== answer) return null;
+  const d = lcm(a.d, b.d);
+  if (d <= 72) {
+    const an = (a.n * d) / a.d, bn = (b.n * d) / b.d;
+    const name = (text: string, n: number) => (text === `${n}/${d}` ? text : `${text} = ${n}/${d}`);
+    const renamed = `${name(aText, an)} and ${name(bText, bn)}`;
+    if (winner === null) return `${renamed}, so they are equal.`;
+    const [hi, lo] = [Math.max(an, bn), Math.min(an, bn)];
+    return `${renamed}. ${wantSmaller ? `${lo}/${d} is less than ${hi}/${d}` : `${hi}/${d} is more than ${lo}/${d}`}, so ${winner} is ${word}.`;
+  }
+  // Fractions one part short of a whole: the smaller gap to 1 is the bigger fraction.
+  if (winner !== null && a.d - a.n === 1 && b.d - b.n === 1) {
+    return `${aText} is 1/${a.d} short of 1 and ${bText} is 1/${b.d} short of 1. The smaller gap is the bigger fraction, so ${winner} is ${word}.`;
+  }
+  return null;
 }
 
 /** A story with fraction amounts added and taken away: everything renamed to one denominator, then combined in order. */
@@ -371,6 +403,7 @@ function mentions(text: string, value: string) {
 function workedReason(question: Question, prompt: string, answer: string, options: readonly string[]): string | null {
   return (
     ordering(question) ??
+    fractionCompare(prompt, answer) ??
     fractionSum(prompt) ??
     scale(prompt) ??
     decimalSum(prompt) ??

@@ -2981,10 +2981,10 @@ export default function TypedResponseActivity({
         <FractionContextVisual visual={questionData.visual} />
       ) : null}
       {questionData.visual?.type === "integer_context" ? (
-        <IntegerContextVisual visual={questionData.visual} />
+        <IntegerContextVisual visual={questionData.visual} compact={renderMode === "quiz"} />
       ) : null}
       {questionData.visual?.type === "integer_number_line" ? (
-        <IntegerNumberLineVisual visual={questionData.visual} />
+        <IntegerNumberLineVisual visual={questionData.visual} compact={renderMode === "quiz"} />
       ) : null}
       {questionData.visual?.type === "array" ? (
         <ArrayVisual

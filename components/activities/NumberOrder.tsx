@@ -211,7 +211,7 @@ export default function NumberOrder({
       </div>
 
       {questionData.visual?.type === "integer_number_line" ? (
-        <IntegerNumberLineVisual visual={questionData.visual} title="Number line" />
+        <IntegerNumberLineVisual visual={questionData.visual} title="Number line" compact={renderMode === "quiz"} />
       ) : null}
       {questionData.visual?.type === "fraction_number_line" ? (
         <FractionNumberLineVisual

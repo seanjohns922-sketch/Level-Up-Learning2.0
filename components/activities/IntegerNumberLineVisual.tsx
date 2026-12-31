@@ -6,9 +6,12 @@ import { integerLineLayout } from "@/lib/number-line-scale";
 export default function IntegerNumberLineVisual({
   visual,
   title = "Number line",
+  compact = false,
 }: {
   visual: IntegerNumberLineVisualData;
   title?: string;
+  /** A weekly quiz draws the same line with less padding, so the answer and Next stay on a 1180x820 screen. */
+  compact?: boolean;
 }) {
   const { min: safeMin, max: safeMax, ticks, labelled, markerValue, highlightedValues, startValue, endValue } = integerLineLayout(visual);
   const getPercent = (value: number) => {
@@ -66,10 +69,10 @@ export default function IntegerNumberLineVisual({
   };
 
   return (
-    <div className="mt-5 rounded-[28px] border border-sky-100 bg-[radial-gradient(circle_at_top_left,_rgba(255,255,255,0.95),_rgba(239,246,255,0.92)_55%,_rgba(224,242,254,0.9))] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+    <div className={`${compact ? "mt-3 p-4" : "mt-5 p-6"} rounded-[28px] border border-sky-100 bg-[radial-gradient(circle_at_top_left,_rgba(255,255,255,0.95),_rgba(239,246,255,0.92)_55%,_rgba(224,242,254,0.9))] shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]`}>
       <div className="text-xs font-black uppercase tracking-[0.18em] text-sky-700">{title}</div>
-      <div className="mt-4 rounded-[30px] bg-white px-8 py-8 shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
-        <div className="relative h-[140px]">
+      <div className={`${compact ? "mt-2 px-8 py-3" : "mt-4 px-8 py-8"} rounded-[30px] bg-white shadow-[0_12px_28px_rgba(15,23,42,0.08)]`}>
+        <div className={`relative ${compact ? "h-[100px]" : "h-[140px]"}`}>
           <div className="absolute left-0 top-[40px] h-7 w-1/2 rounded-l-full bg-gradient-to-r from-slate-200/70 via-slate-200/35 to-transparent" />
           <div className="absolute right-0 top-[40px] h-7 w-1/2 rounded-r-full bg-gradient-to-r from-transparent via-sky-200/30 to-sky-200/65" />
 

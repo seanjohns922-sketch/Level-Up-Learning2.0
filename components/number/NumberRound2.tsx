@@ -13,6 +13,9 @@ import {
   conversionTypedMatches, fmtSigned, planeResponse, sameFraction, tensAndOnes, TILE_MAX_ROWS, typedNumberMatches, type NumberHandsOn,
 } from "@/lib/number-level4-6-hands-on";
 
+/** The tick beside the thermometer has room for a short word: "Current temperature" is marked "Now". */
+const thermoMarkerLabel = (label: string) => (/^current\b/i.test(label) ? "Now" : label);
+
 type Mark = { onCorrect?: (answer?: string) => void; onWrong?: (answer?: string) => void };
 type Plan<K extends NumberHandsOn["kind"]> = Extract<NumberHandsOn, { kind: K }>;
 
@@ -436,7 +439,7 @@ export function ThermoScene({ plan, options, ...mark }: { plan: Plan<"thermo">; 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[auto_minmax(0,1fr)]">
       <div className="mx-auto rounded-xl border border-[#cdebe4] bg-[#f8fdfc] p-3">
-        <DragThermometer value={value} min={plan.min} max={plan.max} onChange={setValue} marker={{ value: plan.start, label: plan.startLabel }} maxHeight="min(460px, 100vh - 360px)" label="The temperature" />
+        <DragThermometer value={value} min={plan.min} max={plan.max} onChange={setValue} marker={{ value: plan.start, label: thermoMarkerLabel(plan.startLabel) }} maxHeight="min(460px, 100vh - 360px)" label="The temperature" />
       </div>
       <div className="flex flex-col gap-3">
         {/* When the change is the question, how far it moved is not shown: the child counts it on the scale. */}

@@ -946,7 +946,6 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
             endLabel: "End",
             hidePrimaryChange: true,
             unitSuffix: "°C",
-            noteText: "Read the start and end, then decide what changed.",
             numberLine: {
               type: "integer_number_line",
               min: -10,
@@ -979,7 +978,6 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
             currentLabel: "From",
             endLabel: "To",
             hidePrimaryChange: true,
-            noteText: "Interpret the score change before you calculate it.",
             numberLine: {
               type: "integer_number_line",
               min: -15,
@@ -1010,7 +1008,6 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
             currentLabel: "End",
             changeLabel: "Rise",
             unitSuffix: "°C",
-            noteText: "Use the ending temperature, then reverse the rise.",
             numberLine: {
               type: "integer_number_line",
               min: -10,
@@ -1042,7 +1039,6 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
             currentLabel: "Start",
             changeLabel: "Up",
             secondaryChangeLabel: "Then down",
-            noteText: "Track each movement in order.",
             numberLine: {
               type: "integer_number_line",
               min: -12,
@@ -1075,7 +1071,6 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
             changeLabel: "Deposit",
             secondaryChangeLabel: "Then spend",
             unitPrefix: "$",
-            noteText: "Apply both money changes in order.",
             numberLine: {
               type: "integer_number_line",
               min: -24,

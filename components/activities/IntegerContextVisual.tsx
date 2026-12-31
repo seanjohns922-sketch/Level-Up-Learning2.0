@@ -80,9 +80,12 @@ function getContextTheme(context: IntegerContextVisualData["context"]) {
 function ContextScene({
   visual,
   accent,
+  compact = false,
 }: {
   visual: IntegerContextVisualData;
   accent: string;
+  /** Weekly quiz: the scene stands alone (no figures panel), so it names a reverse question's end and rise. */
+  compact?: boolean;
 }) {
   const current = formatCurrentValue(visual.currentValue, visual);
   const change = formatSignedValue(visual.change, visual);
@@ -108,12 +111,12 @@ function ContextScene({
             <div className="absolute -bottom-2 left-1/2 h-8 w-8 -translate-x-1/2 rounded-full border-4 border-white bg-cyan-500 shadow-md" />
           </div>
           <div className="flex-1">
-            <div className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Now</div>
+            <div className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">{compact && visual.currentLabel === "End" ? "End" : "Now"}</div>
             <div className="mt-1 text-3xl font-black text-slate-950">{current}</div>
             <div className="mt-3 flex flex-wrap gap-2">
               {!visual.hidePrimaryChange ? (
                 <div className="inline-flex rounded-full bg-slate-950 px-3 py-1 text-sm font-black text-white">
-                  {change}
+                  {compact && visual.changeLabel ? `${visual.changeLabel} ${change}` : change}
                 </div>
               ) : null}
               {secondaryChange ? (
@@ -134,26 +137,27 @@ function ContextScene({
   if (visual.context === "elevator") {
     return (
       <div className="relative overflow-hidden rounded-[24px] border border-white/70 bg-white/90 p-5 shadow-sm">
-        <div className="grid grid-cols-[84px_1fr] gap-4">
+        <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-4">
           <div className="relative rounded-[20px] bg-slate-900 p-3 text-white">
             <div className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-300">Lift</div>
             <div className="mt-3 rounded-xl bg-white/10 px-3 py-4 text-center text-3xl font-black">{current}</div>
           </div>
-          <div className="grid gap-3">
-            <div className="rounded-2xl bg-indigo-50 px-4 py-3">
-              <div className="text-xs font-black uppercase tracking-[0.18em] text-indigo-700">Current floor</div>
+          {/* Two even columns that never spill out of the card, so every label reads in full. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+            <div className="rounded-2xl bg-indigo-50 px-3 py-3">
+              <div className="text-xs font-black uppercase tracking-[0.18em] text-indigo-700">Floor</div>
               <div className="mt-1 text-2xl font-black text-slate-950">{current}</div>
             </div>
-            <div className="rounded-2xl bg-slate-100 px-4 py-3">
+            <div className="rounded-2xl bg-slate-100 px-3 py-3">
               <div className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
-                {visual.hidePrimaryChange ? visual.endLabel ?? "End" : "Movement"}
+                {visual.hidePrimaryChange ? visual.endLabel ?? "End" : "Move"}
               </div>
               <div className="mt-1 text-2xl font-black text-slate-950">
                 {visual.hidePrimaryChange && endValue ? endValue : change}
               </div>
             </div>
             {secondaryChange ? (
-              <div className="rounded-2xl bg-sky-50 px-4 py-3 md:col-span-2">
+              <div className="rounded-2xl bg-sky-50 px-3 py-3 col-span-2">
                 <div className="text-xs font-black uppercase tracking-[0.18em] text-sky-700">Next move</div>
                 <div className="mt-1 text-2xl font-black text-slate-950">{secondaryChange}</div>
               </div>
@@ -254,25 +258,38 @@ function ContextScene({
 
 export default function IntegerContextVisual({
   visual,
+  compact = false,
 }: {
   visual: IntegerContextVisualData;
+  /** Weekly quiz: tighter padding and no strategy note (quizzes give no help). */
+  compact?: boolean;
 }) {
   const theme = getContextTheme(visual.context);
 
   return (
-    <div className={`mt-5 rounded-[28px] border p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] ${theme.shell}`}>
+    <div className={`${compact ? "mt-3 p-4" : "mt-5 p-6"} rounded-[28px] border shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] ${theme.shell}`}>
       <div className="flex items-center justify-between gap-4">
         <div>
           <div className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
             {theme.badge}
           </div>
-          <div className="mt-1 text-2xl font-black text-slate-950">{visual.title}</div>
+          <div className={`mt-1 font-black text-slate-950 ${compact ? "text-xl" : "text-2xl"}`}>{visual.title}</div>
         </div>
         <div className={`inline-flex rounded-full bg-gradient-to-r px-3 py-1 text-xs font-black uppercase tracking-[0.18em] text-white shadow-sm ${theme.accent}`}>
           {theme.note}
         </div>
       </div>
 
+      {compact ? (
+        /* Weekly quiz: the picture sits beside the number line (the question already gives the numbers),
+           so a typed answer and Next stay on a 1180x820 screen. */
+        <div className="@container mt-2">
+          <div className="grid items-center gap-4 @4xl:grid-cols-[300px_minmax(0,1fr)] [&>*:last-child]:mt-0">
+            <ContextScene visual={visual} accent={theme.accent} compact />
+            <IntegerNumberLineVisual visual={visual.numberLine} title="Integer movement" compact />
+          </div>
+        </div>
+      ) : (<>
       <div className="mt-4 grid gap-4 lg:grid-cols-[320px_1fr]">
         <ContextScene visual={visual} accent={theme.accent} />
         <div className={`rounded-[24px] border border-white/70 p-4 ${theme.panel}`}>
@@ -329,6 +346,7 @@ export default function IntegerContextVisual({
       </div>
 
       <IntegerNumberLineVisual visual={visual.numberLine} title="Integer movement" />
+      </>)}
     </div>
   );
 }
