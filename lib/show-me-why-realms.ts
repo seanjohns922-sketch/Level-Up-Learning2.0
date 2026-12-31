@@ -26,7 +26,7 @@ import {
  * "Show me why" for the Level 2 and 3 realms: Measurelands, Starpath, Statistica, Chance Hollow and
  * Pattern Peaks. The same plans and sheet as the other levels (lib/show-me-why.ts plans,
  * components/show-me-why draws). A task the Ground and Level 1 builders already replay keeps that
- * replay; every other task kind is planned here from its own data, with its real numbers. A task whose
+ * replay (except the kinds in REALM_OWN_FIRST); every other task kind is planned here from its own data, with its real numbers. A task whose
  * answer is a judgement (a sensible unit, a sensible estimate) shows what fits beside a line naming
  * the method. Pure: it only reads the task.
  */
@@ -95,10 +95,14 @@ const fractionTurn: Builder = (t) => {
   return null;
 };
 
+/** "A tape measure is" / "Footsteps are": a tool's name, lower case, with the verb that fits it. */
+const toolIs = (label: string) => (label.endsWith("s") ? `${label} are` : `A ${label.toLowerCase()} is`);
+/** "a ruler", "an eraser". */
+const withA = (word: string) => `${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`;
 const toolChoice: Builder = (t, ctx) => {
   const object = t.object;
-  if (t.scene === "best") { const right = t.tools?.find((x: { id: string }) => x.id === t.correctToolId); return right ? show({ kind: "pick", subject: { label: object.label, image: object.imageSrc }, choices: t.tools.map((x: { id: string; label: string; imageSrc?: string }) => ({ label: x.label, image: x.imageSrc, tone: tone(x.id === t.correctToolId, isPick(ctx, x.id, x.label)) })) }, `Match the tool to the size: a ${lower(right.label)} suits something the size of a ${lower(object.label)}.`) : null; }
-  if (t.scene === "whyBad") return pick(object, t.reasonOptions, t.correctReason, ctx, `A ${lower(t.wrongTool?.label ?? "tool")} is ${lower(t.correctReason)} for a ${lower(object.label)}. Choose a tool that matches the size.`);
+  if (t.scene === "best") { const right = t.tools?.find((x: { id: string }) => x.id === t.correctToolId); return right ? show({ kind: "pick", subject: { label: object.label, image: object.imageSrc }, choices: t.tools.map((x: { id: string; label: string; imageSrc?: string }) => ({ label: x.label, image: x.imageSrc, tone: tone(x.id === t.correctToolId, isPick(ctx, x.id, x.label)) })) }, `Match the tool to the size: ${withA(right.label.toLowerCase())} suits something the size of ${withA(object.label.toLowerCase())}.`) : null; }
+  if (t.scene === "whyBad") return pick(object, t.reasonOptions, t.correctReason, ctx, `${toolIs(t.wrongTool?.label ?? "Tool")} ${lower(t.correctReason)} for the ${object.label.toLowerCase()}. Choose a tool that matches the size.`);
   if (t.scene === "whyBest") return pick(object, t.reasonOptions, t.correctReason, ctx, `The best tool is ${lower(t.correctReason)}: not too big and not too small for the ${lower(object.label)}.`);
   if (t.scene === "measureIt" && t.correctCount) return show({ kind: "lineUp", axis: "length", unit: t.completeMeasurement?.unitLabel?.toLowerCase() ?? "units", things: [{ label: object.label, value: t.correctCount, image: object.imageSrc, tone: "right" }] }, `Place the units end to end with no gaps: the ${lower(object.label)} is ${t.correctCount} ${lower(t.completeMeasurement?.unitLabel ?? "units")} long.`);
   if (t.scene === "estimateReveal" && t.measurementRows?.length) return show({ kind: "lineUp", axis: "length", unit: "units", things: t.measurementRows.map((r: { unitLabel: string; count: number; unitImageSrc?: string }) => ({ label: `${r.count} ${lower(r.unitLabel)}`, value: r.count, image: r.unitImageSrc })) }, `Bigger units make a smaller number: ${listAnd(t.measurementRows.map((r: { unitLabel: string; count: number }) => `${r.count} ${lower(r.unitLabel)}`))}.`);
@@ -330,6 +334,12 @@ const starpathObject: Builder = (t, ctx) => {
 const starpathShapeFeature: Builder = (t, ctx) => {
   if (!t.options?.length || !t.correctOptionId) return null;
   const right = optionLabel(t, t.correctOptionId);
+  // "Does this circle have parallel sides?": say what parallel sides are, not "check the corners: no" (a circle has neither).
+  if (t.mode === "parallel" && t.shapes?.length === 1 && (t.correctOptionId === "yes" || t.correctOptionId === "no")) {
+    const shape = t.shapes[0].id === "trapezoid" ? "trapezium" : String(t.shapes[0].id);
+    const why = t.correctOptionId === "yes" ? `This ${shape} has parallel sides: two of its sides run alongside each other, like train tracks.` : "Parallel sides are two straight sides that run alongside each other and never meet.";
+    return pick({ label: shape }, t.options.map((o: { label: string }) => o.label), right, ctx, why);
+  }
   return pick({ label: (t.shapes ?? []).map((s: { id: string }) => s.id).join(" and ") || "Shapes" }, t.options.map((o: { label: string }) => o.label), right, ctx, `Check each shape's sides and corners: ${lower(right)}.`);
 };
 
@@ -558,11 +568,26 @@ const REALM_BUILDERS: Record<string, Builder> = {
 /** The realm kinds this file plans (for the guard). */
 export const REALM_SHOW_ME_WHY_KINDS = Object.keys(REALM_BUILDERS);
 
+/** Level 2 sorting: each card drops into its own group, so the child sees where every card goes, not only how many. */
+const statisticaSortGroups: Builder = (t) => {
+  const items: { label: string; category: string }[] = t.items ?? [];
+  const groups = (t.categories ?? []).map((c: { id: string; label: string }) => ({ label: c.label, items: items.filter((i) => i.category === c.id).map((i) => i.label) }));
+  return groups.length ? show({ kind: "sort", bins: groups }, `Each card goes in its own group. ${groups.map((g: { label: string; items: string[] }) => `${g.label}: ${g.items.join(", ") || "none"}`).join(". ")}.`) : null;
+};
+/** Realm replays that take the place of the Ground and Level 1 one for the same kind. */
+const REALM_OWN_FIRST: Record<string, Builder> = { statisticaSort: statisticaSortGroups };
+
 /**
  * The replay and line for a Level 2 or 3 realm task: the Ground and Level 1 replay when it has one,
  * else this realm's own. Never throws: a task shape we did not plan for just shows its line.
  */
 export function showMeWhyRealmTask(task: PracticeTask, ctx: ShowMeWhyContext = {}, lessonId?: string): ShowMeWhy {
+  try {
+    const first = REALM_OWN_FIRST[task.kind]?.({ ...(task as Fields), lessonId }, ctx);
+    if (first) return first;
+  } catch {
+    // Fall through to the shared replay.
+  }
   const shared = showMeWhy(task, ctx);
   if (shared.plan) return shared;
   try {
