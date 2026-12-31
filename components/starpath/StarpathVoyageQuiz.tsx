@@ -3,8 +3,8 @@
 import FeedbackValue from "@/components/FeedbackValue";
 import { MathFormattedText } from "@/components/FractionText";
 import { level7Answer } from "@/lib/level7-answer";
-import { getPracticeTaskWrongExplanation, readableOptionLabel, reviewAnswerText } from "@/lib/practice-task-answer";
-import { compositeAnswerWords } from "@/data/activities/starpath/level4/composite";
+import { getPracticeTaskWrongExplanation } from "@/lib/practice-task-answer";
+import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
 import { useBankedXp } from "@/components/lesson/useBankedXp";
 import { QUIZ_PASS_XP } from "@/lib/xp-rules";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -12,7 +12,6 @@ import {useDemoPreviewMode} from "@/lib/demo-mode";
 import {newLevel7QuizAttempt} from "@/lib/level7-quiz";
 import {markQuizComplete} from "@/lib/program-progress";
 import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
-import { isStarpathGridTask, starpathGridAnswer } from "@/lib/starpath-answer-words";
 import { reviewQuestionContext } from "@/lib/practice-task-answer";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -94,22 +93,6 @@ function taskPrompt(task: PracticeTask) {
   return context ? `${prompt} (${context})` : prompt;
 }
 
-function optionLabel(task: PracticeTask, optionId: string) {
-  return readableOptionLabel(task, optionId) ?? optionId;
-}
-
-function categoryLabel(task: PracticeTask, categoryId: string) {
-  const rows = "categories" in task && Array.isArray(task.categories)
-    ? task.categories
-    : "rows" in task && Array.isArray(task.rows)
-      ? task.rows
-      : "landmarks" in task && Array.isArray(task.landmarks)
-        ? task.landmarks
-        : [];
-  const row = rows.find((candidate) => candidate.id === categoryId);
-  return row && "label" in row && typeof row.label === "string" ? row.label : categoryId;
-}
-
 /** Level 7–8 answer specs carry the unit and box labels used to format review values. */
 function reviewSpec(task: PracticeTask) {
   const question = "question" in task ? (task as { question?: unknown }).question : undefined;
@@ -117,65 +100,6 @@ function reviewSpec(task: PracticeTask) {
 }
 const reviewUnit = (task: PracticeTask) => reviewSpec(task)?.unit;
 const reviewLabels = (task: PracticeTask) => reviewSpec(task)?.labels;
-
-/** The child's answer in words: option and category ids become labels, and a raw code is never shown. */
-function studentAnswerForReview(task: PracticeTask, response?: string) {
-  return reviewAnswerText(response, task) ?? "Incorrect attempt";
-}
-
-/** The real answer to a star-map question: the place to find, the moves to follow, or the step that breaks a route. */
-function starMapAnswer(task: PracticeTask): string | null {
-  if (task.kind === "starpathMapLocate" && task.correctLandmarkId) return categoryLabel(task, task.correctLandmarkId);
-  if (task.kind !== "starpathMapRoute") return null;
-  const move = (direction: string) => direction.charAt(0).toUpperCase() + direction.slice(1);
-  if (task.mode === "follow" && task.steps?.length) return `${task.steps.map((step) => move(step.direction)).join(", ")} to ${task.goal.label}`;
-  if (task.mode === "debug" && task.wrongStepId) {
-    const index = task.debugSteps?.findIndex((step) => step.id === task.wrongStepId) ?? -1;
-    return index >= 0 ? `Step ${index + 1} (${move(task.debugSteps![index]!.direction)})` : null;
-  }
-  if (task.mode === "mission") return task.missionRule ?? `Reach ${task.goal.label}`;
-  return null;
-}
-
-function correctAnswerForReview(task: PracticeTask) {
-  return reviewAnswerText(taskCorrectAnswer(task), task) ?? "See the data model shown in the question";
-}
-
-function taskCorrectAnswer(task: PracticeTask): string | null {
-  if (isStarpathGridTask(task)) return starpathGridAnswer(task);
-  if (task.kind === "starpathComposite") return compositeAnswerWords(task);
-  if ("answer" in task && typeof task.answer === "string") return task.answer;
-  if ("correctOptionIds" in task && Array.isArray(task.correctOptionIds) && task.correctOptionIds.length > 0) {
-    return task.correctOptionIds.map((optionId) => optionLabel(task, optionId)).join(" or ");
-  }
-  if ("correctOptionId" in task && typeof task.correctOptionId === "string") return optionLabel(task, task.correctOptionId);
-  const mapAnswer = starMapAnswer(task);
-  if (mapAnswer) return mapAnswer;
-  if ("correctCategoryId" in task && typeof task.correctCategoryId === "string") {
-    return categoryLabel(task, task.correctCategoryId);
-  }
-  if ("correctRowId" in task && typeof task.correctRowId === "string") {
-    return categoryLabel(task, task.correctRowId);
-  }
-  if ("answerCount" in task && typeof task.answerCount === "number") return String(task.answerCount);
-  if ("difference" in task && typeof task.difference === "number") return String(task.difference);
-  if ("correctOrderIds" in task && Array.isArray(task.correctOrderIds)) {
-    return task.correctOrderIds.map((categoryId) => categoryLabel(task, categoryId)).join(", ");
-  }
-  if ("correctDisplay" in task && typeof task.correctDisplay === "string") return `${task.correctDisplay} display`;
-  if ("mode" in task && task.mode === "record" && "count" in task && typeof task.count === "number") {
-    return String(task.count);
-  }
-  if ("categories" in task && Array.isArray(task.categories)) {
-    const categoryCounts = task.categories.flatMap((category) =>
-      "label" in category && "count" in category && typeof category.count === "number"
-        ? [`${category.label}: ${category.count}`]
-        : []
-    );
-    if (categoryCounts.length > 0) return categoryCounts.join(", ");
-  }
-  return null;
-}
 
 function lessonOrder(length: number) {
   return Array.from({ length }, (_, index) => index);

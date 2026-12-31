@@ -153,7 +153,7 @@ export function StarpathFinishPictureCard({
 
   function choose(optionId: string) {
     if (optionId === task.correctOptionId) onCorrect(optionId);
-    else onWrong();
+    else onWrong(optionId);
   }
 
   function finishDrag(event: ReactPointerEvent<HTMLButtonElement>, optionId: string) {
@@ -331,7 +331,7 @@ export function StarpathBuildShapeIdentifyCard({
 
   function choose(shape: BuildShapeIdentifyTask["options"][number]) {
     if (!task.targetShapes.includes(shape)) {
-      onWrong();
+      onWrong(shape);
       return;
     }
     if (selected.includes(shape)) return;

@@ -376,6 +376,8 @@ export function reviewAnswerText(value: unknown, task?: PracticeTask): string | 
   if (text.includes(" | ")) return joinReviewParts(text.split(" | "), task);
   const label = labels.get(text);
   if (label) return label;
+  // Already one of the task's own labels ("False" on a True/False card): shown as written, not as Yes/No.
+  if ([...labels.values()].includes(text)) return text;
   const lower = text.toLowerCase();
   if (STATUS_WORDS.has(lower)) return null;
   if (Object.hasOwn(YES_NO, lower)) return YES_NO[lower]!;
