@@ -116,6 +116,10 @@ export function parkMission(step: ParkStep = nextParkStep()): SurveyorTask {
     theme: place.theme,
     shapeName: place.name,
     answerUnit: "m" as const,
+    // The lesson's rotation places every park mission and the step bag picks its type, so the lesson
+    // never rerolls one as a repeat of the last (all park missions share one target): a reroll used up
+    // a step and left the three types uneven.
+    inSequence: true,
   };
   if (step === "gate") {
     const gate = choose([2, 3, 4]);
