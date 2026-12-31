@@ -21,6 +21,8 @@ export type ChanceVisual =
 export type StarpathShape = "circle" | "oval" | "triangle" | "square" | "rectangle";
 /** Level 1 sorting also shows triangles that look different and irregular four-sided shapes (L1-20). */
 export type StarpathSortShape = StarpathShape | "right-triangle" | "thin-triangle" | "kite" | "trapezium";
+/** The Level 2 shape set (data/activities/starpath/level2/l2-shapes). */
+export type StarpathLevel2ShapeId = "circle" | "oval" | "triangle" | "square" | "rectangle" | "pentagon" | "hexagon" | "trapezoid";
 
 /** One Level 1 Starpath teach card: a title, a tip, and either shapes or a row of route arrows. */
 export type StarpathTeachCard = {
@@ -2805,6 +2807,19 @@ export type PracticeTask = (
       feedback: { correct: string; wrong: string };
     }
   | {
+      // Level 2 · W3 L1 "Opposite Sides" (L2-SP-01): one side is marked; the child taps the side opposite it.
+      kind: "starpathOppositeSide";
+      prompt: string;
+      speakText: string;
+      target: number;
+      shapeId: StarpathLevel2ShapeId;
+      markedSide: number;
+      oppositeSide: number;
+      /** Each side's place in words ("top", "bottom left"), by side number. */
+      sideNames: string[];
+      feedback: { correct: string; wrong: string };
+    }
+  | {
       // Level 2 · W4 — Map Reader. Locate landmarks on a simple 2D star map:
       // tap a named landmark, name what sits at a highlighted spot, or reason
       // about a landmark's position relative to another.
@@ -3998,12 +4013,15 @@ export type PracticeTask = (
   | {
       // Level 1 · W2 Lessons 2-3 (L1-18): drag the shapes into hoops by a rule. "choose" first picks
       // the rule to sort by (Make Your Own Rule); with two rules the set is sorted, then re-sorted.
+      // Level 2 (L2-SP-01) sorts its own shapes ("sort": one rule, no choosing), drawn as Level 2 shapes.
       kind: "starpathHoopSort";
-      mode: "choose" | "resort";
+      mode: "choose" | "resort" | "sort";
       prompt: string;
       speakText: string;
       target: number;
-      shapes: Array<{ id: string; shape: StarpathSortShape; colour: string }>;
+      shapes: Array<{ id: string; shape: StarpathSortShape | StarpathLevel2ShapeId; colour: string }>;
+      /** "level2": the shapes are Level 2 shapes (pentagon, hexagon, trapezium) drawn as Level 2 draws them. */
+      art?: "level2";
       rules: Array<{ id: string; label: string; hoops: Array<{ id: string; label: string; color: string }>; groupOf: Record<string, string> }>;
       feedback: { correct: string; wrong: string };
     }

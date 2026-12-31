@@ -26,6 +26,7 @@ import EqualGroupsMCQ from "@/components/week4/EqualGroupsMCQ";
 import GroupBoxesBuilder from "@/components/week4/GroupBoxesBuilder";
 import GroupingEstimate from "@/components/week4/GroupingEstimate";
 import StarpathHoopSortCard from "@/components/starpath/StarpathHoopSortCard";
+import StarpathOppositeSideCard from "@/components/starpath/StarpathOppositeSideCard";
 import SkipCountNext from "@/components/week4/SkipCountNext";
 import AddDotsMatch from "@/components/week5/AddDotsMatch";
 import PartPartWhole from "@/components/week5/PartPartWhole";
@@ -750,6 +751,8 @@ function TaskRendererInner({
       return <StarpathShapeClassifyCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathHoopSort":
       return <StarpathHoopSortCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+    case "starpathOppositeSide":
+      return <StarpathOppositeSideCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathViewpoint":
       return <StarpathViewpointCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathTurnMove":

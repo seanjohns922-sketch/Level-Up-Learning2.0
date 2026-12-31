@@ -131,6 +131,7 @@ const SUPPORTED_PRACTICE_TASK_KINDS = new Set<string>([
   "groupingEstimate",
   "skipCountNext",
   "starpathHoopSort",
+  "starpathOppositeSide",
   "starpathRouteCompare",
   "addDotsMatch",
   "addDots",

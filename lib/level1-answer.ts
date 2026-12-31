@@ -197,8 +197,10 @@ export function level1Answer(task: PracticeTask): string | null {
     case "starpathRouteCompare": return `Route ${t.shorter ? "B" : "A"}`;
     case "starpathHoopSort": {
       const rule = t.rules[t.rules.length - 1];
-      return rule.hoops.map((hoop: { id: string; label: string }) => `${hoop.label}: ${t.shapes.filter((shape: { id: string }) => rule.groupOf[shape.id] === hoop.id).map((shape: { shape: string }) => (shape.shape.endsWith("triangle") ? "triangle" : shape.shape)).join(", ")}`).join(". ");
+      const name = (shape: string) => (shape === "trapezoid" ? "trapezium" : shape.endsWith("triangle") ? "triangle" : shape);
+      return rule.hoops.map((hoop: { id: string; label: string }) => `${hoop.label}: ${t.shapes.filter((shape: { id: string }) => rule.groupOf[shape.id] === hoop.id).map((shape: { shape: string }) => name(shape.shape)).join(", ")}`).join(". ");
     }
+    case "starpathOppositeSide": return `The ${t.sideNames[t.oppositeSide]} side`;
     case "statisticaCollect": return t.categories.find((c: { id: string }) => c.id === t.correctOptionIds[0])?.label ?? null;
     case "statisticaSort":
       return t.categories.map((c: { id: string; label: string }) => `${c.label}: ${t.items.filter((i: { category: string }) => i.category === c.id).map((i: { label: string }) => i.label).join(", ")}`).join(". ");

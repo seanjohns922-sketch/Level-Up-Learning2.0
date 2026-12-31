@@ -2,7 +2,7 @@ import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprin
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { LEVEL_TWO_ARTWORK } from "./star-maps";
-import { getL2Shape, type L2ShapeId } from "./l2-shapes";
+import { getL2Shape, l2ShapeVertices, type L2ShapeId } from "./l2-shapes";
 
 // Level 2 · Weeks 1-4 — Shape features (AC9M2SP01). One mechanic
 // (starpathShapeFeature), four Year-2 modes: straight/curved edges, number of
@@ -207,6 +207,94 @@ export function whichParallelTask(round: number, target: number): PracticeTask {
   };
 }
 
+// ── W3 L1 · Opposite sides (L2-SP-01): which side is across from the marked one? ──
+// Shapes with an even number of sides, so every side has one side straight across from it.
+const OPPOSITE_CASES: Array<{ shape: L2ShapeId; side: number }> = [
+  { shape: "square", side: 0 }, { shape: "rectangle", side: 3 }, { shape: "hexagon", side: 1 }, { shape: "trapezoid", side: 0 },
+  { shape: "rectangle", side: 2 }, { shape: "hexagon", side: 5 }, { shape: "square", side: 1 }, { shape: "trapezoid", side: 3 },
+];
+
+/** A side's place in words, from where its middle sits ("top", "bottom right"). */
+function sideName(from: [number, number], to: [number, number]): string {
+  const x = (from[0] + to[0]) / 2 - 24;
+  const y = (from[1] + to[1]) / 2 - 24;
+  const vertical = y < -Math.abs(x) * 0.5 ? "top" : y > Math.abs(x) * 0.5 ? "bottom" : "";
+  const horizontal = x > Math.abs(y) * 0.5 ? "right" : x < -Math.abs(y) * 0.5 ? "left" : "";
+  return [vertical, horizontal].filter(Boolean).join(" ") || "middle";
+}
+
+export function oppositeSideTask(round: number, target: number): PracticeTask {
+  const { shape: shapeId, side } = OPPOSITE_CASES[round % OPPOSITE_CASES.length]!;
+  const shape = getL2Shape(shapeId);
+  const corners = l2ShapeVertices(shape)!;
+  const sideNames = corners.map((corner, i) => sideName(corner, corners[(i + 1) % corners.length]!));
+  const opposite = (side + corners.length / 2) % corners.length;
+  const parallelNote = shapeId === "trapezoid" && side % 2 === 1
+    ? " These two sloping sides face each other, but they are not parallel: they would meet if they kept going."
+    : " These two sides are parallel too: they never meet.";
+  return {
+    kind: "starpathOppositeSide",
+    prompt: `Tap the side opposite the orange side of this ${shape.label}.`,
+    speakText: `Opposite sides are straight across from each other. The orange side is the ${sideNames[side]} side. Tap the side opposite it.`,
+    target,
+    shapeId,
+    markedSide: side,
+    oppositeSide: opposite,
+    sideNames,
+    feedback: {
+      correct: `Yes. The ${sideNames[opposite]} side is opposite the ${sideNames[side]} side.${parallelNote}`,
+      wrong: `Opposite means straight across. Look across the ${shape.label} from the orange side: the ${sideNames[opposite]} side faces it.`,
+    },
+  };
+}
+
+// ── Sorting in hoops (L2-SP-01): the child sorts the shapes themselves, as Level 1 does ──
+type HoopRule = Extract<PracticeTask, { kind: "starpathHoopSort" }>["rules"][number];
+const HOOP_COLOURS = { a: "#0891b2", b: "#7c3aed", c: "#f59e0b" };
+const HOOP_RULES: Record<"edge" | "sides" | "parallel", { label: string; hoops: HoopRule["hoops"]; hoopOf: (id: L2ShapeId) => string; sets: L2ShapeId[][]; prompt: string; wrong: string }> = {
+  edge: {
+    label: "Curved edges or straight sides",
+    hoops: [{ id: "curved", label: "Curved edges", color: HOOP_COLOURS.a }, { id: "straight", label: "Straight sides", color: HOOP_COLOURS.b }],
+    hoopOf: (id) => (getL2Shape(id).curved ? "curved" : "straight"),
+    sets: [["circle", "triangle", "oval", "square", "hexagon", "rectangle"], ["oval", "pentagon", "circle", "trapezoid", "triangle", "square"]],
+    prompt: "Sort the shapes: curved edges or straight sides?",
+    wrong: "Trace each edge. A curved edge goes round with no corners; straight sides meet at corners.",
+  },
+  sides: {
+    label: "By number of sides",
+    hoops: [{ id: "three", label: "3 sides", color: HOOP_COLOURS.a }, { id: "four", label: "4 sides", color: HOOP_COLOURS.b }, { id: "more", label: "More than 4 sides", color: HOOP_COLOURS.c }],
+    hoopOf: (id) => { const n = getL2Shape(id).sides; return n === 3 ? "three" : n === 4 ? "four" : "more"; },
+    sets: [["triangle", "square", "pentagon", "rectangle", "hexagon", "trapezoid"], ["hexagon", "trapezoid", "triangle", "pentagon", "square", "rectangle"]],
+    prompt: "Sort the shapes by how many sides they have.",
+    wrong: "Count each straight side once, then put the shape in the hoop for that number.",
+  },
+  parallel: {
+    label: "Parallel sides or none",
+    hoops: [{ id: "yes", label: "Has parallel sides", color: HOOP_COLOURS.a }, { id: "no", label: "No parallel sides", color: HOOP_COLOURS.b }],
+    hoopOf: (id) => (getL2Shape(id).parallelPairs > 0 ? "yes" : "no"),
+    sets: [["square", "triangle", "hexagon", "circle", "trapezoid", "pentagon"], ["rectangle", "pentagon", "oval", "square", "triangle", "hexagon"]],
+    prompt: "Sort the shapes: do they have parallel sides?",
+    wrong: "Look for two sides that run alongside each other and never meet, like train tracks.",
+  },
+};
+
+export function hoopSortL2Task(round: number, target: number, rule: keyof typeof HOOP_RULES): PracticeTask {
+  const def = HOOP_RULES[rule];
+  const set = def.sets[round % def.sets.length]!;
+  const shapes = set.map((shape, i) => ({ id: `h${i}`, shape, colour: getL2Shape(shape).colour }));
+  return {
+    kind: "starpathHoopSort",
+    mode: "sort",
+    art: "level2",
+    prompt: def.prompt,
+    speakText: `${def.prompt} Drag each shape into its hoop, or tap a shape and then a hoop.`,
+    target,
+    shapes,
+    rules: [{ id: rule, label: def.label, hoops: def.hoops, groupOf: Object.fromEntries(set.map((shape, i) => [`h${i}`, def.hoopOf(shape)])) }],
+    feedback: { correct: "Every shape is in the right hoop.", wrong: def.wrong },
+  };
+}
+
 // ── W4 · Compare Shapes ──────────────────────────────────────────────────────
 type CompareCase = {
   a: L2ShapeId;
@@ -223,7 +311,7 @@ const COMPARE_CASES: CompareCase[] = [
   { a: "circle", b: "oval", same: { correct: "Both are round", wrong: ["Both have straight sides", "Both have 4 sides"] }, diff: { correct: "One is wider than it is tall", wrong: ["The number of sides", "One has corners"] } },
   { a: "square", b: "hexagon", same: { correct: "Both have parallel sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "Both have 4 sides"] } },
   { a: "triangle", b: "hexagon", same: { correct: "Both have straight sides", wrong: ["Both have parallel sides", "Both have 6 sides"] }, diff: { correct: "One has parallel sides", wrong: ["One is round", "One has no corners"] } },
-  { a: "square", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "One has all its sides the same length", wrong: ["The number of sides", "One has no corners"] } },
+  { a: "square", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "One has all its sides the same length", wrong: ["One has more sides than the other", "One has fewer corners than the other"] } },
   { a: "triangle", b: "pentagon", same: { correct: "Both have straight sides", wrong: ["Both have 4 sides", "Both have parallel sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has parallel sides"] } },
   { a: "trapezoid", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both have 3 sides", "Both have 6 sides"] }, diff: { correct: "One has sloping sides", wrong: ["The number of sides", "One is round"] } },
   { a: "pentagon", b: "hexagon", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 5 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has no corners"] } },
@@ -276,21 +364,21 @@ function set(start: number, gens: Array<(round: number, target: number) => Pract
 export const createStraightOrCurvedTaskSet = (): RealmLessonTaskSet =>
   set(0, [edgeTask, edgeTask, edgeTask], teaching("featureEdges", "Straight or Curved?", "Sides can be straight or curved.", "Some shapes have straight sides. Some have curved edges that go round and round. Decide which each shape has."));
 export const createSortByEdgeTaskSet = (): RealmLessonTaskSet =>
-  set(0, [(r, t) => whichEdgeTask(r, t, "curved"), (r, t) => whichEdgeTask(r, t, "straight"), (r, t) => whichEdgeTask(r, t, "curved")], teaching("featureEdges", "Sort by Edge", "Find shapes by their edges.", "Find the shapes with curved edges and the shapes with straight sides."));
+  set(0, [(r, t) => whichEdgeTask(r, t, "curved"), (r, t) => hoopSortL2Task(r, t, "edge"), (r, t) => whichEdgeTask(r, t, "straight")], teaching("featureEdges", "Sort by Edge", "Find shapes by their edges.", "Find the shapes with curved edges and the shapes with straight sides."));
 export const createEdgeChallengeTaskSet = (): RealmLessonTaskSet =>
   set(0, [edgeTask, (r, t) => whichEdgeTask(r, t, "straight"), edgeTask], teaching("featureEdges", "Edge Challenge", "Straight and curved, mixed.", "Show what you know about straight sides and curved edges."));
 
 export const createCountTheSidesTaskSet = (): RealmLessonTaskSet =>
   set(0, [sidesCountTask, sidesCountTask, sidesCountTask], teaching("featureSides", "Count the Sides", "Count how many sides a shape has.", "Count each straight side once. Every shape has its own number of sides."));
 export const createSidesSortTaskSet = (): RealmLessonTaskSet =>
-  set(0, [whichSidesTask, whichSidesTask, whichSidesTask], teaching("featureSides", "Sides Sort", "Find shapes by their number of sides.", "Find the shape with the number of sides asked for."));
+  set(0, [whichSidesTask, (r, t) => hoopSortL2Task(r, t, "sides"), whichSidesTask], teaching("featureSides", "Sides Sort", "Find shapes by their number of sides.", "Find the shape with the number of sides asked for."));
 export const createSidesChallengeTaskSet = (): RealmLessonTaskSet =>
   set(0, [sidesCountTask, whichSidesTask, sidesCountTask], teaching("featureSides", "Sides Challenge", "Number of sides, mixed.", "Show what you know about counting the sides of shapes."));
 
 export const createOppositeSidesTaskSet = (): RealmLessonTaskSet =>
-  set(0, [parallelYesNoTask, parallelYesNoTask, parallelYesNoTask], teaching("featureParallel", "Opposite Sides", "Some shapes have parallel sides.", "Parallel sides run alongside each other like train tracks and never meet. Decide if each shape has any."));
+  set(0, [parallelYesNoTask, oppositeSideTask, parallelYesNoTask], teaching("featureParallel", "Opposite Sides", "Opposite sides are across from each other.", "Opposite sides are straight across from each other, facing each other. Some opposite sides are parallel: they run alongside each other like train tracks and never meet."));
 export const createParallelTracksTaskSet = (): RealmLessonTaskSet =>
-  set(0, [whichParallelTask, whichParallelTask, whichParallelTask], teaching("featureParallel", "Parallel Tracks", "Find shapes with parallel sides.", "Find the shape that has parallel sides."));
+  set(0, [whichParallelTask, (r, t) => hoopSortL2Task(r, t, "parallel"), whichParallelTask], teaching("featureParallel", "Parallel Tracks", "Find shapes with parallel sides.", "Find the shape that has parallel sides."));
 export const createParallelChallengeTaskSet = (): RealmLessonTaskSet =>
   set(0, [parallelYesNoTask, whichParallelTask, parallelYesNoTask], teaching("featureParallel", "Parallel Challenge", "Parallel sides, mixed.", "Show what you know about parallel sides."));
 
@@ -302,7 +390,7 @@ export const createCompareChallengeTaskSet = (): RealmLessonTaskSet =>
   set(0, [(r, t) => compareTask(r, t, "same"), (r, t) => compareTask(r, t, "diff"), (r, t) => compareTask(r, t, "same")], teaching("featureCompare", "Compare Challenge", "Same and different, mixed.", "Show what you know about comparing shapes."));
 
 // ── Lesson content ───────────────────────────────────────────────────────────
-function content(title: string, brief: string, criteria: [string, string, string], acts: [string, string, string], reflectPrompt: string, reflectOpts: [string, string, string], skills: [string, string, string], nextUp: string, createTaskSet: () => RealmLessonTaskSet): StarpathLessonContent {
+function content(title: string, brief: string, criteria: [string, string, string], acts: [string, string, string], reflectPrompt: string, reflectOpts: [string, string, string], skills: [string, string, string], nextUp: string, createTaskSet: () => RealmLessonTaskSet, secondKind: PracticeTask["kind"] = "starpathShapeFeature"): StarpathLessonContent {
   return {
     missionBrief: brief,
     successCriteria: criteria,
@@ -310,7 +398,7 @@ function content(title: string, brief: string, criteria: [string, string, string
     teaching: { title, durationMinutes: 1, taskKind: "starpathShapeIntro" },
     activities: [
       { key: "a1", title: acts[0], description: acts[0], taskKinds: ["starpathShapeFeature"] },
-      { key: "a2", title: acts[1], description: acts[1], taskKinds: ["starpathShapeFeature"] },
+      { key: "a2", title: acts[1], description: acts[1], taskKinds: [secondKind] },
       { key: "a3", title: acts[2], description: acts[2], taskKinds: ["starpathShapeFeature"] },
     ],
     reflection: { prompt: reflectPrompt, options: reflectOpts },
@@ -321,15 +409,15 @@ function content(title: string, brief: string, criteria: [string, string, string
 }
 
 export const STRAIGHT_OR_CURVED_CONTENT = content("Straight or Curved?", "Every shape has an edge. Decide whether each shape has straight sides or curved edges.", ["look at the edge", "tell straight from curved", "decide for each shape"], ["Straight or Curved?", "Edge Check", "Edge Master"], "How did you decide?", ["I traced the edge", "Straight sides are not curved", "Curved edges go round"], ["Tell straight from curved", "Trace an edge", "Describe an edge"], "Sort by Edge", createStraightOrCurvedTaskSet);
-export const SORT_BY_EDGE_CONTENT = content("Sort by Edge", "Find shapes by their edges — the ones with curved edges and the ones with straight sides.", ["find curved shapes", "find straight shapes", "sort by edge"], ["Find Curved", "Find Straight", "Edge Sorter"], "How did you sort them?", ["Curved shapes are round", "Straight shapes have corners", "I checked each edge"], ["Recognise curved shapes", "Recognise straight shapes", "Sort by edge"], "Edge Challenge", createSortByEdgeTaskSet);
+export const SORT_BY_EDGE_CONTENT = content("Sort by Edge", "Find shapes by their edges — the ones with curved edges and the ones with straight sides.", ["find curved shapes", "find straight shapes", "sort by edge"], ["Find Curved", "Edge Sorter", "Find Straight"], "How did you sort them?", ["Curved shapes are round", "Straight shapes have corners", "I checked each edge"], ["Recognise curved shapes", "Recognise straight shapes", "Sort by edge"], "Edge Challenge", createSortByEdgeTaskSet, "starpathHoopSort");
 export const EDGE_CHALLENGE_CONTENT = content("Edge Challenge", "Mixed review — straight sides and curved edges together.", ["tell straight from curved", "find shapes by edge", "answer independently"], ["Edge Quiz", "Edge Hunt", "Edge Champion"], "What did you learn about edges?", ["Sides can be straight", "Edges can be curved", "I can tell them apart"], ["Distinguish edges", "Recognise by edge", "Reason about edges"], "Week 1 Voyage Quiz", createEdgeChallengeTaskSet);
 
 export const COUNT_THE_SIDES_CONTENT = content("Count the Sides", "Count the straight sides on each shape.", ["count each side", "count once", "say the number"], ["Count the Sides", "Side Count", "Count Master"], "How did you count?", ["I counted each side once", "I did not miss any", "I said the number"], ["Count sides", "Count carefully", "Say the number of sides"], "Sides Sort", createCountTheSidesTaskSet);
-export const SIDES_SORT_CONTENT = content("Sides Sort", "Find the shape with the number of sides asked for.", ["read the number", "count each shape", "find the match"], ["Find by Sides", "Side Match", "Sides Sorter"], "How did you find it?", ["I counted the sides", "I matched the number", "I checked each shape"], ["Match by side count", "Count sides", "Classify by sides"], "Sides Challenge", createSidesSortTaskSet);
+export const SIDES_SORT_CONTENT = content("Sides Sort", "Find the shape with the number of sides asked for.", ["read the number", "count each shape", "find the match"], ["Find by Sides", "Sides Sorter", "Side Match"], "How did you find it?", ["I counted the sides", "I matched the number", "I checked each shape"], ["Match by side count", "Count sides", "Classify by sides"], "Sides Challenge", createSidesSortTaskSet, "starpathHoopSort");
 export const SIDES_CHALLENGE_CONTENT = content("Sides Challenge", "Mixed review — counting and matching by number of sides.", ["count sides", "match by sides", "answer independently"], ["Side Quiz", "Side Hunt", "Side Champion"], "What did you learn about sides?", ["Shapes have different numbers of sides", "I can count them", "I can sort by sides"], ["Count sides", "Classify by sides", "Reason about sides"], "Week 2 Voyage Quiz", createSidesChallengeTaskSet);
 
-export const OPPOSITE_SIDES_CONTENT = content("Opposite Sides", "Parallel sides run alongside each other and never meet. Decide if each shape has any.", ["look for parallel sides", "sides that never meet", "decide for each shape"], ["Parallel or Not?", "Track Check", "Parallel Master"], "How did you decide?", ["I looked for sides like train tracks", "Parallel sides never meet", "I checked each shape"], ["Recognise parallel sides", "Understand 'never meet'", "Decide about a shape"], "Parallel Tracks", createOppositeSidesTaskSet);
-export const PARALLEL_TRACKS_CONTENT = content("Parallel Tracks", "Find the shape that has parallel sides.", ["find parallel sides", "sides like train tracks", "choose the shape"], ["Find Parallel", "Track Finder", "Parallel Sorter"], "How did you find it?", ["I looked for train-track sides", "Parallel sides never meet", "I checked each shape"], ["Find parallel sides", "Compare shapes", "Choose by feature"], "Parallel Challenge", createParallelTracksTaskSet);
+export const OPPOSITE_SIDES_CONTENT = content("Opposite Sides", "Opposite sides are straight across from each other. Find them, and decide which shapes have parallel sides.", ["find the opposite side", "look for parallel sides", "decide for each shape"], ["Parallel or Not?", "Find the Opposite Side", "Parallel Master"], "How did you decide?", ["I looked for sides like train tracks", "Parallel sides never meet", "I checked each shape"], ["Recognise parallel sides", "Understand 'never meet'", "Decide about a shape"], "Parallel Tracks", createOppositeSidesTaskSet, "starpathOppositeSide");
+export const PARALLEL_TRACKS_CONTENT = content("Parallel Tracks", "Find the shape that has parallel sides.", ["find parallel sides", "sides like train tracks", "choose the shape"], ["Find Parallel", "Parallel Sorter", "Track Finder"], "How did you find it?", ["I looked for train-track sides", "Parallel sides never meet", "I checked each shape"], ["Find parallel sides", "Compare shapes", "Choose by feature"], "Parallel Challenge", createParallelTracksTaskSet, "starpathHoopSort");
 export const PARALLEL_CHALLENGE_CONTENT = content("Parallel Challenge", "Mixed review — parallel sides.", ["decide about parallel", "find parallel shapes", "answer independently"], ["Parallel Quiz", "Parallel Hunt", "Parallel Champion"], "What did you learn about parallel sides?", ["They run alongside each other", "They never meet", "Some shapes have them"], ["Recognise parallel sides", "Reason about sides", "Classify shapes"], "Week 3 Voyage Quiz", createParallelChallengeTaskSet);
 
 export const SAME_FEATURE_CONTENT = content("What Is the Same?", "Compare two shapes and say what is the same about them.", ["compare two shapes", "find what is shared", "choose the answer"], ["What Is Same?", "Shared Feature", "Same Master"], "How did you compare?", ["I looked at the sides", "I checked the corners", "I found what was shared"], ["Compare shapes", "Identify similarities", "Reason about features"], "What Is Different?", createSameFeatureTaskSet);

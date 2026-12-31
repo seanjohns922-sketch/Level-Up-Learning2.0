@@ -32,6 +32,8 @@ export function starpathQuestionKey(task: PracticeTask): string {
   return JSON.stringify(Object.fromEntries(shown));
 }
 
+const LESSON_ONLY_KINDS = new Set<PracticeTask["kind"]>(["starpathHoopSort", "starpathOppositeSide"]);
+
 function distinctFromLesson(taskSet: RealmLessonTaskSet, used: Set<string>): PracticeTask[] {
   const picked: PracticeTask[] = [];
   const repeats: PracticeTask[] = [];
@@ -39,6 +41,9 @@ function distinctFromLesson(taskSet: RealmLessonTaskSet, used: Set<string>): Pra
     const activity = taskSet.activities[draw % taskSet.activities.length];
     if (!activity) throw new Error("Starpath Level 2 quiz activity is missing");
     const task = activity();
+    // Sorting in hoops and finding the opposite side are lesson activities (L2-SP-01); the quiz keeps
+    // its one-tap shape-feature questions, which the Voyage Quiz can mark and let the child change.
+    if (LESSON_ONLY_KINDS.has(task.kind)) continue;
     const key = starpathQuestionKey(task);
     if (used.has(key)) {
       repeats.push(task);

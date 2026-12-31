@@ -10,7 +10,7 @@ import { useLessonLevel } from "@/lib/level1-look";
 
 type FeatureTask = Extract<PracticeTask, { kind: "starpathShapeFeature" }>;
 
-function L2Shape({ id, colour, className }: { id: string; colour?: string; className?: string }) {
+export function L2Shape({ id, colour, className }: { id: string; colour?: string; className?: string }) {
   const markup = useMemo(() => l2ShapeSvg(getL2Shape(id), { size: 120, colour }), [id, colour]);
   return (
     <span

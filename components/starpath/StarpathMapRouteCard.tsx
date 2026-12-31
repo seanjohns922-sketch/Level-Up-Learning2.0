@@ -188,6 +188,8 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
   const [status, setStatus] = useState<"editing" | "running" | "fail" | "done">("editing");
   const [settled, setSettled] = useState(false);
   const doneRef = useRef(false);
+  // The first wrong arrow on a route to follow: the task is then answered wrong, in a lesson and a quiz (L2-SP-J01).
+  const firstWrong = useRef<string | null>(null);
 
   const clamp = (c: Cell, d: Direction): Cell => {
     const delta = DELTA[d];
@@ -204,11 +206,13 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
       if (stepIndex + 1 >= task.steps.length) {
         doneRef.current = true;
         setReached(true);
-        setTimeout(props.onComplete, 900);
+        const slip = firstWrong.current;
+        setTimeout(() => (slip ? props.onWrong(slip) : props.onComplete()), 900);
       } else {
         setStepIndex(stepIndex + 1);
       }
     } else {
+      if (firstWrong.current === null) firstWrong.current = `Step ${stepIndex + 1}: ${DIRECTION_WORD[direction]}`;
       setWrong(direction);
       setTimeout(() => setWrong((v) => (v === direction ? null : v)), 420);
     }

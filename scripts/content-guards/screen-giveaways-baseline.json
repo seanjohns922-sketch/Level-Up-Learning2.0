@@ -60,42 +60,6 @@
     "example": "What rule puts these shapes in one family? — \"They all have 4 straight sides\" among \"They are all big\", \"They are all round\""
   },
   {
-    "key": "L2|measurement|lesson|w2|l3|only long option",
-    "level": 2,
-    "realm": "measurement",
-    "src": "lesson",
-    "week": 2,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "The book has greater mass than the soccer ball. How do you know? — \"It measures more balance cubes\" among \"I just guessed\", \"It looks bigger\""
-  },
-  {
-    "key": "L2|measurement|quiz|w2|l3|only long option",
-    "level": 2,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 2,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "The backpack has greater mass than the teddy bear. How do you know? — \"It measures more balance cubes\" among \"I just guessed\", \"It looks bigger\""
-  },
-  {
-    "key": "L2|measurement|quiz|w5|l3|repeated question",
-    "level": 2,
-    "realm": "measurement",
-    "src": "quiz",
-    "week": 5,
-    "lesson": 3,
-    "family": "repeat",
-    "rule": "repeated question",
-    "certainty": "certain",
-    "example": "The whole is split into equal parts. What fraction is shaded? — q12 and q14 are the same question in one quiz"
-  },
-  {
     "key": "L2|measurement|quiz|w7|l3|only long option",
     "level": 2,
     "realm": "measurement",
@@ -106,54 +70,6 @@
     "rule": "only long option",
     "certainty": "check",
     "example": "Which event happens first? — \"Grandparent Visit\" among \"Music\", \"Sport\""
-  },
-  {
-    "key": "L2|number|lesson|w3|l2|the number is already rounded",
-    "level": 2,
-    "realm": "number",
-    "src": "lesson",
-    "week": 3,
-    "lesson": 2,
-    "family": "printed",
-    "rule": "the number is already rounded",
-    "certainty": "check",
-    "example": "A charity walk had 80 participants. What is 80 rounded to the nearest 10? — \"A charity walk had 80 participants. What is 80 rounded to the nearest 10? A charity walk had 80 participants. What is 80\" — 80 is already rounded"
-  },
-  {
-    "key": "L2|space|lesson|w4|l2|only long option",
-    "level": 2,
-    "realm": "space",
-    "src": "lesson",
-    "week": 4,
-    "lesson": 2,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "What is different about these two shapes? — \"One has all its sides the same length\" among \"One has no corners\", \"The number of sides\""
-  },
-  {
-    "key": "L2|space|lesson|w4|l3|only long option",
-    "level": 2,
-    "realm": "space",
-    "src": "lesson",
-    "week": 4,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "What is different about these two shapes? — \"One has all its sides the same length\" among \"One has no corners\", \"The number of sides\""
-  },
-  {
-    "key": "L2|space|quiz|w4|l2|only long option",
-    "level": 2,
-    "realm": "space",
-    "src": "quiz",
-    "week": 4,
-    "lesson": 2,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "What is different about these two shapes? — \"One has all its sides the same length\" among \"One has no corners\", \"The number of sides\""
   },
   {
     "key": "L3|chance|lesson|w2|l2|only long option",
