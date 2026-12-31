@@ -1658,7 +1658,8 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
       return typed(
         "Find the unknown factor.",
         b,
-        `Use the small fact ${a} × ${b}, then scale.`,
+        // The method, never the unknown factor itself (screen-giveaways "answer in the helper").
+        `Both numbers are ten times bigger: think ${a} × ? = ${p}.`,
         promptVisual("Large-number inverse", [{ tokens: [`${tens}`, "×", "?", "=", `${bigP}`] }]),
       );
     }
@@ -1747,6 +1748,21 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           `${a} groups of ${b} is ${a} groups of ${b - 1}, plus one more ${a}.`,
         );
       }
+      // Half the draws judge a division equation (PP5-15): 15 ÷ 3 = 30 ÷ 6 is true; 15 ÷ 3 = 30 ÷ 3 and
+      // 15 ÷ 3 = 18 ÷ 3 are not. Every side divides exactly.
+      if (rand(0, 1) === 1) {
+        const k = rand(2, 3);
+        const holds = rand(0, 1) === 1;
+        const [top, bottom] = holds ? [p * k, a * k] : pick([[p * k, a], [p + a, a]] as const);
+        return mcq(
+          `Is ${p} ÷ ${a} = ${top} ÷ ${bottom} true?`,
+          holds ? "True" : "False",
+          [holds ? "False" : "True"],
+          "Work out each side, then compare.",
+          promptVisual("True or false?", [{ tokens: [`${p}`, "÷", `${a}`, "=", `${top}`, "÷", `${bottom}`] }]),
+          `${p} ÷ ${a} = ${b}, and ${top} ÷ ${bottom} = ${top / bottom}.`,
+        );
+      }
       return mcq(
         "Which statement is FALSE?",
         `${a} × ${b} = ${a} + ${b}`,
@@ -1758,6 +1774,19 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
 
     // L3 Construct an Equivalent — double one factor, halve the other.
     if (role === "apply_create") {
+      // Half the draws mix × and ÷ (PP5-15): 3 × 5 = 30 ÷ ? keeps the value with a division.
+      if (rand(0, 1) === 1) {
+        // The unknown is never a number already on the card.
+        const k = pick([2, 3, 4, 5].filter((n) => n !== a && n !== b));
+        return typed(
+          "Find the value that makes both sides equal.",
+          k,
+          "Work out the left side first. What do you divide the right side's number by to get the same value?",
+          promptVisual("Make it true", [{ tokens: [`${a}`, "×", `${b}`, "=", `${p * k}`, "÷", "?"] }]),
+          undefined,
+          `${a} × ${b} = ${p}, and ${p * k} ÷ ${k} = ${p}.`,
+        );
+      }
       return typed(
         "Build an equivalent expression.",
         b / 2,
@@ -1890,15 +1919,26 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         promptVisual("Divide inside the brackets first", [{ tokens: [`${start}`, "÷", `(${n}`, "÷", `${m})`, "=", "?"] }]),
       );
     }
+    const groupedCards = [
+      { label: "Left grouped", tokens: [`(${start}`, "÷", `${n})`, "÷", `${m}`, "=", `${leftAnswer}`] },
+      { label: "Right grouped", tokens: [`${start}`, "÷", `(${n}`, "÷", `${m})`, "=", `${rightAnswer}`] },
+    ];
+    // Half the draws ask which reason is right (PP5-14): the lesson explains, not only calculates.
+    if (rand(0, 1) === 1) {
+      return mcq(
+        "Why do the two groupings give different answers?",
+        "Moving the brackets changes the number you divide by",
+        ["One of the two calculations must have a mistake", "Division gives the same answer however you group it"],
+        "Look at what each side divides by.",
+        promptVisual("Explain the difference", groupedCards),
+        `The left side divides by ${n} and then by ${m}. The right side divides by ${n} ÷ ${m} = ${n / m}. Division cannot be regrouped like multiplication.`,
+      );
+    }
     return typed(
       "How much larger is the right-grouped result?",
       rightAnswer - leftAnswer,
       "Subtract the smaller displayed result from the larger one. Different results show that division cannot be regrouped like multiplication.",
-      promptVisual("Compare the grouped results", [
-        { label: "Left grouped", tokens: [`(${start}`, "÷", `${n})`, "÷", `${m}`, "=", `${leftAnswer}`] },
-        { label: "Right grouped", tokens: [`${start}`, "÷", `(${n}`, "÷", `${m})`, "=", `${rightAnswer}`] },
-        { label: "Difference", tokens: [`${rightAnswer}`, "−", `${leftAnswer}`, "=", "?"] },
-      ]),
+      promptVisual("Compare the grouped results", [...groupedCards, { label: "Difference", tokens: [`${rightAnswer}`, "−", `${leftAnswer}`, "=", "?"] }]),
     );
   }
 
@@ -1916,24 +1956,25 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
       const splitArray = { type: "array" as const, rows: f, columns: target, splitAfterColumns: 10 };
       if (role === "apply_create") {
         return typed(
-          "Find the total number of dots in the split array.",
+          "Cut after 10 columns. How many dots are in the whole array?",
           total,
-          "Tap each coloured part, calculate both partial products, then add them.",
+          "Work out the dots in each part, then add the two parts.",
           splitArray,
         );
       }
+      // The parts are named by where they sit, not by a colour the array has before it is cut (PP5-16).
       if (role === "reasoning") {
         return typed(
-          "How many dots are in the violet section?",
+          "Cut after 10 columns. How many dots are in the second part?",
           f * c,
-          "Tap the violet section, then multiply its rows by its columns.",
+          "Multiply the second part's rows by its columns.",
           splitArray,
         );
       }
       return typed(
-        "How many dots are in the teal section?",
+        "Cut after 10 columns. How many dots are in the first part?",
         f * 10,
-        "Tap the teal section, then multiply its rows by its columns.",
+        "Multiply the first part's rows by its columns.",
         splitArray,
       );
     }
@@ -2043,14 +2084,16 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           unknownVisual("Build a factor pair", `${aFactor} × □`, `${set.n}`),
         );
       }
+      // Find every value that works (PP5-14): every factor of a smaller number, typed in order.
+      const n = pick([12, 18, 20, 24, 28, 30, 32]);
+      const factors = Array.from({ length: n }, (_, index) => index + 1).filter((value) => n % value === 0);
       return typed(
-        "Use exact division to find the quotient.",
-        partner,
-        "A whole-number quotient with no remainder confirms a factor pair.",
-        promptVisual("Factor scanner", [
-          { label: "Exact division check", tokens: [`${set.n}`, "÷", `${aFactor}`, "=", "?"] },
-          { label: "Remainder", tokens: ["0", "✓"] },
-        ]),
+        `Find every factor of ${n}. Type the numbers from smallest to largest.`,
+        factors.join(", "),
+        `Test each whole number in order, starting from 1. Every factor has a partner that multiplies to make ${n}.`,
+        promptVisual("Find every factor", [{ tokens: ["?", "×", "?", "=", `${n}`], note: "Every whole-number pair counts." }]),
+        undefined,
+        `The factor pairs of ${n} are ${factors.slice(0, Math.ceil(factors.length / 2)).map((value) => `${value} × ${n / value}`).join(", ")}.`,
       );
     }
 
@@ -2130,7 +2173,8 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
     return typed(
       hideRight ? "Complete the missing factor partner." : "Complete the missing factor-pair branch.",
       hideRight ? missingPair[1]! : missingPair[0]!,
-      `Use the visible factor and the product ${set.n}. Every completed branch must multiply to ${set.n}.`,
+      // The partner of 1 is the product itself, so the helper names the method, not the product.
+      "Use the visible factor: every completed branch must multiply to the number at the top of the tree.",
       {
         type: "factor_pair_tree",
         title: "Find every solution",
@@ -2143,7 +2187,7 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
     );
   }
 
-  // Week 8 — Multiplicative Mystery (AC9M5A02, AC9M5N10): integrate inverse,
+  // Week 8 — Multiplicative Mystery (AC9M5A02): integrate inverse,
   // property and equivalence reasoning across a connected investigation.
   if (week === 8) {
     // Two different factors, so the unknown is never a number already on the card.

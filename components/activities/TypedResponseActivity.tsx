@@ -49,6 +49,7 @@ import { hasRequiredRelationshipVisual } from "@/lib/relationship-visual";
 import { countInlineMathAnswerSlots } from "@/lib/inline-math-answer";
 import { getPatternQuestionReadAloudText } from "@/lib/pattern-question-read-aloud";
 import { conversionTypedMatches } from "@/lib/number-level4-6-hands-on";
+import { useLessonLevel } from "@/lib/level1-look";
 
 function normalize(value: string) {
   return value.trim().toLowerCase().replace(/,/g, "").replace(/\s+/g, " ");
@@ -1739,6 +1740,9 @@ export default function TypedResponseActivity({
   outlineFractionBoxes?: boolean;
 }) {
   const isPattern = realmId === "pattern";
+  // A Level 5 Pattern Peaks array is headed "Array" (PP5-26); "Grouped set model" names a different model.
+  const lessonLevel = useLessonLevel();
+  const arrayTitle = isPattern && lessonLevel === 5 ? "Array" : "Grouped set model";
   const questionReadAloudText = isPattern
     ? getPatternQuestionReadAloudText(questionData, { includeSupport: !assessmentMode })
     : questionData.prompt;
@@ -3005,7 +3009,7 @@ export default function TypedResponseActivity({
           rotatable={questionData.visual.rotatable}
           splitAfterColumns={questionData.visual.splitAfterColumns}
           coveredColumns={questionData.visual.coveredColumns}
-          title="Grouped set model"
+          title={arrayTitle}
         />
       ) : null}
       {questionData.visual?.type === "rule_box" ? (

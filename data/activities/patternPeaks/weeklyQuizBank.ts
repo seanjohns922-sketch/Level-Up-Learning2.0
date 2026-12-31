@@ -353,11 +353,12 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       const extra = ([[3, 2, 5, 4, 3], [4, 6, 2, 5, 3], [5, 3, 4, 2, 6]] as const)[lesson - 1]![variant]!;
       const total = factor * (10 + extra);
       if (lesson === 1) {
-        // The lesson's split array: ten columns in teal, the rest in violet. Most items ask for the whole.
+        // The lesson's split array, cut after ten columns. Most items ask for the whole; the parts are
+        // named by where they sit, not by colour (PP5-16).
         const splitArray = { type: "array" as const, rows: factor, columns: 10 + extra, splitAfterColumns: 10 };
-        const part = (["total", "violet", "total", "teal", "total"] as const)[variant]!;
-        if (part === "violet") return typed("How many dots are in the violet section?", factor * extra, splitArray);
-        if (part === "teal") return typed("How many dots are in the teal section?", factor * 10, splitArray);
+        const part = (["total", "second", "total", "first", "total"] as const)[variant]!;
+        if (part === "second") return typed("The array is cut after 10 columns. How many dots are in the second part?", factor * extra, splitArray);
+        if (part === "first") return typed("The array is cut after 10 columns. How many dots are in the first part?", factor * 10, splitArray);
         return typed("Find the total number of dots in the split array.", total, splitArray);
       }
       if (lesson === 2) return typed("Use the ten fact to finish.", total, { type: "expression_flow", title: "Build from friendly numbers", cards: [{ tokens: [`${factor} × 10 = ${factor * 10}`, "so", `${factor} × ${10 + extra}`], result: "?" }] });

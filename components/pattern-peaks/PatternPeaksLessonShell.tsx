@@ -138,7 +138,9 @@ export default function PatternPeaksLessonShell({
               onTimedComplete={completeLesson}
               onExit={completeLesson}
               onPerformanceSummary={(summary) => { summaryRef.current = summary; }}
-              lessonHelp={conceptIntro ? <LessonConceptIntro realm="pattern" conceptIntro={conceptIntro} /> : undefined}
+              // Level 5 Week 7 opens the written skill guide under "Learn the skill", as every other week
+              // does; its "Meet the idea" page still plays at Start (PP5-20).
+              lessonHelp={conceptIntro && levelNumber !== 5 ? <LessonConceptIntro realm="pattern" conceptIntro={conceptIntro} /> : undefined}
               realmId="pattern"
               levelNumber={levelNumber}
               practisedSkills={successCriteria}

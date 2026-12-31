@@ -8,6 +8,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ExpressionFlowVisual from "@/components/activities/ExpressionFlowVisual";
 import { bracketed, PATTERN46_LABEL, STAGE_MAX_TILES, type Pattern46 } from "@/lib/pattern-level4-6-hands-on";
 import { typedNumberMatches } from "@/lib/number-level4-6-hands-on";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type Mark = { onCorrect?: (answer?: string) => void; onWrong?: (answer?: string) => void };
 type Plan<K extends Pattern46["kind"]> = Extract<Pattern46, { kind: K }>;
@@ -59,6 +60,12 @@ function Dots({ rows, cols, cut, axis = "rows", size = 26 }: { rows: number; col
 /* ── Turn the array ── */
 function TurnArray({ plan, ...mark }: { plan: Plan<"turn"> } & Mark) {
   const [turned, setTurned] = useState(false);
+  const [marked, setMarked] = useState(false);
+  // Level 5 keeps the readout hidden until the answer is marked, so it cannot answer the question.
+  const showReadout = !plan.hideReadout || marked;
+  const marking: Mark = plan.hideReadout
+    ? { onCorrect: (answer) => { setMarked(true); mark.onCorrect?.(answer); }, onWrong: (answer) => { setMarked(true); mark.onWrong?.(answer); } }
+    : mark;
   const [spin, setSpin] = useState(false);
   const drag = useRef<{ id: number; x: number } | null>(null);
   const [rows, cols] = turned ? [plan.cols, plan.rows] : [plan.rows, plan.cols];
@@ -79,17 +86,20 @@ function TurnArray({ plan, ...mark }: { plan: Plan<"turn"> } & Mark) {
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button type="button" onClick={turn} className="min-h-[48px] rounded-xl bg-[#6d28d9] px-6 text-[17px] font-black text-white">↻ Turn it</button>
-          <span className="text-[17px] font-black text-[#1e1b3a]" aria-live="polite">{rows} rows of {cols}</span>
+          {showReadout ? <span className="text-[17px] font-black text-[#1e1b3a]" aria-live="polite">{rows} rows of {cols}</span> : null}
         </div>
-        <Hint>{turned ? `Turned: ${rows} × ${cols}. Same dots, same product.` : "Drag the array sideways (or press Turn it) to turn it on its side."}</Hint>
+        <Hint>{!turned ? "Drag the array sideways (or press Turn it) to turn it on its side." : showReadout ? `Turned: ${rows} × ${cols}. Same dots, same product.` : "Turned. Count the rows and columns, then answer."}</Hint>
       </Panel>
-    )} answer={<Answer typed={plan.typed} ready={turned} waiting="Turn the array first." label="Your answer" answer={plan.answer} options={plan.options} mark={mark} />} />
+    )} answer={<Answer typed={plan.typed} ready={turned} waiting="Turn the array first." label="Your answer" answer={plan.answer} options={plan.options} mark={marking} />} />
   );
 }
 
 /* ── Split the array ── */
 function SplitArray({ plan, ...mark }: { plan: Plan<"split"> } & Mark) {
   const whole = plan.axis === "rows" ? plan.rows : plan.cols;
+  // Level 5 (PP5-16) spells the word out: "columns", not "cols".
+  const level5 = useLessonLevel() === 5;
+  const axisWord = plan.axis === "cols" && level5 ? "columns" : plan.axis;
   const [cut, setCut] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const drag = useRef<number | null>(null);
@@ -108,7 +118,7 @@ function SplitArray({ plan, ...mark }: { plan: Plan<"split"> } & Mark) {
   return (
     <Beside scene={(
       <Panel>
-        <div ref={boxRef} role="slider" tabIndex={0} aria-label={`Cut the array between ${plan.axis}. Arrow keys move the cut`} aria-valuemin={1} aria-valuemax={whole - 1} aria-valuenow={cut ?? 0} data-array-cut={cut ?? "none"}
+        <div ref={boxRef} role="slider" tabIndex={0} aria-label={`Cut the array between ${axisWord}. Arrow keys move the cut`} aria-valuemin={1} aria-valuemax={whole - 1} aria-valuenow={cut ?? 0} data-array-cut={cut ?? "none"}
           className={`mx-auto touch-none select-none outline-none focus-visible:ring-4 focus-visible:ring-[#a78bfa]/40 ${plan.axis === "rows" ? "cursor-ns-resize" : "cursor-ew-resize"}`}
           onKeyDown={(event) => { const d = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 0; if (d) { event.preventDefault(); set((cut ?? 0) + d); } }}
           onPointerDown={(event) => { if (drag.current === null) { event.currentTarget.setPointerCapture(event.pointerId); drag.current = event.pointerId; set(cutAt(event)); } }}
@@ -119,9 +129,9 @@ function SplitArray({ plan, ...mark }: { plan: Plan<"split"> } & Mark) {
         <div className="flex flex-wrap items-center justify-center gap-3 text-[17px] font-black text-[#1e1b3a]" aria-live="polite">
           {cut === null ? <span>{plan.rows} × {plan.cols}</span> : <><span style={{ color: "#0f766e" }}>{plan.axis === "rows" ? `${a} × ${other}` : `${other} × ${a}`}</span><span>+</span><span style={{ color: VIOLET }}>{plan.axis === "rows" ? `${b} × ${other}` : `${other} × ${b}`}</span></>}
         </div>
-        <Hint>{!cut ? `Drag across the array (or use the arrow keys) to cut it between the ${plan.axis}.` : plan.at !== null && cut !== plan.at ? `Move the cut so the first part has ${plan.at} ${plan.axis}.` : `Split into ${facts}.`}</Hint>
+        <Hint>{!cut ? `Drag across the array (or use the arrow keys) to cut it between the ${axisWord}.` : plan.at !== null && cut !== plan.at ? `Move the cut so the first part has ${plan.at} ${axisWord}.` : `Split into ${facts}.`}</Hint>
       </Panel>
-    )} answer={<Answer typed={plan.typed} ready={ready} waiting={plan.at !== null ? `Cut the array after ${plan.at} ${plan.axis} first.` : "Cut the array into two easier facts first."} label="Your answer" answer={plan.answer} options={plan.options} mark={mark} />} />
+    )} answer={<Answer typed={plan.typed} ready={ready} waiting={plan.at !== null ? `Cut the array after ${plan.at} ${axisWord} first.` : "Cut the array into two easier facts first."} label="Your answer" answer={plan.answer} options={plan.options} mark={mark} />} />
   );
 }
 

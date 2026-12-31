@@ -246,9 +246,10 @@ const level5Seeds: WeekSeed[] = [
     topic: "Multiplicative Mystery",
     purpose: "Integrate inverse, property and equivalence reasoning in a connected investigation.",
     lessons: [
-      lesson("Analyse the Evidence", "Use arrays and fact families to reconstruct missing values in a case file.", "Evidence board investigation", "AC9M5A02", "AC9M5N10"),
+      // Factor and divisibility algorithms (AC9M5N10) are taught in Number Nexus Week 4 (PP5-15).
+      lesson("Analyse the Evidence", "Use arrays and fact families to reconstruct missing values in a case file.", "Evidence board investigation", "AC9M5A02"),
       lesson("Solve the Connected Equations", "Coordinate equations where each solved unknown informs the next one.", "Linked-equation ascent", "AC9M5A02"),
-      lesson("Expose the Flawed Argument", "Identify a misused property and justify a corrected multiplicative argument.", "Solver summit hearing", "AC9M5A02", "AC9M5N10"),
+      lesson("Expose the Flawed Argument", "Identify a misused property and justify a corrected multiplicative argument.", "Solver summit hearing", "AC9M5A02"),
     ],
   },
 ];

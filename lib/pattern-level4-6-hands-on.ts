@@ -8,7 +8,8 @@ type Visual = { type?: string; rows?: number; columns?: number; splitAfterColumn
 
 export type Pattern46 =
   /** Turn the array on its side (rows and columns swap), then answer. */
-  | { kind: "turn"; rows: number; cols: number; answer: string; typed: boolean; options: string[] }
+  /** Turn the array, then answer. `hideReadout` (Level 5) keeps the rows-and-columns readout hidden until the answer is marked. */
+  | { kind: "turn"; rows: number; cols: number; answer: string; typed: boolean; options: string[]; hideReadout?: boolean }
   /** Split the array with a cut between rows (or columns), then answer. `at` is the split asked for, or null for any. */
   | { kind: "split"; rows: number; cols: number; axis: "rows" | "cols"; at: number | null; answer: string; typed: boolean; options: string[] }
   /** Build the next stage of a growing pattern from tiles, then answer. */
@@ -38,7 +39,9 @@ function arrayPlan(lesson: { level: number; week: number; lesson: number }, q: Q
   if (!typed && (q.kind !== "multiple_choice" || !options.includes(answer))) return null;
   // "The grid shows 7 × 10 = 70. What is 7 × 11?" adds a column; turning the array does not help with it.
   if (lesson.level === 4 && lesson.week === 5 && lesson.lesson === 1 && /^The grid shows .+ What is \d+ × \d+\?$/.test(q.prompt)) return null;
-  if ((lesson.level === 4 && lesson.week === 5 && lesson.lesson === 1) || (lesson.level === 5 && lesson.week === 5 && lesson.lesson === 1)) return { kind: "turn", rows, cols, answer, typed, options };
+  if (lesson.level === 4 && lesson.week === 5 && lesson.lesson === 1) return { kind: "turn", rows, cols, answer, typed, options };
+  // Level 5 (PP5-04): "5 rows of 7" and "Turned: 5 × 7" would answer "How many rows now?" and "6 × ? = 30".
+  if (lesson.level === 5 && lesson.week === 5 && lesson.lesson === 1) return { kind: "turn", rows, cols, answer, typed, options, hideReadout: true };
   if (lesson.level === 4 && lesson.week === 6 && lesson.lesson <= 2) {
     const double = /^Double (\d+) × (\d+) to find (\d+) × (\d+)\.$/.exec(q.prompt);
     const split = /^Split (\d+) into (\d+) and (\d+) to find (\d+) × (\d+)\.$/.exec(q.prompt);
