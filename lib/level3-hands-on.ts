@@ -398,6 +398,41 @@ export function compensationJump(part: number) {
 /** The jump sizes on offer: every one-digit jump, and tens to bridge quickly. */
 export const JUMP_SIZES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50] as const;
 
+/*
+ * What the jump line writes and says before the answer is typed. Jumping on or back, the last landing is the
+ * answer, so none of these names it; counting up, the end is the target and may be named.
+ * (qa:number-nexus-year3-full-year checks every one against the end.)
+ */
+type JumpLineShape = ReturnType<typeof jumpLine>;
+
+/** Beside the jumps back after rounding up (compensation): the method, never the number to land on. */
+export const ROUND_UP_BACK_HINT = "Rounded up too far? Jump back the extra.";
+
+/** Why a jump is refused, or "" when it is allowed. `left` is how far is still to jump before this one. */
+export function jumpRefusal(mode: JumpMode | null, line: JumpLineShape, left: number, size: number, roundUp?: number): string {
+  const isRoundUp = size === roundUp && left > 0 && size - left <= 9;
+  if (size > 0 && size > left && !isRoundUp) return left < 0 ? `You went too far. Jump back ${-left}.` : mode === "up" ? `Too far: that jumps past ${line.end}. Try a smaller jump.` : `Too far: only ${left} more to jump.`;
+  if (size < 0 && (left >= 0 || -size > -left)) return left >= 0 ? "Jump back only after you round up too far." : `Too far back: jump back ${-left}.`;
+  return "";
+}
+
+/** The note after the jumps so far. */
+export function jumpStatusNote(mode: JumpMode | null, line: JumpLineShape, left: number): string {
+  if (left === 0) return mode === "up" ? `· You reached ${line.end}. Add up your jumps.` : "· Your jumps are done.";
+  if (left < 0) return `· ${-left} too far: jump back`;
+  return mode === "up" ? `· Keep jumping to reach ${line.end}` : `· ${left} more to jump`;
+}
+
+/** What is said on landing: the landing, unless it is the answer. */
+export function jumpLandingSay(mode: JumpMode | null, line: JumpLineShape, landing: number): string | null {
+  return mode !== "up" && landing === line.end ? null : String(landing);
+}
+
+/** A landing's label under the line: "?" on the answer. */
+export function jumpLandingLabel(mode: JumpMode | null, line: JumpLineShape, value: number, index: number): string {
+  return mode !== "up" && index > 0 && value === line.end ? "?" : String(value);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Column method on a mat (W5). The mat and the written sum are one state, so they always agree.
 

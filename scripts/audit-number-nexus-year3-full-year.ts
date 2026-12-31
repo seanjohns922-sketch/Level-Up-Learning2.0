@@ -14,8 +14,14 @@ import {
   columnNeedsTrade,
   currentColumn,
   expectedDigit,
+  JUMP_SIZES,
+  jumpLandingLabel,
+  jumpLandingSay,
   jumpLine,
+  jumpRefusal,
+  jumpStatusNote,
   level3HandsOn,
+  ROUND_UP_BACK_HINT,
   PLACE_VALUE,
   tradePartition,
   stoppingRule,
@@ -25,6 +31,42 @@ import {
   writtenAnswer,
   type ColumnPlan,
 } from "../lib/level3-hands-on";
+
+/**
+ * Jumping on or back, the last landing is the answer: no note, refusal, hint or spoken landing may name it before
+ * the child types it. Every note is worked out for a line whose end is a sentinel, so any note built from the end
+ * shows up; the real line is then jumped (the straight way and, in W3 L3, rounding up and back) to check the
+ * landing on the end is drawn "?" and is not said.
+ */
+function assertJumpEndHidden(lessonId: string, mode: "add" | "back", total: number, part: number, roundUp: number | undefined, prompt: string) {
+  const line = jumpLine(mode, total, part);
+  const hidden = { ...line, end: 987654 };
+  const names = (text: string | null) => text != null && new RegExp(`(^|[^\\d])${hidden.end}([^\\d]|$)`).test(text);
+  const sizes = [...JUMP_SIZES, ...(roundUp ? [roundUp] : []), -1, -2, -3, -4, -5];
+  const routes: number[][] = [];
+  const straight: number[] = [];
+  for (let left = line.goal; left > 0;) { const size = [...JUMP_SIZES].reverse().find((s) => s <= left)!; straight.push(size); left -= size; }
+  routes.push(straight);
+  if (roundUp) routes.push([roundUp, -(roundUp - part)]);
+  for (const route of routes) {
+    let jumped = 0;
+    for (const size of [...route, null]) {
+      const left = line.goal - jumped;
+      for (const tried of sizes) assert(!names(jumpRefusal(mode, hidden, left, tried, roundUp)), `${lessonId} a refused jump names the answer: "${prompt}"`);
+      assert(!names(jumpStatusNote(mode, hidden, left)), `${lessonId} the jump note names the answer: "${prompt}"`);
+      if (size === null) break;
+      assert.equal(jumpRefusal(mode, line, left, size, roundUp), "", `${lessonId} refuses a jump on the way to the answer: "${prompt}"`);
+      jumped += size;
+      const landing = line.start + line.direction * jumped;
+      if (landing === line.end) {
+        assert.equal(jumpLandingSay(mode, line, landing), null, `${lessonId} says the answer on landing: "${prompt}"`);
+        assert.equal(jumpLandingLabel(mode, line, landing, route.length), "?", `${lessonId} writes the answer under the line: "${prompt}"`);
+      }
+    }
+    assert.equal(line.goal - jumped, 0, `${lessonId} a jump route misses the end: "${prompt}"`);
+  }
+  assert(!new RegExp(`(^|[^\\d])${line.end}([^\\d]|$)`).test(ROUND_UP_BACK_HINT), `${lessonId} the round-up hint names the answer.`);
+}
 
 /** Works a W5 column task the way a child must on the mat: trade until the column has enough, then write. */
 function workColumn(plan: ColumnPlan) {
@@ -46,6 +88,7 @@ function workColumn(plan: ColumnPlan) {
 }
 const handsOnCounts = new Map<string, number>();
 let compensationTasks = 0;
+let jumpEndChecks = 0;
 
 const expectedWeekCodes: Record<number, readonly string[]> = {
   1: ["AC9M3N01"],
@@ -229,6 +272,12 @@ for (const week of YEAR3_PROGRAM) {
             const line = jumpLine(mode, handsOn.total, handsOn.part);
             const found = mode === "up" ? line.goal : line.end;
             assert.equal(String(found), String(handsOn.response.answer), `${lesson.id} jump line does not lead to the answer: "${question.prompt}"`);
+            if (mode !== "up") {
+              assertJumpEndHidden(lesson.id, mode, handsOn.total, handsOn.part, handsOn.roundUp, question.prompt);
+              // Choosing to count back, the advice beside the line must not name the answer either.
+              if (handsOn.decide) assert(!new RegExp(`(^|[^\\d])${line.end}([^\\d]|$)`).test(handsOn.decide.reason), `${lesson.id} the count back or up advice names the answer: "${handsOn.decide.reason}"`);
+              jumpEndChecks += 1;
+            }
           }
           if (lesson.id === "y3-w4-l1") assert(handsOn.decide, `${lesson.id} never asks to decide count back or count up.`);
         }
@@ -281,6 +330,9 @@ for (const lesson of YEAR3_PROGRAM[5]!.lessons) {
 }
 
 assert(compensationTasks > 0, "Week 3 Lesson 3 never offers a round-up-and-adjust jump (N3-13).");
+assert(jumpEndChecks > 0, "No jump-on or count-back line was checked for a hidden answer.");
+// The jump card writes its notes through the checked helpers above, never from the end itself.
+assert(!/\bline\.end\b/.test(fs.readFileSync(path.join(process.cwd(), "components/level3/hands-on/ChooseJumps.tsx"), "utf8")), "ChooseJumps writes line.end itself; use the jump helpers so the answer stays hidden.");
 assert(generatedModes.has("quantity_estimation"), "Week 2 does not estimate a collection.");
 assert(generatedModes.has("money_equivalence"), "Week 9 does not represent dollar-cent equivalence.");
 assert(generatedModes.has("algorithm_follow") && generatedModes.has("algorithm_decision") && generatedModes.has("algorithm_create"), "Week 10 does not cover all algorithm modes.");

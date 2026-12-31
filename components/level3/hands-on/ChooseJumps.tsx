@@ -5,7 +5,7 @@ import DragPiece from "@/components/drag/DragPiece";
 import { DragSecondaryButton } from "@/components/drag/DragTaskKit";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import ResponseRow from "@/components/level3/hands-on/ResponseRow";
-import { JUMP_SIZES, jumpLine, type JumpMode, type Level3HandsOn } from "@/lib/level3-hands-on";
+import { JUMP_SIZES, ROUND_UP_BACK_HINT, jumpLandingLabel, jumpLandingSay, jumpLine, jumpRefusal, jumpStatusNote, type JumpMode, type Level3HandsOn } from "@/lib/level3-hands-on";
 import { speak } from "@/lib/speak";
 
 const LINE = "jump-line";
@@ -54,21 +54,15 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
 
   function jump(size: number) {
     if (!line || ready) return;
-    const isRoundUp = size === plan.roundUp && left > 0 && size - left <= 9;
     // Counting up, the gap is the answer, so no note says how much is left; jumping on or back,
     // the end is the answer, so no note names it.
-    if (size > 0 && size > left && !isRoundUp) {
-      setRefusal(left < 0 ? `You went too far. Jump back ${-left}.` : mode === "up" ? `Too far: that jumps past ${line.end}. Try a smaller jump.` : `Too far: only ${left} more to jump.`);
-      return;
-    }
-    if (size < 0 && (left >= 0 || -size > -left)) {
-      setRefusal(left >= 0 ? "Jump back only after you round up too far." : `Too far back: jump back ${-left}.`);
-      return;
-    }
-    setRefusal("");
+    const refused = jumpRefusal(mode, line, left, size, plan.roundUp);
+    setRefusal(refused);
+    if (refused) return;
     const landing = line.start + line.direction * (jumped + size);
     setJumps([...jumps, size]);
-    if (!(endIsAnswer && landing === line.end)) void speak(String(landing));
+    const say = jumpLandingSay(mode, line, landing);
+    if (say) void speak(say);
   }
 
   const decideNote = plan.decide && mode
@@ -101,7 +95,7 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
         </div>
       ) : null}
 
-      {line ? <JumpTrack start={line.start} end={line.end} direction={line.direction} jumps={jumps} showEnd={!endIsAnswer} /> : (
+      {line ? <JumpTrack line={line} mode={mode} jumps={jumps} showEnd={!endIsAnswer} /> : (
         <div className="grid h-[150px] place-items-center rounded-xl border-2 border-dashed border-[#9fd9cf] bg-[#f8fdfc] text-[18px] font-bold text-[#3f5f59]">
           Decide first, then the number line opens.
         </div>
@@ -139,7 +133,7 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
                   −{size}
                 </DragPiece>
               ))}
-              <span className="text-[16px] font-bold text-[#3f5f59]">Rounded up past {line.end}? Jump back the extra.</span>
+              <span className="text-[16px] font-bold text-[#3f5f59]">{ROUND_UP_BACK_HINT}</span>
             </div>
           ) : null}
           <div className="flex flex-wrap items-center gap-3">
@@ -147,7 +141,7 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
               {/* Counting up, the jumps add up to the answer, so the child adds them; the card never does. */}
               {jumps.length ? `${line.direction === -1 ? "Jumped back" : "Jumps"}: ${signedSum(jumps)}${mode === "up" ? "" : ` = ${jumped}`}` : "No jumps yet"}
               <span className={`ml-2 font-sans text-[17px] font-bold ${refusal ? "text-[#c2410c]" : "text-[#3f5f59]"}`}>
-                {refusal || (ready ? (mode === "up" ? `· You reached ${line.end}. Add up your jumps.` : "· Your jumps are done.") : left < 0 ? `· ${-left} too far: jump back` : mode === "up" ? `· Keep jumping to reach ${line.end}` : `· ${left} more to jump`)}
+                {refusal || jumpStatusNote(mode, line, left)}
               </span>
             </span>
             <DragSecondaryButton onClick={() => { setJumps(jumps.slice(0, -1)); setRefusal(""); }} disabled={!jumps.length}>Take back</DragSecondaryButton>
@@ -171,7 +165,8 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
  * The open number line with every jump drawn as an arc, its size above and its landing below. When the end
  * is not shown (it is the answer), a landing on it reads "?".
  */
-function JumpTrack({ start, end, direction, jumps, showEnd }: { start: number; end: number; direction: 1 | -1; jumps: number[]; showEnd: boolean }) {
+function JumpTrack({ line, mode, jumps, showEnd }: { line: ReturnType<typeof jumpLine>; mode: JumpMode | null; jumps: number[]; showEnd: boolean }) {
+  const { start, end, direction } = line;
   const path = jumps.reduce((landed, size) => [...landed, landed[landed.length - 1]! + direction * size], [start]);
   // A rounded-up jump can pass the end, so the line stretches to every landing.
   const lo = Math.min(start, end, ...path);
@@ -214,7 +209,7 @@ function JumpTrack({ start, end, direction, jumps, showEnd }: { start: number; e
       {path.map((value, index) => (
         <div key={`land-${index}`} className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${x(value)}%`, top: 118 }}>
           <span className={`h-[20px] w-[20px] rounded-full border-[3px] border-[#0f766e] ${index === 0 ? "bg-white" : "bg-[#ccfbf1]"}`} />
-          <span className="font-[family-name:var(--font-display)] text-[19px] font-black leading-none text-[#134e4a]" style={{ marginTop: labelRow[index] ? 26 : 4 }}>{!showEnd && index > 0 && value === end ? "?" : value}</span>
+          <span className="font-[family-name:var(--font-display)] text-[19px] font-black leading-none text-[#134e4a]" style={{ marginTop: labelRow[index] ? 26 : 4 }}>{jumpLandingLabel(mode, line, value, index)}</span>
         </div>
       ))}
     </div>
