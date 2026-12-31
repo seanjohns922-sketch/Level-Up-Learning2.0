@@ -3768,6 +3768,8 @@ export type DecisionPathCardVisualData = {
   failOutput?: string;
   // When set, that exit is highlighted as the traced path.
   activeBranch?: "pass" | "fail";
+  // Level 6 weekly quiz: the gate and its exits sit in one row, so Next stays on an iPad screen.
+  compact?: boolean;
 };
 
 export type MultiStepMethodVisualData = {

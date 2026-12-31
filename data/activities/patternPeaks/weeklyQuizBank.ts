@@ -446,7 +446,7 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
   // shows its question and both exits but never which exit a number takes.
   const d = [3, 4, 6, 9, 4][variant]!;
   const gate = (input: string | number, extra: Partial<Extract<NonNullable<TypedResponseQuestion["visual"]>, { type: "decision_path_card" }>> = {}) =>
-    ({ type: "decision_path_card" as const, title: "The Gatekeeper", input: String(input), decision: `Multiple of ${d}?`, passLabel: `÷ ${d}`, failLabel: "− 1", ...extra });
+    ({ type: "decision_path_card" as const, title: "The Gatekeeper", input: String(input), decision: `Multiple of ${d}?`, passLabel: `÷ ${d}`, failLabel: "− 1", compact: true, ...extra });
   if (lesson === 1) {
     // Follow the Gate: multiples and non-multiples in turn, so the exit has to be decided each time.
     const input = variant % 2 === 0 ? d * (5 + variant) : d * (4 + variant) + 1 + (variant % 3);
@@ -461,10 +461,11 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     // The wrong output shows on the No exit; the child decides which exit was right.
     return typed(`The gate sent ${multiple} down the wrong exit. What number should come out?`, multiple / d, gate(multiple, { title: "Gate malfunction", failOutput: String(multiple - 1) }));
   }
-  // Program the Gate: pick the rule that lets only the right numbers through, then use it.
-  if (variant % 2 === 1) return choice(`The gate must let through only numbers in the ${d} times table. Which question should it ask?`, `Multiple of ${d}?`, [`Factor of ${d}?`, `Bigger than ${d}?`], gate("?", { title: "Program the gate", decision: "? ? ?", passLabel: "let through", failLabel: "block" }), variant);
+  // Program the Gate: pick the rule that lets only the right numbers through, then use it. A blocked
+  // number comes out as nothing ("—"), not "?".
+  if (variant % 2 === 1) return choice(`The gate must let through only numbers in the ${d} times table. Which question should it ask?`, `Multiple of ${d}?`, [`Factor of ${d}?`, `Bigger than ${d}?`], gate("?", { title: "Program the gate", decision: "? ? ?", passLabel: "let through", failLabel: "block", failOutput: "—" }), variant);
   const sample = d * (7 + variant);
-  return typed(`The gate lets multiples of ${d} through and divides them by ${d}. ${sample} arrives. What comes out?`, sample / d, gate(sample, { title: "Your gate", failLabel: "block" }));
+  return typed(`The gate lets multiples of ${d} through and divides them by ${d}. ${sample} arrives. What comes out?`, sample / d, gate(sample, { title: "Your gate", failLabel: "block", failOutput: "—" }));
 }
 
 // Level 4 weeks are about equations and facts, not rules, so each week gets its own next step (PP4-24).
