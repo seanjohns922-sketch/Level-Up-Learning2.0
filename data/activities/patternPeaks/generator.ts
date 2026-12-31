@@ -521,7 +521,7 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
       const form = pick(["running", "swap", "split", "splitOff"] as const);
       const sentence = form === "running" ? [`${a} + ${b}`, `${total} + ${c}`] : form === "swap" ? [`${a} + ${b}`, `${b} + ${a}`] : form === "split" ? [`${a} + ${b}`, `${c} + ${d}`] : [`${a} + ${b}`, `${c} + ${d + 1}`];
       const isTrue = form === "swap" || form === "split";
-      return mcq(`True or false? ${sentence[0]} = ${sentence[1]}`, isTrue ? "True" : "False", [isTrue ? "False" : "True"], "Work out both sides before you decide.", balanceVisual("True or false?", sentence[0]!, sentence[1]!));
+      return mcq(`True or false? ${sentence[0]} = ${sentence[1]}`, isTrue ? "True" : "False", [isTrue ? "False" : "True"], "Work out both sides before you decide.", balanceVisual("True or false?", sentence[0]!, sentence[1]!, "□", "?"));
     }
     if (lessonNumber === 2 && role === "reasoning") {
       // Two true sentences and one false one (off by 1 or 2), so only one choice is false.
@@ -534,9 +534,10 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
       return mcq(`Which sentence is equivalent to ${a} + ${b}?`, `${a} + ${b} = ${c} + ${d}`, [`${a} + ${b} = ${c} + ${d + 1}`, `${a} + ${b} = ${total} + ${c}`], "Both sides must make the same total.", balanceVisual("Make it balance", `${a} + ${b}`, `${c} + ?`));
     }
     if (role === "fast_thinking") {
-      // About half the balances are off by 1-3, so "Yes" is not always the answer.
+      // About half the balances are off by 1-3, so "Yes" is not always the answer. The child decides,
+      // so the card puts "?" between the sides, never "=".
       const off = rand(0, 1) === 0 ? 0 : pick([-3, -2, -1, 1, 2, 3].filter((change) => d + change > 0));
-      return mcq("Are both sides equal?", off ? "No" : "Yes", [off ? "Yes" : "No"], "Calculate both sides separately.", balanceVisual("Is it balanced?", `${a} + ${b}`, `${c} + ${d + off}`));
+      return mcq("Are both sides equal?", off ? "No" : "Yes", [off ? "Yes" : "No"], "Calculate both sides separately.", balanceVisual("Is it balanced?", `${a} + ${b}`, `${c} + ${d + off}`, "□", "?"));
     }
     if (role === "reasoning") return mcq("Which explanation proves the equation is true?", `Both sides equal ${total}`, [`Only the left side equals ${total}`, "The equals sign means calculate next"], "The equals sign compares two values.", visual);
     return typed(`Complete the equivalent sentence: ${a} + ${b} = ${c} + ?`, d, "Find the total first, then the missing part.", unknownVisual("Build an equivalent sentence", `${a} + ${b}`, `${c} + □`));

@@ -272,20 +272,30 @@ function ScaleReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "scale" }> })
   const word = (down: boolean, align: "left" | "right") => (
     <span className={`${styles.fadeIn} absolute bottom-1 text-sm font-black`} style={{ ...at(1100), [align]: 0, color: down ? "#fdba74" : TONE.right }}>{down ? "↓ heavier" : "↑ lighter"}</span>
   );
+  // Sides that are only words (a number sentence such as "18 + 17") are written once, on their pan, and tip with the beam.
+  const wordsOnly = !plan.left.image && !plan.right.image;
+  const tipStyle = { "--tip": `${tip}deg`, animationDelay: "300ms" } as CSSProperties;
   return (
     <div className="relative h-48 w-[26rem]">
       <svg viewBox="0 0 416 192" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <path d="M208 120 L208 184 M168 184 H248" stroke="#fde9c4" strokeWidth="8" strokeLinecap="round" />
-        <g className={styles.tip} style={{ "--tip": `${tip}deg`, animationDelay: "300ms" } as CSSProperties}>
+        <g className={styles.tip} style={tipStyle}>
           <rect x={40} y={114} width={336} height={10} rx={5} fill="#fde9c4" />
           <rect x={20} y={124} width={92} height={8} rx={4} fill="#c4b5fd" />
           <rect x={304} y={124} width={92} height={8} rx={4} fill="#c4b5fd" />
         </g>
+        {wordsOnly ? (
+          // Same turning point as the beam above (the centre of its box), so the words ride on the pans.
+          <g className={styles.tip} style={{ ...tipStyle, transformBox: "view-box", transformOrigin: "208px 123px" }}>
+            {([[plan.left, 66], [plan.right, 350]] as const).map(([thing, x]) => (
+              <text key={x} x={x} y={106} textAnchor="middle" fontSize={26} fontWeight={900} fill={toneOf(thing.tone)}>{thing.label}</text>
+            ))}
+          </g>
+        ) : null}
         <circle cx={208} cy={119} r={9} fill="#f2c45a" />
       </svg>
-      {side(plan.left, 0)}
-      {side(plan.right, 288)}
-      {diff === 0 ? <span className={`${styles.fadeIn} absolute inset-x-0 bottom-1 text-center text-sm font-black`} style={{ ...at(1000), color: TONE.right }}>balanced</span> : <>{word(diff > 0, "left")}{word(diff < 0, "right")}</>}
+      {wordsOnly ? null : <>{side(plan.left, 0)}{side(plan.right, 288)}</>}
+      {diff === 0 ? <span className={`${styles.fadeIn} absolute inset-x-0 top-2 text-center text-sm font-black`} style={{ ...at(1000), color: TONE.right }}>balanced</span> : <>{word(diff > 0, "left")}{word(diff < 0, "right")}</>}
     </div>
   );
 }
@@ -453,8 +463,8 @@ function ColumnsReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "columns" }
 
 const MOVE: Record<string, [number, number]> = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
 function RouteReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "route" }> }) {
-  // A grid with named places is drawn larger, so each name reads at about 14 px.
-  const cell = plan.places?.length ? Math.min(58, Math.floor(470 / Math.max(plan.cols, plan.rows))) : Math.min(44, Math.floor(300 / Math.max(plan.cols, plan.rows)));
+  // A grid with named places is drawn larger, with 19 px names: about 14 px on screen once the lesson is zoomed to fit (0.75).
+  const cell = plan.places?.length ? Math.min(68, Math.floor(560 / Math.max(plan.cols, plan.rows))) : Math.min(44, Math.floor(300 / Math.max(plan.cols, plan.rows)));
   const centre = (c: { r: number; c: number }) => [c.c * cell + cell / 2, c.r * cell + cell / 2];
   const cells = plan.moves.reduce<{ r: number; c: number }[]>((path, move) => { const last = path.at(-1)!; return [...path, { r: last.r + MOVE[move][0], c: last.c + MOVE[move][1] }]; }, [plan.start]);
   const step = Math.max(160, Math.min(420, 3200 / Math.max(1, plan.moves.length)));
@@ -474,8 +484,8 @@ function RouteReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "route" }> })
           const [x, y] = centre(place);
           const words = place.label.split(" ");
           return (
-            <text key={`${place.r},${place.c}`} x={x} y={y - ((words.length - 1) * 15) / 2 + 5} textAnchor="middle" fontSize={14} fontWeight={800} fill="#fff" stroke="rgba(15,23,42,0.85)" strokeWidth={3} paintOrder="stroke">
-              {words.map((word, i) => <tspan key={i} x={x} dy={i ? 15 : 0}>{word}</tspan>)}
+            <text key={`${place.r},${place.c}`} x={x} y={y - ((words.length - 1) * 20) / 2 + 7} textAnchor="middle" fontSize={19} fontWeight={800} fill="#fff" stroke="rgba(15,23,42,0.85)" strokeWidth={4} paintOrder="stroke">
+              {words.map((word, i) => <tspan key={i} x={x} dy={i ? 20 : 0}>{word}</tspan>)}
             </text>
           );
         })}
