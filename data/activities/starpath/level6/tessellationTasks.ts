@@ -45,13 +45,18 @@ export function patternRuleTask(round: number, target: number): TessTask {
 }
 
 // W6 L3 / W7 — why do the tiles fit with no gaps?
-export function explainFitTask(round: number, target: number): TessTask {
+// The assessments keep the first wording; lessons and weekly quizzes use reasons of about the same
+// length, so the right one cannot be picked by its length (X-ALL-01).
+const FIT_REASONS = { angles: "The angles that meet at a corner add to 360 degrees", colour: "The tiles are different colours", size: "The tiles get smaller each row" };
+const FIT_REASONS_EVEN = { angles: "The angles at each corner add to 360°", colour: "The colours swap at every corner", size: "The tiles get smaller each row" };
+export const explainFitTask = (round: number, target: number) => explainFit(round, target, FIT_REASONS);
+export const explainFitEvenTask = (round: number, target: number) => explainFit(round, target, FIT_REASONS_EVEN);
+function explainFit(round: number, target: number, reasons: typeof FIT_REASONS): TessTask {
   const tile = getTile(tessFor(round, 2));
   const options = order([
-    // Every reason is about as long as the right one, so length never gives it away (X-ALL-01).
-    { id: "angles", label: "The angles at each corner add to 360°" },
-    { id: "colour", label: "The colours swap at every corner" },
-    { id: "size", label: "The tiles get smaller each row" },
+    { id: "angles", label: reasons.angles },
+    { id: "colour", label: reasons.colour },
+    { id: "size", label: reasons.size },
   ], round);
   return {
     ...base("explain", tile.id, target),
@@ -94,12 +99,16 @@ export function varyTask(round: number, target: number): TessTask {
 }
 
 // W7 L3 — explain with evidence: what proves it is a tessellation?
-export function evidenceTask(round: number, target: number): TessTask {
+const EVIDENCE = { nogaps: "There are no gaps and no overlaps anywhere", pretty: "The pattern looks nice", many: "There are lots of tiles" };
+const EVIDENCE_EVEN = { nogaps: "No gaps and no overlaps anywhere", pretty: "The colours look neat and even", many: "It uses a large number of tiles" };
+export const evidenceTask = (round: number, target: number) => evidence(round, target, EVIDENCE);
+export const evidenceEvenTask = (round: number, target: number) => evidence(round, target, EVIDENCE_EVEN);
+function evidence(round: number, target: number, reasons: typeof EVIDENCE): TessTask {
   const tile = getTile(tessFor(round, 4));
   const options = order([
-    { id: "nogaps", label: "No gaps and no overlaps anywhere" },
-    { id: "pretty", label: "The colours look neat and even" },
-    { id: "many", label: "It uses a large number of tiles" },
+    { id: "nogaps", label: reasons.nogaps },
+    { id: "pretty", label: reasons.pretty },
+    { id: "many", label: reasons.many },
   ], round);
   return {
     ...base("evidence", tile.id, target),

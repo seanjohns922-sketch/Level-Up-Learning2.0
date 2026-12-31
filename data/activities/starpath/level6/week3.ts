@@ -1,11 +1,11 @@
-import { plotSignedTask, readSignedTask, quadrantTask, reasonTask } from "./cartesianTasks";
+import { plotWideTask, readWideTask, quadrantTask, reasonTask } from "./cartesianTasks";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathCartesian", "starpathCartesian", "starpathCartesian"] as const;
 const teach = (heading: string, prompt: string, speakText: string) => teaching(heading, prompt, speakText, "l6Coord");
 
-export const createExtendAxesTaskSet = () => taskSet([plotSignedTask, readSignedTask, plotSignedTask], teach("Four Quadrants", "The axes reach into negative numbers.", "Extend both axes past the origin. Left of it, x is negative; below it, y is negative. Coordinates can now be positive, negative or zero."));
-export const createPlotQuadrantsTaskSet = () => taskSet([plotSignedTask, quadrantTask, plotSignedTask], teach("Plot Every Quadrant", "Plot points in all four quadrants.", "Count across first (left is negative), then up or down (below is negative). Every ordered pair lands in one of the four quadrants."), 20);
+export const createExtendAxesTaskSet = () => taskSet([plotWideTask, readWideTask, plotWideTask], teach("Four Quadrants", "The axes reach into negative numbers.", "Extend both axes past the origin. Left of it, x is negative; below it, y is negative. Coordinates can now be positive, negative or zero."));
+export const createPlotQuadrantsTaskSet = () => taskSet([plotWideTask, quadrantTask, plotWideTask], teach("Plot Every Quadrant", "Plot points in all four quadrants.", "Count across first (left is negative), then up or down (below is negative). Every ordered pair lands in one of the four quadrants."), 20);
 export const createCoordReasoningTaskSet = () => taskSet([quadrantTask, reasonTask, quadrantTask], teach("Coordinate Reasoning", "Use the signs to reason about position.", "Quadrant I is positive-positive, and they run anticlockwise: II is negative-positive, III negative-negative, IV positive-negative."), 30);
 
 export const EXTEND_AXES_CONTENT = lessonContent({

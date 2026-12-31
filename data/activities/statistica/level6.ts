@@ -871,6 +871,10 @@ const REFINE_CASES: RefineCase[] = [
   { topic: "screen time", weak: "Do you spend way too long on screens?", fixed: "How many hours do you use a screen each day?", leading: "Why are screens bad for children like you?", vague: "Do you use screens sometimes or not much?" },
   { topic: "getting to school", weak: "Walking to school is healthiest, so do you walk?", fixed: "How do you usually travel to school?", leading: "Don't you think cars are lazy for school?", vague: "Do you get to school in some way usually?" },
   { topic: "homework", weak: "Homework is too long, isn't it?", fixed: "How many minutes of homework do you do each night?", leading: "How much do you hate long homework tasks?", vague: "Is homework a thing that happens to you?" },
+  { topic: "the school pool", weak: "Wouldn't a school pool be totally awesome?", fixed: "Would you use a school pool if we had one?", leading: "How many times a week would you love to swim?", vague: "Do you sort of think about pools at all?" },
+  { topic: "pets", weak: "Dogs are the best pets, aren't they?", fixed: "Which kind of pet does your family have?", leading: "Why are dogs better pets than cats are?", vague: "Do you have a pet or something like it?" },
+  { topic: "sleep", weak: "You go to bed far too late, don't you?", fixed: "What time do you usually go to bed?", leading: "Why do kids stay up later than they should?", vague: "Is bedtime kind of late-ish for you?" },
+  { topic: "music lessons", weak: "Everyone should learn guitar, don't you agree?", fixed: "Which instrument would you most like to learn?", leading: "How much better is guitar than piano to you?", vague: "Do you maybe do some music now and then?" },
 ];
 export function refineQuestionTask(round: number, target: number): PracticeTask {
   const item = pick(REFINE_CASES, round);
@@ -944,13 +948,15 @@ const GROUP_PAIRS: Array<{ q: string; a: number[]; b: number[]; labelA: string; 
   { q: "How much do you enjoy reading for fun?", a: [6, 7, 5, 4, 2], b: [1, 2, 5, 9, 7], labelA: "Girls", labelB: "Boys" },
   { q: "How much do you like the new library?", a: [2, 3, 4, 8, 7], b: [5, 6, 7, 4, 2], labelA: "Year 5", labelB: "Year 6" },
   { q: "How much do you enjoy art lessons?", a: [3, 5, 9, 4, 3], b: [2, 3, 5, 8, 6], labelA: "Class 6C", labelB: "Class 6D" },
+  { q: "How much do you enjoy science lessons?", a: [2, 4, 5, 9, 6], b: [6, 8, 5, 3, 2], labelA: "Year 6", labelB: "Year 4" },
+  { q: "How much do you like the playground?", a: [5, 7, 6, 4, 3], b: [1, 3, 4, 10, 7], labelA: "Class 6E", labelB: "Class 6F" },
 ];
 export function compareGroupsTask(round: number, target: number): PracticeTask {
   const item = pick(GROUP_PAIRS, round);
   const top = (v: number[]) => v[3]! + v[4]!;
   const modeOf = (v: number[]) => SCALE_LABELS[v.indexOf(Math.max(...v))]!;
   const [hi, lo] = top(item.a) > top(item.b) ? [item.labelA, item.labelB] : [item.labelB, item.labelA];
-  const asks = round % 2;
+  const asks = Math.floor(round / GROUP_PAIRS.length) % 2;
   const options = asks === 0
     ? order([
         { id: "right", label: `More of ${hi} chose "A lot" or "Completely" than ${lo}` },
@@ -977,8 +983,10 @@ export function compareGroupsTask(round: number, target: number): PracticeTask {
 
 // Finish the finding: from a side-by-side graph, complete the sentence with the comparison and its reason.
 export function findingsTask(round: number, target: number): PracticeTask {
-  const ctx = pick(RANGE_CTX, round + 2);
-  const [a, b] = pick(VARIATION_PAIRS, round);
+  // The context steps on each cycle and the groups swap on alternate cycles, so twelve findings differ.
+  const ctx = pick(RANGE_CTX, round + 2 + Math.floor(round / VARIATION_PAIRS.length));
+  const [first, second] = pick(VARIATION_PAIRS, round);
+  const [a, b] = Math.floor(round / VARIATION_PAIRS.length) % 2 ? [second, first] : [first, second];
   const aMore = range(a) > range(b);
   return {
     kind: "statisticaShape", mode: "compare", target, display: "columns",
@@ -1020,10 +1028,10 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W3 Comparative Displays — side-by-side, compare groups, conclude
   "y6-statistics-w3-l1": [rangeCompareTask, shapeCompareTask, rangeTask],
   "y6-statistics-w3-l2": [shapeCompareTask, rangeCompareTask, spreadVariationTask],
-  "y6-statistics-w3-l3": [findingsTask, rangeCompareTask, findingsTask],
+  "y6-statistics-w3-l3": [findingsTask, spreadVariationTask, rangeCompareTask],
   // W6 Investigation — pose and refine the question, scale and sample; compare two groups; report findings
   "y6-statistics-w6-l1": [refineQuestionTask, answerScaleTask, fairSampleTask],
-  "y6-statistics-w6-l2": [compareGroupsTask, compareGroupsTask, findingsTask],
+  "y6-statistics-w6-l2": [compareGroupsTask, modeReadTask, findingsTask],
   "y6-statistics-w6-l3": [findingsTask, compareGroupsTask, misleadingTask],
 };
 

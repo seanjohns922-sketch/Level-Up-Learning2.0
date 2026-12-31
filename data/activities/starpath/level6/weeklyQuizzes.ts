@@ -1,7 +1,7 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { reasonTask as cartReasonTask, changeWhichTask, crossAxisTask, quadrantTask, readSignedTask, reverseTask } from "./cartesianTasks";
+import { reasonTask as cartReasonTask, changeWhichTask, crossAxisTask, quadrantTask, readWideTask, reverseTask } from "./cartesianTasks";
 import { anyCutTask, constantTask, explainTask, prismTask, sliceChangeTask, sliceShapeTask } from "./crossTasks";
-import { evidenceTask, explainFitTask, noticeRuleTask, patternRuleTask, varyTask, willTessellateTask } from "./tessellationTasks";
+import { evidenceEvenTask, explainFitEvenTask, noticeRuleTask, patternRuleTask, varyTask, willTessellateTask } from "./tessellationTasks";
 import { findChainTask, orderMattersTask, transformInOrderTask } from "./transformChainTasks";
 
 type TaskFactory = (round: number, target: number) => PracticeTask;
@@ -20,10 +20,10 @@ function build(factories: readonly [TaskFactory, TaskFactory, TaskFactory], seed
 
 export const buildLevelSixWeek1VoyageQuiz = () => build([sliceShapeTask, sliceChangeTask, anyCutTask], 11);
 export const buildLevelSixWeek2VoyageQuiz = () => build([prismTask, constantTask, explainTask], 21);
-export const buildLevelSixWeek3VoyageQuiz = () => build([readSignedTask, quadrantTask, cartReasonTask], 31);
+export const buildLevelSixWeek3VoyageQuiz = () => build([readWideTask, quadrantTask, cartReasonTask], 31);
 export const buildLevelSixWeek4VoyageQuiz = () => build([changeWhichTask, crossAxisTask, reverseTask], 41);
 export const buildLevelSixWeek5VoyageQuiz = () => build([transformInOrderTask, orderMattersTask, findChainTask], 51);
-export const buildLevelSixWeek6VoyageQuiz = () => build([willTessellateTask, patternRuleTask, explainFitTask], 61);
-export const buildLevelSixWeek7VoyageQuiz = () => build([noticeRuleTask, varyTask, evidenceTask], 71);
+export const buildLevelSixWeek6VoyageQuiz = () => build([willTessellateTask, patternRuleTask, explainFitEvenTask], 61);
+export const buildLevelSixWeek7VoyageQuiz = () => build([noticeRuleTask, varyTask, evidenceEvenTask], 71);
 
-export const buildLevelSixCoordinateReasoningReview = () => build([readSignedTask, quadrantTask, cartReasonTask], 81);
+export const buildLevelSixCoordinateReasoningReview = () => build([readWideTask, quadrantTask, cartReasonTask], 81);

@@ -59,6 +59,18 @@ const quadOptions = (round: number) => order([
 
 // W3 L1/L2 — plot a signed ordered pair.
 export function plotSignedTask(round: number, target: number): CartTask {
+  const p = signedPt(round);
+  return {
+    ...base("plot", "tap", target),
+    prompt: `Plot the point ${coordLabel(p)}.`,
+    speakText: `Start at the origin. Count ${Math.abs(p.x)} ${p.x >= 0 ? "right" : "left"}, then ${Math.abs(p.y)} ${p.y >= 0 ? "up" : "down"}, and tap that point.`,
+    answer: p, points: [],
+    feedback: { correct: "Plotted correctly — across first, then up or down.", wrong: "A negative x goes left; a negative y goes down. Count from the origin." },
+  };
+}
+
+// Lessons and quizzes: further out, and on the axes too (the assessments keep plotSignedTask).
+export function plotWideTask(round: number, target: number): CartTask {
   const p = widePt(round);
   return {
     ...base("plot", "tap", target, WIDE_R),
@@ -71,6 +83,18 @@ export function plotSignedTask(round: number, target: number): CartTask {
 
 // W3 L1/L2 — read a plotted point (signed).
 export function readSignedTask(round: number, target: number): CartTask {
+  const p = signedPt(round, 1);
+  const { options, correctId } = coordOptions(p, round);
+  return {
+    ...base("read", "options", target),
+    prompt: "What are the coordinates of the star?",
+    speakText: "Read how far across the star is (left is negative), then how far up or down. Write the across number first.",
+    points: [{ id: "star", x: p.x, y: p.y, kind: "star" }], options, correctOptionIds: [correctId],
+    feedback: { correct: "Correct — across first, then up or down, with the right signs.", wrong: "Check the signs: left of the origin is negative x, below it is negative y." },
+  };
+}
+
+export function readWideTask(round: number, target: number): CartTask {
   const p = widePt(round, 1);
   const { options, correctId } = coordOptions(p, round, WIDE_R);
   return {

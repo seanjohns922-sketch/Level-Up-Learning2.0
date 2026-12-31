@@ -46,7 +46,7 @@ export function areaOrPerimeterSolve(): InvestigationTask {
   const other = job.need === "Area" ? per : area;
   return two(job.title, job.emoji, "Choose, Then Solve", [`The space is a rectangle ${L} m long and ${W} m wide.`],
     { q: "What do you need to work out?", strategy: "Plan", options: ["Area", "Perimeter", "Length of one side"], answer: job.need },
-    { q: job.what, strategy: job.need, options: [`${answer} ${job.unit}`, `${other} ${job.unit}`, `${L + W} ${job.unit}`], answer: `${answer} ${job.unit}` },
+    { q: job.what, strategy: job.need, options: distinctValues(answer, [other, L + W, answer + 4]).map((v) => `${v} ${job.unit}`), answer: `${answer} ${job.unit}` },
     job.need === "Area" ? `Covering a surface is area: ${L} × ${W} = ${area} m².` : `Going around the edge is perimeter: ${L} + ${W} + ${L} + ${W} = ${per} m.`);
 }
 

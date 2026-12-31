@@ -10,6 +10,7 @@ import path from "node:path";
 import { LEVEL_SIX_LESSON_CONTENT } from "@/data/activities/starpath/level6";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { getCrossObject } from "@/data/activities/starpath/level6/crossSections";
+import { cutSection } from "@/data/activities/starpath/level6/crossTasks";
 import { CARTESIAN_RANGE, coordLabel, inRange, quadrant, type Point } from "@/data/activities/starpath/level6/cartesian";
 import { getTile } from "@/data/activities/starpath/level6/tessellation";
 import { inBounds } from "@/data/activities/starpath/level5/transforms";
@@ -97,7 +98,12 @@ function auditCross(lessonId: string, t: CrossTask) {
   check(ids.size === t.options.length && ids.size >= 2, `${lessonId}: options must be unique and >= 2`);
   check(t.correctOptionIds.length === 1 && ids.has(t.correctOptionIds[0]!), `${lessonId}: exactly one valid correct answer`);
   const correct = t.options.find((o) => o.id === t.correctOptionIds[0]);
-  if (t.mode === "sliceShape" || t.mode === "predict") {
+  if (t.mode === "predict" && t.cut) {
+    // An upright or tilted cut (L6-SP-01) has its own exact section: upright through a pyramid or cone is a triangle, else a rectangle; tilted is an oval or the base stretched.
+    const section = cutSection(obj.id, t.cut);
+    check(correct?.label === cap(section), `${lessonId}/predict: a ${t.cut} cut of ${obj.id} must be ${section}`);
+    check(!t.options.some((option) => option.id !== correct?.id && (option.label === cap(section) || (section === "rectangle" && option.label === "Square"))), `${lessonId}/predict: a wrong choice is also right for a ${t.cut} cut`);
+  } else if (t.mode === "sliceShape" || t.mode === "predict") {
     const sides = ({rectangle:4,triangle:3,square:4,hexagon:6,circle:0} as const)[obj.sectionName];
     check((correct?.label === cap(obj.sectionName) || correct?.label.startsWith(`${obj.sectionName}:`) === true || (sides>0 && correct?.label === `It has ${sides} straight sides, matching the base boundary.`)), `${lessonId}/${t.mode}: section must be ${obj.sectionName} for ${obj.id}`);
   } else if (t.mode === "sliceChange") {
@@ -113,10 +119,11 @@ function auditCross(lessonId: string, t: CrossTask) {
 }
 
 function auditCart(lessonId: string, t: CartTask) {
-  check(t.range === CARTESIAN_RANGE, `${lessonId}: range must be ${CARTESIAN_RANGE}`);
-  for (const p of t.points ?? []) check(inRange({ x: p.x, y: p.y }), `${lessonId}: point ${coordLabel(p as Point)} off the grid`);
+  // Plotting and reading lessons go out to 6 (L6-SP-01); every other grid, and the assessments, stay at 4.
+  check(t.range === CARTESIAN_RANGE || (t.range === 6 && (t.mode === "plot" || t.mode === "read")), `${lessonId}: range must be ${CARTESIAN_RANGE} (6 only for plotting and reading)`);
+  for (const p of t.points ?? []) check(inRange({ x: p.x, y: p.y }, t.range), `${lessonId}: point ${coordLabel(p as Point)} off the grid`);
   if (t.render === "tap") {
-    check(Boolean(t.answer) && inRange(t.answer as Point), `${lessonId}: tap answer must be on the grid`);
+    check(Boolean(t.answer) && inRange(t.answer as Point, t.range), `${lessonId}: tap answer must be on the grid`);
   } else {
     const ids = new Set((t.options ?? []).map((o) => o.id));
     check(ids.size >= 2, `${lessonId}: options need >= 2`);
