@@ -212,6 +212,9 @@ export default function MultipleChoiceActivity({
   const [feedbackTone, setFeedbackTone] = useState<"correct" | "partial" | "wrong" | null>(null);
 
   const constructed=level7Answer(questionData as MultipleChoiceQuestion & {lessonId?:string});
+  // Level 5 remainder arrays (the only arrays with a short last row) sit beside the choices, so a tall
+  // array never pushes the last choice off the screen.
+  const remainderArray=questionData.visual?.type==="array"&&(questionData.visual.leftOver??0)>0;
   const isMultiSelect =
     Array.isArray(questionData.correctAnswers) && questionData.correctAnswers.length > 0;
   const longestOptionLength = questionData.options.reduce(
@@ -400,7 +403,7 @@ export default function MultipleChoiceActivity({
       {questionData.visual?.type === "integer_number_line" ? (
         <IntegerNumberLineVisual visual={questionData.visual} compact={renderMode === "quiz"} />
       ) : null}
-      {questionData.visual?.type === "array" ? (
+      {questionData.visual?.type === "array" && !remainderArray ? (
         <ArrayVisual
           rows={questionData.visual.rows}
           cols={questionData.visual.columns}
@@ -501,7 +504,7 @@ export default function MultipleChoiceActivity({
       ) : null}
 
       {number7Pic&&!constructed&&<div className="mt-4"><Number7Picture picture={number7Pic}/></div>}
-      <VisualAnswerLayout visual={questionData.visual?.type === "fraction_number_line" && questionData.visual.besideChoices?<FractionNumberLineVisual visual={questionData.visual} />:questionData.visual?.type === "integer_context"?<IntegerContextVisual visual={questionData.visual} compact={renderMode === "quiz"} />:questionData.visual?.type === "cartesian_grid"?<CartesianGridVisual visual={questionData.visual} />:questionData.visual?.type === "best_buy_card_comparison"?<BestBuyCardComparisonVisual visual={questionData.visual} revealUnitRates={picked !== null} />:number7Pic&&constructed?<Number7Picture picture={number7Pic}/>:questionData.chance8Visual?<Chance8Visual visual={questionData.chance8Visual}/>:questionData.algebra8Visual?<Algebra8Visual visual={questionData.algebra8Visual}/>:questionData.number8Visual?<Number8Visual visual={questionData.number8Visual}/>:questionData.space8Visual?<Space8Visual visual={questionData.space8Visual}/>:questionData.measurement8Visual?<Year8MeasurementAssessmentVisual visual={questionData.measurement8Visual}/>:questionData.measurementVisual?<Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/>:questionData.cave7Visual?<Cave7Visual visual={questionData.cave7Visual} realm={realmId??"number"}/>:questionData.spaceVisual?<Space7LessonVisual visual={questionData.spaceVisual}/>:undefined}>
+      <VisualAnswerLayout visual={questionData.visual?.type === "fraction_number_line" && questionData.visual.besideChoices?<FractionNumberLineVisual visual={questionData.visual} />:questionData.visual?.type === "integer_context"?<IntegerContextVisual visual={questionData.visual} compact={renderMode === "quiz"} />:questionData.visual?.type === "cartesian_grid"?<CartesianGridVisual visual={questionData.visual} />:questionData.visual?.type === "best_buy_card_comparison"?<BestBuyCardComparisonVisual visual={questionData.visual} revealUnitRates={picked !== null} />:number7Pic&&constructed?<Number7Picture picture={number7Pic}/>:questionData.chance8Visual?<Chance8Visual visual={questionData.chance8Visual}/>:questionData.algebra8Visual?<Algebra8Visual visual={questionData.algebra8Visual}/>:questionData.number8Visual?<Number8Visual visual={questionData.number8Visual}/>:questionData.space8Visual?<Space8Visual visual={questionData.space8Visual}/>:questionData.measurement8Visual?<Year8MeasurementAssessmentVisual visual={questionData.measurement8Visual}/>:questionData.measurementVisual?<Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/>:questionData.cave7Visual?<Cave7Visual visual={questionData.cave7Visual} realm={realmId??"number"}/>:questionData.spaceVisual?<Space7LessonVisual visual={questionData.spaceVisual}/>:remainderArray&&questionData.visual?.type==="array"?<ArrayVisual rows={questionData.visual.rows} cols={questionData.visual.columns} leftOver={questionData.visual.leftOver} hideCount={questionData.visual.hideCount} compact={questionData.visual.rows > 5} title={questionData.visual.title ?? "Grouped set model"}/>:undefined}>
       {constructed?<><Level7AnswerInput key={questionData.prompt+questionData.answer} spec={constructed} initialValue={initialResponse} onEditing={renderMode==='quiz'?()=>{setQuizRecorded(false);onWrong?.('');}:undefined} realm={realmId} disabled={answerLocked||(renderMode==='lesson'&&submitted)} onAnswer={(correct,response)=>{setPicked(response);if(renderMode==='lesson')setSubmitted(true);else setQuizRecorded(true);if(correct)onCorrect?.(response);else onWrong?.(response);}}/>{renderMode==='quiz'&&quizRecorded&&<p role="status" className="mt-3 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-4 py-2 font-bold text-emerald-900">✓ Answer recorded. You can change it before you submit.</p>}</>:<div data-lesson-answer-options className={["mt-6 grid gap-2.5", (questionData.measurementVisual||questionData.cave7Visual||questionData.spaceVisual) && longestOptionLength <= 12 ? "grid-cols-2" : integerLineQuizColumns || compactOptionColumns].join(" ")}>
         {questionData.options.map((option, index) => {
           const isPicked = isMultiSelect

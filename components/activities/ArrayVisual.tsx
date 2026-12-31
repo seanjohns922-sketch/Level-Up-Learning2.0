@@ -13,6 +13,7 @@ export default function ArrayVisual({
   coveredColumns = false,
   noHelp = false,
   hideCount = false,
+  compact = false,
 }: {
   rows: number;
   cols: number;
@@ -31,6 +32,8 @@ export default function ArrayVisual({
   noHelp?: boolean;
   /** No "rows of" count under the array (the count would answer the question). */
   hideCount?: boolean;
+  /** Tighter rows, so a tall array sits beside the answer choices without running off the screen. */
+  compact?: boolean;
 }) {
   const [turned, setTurned] = useState(false);
   const [cutAfter, setCutAfter] = useState<number | null>(null);
@@ -113,7 +116,7 @@ export default function ArrayVisual({
         <div
           key={`${displayRows}-${displayCols}`}
           data-array-grid
-          className="inline-flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm transition-all duration-300"
+          className={`inline-flex flex-col rounded-2xl bg-white shadow-sm transition-all duration-300 ${compact ? "gap-1.5 p-3" : "gap-3 p-4"}`}
         >
           {Array.from({ length: displayRows }).map((_, r) => {
             const isHighlighted = highlighted.has(r);
@@ -121,7 +124,7 @@ export default function ArrayVisual({
               <div
                 key={r}
                 className={[
-                  "flex gap-2 rounded-xl px-2 py-1 transition",
+                  compact ? "flex gap-2 rounded-xl px-2 py-0.5 transition" : "flex gap-2 rounded-xl px-2 py-1 transition",
                   isHighlighted ? "bg-amber-100 ring-2 ring-amber-300" : "bg-slate-50",
                 ].join(" ")}
               >
@@ -138,7 +141,7 @@ export default function ArrayVisual({
             );
           })}
           {leftOver > 0 && !turned ? (
-            <div className="flex gap-2 rounded-xl border-2 border-dashed border-amber-300 px-2 py-1" aria-label={`${leftOver} left over`}>
+            <div className={`flex gap-2 rounded-xl border-2 border-dashed border-amber-300 px-2 ${compact ? "py-0.5" : "py-1"}`} aria-label={`${leftOver} left over`}>
               {Array.from({ length: leftOver }).map((__, c) => <div key={`left-${c}`} className="h-5 w-5 rounded-full bg-amber-500" />)}
             </div>
           ) : null}

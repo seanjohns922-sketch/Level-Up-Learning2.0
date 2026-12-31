@@ -99,8 +99,11 @@ function GuessScene({ task, onCorrect, onWrong }: { task: ProtractorTask; onCorr
   );
 }
 
+/** The protractor's width in the Level 5 weekly quiz (460 elsewhere). */
+const COMPACT_PROTRACTOR = 340;
+
 /* ── L2 Measure (protractor) ── */
-function ReadScene({ task, onCorrect, onWrong, badge, assessmentMode }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; badge: string; assessmentMode: boolean }) {
+function ReadScene({ task, onCorrect, onWrong, badge, assessmentMode, compact = false }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; badge: string; assessmentMode: boolean; compact?: boolean }) {
   const [revealed, setRevealed] = useState(false);
   const level = useLessonLevel();
   const guidance = assessmentMode ? "none" : revealed ? "full" : task.guidance ?? "full";
@@ -108,7 +111,7 @@ function ReadScene({ task, onCorrect, onWrong, badge, assessmentMode }: { task: 
     <Shell badge={task.badgeLabel ?? badge} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex flex-col items-center gap-1 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-2">
         <ContextLine task={task} />
-        <MeasurelandsProtractor angle={task.angle ?? 60} baselineSide={task.baselineSide ?? "right"} guidance={guidance} />
+        <MeasurelandsProtractor angle={task.angle ?? 60} baselineSide={task.baselineSide ?? "right"} guidance={guidance} {...(compact ? { size: COMPACT_PROTRACTOR } : {})} />
         {!assessmentMode && revealed ? <p className="text-center text-[13px] font-bold text-[#b45309]">Start at the glowing 0° and read that scale.</p> : null}
         {!assessmentMode && !revealed ? <p className="text-center text-[12px] font-bold text-[#a98b52]">Read from the 0° on your baseline arm.</p> : null}
       </div>
@@ -119,17 +122,17 @@ function ReadScene({ task, onCorrect, onWrong, badge, assessmentMode }: { task: 
   );
 }
 
-function MistakeScene({ task, onCorrect, onWrong, assessmentMode }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; assessmentMode: boolean }) {
+function MistakeScene({ task, onCorrect, onWrong, assessmentMode, compact = false }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; assessmentMode: boolean; compact?: boolean }) {
   const [wrong, setWrong] = useState<string | null>(null);
   return (
     <Shell badge={task.badgeLabel ?? "Professor Gauge's Mistake"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex flex-col items-center gap-1 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-2">
-        <MeasurelandsProtractor angle={task.angle ?? 60} baselineSide={task.baselineSide ?? "right"} guidance={assessmentMode ? "none" : "baseline"} />
+        <MeasurelandsProtractor angle={task.angle ?? 60} baselineSide={task.baselineSide ?? "right"} guidance={assessmentMode ? "none" : "baseline"} {...(compact ? { size: COMPACT_PROTRACTOR } : {})} />
         {task.statement ? <div className="rounded-full border-2 border-[rgba(192,86,78,0.5)] bg-[rgba(252,224,224,0.5)] px-4 py-1.5 text-lg font-black text-[#8a2b24]">{task.statement}</div> : null}
       </div>
       <div className="grid gap-3">
         {(task.reasonOptions ?? []).map((r) => (
-          <button key={r} type="button" onClick={() => (r === task.correctReason ? onCorrect(r) : (setWrong(r), onWrong(r), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[56px] items-center justify-center rounded-[22px] border-2 px-4 text-base font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === r ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
+          <button key={r} type="button" onClick={() => (r === task.correctReason ? onCorrect(r) : (setWrong(r), onWrong(r), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex ${compact ? "min-h-[48px]" : "min-h-[56px]"} items-center justify-center rounded-[22px] border-2 px-4 text-base font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === r ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={r} /></span>{r}
           </button>
         ))}
@@ -321,6 +324,9 @@ function AlienScene({ task, onCorrect, onWrong }: { task: ProtractorTask; onCorr
 }
 
 export function MeasurelandsProtractorCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
+  // The Level 5 weekly quiz draws the protractor smaller, so Back and Next stay on screen at 1180x820.
+  const level = useLessonLevel();
+  const compact = weeklyQuiz && level === 5;
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "learn": return <LearnScene task={task} onCorrect={onCorrect} />;
@@ -328,9 +334,9 @@ export function MeasurelandsProtractorCard({ task, onCorrect, onWrong, assessmen
     case "estimate": return <EstimateScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Estimate the Angle" />;
     case "closest": return <EstimateScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Which Is Closest?" />;
     case "guess": return <GuessScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "read": return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Read the Protractor" assessmentMode={assessmentMode} />;
-    case "whichScale": return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Which Scale?" assessmentMode={assessmentMode} />;
-    case "mistake": return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+    case "read": return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Read the Protractor" assessmentMode={assessmentMode} compact={compact} />;
+    case "whichScale": return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Which Scale?" assessmentMode={assessmentMode} compact={compact} />;
+    case "mistake": return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} compact={compact} />;
     default: return <ConstructScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} releasedTest={assessmentMode && !weeklyQuiz} />;
   }
 }

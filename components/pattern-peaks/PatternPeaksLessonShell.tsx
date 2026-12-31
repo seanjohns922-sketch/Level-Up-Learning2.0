@@ -165,6 +165,18 @@ export default function PatternPeaksLessonShell({
   // "Meet the idea" teaching step — a page inside the lesson that explains what
   // to do before the challenge questions begin. Kept off the home page.
   if (phase === "concept" && conceptIntro) {
+    // Level 5: the start button sits beside the title, so it is on screen however tall the idea card
+    // is (Week 7 Lesson 1's factor-pair arrays pushed it to 877-925 at 1180x820).
+    const startBesideTitle = levelNumber === 5;
+    const startButton = (
+      <button
+        type="button"
+        onClick={() => setPhase(conceptGuide ? "guide" : "active")}
+        className="rounded-xl bg-gradient-to-r from-emerald-600 to-violet-600 px-8 py-3 text-base font-black text-white shadow-[0_16px_40px_rgba(16,185,129,0.24)] transition hover:from-emerald-500 hover:to-violet-500"
+      >
+        Start the Challenge →
+      </button>
+    );
     return (
       <main className="min-h-screen bg-[#0c1219] p-3 sm:p-5">
         <div className="mx-auto w-full max-w-[1100px] space-y-5">
@@ -180,21 +192,16 @@ export default function PatternPeaksLessonShell({
               Level {levelNumber} · Week {week} · Lesson {lesson.lesson}
             </span>
           </div>
-          <div>
-            <div className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-300">Pattern Challenge</div>
-            <h1 className="mt-1 text-3xl font-black text-white sm:text-4xl">{lesson.title}</h1>
-            <p className="mt-2 max-w-3xl text-base font-semibold text-white/70">{lesson.focus}</p>
+          <div className={startBesideTitle ? "flex flex-wrap items-end justify-between gap-4" : undefined}>
+            <div>
+              <div className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-300">Pattern Challenge</div>
+              <h1 className="mt-1 text-3xl font-black text-white sm:text-4xl">{lesson.title}</h1>
+              <p className="mt-2 max-w-3xl text-base font-semibold text-white/70">{lesson.focus}</p>
+            </div>
+            {startBesideTitle ? startButton : null}
           </div>
           <NarratedLessonGuide title={`${lesson.title}. ${lesson.focus}`}><LessonConceptIntro realm="pattern" conceptIntro={conceptIntro} /></NarratedLessonGuide>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setPhase(conceptGuide ? "guide" : "active")}
-              className="rounded-xl bg-gradient-to-r from-emerald-600 to-violet-600 px-8 py-3 text-base font-black text-white shadow-[0_16px_40px_rgba(16,185,129,0.24)] transition hover:from-emerald-500 hover:to-violet-500"
-            >
-              Start the Challenge →
-            </button>
-          </div>
+          {startBesideTitle ? null : <div className="flex justify-end">{startButton}</div>}
         </div>
       </main>
     );
