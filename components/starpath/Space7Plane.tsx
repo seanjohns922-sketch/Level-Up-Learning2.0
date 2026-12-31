@@ -25,6 +25,7 @@ function Shape({ps, labels, colour, dash}: {ps: P[]; labels: string[]; colour: s
 }
 
 export function LessonPlane({spec, reveal = false, placed, onPick, disabled = false}: {spec: Level7Plane; reveal?: boolean; placed?: P[]; onPick?: (p: P) => void; disabled?: boolean}) {
+  const placedNames = spec.plot ?? spec.labels.map(prime);
   const image = reveal ? spec.solution ?? spec.image : spec.image;
   const t = reveal ? spec.turn : undefined;
   let arc: React.ReactNode = null;
@@ -39,8 +40,9 @@ export function LessonPlane({spec, reveal = false, placed, onPick, disabled = fa
       <path d={`M${ex} ${ey} L${ex - 11 * Math.cos(ang - 0.45)} ${ey - 11 * Math.sin(ang - 0.45)} M${ex} ${ey} L${ex - 11 * Math.cos(ang + 0.45)} ${ey - 11 * Math.sin(ang + 0.45)}`} />
     </g>;
   }
-  const label = `Coordinate grid from minus 6 to 6. Triangle ${spec.labels.join('')}.`;
-  return <svg viewBox="0 0 400 400" role={onPick ? 'group' : 'img'} aria-label={label} className="mx-auto w-full max-w-[380px] select-none">
+  const label = spec.plot ? 'Coordinate grid from minus 6 to 6.' : `Coordinate grid from minus 6 to 6. Triangle ${spec.labels.join('')}.`;
+  // A grid you tap fills its column (bigger, easier tap targets on an iPad); a picture stays compact.
+  return <svg viewBox="0 0 400 400" role={onPick ? 'group' : 'img'} aria-label={label} className={`mx-auto w-full select-none ${onPick ? 'max-w-[560px]' : 'max-w-[380px]'}`}>
     {Array.from({length: 13}, (_, i) => i - 6).map(n => <g key={n}>
       <path d={`M${px(n)} ${py(6)}V${py(-6)}M${px(-6)} ${py(n)}H${px(6)}`} stroke={n === 0 ? '#4b3a5e' : '#ddd5e7'} strokeWidth={n === 0 ? 2 : 1} />
       {n !== 0 && <><text x={px(n)} y={py(0) + 15} textAnchor="middle" fontSize="11" fill="#4b3a5e">{n}</text><text x={px(0) - 6} y={py(n) + 4} textAnchor="end" fontSize="11" fill="#4b3a5e">{n}</text></>}
@@ -54,7 +56,7 @@ export function LessonPlane({spec, reveal = false, placed, onPick, disabled = fa
     {arc}
     <Shape ps={spec.shape} labels={spec.labels} colour={SHAPE} />
     {image && <Shape ps={image} labels={spec.labels.map(prime)} colour={IMAGE} dash="7 5" />}
-    {placed && placed.length > 0 && <Shape ps={placed} labels={spec.labels.map(prime)} colour={PLACED} dash="5 4" />}
+    {placed && placed.length > 0 && <Shape ps={placed} labels={placedNames} colour={PLACED} dash="5 4" />}
     {onPick && <PickPoints placed={placed} onPick={onPick} disabled={disabled} />}
   </svg>;
 }
@@ -80,7 +82,7 @@ function PickPoints({placed, onPick, disabled}: {placed?: P[]; onPick: (p: P) =>
   return <g ref={group}>
     {Array.from({length: 169}, (_, i) => ({x: (i % 13) - 6, y: Math.floor(i / 13) - 6})).map(p => {
       const on = placed?.some(q => q.x === p.x && q.y === p.y), current = p.x === cursor.x && p.y === cursor.y;
-      return <circle key={`${p.x},${p.y}`} data-point={`${p.x},${p.y}`} cx={px(p.x)} cy={py(p.y)} r="11" fill="transparent" role="button" aria-label={`Point ${p.x}, ${p.y}`} aria-pressed={on} aria-disabled={disabled} tabIndex={current && !disabled ? 0 : -1} className={`outline-none ${disabled ? '' : 'cursor-pointer hover:fill-amber-500/20'}`} onClick={() => !disabled && onPick(p)} onKeyDown={e => onKey(p, e)} onFocus={() => { setCursor(p); setKeyboard(true); }} onBlur={() => setKeyboard(false)} />;
+      return <circle key={`${p.x},${p.y}`} data-point={`${p.x},${p.y}`} cx={px(p.x)} cy={py(p.y)} r="13" fill="transparent" role="button" aria-label={`Point ${p.x}, ${p.y}`} aria-pressed={on} aria-disabled={disabled} tabIndex={current && !disabled ? 0 : -1} className={`outline-none ${disabled ? '' : 'cursor-pointer hover:fill-amber-500/20'}`} onClick={() => !disabled && onPick(p)} onKeyDown={e => onKey(p, e)} onFocus={() => { setCursor(p); setKeyboard(true); }} onBlur={() => setKeyboard(false)} />;
     })}
     {keyboard && <circle cx={px(cursor.x)} cy={py(cursor.y)} r="12" fill="none" stroke={PLACED} strokeWidth="3" pointerEvents="none" />}
   </g>;
@@ -90,6 +92,7 @@ function PickPoints({placed, onPick, disabled}: {placed?: P[]; onPick: (p: P) =>
 export function lessonPlaneSpeech(spec: Level7Plane, reveal = false) {
   const at = (ps: P[], names: string[]) => ps.map((p, i) => `${names[i]} at ${p.x}, ${p.y}`).join('; ');
   const image = reveal ? spec.solution ?? spec.image : spec.image;
+  if (spec.plot) return 'An empty coordinate grid from minus 6 to 6.';
   return [`Triangle ${spec.labels.join('')}: ${at(spec.shape, spec.labels)}.`,
     spec.mirror ? `The mirror line is the ${spec.mirror}-axis.` : '',
     spec.mirrorX ? `Mirror lines: ${spec.mirrorX.map(m => `x = ${m}`).join(' and ')}.` : '',

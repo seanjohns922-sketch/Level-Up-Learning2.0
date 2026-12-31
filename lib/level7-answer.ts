@@ -3,7 +3,8 @@ import {ungroupDigits} from './display-text';
 export type Level7Answer = {kind:'number'|'fraction'|'ratio'|'coordinates'|'list'|'expression'|'text'|'points'|'set'|'build'|'place'|'sorter';expected:string;prompt:string;unit?:string;/** Set on Level 7 lesson and weekly-quiz answers: their marking accepts a right answer written in a sensible form (see level7Loose). */lessonLevel?:7;format?:'decimal'|'fraction'|'simplest'|'integer'|'expanded'|'factorised';labels?:string[];build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
 type P={x:number;y:number};
 /** A lettered shape on the −6 to 6 coordinate grid, with an optional mirror, centre and worked image. */
-export type Level7Plane={shape:P[];labels:string[];mirror?:'x'|'y';mirrorX?:number[];centre?:P;image?:P[];solution?:P[];turn?:{centre:P;clockwise:boolean;degrees:90|180|270}};
+/** `plot` names points to place on an empty grid (Pattern Peaks: plot an ordered pair); otherwise the student places the image of `shape`. */
+export type Level7Plane={shape:P[];labels:string[];plot?:string[];mirror?:'x'|'y';mirrorX?:number[];centre?:P;image?:P[];solution?:P[];turn?:{centre:P;clockwise:boolean;degrees:90|180|270}};
 /** A cube model the student builds on a 2 by 3 height plan (back row first, left to right, 0 to 4 cubes per stack). */
 export type Level7Build = {mode:'plan'|'views'|'fewest'|'exact';plan?:number[];front?:number[];side?:number[];cubes?:number};
 export const BUILD_MAX_HEIGHT = 4;

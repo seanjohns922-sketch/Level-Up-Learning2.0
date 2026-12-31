@@ -75,15 +75,17 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
 
 /**
  * Some lessons word every question the same way ("What is the median?") with new data in the picture.
- * Within one quiz, a repeated prompt is numbered so no two questions read the same:
- * "Data set 2: What is the median?". `noun` names what changed, e.g. "spinner".
+ * Within one quiz, every copy of a repeated prompt is numbered, the first included, so no two questions read the
+ * same and no "2" appears without a "1": "Data set 1: What is the median?", "Data set 2: …". `noun` names what
+ * changed, e.g. "spinner".
  */
 export function distinctQuizPrompts<Q extends { prompt: string }>(questions: Q[], noun: (q: Q) => string): Q[] {
-  const seen = new Map<string, number>();
+  const total = new Map<string, number>(), seen = new Map<string, number>();
+  for (const q of questions) total.set(q.prompt, (total.get(q.prompt) ?? 0) + 1);
   return questions.map((q) => {
+    if ((total.get(q.prompt) ?? 0) < 2) return q;
     const count = (seen.get(q.prompt) ?? 0) + 1;
     seen.set(q.prompt, count);
-    if (count === 1) return q;
     const name = noun(q);
     return { ...q, prompt: `${name[0].toUpperCase()}${name.slice(1)} ${count}: ${q.prompt}` };
   });

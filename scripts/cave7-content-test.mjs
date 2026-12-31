@@ -32,22 +32,24 @@ function verify(q){
   else if(/value of n that makes/.test(pr))expected=P[2]/P[0]-P[1];
   else if(/call-out fee plus/.test(pr))expected=(P[2]-P[0])/P[1];
   else if(/length \(x \+ \d+\) cm\. Its area/.test(pr))expected=P[2]/P[0]-P[1];
-  else if(/Think of a number, add \d+, then multiply by \d+\. The result/.test(pr))expected=P[2]/P[1]-P[0];
+  else if(/A ribbon is cut into \d+ equal pieces\. \d+ cm is trimmed off one piece/.test(pr))expected=P[0]*(P[2]+P[1]);
   else if(/burns down \d+ cm each hour/.test(pr))expected=(P[0]-P[2])/P[1];
-  else if(/What does each side equal/.test(pr)){const [xv,k1,c1,k2,c2]=P;assert.equal(k1*xv+c1,k2*xv+c2);expected=k1*xv+c1;}
-  else if(/Stages 1, 2 and 3 are each built separately/.test(pr))expected=6*Fm[0]+3*Fm[1];
-  else if(/which input x gives the output y = /.test(pr))expected=(P.at(-1)-Fm[1])/Fm[0];
+  else if(/a learner wrote \d+x \+ \d+ = \d+ and got x = /.test(pr))expected=P[2]/P[0]-P[1];
+  else if(/tiles at stage \d+ and \d+ tiles at stage \d+\. It grows the same way/.test(pr)){const [t1,s1,t2,s2,target]=P,group=(t2-t1)/(s2-s1),fixed=t1-group*s1;expected=(target-fixed)/group;}
+  else if(/The machine multiplies by \d+ and then adds \d+\. What is the output when the input is/.test(pr)){assert.equal(String(P[2]),v.input);expected=P[0]*P[2]+P[1];}
   else if(/A function machine multiplies by/.test(pr))expected=(P[2]+P[1])/P[0];
   else if(/outputs go down as x goes up/.test(pr)){for(const [xv,yv] of v.rows.map(r=>r.map(Number)))assert.ok(Math.abs(evaluate(rhs(q.answer),{x:xv})-yv)<1e-9,JSON.stringify(q));}
   else if(/The point \(\d+, k\) lies on/.test(pr))expected=Fm[0]*P[0]+Fm[1];
   else if(/A straight line passes through/.test(pr)){const slope=(P[3]-P[1])/(P[2]-P[0]);expected=P[1]+slope*P[4];}
   else if(/Notebooks now cost \$1 more/.test(pr))expected=(Fm[0]+P[0])*P[1]+Fm[1];
-  else if(/travels at a constant \d+ km\/h\. How many hours/.test(pr))expected=P[1]/P[0];
+  else if(/The time stays \d+ hours and the speed changes from/.test(pr))expected=P[0]*(P[2]-P[1]);
   else if(/Every edge is doubled/.test(pr))expected=8*P[0]*P[1]*P[2];
   else if(/Its height is doubled\. What length/.test(pr))expected=P[0]/2;
   else palt=false;
   if(!palt)switch(key){
-   case 1:if(F)expected=q.prompt.includes('fixed amount')?Fm[1]:Fm[0];else if(R){const sym=q.prompt.match(/what does (\w) represent/)[1];assert.ok(q.answer.includes({n:'tickets',h:'hours',g:'goals',k:'kilometres',d:'gigabytes'}[sym]));}else sameExpr(z=>P[0]*z+P[1]);break;
+   case 1:if(F)expected=q.prompt.includes('fixed amount')?Fm[1]:Fm[0];else if(R){const sym=q.prompt.match(/what does (\w+) represent/)[1],[total,variable]=v.formula.split(' = '),[rate,fixed]=N(v.formula);
+    // The variable is a count, the total is a total, the rate is 'each', the fixed amount is the one-off part.
+    if(sym===variable.replace(/^\d+/,'').split(' ')[0])assert.ok(/^the number of /.test(q.answer));else if(sym===total)assert.ok(/^the total /.test(q.answer));else if(Number(sym)===rate)assert.ok(/each|for each/.test(q.answer));else{assert.equal(Number(sym),fixed);assert.ok(/booking|bonus|other points|flag fall|monthly fee/.test(q.answer));}}else sameExpr(z=>P[0]*z+P[1]);break;
    case 2:if(F)expected=Fm[0]*P[0]+Fm[1];else if(R)expected=Fm[0]*P[0]+Fm[1];else expected=Fm[0]*P[0]+Fm[1];break;
    case 3:if(!A)expected=P[0]*P[1]+P[2];else if(v.formula.startsWith('d'))expected=P[0]/P[1];else expected=P[0]+1.5*P[1]*P[2];break;
    case 4:if(F&&q.prompt.includes('product')){const k=(q.prompt.split('Write')[1].match(/\bn\b/g)||[]).length;sameExpr(z=>k*z);}else if(F)sameExpr(z=>P[0]*z+P[1]);else if(R)sameExpr(z=>P[1]*z-P[0]);else sameExpr(z=>P[1]*(2*z+P[0]));break;
@@ -56,34 +58,38 @@ function verify(q){
    case 7:if(R)expected=(P[0]-1)*P[1];else sameExpr(z=>(F?P[1]:P[0])*(z+(F?P[0]:P[1])));break;
    case 8:if(F)expected=(Fm[0]*(P[0]+Fm[1]))-(Fm[2]*P[0]+Fm[3]);else if(R){const [left,right]=q.prompt.match(/Are (.*) and (.*) always equal/).slice(1);const eq=[1,3].every(z=>evaluate(left,{n:z})===evaluate(right,{n:z}));pick1(eq,'Yes','No');}else expected=P[0]*P[1];break;
    case 9:if(R)expected=(P[0]-1)*P[2];else sameExpr((z,p)=>(z+(A?2:0))*(p-P[0]),['n','p']);break;
-   case 10:case 11:case 13:if(F){assert.equal(evaluate(v.left,{x:value}),Number(v.right));}else if(key===10)expected=P[1]-P[0];else if(key===11)expected=R?P[1]/P[0]:P[0]*P[1];else expected=(P[2]-P[1])/P[0];break;
+   case 10:case 11:case 13:if(F&&/^Solve x − /.test(pr))expected=P[0]+P[1];else if(F&&/^Solve x ÷ /.test(pr))expected=P[0]*P[1];else if(F&&/^Solve \d+x − /.test(pr))expected=(P[2]+P[1])/P[0];else if(F){assert.equal(evaluate(v.left,{x:value}),Number(v.right));}else if(key===10)expected=P[1]-P[0];else if(key===11)expected=R?P[1]/P[0]:P[0]*P[1];else expected=(P[2]-P[1])/P[0];break;
    case 12:if(F)expected=P[1]*P[0]+P[2];else if(R)pick1(P[1]*P[0]+P[2]===P[3],'Yes','No');else expected=(P[2]-P[1])/P[0];break;
-   case 14:{const G=F?Fm:P;expected=G[2]/G[0]-G[1];break;}
-   case 15:{const G=F?Fm:P;expected=G[0]*(G[2]-G[1]);break;}
+   case 14:{if(F&&/^Solve \(x \+ /.test(pr)){expected=P[1]*P[2]-P[0];break;}const G=F?Fm:P;expected=G[2]/G[0]-G[1];break;}
+   case 15:{if(F&&/^Solve x ÷ \d+ − /.test(pr)){expected=P[0]*(P[2]+P[1]);break;}const G=F?Fm:P;expected=G[0]*(G[2]-G[1]);break;}
    case 16:if(F)expected=(P[1]-2*P[0])/2;else if(R)assert.equal(q.answer,`2x + ${2*P[0]} = ${P[1]}`);else expected=(P[1]-P[0])/2;break;
    case 17:if(F)expected=(P[2]-P[1])/P[0];else if(R)assert.equal(q.answer,`${P[0]}p + ${P[1]} = ${P[2]}`);else expected=(P[2]-P[0])/P[1];break;
-   case 18:if(F)expected=(Fm[2]-Fm[1])/Fm[0];else if(R)assert.ok(q.answer.startsWith(`Subtract ${Fm[1]} from ${Fm[2]} first`));else expected=P[1]*P[0]+P[2]-P[3];break;
+   case 18:if(F&&/^A learner solved x ÷ /.test(pr))expected=P[0]*(P[2]-P[1]);else if(F)expected=(Fm[2]-Fm[1])/Fm[0];else if(R){
+    // Name the learner's mistake from what they wrote, read from the formula box.
+    const [k,c,t]=Fm,w=v.meaning,said=w.includes(`${t} ÷ ${k} − ${c}`)?`They divided by ${k} before subtracting ${c}.`:w.includes(`(${t} + ${c}) ÷ ${k}`)?`They added ${c} instead of subtracting it.`:w.includes(`(${t} − ${c}) × ${k}`)?`They multiplied by ${k} instead of dividing by it.`:`They subtracted ${k} instead of dividing by it.`;assert.equal(q.answer,said);}else expected=P[1]*P[0]+P[2]-P[3];break;
    case 19:if(F)expected=at(P[0]);else if(R)expected=v.points.find(p=>p[1]===P[0])[0];else expected=at(P[1])-at(P[0]);break;
    case 20:{const moves=v.points.slice(1).map((p,i)=>Math.sign(p[1]-v.points[i][1])),word=m=>m>0?'increases':m===0?'stays the same':'decreases';
     if(F){const i=v.points.findIndex(p=>p[0]===P[0]);assert.equal(q.answer,`It ${word(moves[i])}.`);}
     else if(R)assert.equal(q.answer,moves.map((m,i)=>(i?'then ':'')+word(m)).join(', ').replace(/^./,c=>c.toUpperCase())+'.');
     else expected=moves.filter(m=>m===0).length*2;break;}
-   case 21:if(F)expected=Math.max(...v.points.slice(1).map((p,i)=>p[1]-v.points[i][1]));else if(R)assert.ok(q.answer.startsWith('Only an estimate'));else expected=(at(P[1])-at(P[0]))/(P[1]-P[0]);break;
+   case 21:if(F)expected=Math.max(...v.points.slice(1).map((p,i)=>p[1]-v.points[i][1]));else if(R)assert.ok(q.answer.startsWith(v.points.some(p=>p[0]===P[1])?'The exact value, because a measurement was recorded':'Only an estimate'));else expected=(at(P[1])-at(P[0]))/(P[1]-P[0]);break;
    case 22:if(A)expected=P[1]+P[2]*(P[3]-1);else expected=v.group*P.at(-1)+v.fixed;break;
-   case 23:if(F)sameExpr(z=>v.group*z+v.fixed);else if(R)assert.ok(q.answer.startsWith('The tiles in the separate column'));else sameExpr(z=>P[2]*z+P[1]-P[2]);break;
+   case 23:if(F&&v.kind==='table'){const rows=v.rows.map(r=>r.map(Number)),g=rows[1][1]-rows[0][1];sameExpr(z=>g*z+rows[0][1]-g);}else if(F)sameExpr(z=>v.group*z+v.fixed);else if(R)assert.ok(q.answer.startsWith(P.at(-1)===v.fixed?'The tiles in the lighter column':'The tiles added in each new stage'));else sameExpr(z=>P[2]*z+P[1]-P[2]);break;
    case 24:if(F)expected=(P[0]-Fm[1])/Fm[0];else if(R)pick1((P[0]-Fm[1])%Fm[0]===0,'Yes','No');else expected=Math.floor((P[0]-Fm[1])/Fm[0]);break;
    case 25:if(R)expected=2*Fm[0]+Fm[1];else expected=Fm[0]*P[0]+Fm[1];break;
    case 26:if(A)expected=(P[2]-P[0])/P[1];else expected=(P[0]-Fm[1])/Fm[0];break;
-   case 27:{const rows=v.rows.map(r=>r.map(Number)),slope=(rows[1][1]-rows[0][1])/(rows[1][0]-rows[0][0]),start=rows[0][1]-slope*rows[0][0];if(R)expected=slope*10+start;else{for(const [x,y] of rows)assert.equal(evaluate(rhs(q.answer),{x}),y);}break;}
-   case 28:{const [px,py]=point(),[a,b]=Fm;assert.equal(py,a*px+b);if(F)assert.equal(px,P[2]);if(R)assert.equal(px,P[0]);if(A)assert.equal(py,P[2]);break;}
-   case 29:{const [p0,p1]=v.points,slope=p1[1]-p0[1],start=p0[1];if(F){for(const [x,y] of v.points)assert.equal(evaluate(rhs(q.answer),{x}),y);}else if(R)pick1(slope*P[0]+start===P[1],'Yes','No');else expected=slope*10+start;break;}
-   case 30:if(F)expected=Fm[0]*P[0]+Fm[1];else if(R)assert.ok(q.answer.startsWith('A shop may give a bulk discount'));else expected=Math.floor((P[0]-Fm[1])/Fm[0]);break;
-   case 31:{const rows=v.rows.map(r=>r.map(Number)),speed=rows[0][1]/rows[0][0];if(F)expected=rows[1][1]-rows[0][1];else if(R)expected=speed;else expected=speed*P[0];break;}
-   case 32:if(F)expected=P[0]*P[1];else if(R)assert.equal(q.answer,`The volume is multiplied by ${P[0]*P[0]}.`);else expected=M[0]*M[1]*M[2]*P[0]*P[1];break;
-   case 33:if(F)expected=M[1]/P[0];else if(R)assert.equal(q.answer,`1/${P[0]}`);else expected=P[0]*P[1]/P[2];break;
+   case 27:{if(v.kind==='machine'){const [k,c]=N(v.steps.join(' '));sameExpr(z=>k*z+c,['x']);break;}const rows=v.rows.map(r=>r.map(Number)),slope=(rows[1][1]-rows[0][1])/(rows[1][0]-rows[0][0]),start=rows[0][1]-slope*rows[0][0];if(R)expected=slope*10+start;else{for(const [x,y] of rows)assert.equal(evaluate(rhs(q.answer),{x}),y);}break;}
+   case 28:{const [px,py]=point();if(R){const [a,b]=Fm;assert.equal(py,a*px+b);assert.equal(px,P[0]);break;}
+    // Plotting forms: read the rule y = mx ± k from the formula box (m may be 1 and k may be absent).
+    const f=v.formula.replaceAll('−','-').match(/^y = (\d*)x(?: ([+-]) (\d+))?$/),m=f[1]?Number(f[1]):1,k=f[2]?(f[2]==='-'?-1:1)*Number(f[3]):0;assert.equal(py,m*px+k);assert.ok(q.place&&q.place.plot.length===1);if(F)assert.equal(px,P.at(-1));else assert.equal(py,P.at(-1));break;}
+   case 29:{if(F&&!v){const slope=(P[3]-P[1])/(P[2]-P[0]);sameExpr(z=>slope*z+P[1],['x']);break;}const [p0,p1]=v.points,slope=p1[1]-p0[1],start=p0[1];if(F){for(const [x,y] of v.points)assert.equal(evaluate(rhs(q.answer),{x}),y);}else if(R)pick1(slope*P[0]+start===P[1],'Yes','No');else expected=slope*10+start;break;}
+   case 30:{const [p0,p1]=v.points,rate=p1[1]-p0[1],fixed=p0[1];if(F)expected=rate*P[0]+fixed;else if(R)assert.ok(q.answer.startsWith(/1000 notebooks/.test(pr)?'A shop may give a bulk discount':'A fixed charge'));else expected=Math.floor((P[0]-fixed)/rate);break;}
+   case 31:{if(v.kind==='sheet'){expected=v.inputs[0].value*P[0];assert.ok(v.inputs.some(c=>c.editable));break;}const rows=v.rows.map(r=>r.map(Number)),speed=rows[0][1]/rows[0][0];if(F&&/^In the spreadsheet, t changes from/.test(pr))expected=speed*(P[1]-P[0]);else if(F)expected=rows[1][1]-rows[0][1];else if(R)expected=speed;else expected=speed*P[0];break;}
+   case 32:if(F)expected=P[0]*P[1];else if(R)assert.equal(q.answer,/all multiplied/.test(pr)?`The volume is multiplied by ${P[0]**3}.`:/divided by/.test(pr)?'The volume is unchanged.':`The volume is multiplied by ${P[0]*P[0]}.`);else expected=v.inputs.reduce((p,c)=>p*c.value,1)*P[0]*P[1];break;
+   case 33:if(F)expected=M[1]/P[0];else if(R)assert.equal(q.answer,`1/${P[0]}`);else{assert.equal(v.kind,'sheet');expected=P[0]*P[1]/P[2];}break;
    case 34:{const [a,fa,b,e]=Fm,meet=(fa-e)/(b-a);if(F)expected=Math.abs((a*P[0]+fa)-(b*P[0]+e));else if(R)expected=meet;else expected=meet+1;break;}
    case 35:if(A)expected=Math.floor((P[0]-Fm[1])/Fm[0]);else expected=P[0]/(M[0]*M[1]);break;
-   case 36:if(F)expected=Fm[0]*P[0];else if(R)assert.ok(q.answer.startsWith('It is added once'));else expected=Fm[0]*P[0];break;
+   case 36:if(F)expected=Fm[0]*P[0];else if(R)assert.ok(/increase, and why/.test(pr)?q.answer===`${Fm[0]}, because each extra n adds one more lot of ${Fm[0]}.`:q.answer.startsWith('It is added once'));else expected=Fm[0]*P[0];break;
   }
  }
  if(realm==='statistics'){
