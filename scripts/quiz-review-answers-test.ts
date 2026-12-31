@@ -163,6 +163,8 @@ for (const [file, report] of [
   ["components/measurelands/MeasurelandsPathTaskCard.tsx", "onWrong(measurePathLabel(path))"],
   ["components/measurelands/MeasurelandsValidityTaskCard.tsx", "onWrong(explorerLabel(idx))"],
   ["components/measurelands/MeasurelandsTime24Card.tsx", "onWrong(o)"],
+  ["components/measurelands/MeasurelandsDurationUnitCard.tsx", "onWrong(aboutLabel(u))"],
+  ["components/measurelands/MeasurelandsDurationUnitCard.tsx", "onWrong(item.label)"],
 ] as const) assert.ok(read(file).includes(report), `${file} no longer reports the child's answer.`);
 const voyage = read("components/starpath/StarpathVoyageQuiz.tsx");
 const voyageWords = read("lib/voyage-review-answer.ts");

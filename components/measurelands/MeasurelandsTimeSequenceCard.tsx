@@ -11,6 +11,7 @@ import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEv
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import SortHoops from "@/components/drag/SortHoops";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { useQuizPicks } from "@/lib/quiz-picks";
 
 // Level 1 Week 7 (yesterday, today, tomorrow). The days train shows day names, never the time words,
 // and the question names today, so the child works out which day is yesterday or tomorrow.
@@ -119,6 +120,16 @@ function IntroScene({ task, onCorrect }: { task: TimeTask; onCorrect: () => void
 
 /* ── Words only: "What does yesterday mean?" and "Today is Wednesday. Swimming was on Tuesday. When was swimming?" ── */
 function TextChoiceScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  // A weekly quiz shows the child's pick as chosen, right or wrong, without marking it.
+  const quiz = useQuizPicks();
+  const [chosen, setChosen] = useState<string | null>(null);
+  function choose(value: string) {
+    if (quiz) {
+      if (chosen) return;
+      setChosen(value);
+    }
+    return value === task.correctTextOption ? onCorrect() : onWrong(value);
+  }
   return (
     <Shell badge={task.badgeLabel ?? "What Does It Mean?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.eventIcon ? <div className="flex justify-center"><MeasurelandsEventBadge iconKey={task.eventIcon} label={task.prompt} size="lg" /></div> : null}
@@ -127,8 +138,9 @@ function TextChoiceScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorre
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctTextOption ? onCorrect() : onWrong(value))}
-            className="relative flex min-h-[64px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+            onClick={() => choose(value)}
+            aria-pressed={quiz ? chosen === value : undefined}
+            className={`relative flex min-h-[64px] items-center justify-center rounded-[24px] border-2 px-4 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${chosen === value ? "border-[#7c3aed] bg-[#ede9fe] ring-4 ring-[rgba(124,58,237,0.25)]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>
             {value}

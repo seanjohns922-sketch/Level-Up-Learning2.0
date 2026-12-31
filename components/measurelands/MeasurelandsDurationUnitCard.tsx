@@ -19,6 +19,8 @@ type DurationTask = Extract<PracticeTask, { kind: "durationUnit" }>;
 type Unit = "hour" | "day" | "week";
 
 const UNIT_LABEL: Record<Unit, string> = { hour: "Hour", day: "Day", week: "Week" };
+/** A pick in the words the quiz review shows for the right answer ("About an hour"). */
+const aboutLabel = (unit: Unit) => aboutDuration(unit).replace(/^a/, "A");
 
 /* ── Gold/violet Meazurex shell (matches the other Measurelands cards) ── */
 function Shell({
@@ -130,7 +132,7 @@ function IntroScene({ task, onCorrect }: { task: DurationTask; onCorrect: () => 
 }
 
 /* ── Activity A: hour, day or week? ── */
-function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: () => void }) {
+function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const a = task.activity;
   return (
     <Shell badge={task.badgeLabel ?? "Hour, Day or Week?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -142,7 +144,7 @@ function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCor
           <button
             key={u}
             type="button"
-            onClick={() => (u === a?.unit ? onCorrect() : onWrong())}
+            onClick={() => (u === a?.unit ? onCorrect() : onWrong(aboutLabel(u)))}
             className="relative flex min-h-[76px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={UNIT_LABEL[u]} /></span>
@@ -155,7 +157,7 @@ function ClassifyScene({ task, onCorrect, onWrong }: { task: DurationTask; onCor
 }
 
 /* ── Activity B / quiz: tap the matching activity (which lasts longer / which takes about a …) ── */
-function CompareScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Which Lasts Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -164,7 +166,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorr
           <button
             key={item.id}
             type="button"
-            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong())}
+            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(item.label))}
             className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={item.label} /></span>
@@ -244,7 +246,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrec
 /* ── Activity A: sort each activity into its Hour / Day / Week bin ── */
 const BIN_ICON: Record<Unit, typeof Clock> = { hour: Clock, day: Sun, week: CalendarRange };
 
-function SortScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: () => void }) {
+function SortScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const [placement, setPlacement] = useState<Record<string, Unit | null>>({});
   const [selected, setSelected] = useState<string | null>(null);
@@ -262,7 +264,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect
     setLocked(true);
     window.setTimeout(() => {
       if (allCorrect) onCorrect();
-      else { setPlacement({}); setLocked(false); onWrong(); }
+      else { setPlacement({}); setLocked(false); onWrong(items.map((it) => `${it.label}: ${UNIT_LABEL[next[it.id] as Unit]}`).join(", ")); }
     }, 400);
   }
 
