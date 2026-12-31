@@ -12,6 +12,7 @@ import SortHoops, { movePlacement } from "@/components/drag/SortHoops";
 import { BuildBlocks, COLUMN_MAX, countLabel, TradeBlocks, valueCaption } from "@/components/level2/hands-on/PlaceBlocks";
 import RollHill from "@/components/level2/hands-on/RollHill";
 import TouchRows from "@/components/level2/hands-on/TouchRows";
+import FactFrames from "@/components/level2/hands-on/FactFrames";
 import NumberLineActivity from "@/components/activities/NumberLineActivity";
 import FriendlyTen from "@/components/level2/hands-on/FriendlyTen";
 import PatternTiles from "@/components/level2/hands-on/PatternTiles";
@@ -59,6 +60,7 @@ const BADGE: Record<Level2HandsOn["kind"], string> = {
   purse: "Pay the prices",
   hoops: "Odd and even",
   missingNumber: "Missing number",
+  addFact: "Addition fact",
 };
 
 function hintFor(plan: Level2HandsOn): string {
@@ -87,11 +89,13 @@ function hintFor(plan: Level2HandsOn): string {
     case "purse": return "Pay each price into the purse with notes and coins. Drag them or tap them.";
     case "hoops": return "Drag each card into the Odd or Even hoop. Or tap a card, then tap a hoop.";
     case "missingNumber": return `Count on from ${plan.a} to ${plan.total}, or use the fact family.`;
+    case "addFact": return plan.strategy === "double" ? "Use a doubles fact you know." : plan.strategy === "nearDouble" ? `Use a near double: think of double ${Math.min(plan.a, plan.b)}, then add 1.` : `Bridge ten: make 10 from ${plan.a} first, then add the rest.`;
   }
 }
 
 /** Boards that carry their own hint bar (and Check), so the card does not repeat it. */
-const OWN_HINT = new Set<Level2HandsOn["kind"]>(["order", "flag", "patternTiles", "hoops"]);
+// The purse's own line already says what to pay next, so it needs no second hint bar (and the choices fit).
+const OWN_HINT = new Set<Level2HandsOn["kind"]>(["order", "flag", "patternTiles", "hoops", "purse"]);
 
 const WAITING: Partial<Record<Level2HandsOn["kind"], string>> = {
   money: "when every note and coin is counted",
@@ -119,6 +123,7 @@ function answerLabel(plan: Level2HandsOn, question: Year2QuestionData) {
     case "friendlyTen": return `${plan.a} + ${plan.b} =`;
     case "rows": return "How many altogether?";
     case "missingNumber": return "Missing number:";
+    case "addFact": return `${plan.a} + ${plan.b} =`;
     default: return "placeholder" in question && typeof question.placeholder === "string" ? question.placeholder : "Your answer";
   }
 }
@@ -292,8 +297,8 @@ export default function Level2HandsOnTask({ plan, question, onCorrect, onWrong }
 }
 
 function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2HandsOn; question: Year2QuestionData } & Mark) {
-  // A missing number has no board to work first: its answer box is open at once.
-  const [ready, setReady] = useState(plan.kind === "missingNumber");
+  // A missing number or an addition fact has no board to work first: its answer box is open at once.
+  const [ready, setReady] = useState(plan.kind === "missingNumber" || plan.kind === "addFact");
   const answer = level2Answer(plan, question);
   const hint = hintFor(plan);
   const waiting = WAITING[plan.kind] ?? "";
@@ -328,6 +333,7 @@ function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2Hands
       case "purse": return <PricePurse prices={plan.prices} onReady={setReady} />;
       case "hoops": return question.kind === "odd_even_sort" ? <OddEvenHoops question={question} onCorrect={onCorrect} onWrong={onWrong} /> : null;
       case "missingNumber": return null;
+      case "addFact": return <FactFrames a={plan.a} b={plan.b} />;
       case "factFamily": return (
         <FactFamilyBuild
           family={plan.family}

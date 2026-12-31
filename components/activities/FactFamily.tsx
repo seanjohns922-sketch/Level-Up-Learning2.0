@@ -70,7 +70,8 @@ export default function FactFamily({
         </p>
       </div>
 
-      <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
+      {/* data-fact-family-*: Level 2 sets the array beside the numbers and the sentences two by two (app/level1-look.css). */}
+      <div data-fact-family-model className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
         <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
           Family numbers
         </div>
@@ -85,7 +86,7 @@ export default function FactFamily({
           ))}
         </div>
         {visual?.type === "array" ? (
-          <div className="mt-4 inline-flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
+          <div data-fact-family-array className="mt-4 inline-flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
             {Array.from({ length: visual.rows }).map((_, rowIndex) => (
               <div key={rowIndex} className="flex gap-2">
                 {Array.from({ length: visual.columns }).map((__, columnIndex) => (
@@ -97,7 +98,7 @@ export default function FactFamily({
         ) : null}
       </div>
 
-      <div className="mt-6 grid gap-3">
+      <div data-fact-family-options className="mt-6 grid gap-3">
         {questionData.options.map((option) => {
           const isSelected = selected.has(option);
           const isCorrect = correctSet.has(normalizeFactSentence(option));

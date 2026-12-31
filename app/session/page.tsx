@@ -10073,6 +10073,7 @@ function SessionPage({
                             rowGap={currentQuiz.visual.rowGap}
                             highlightAllRows={true}
                             highlightRowClassName="border-2 border-amber-500 rounded-xl px-2 py-1"
+                            fitRows={isLevelTwoNumberQuiz}
                           />
                         ) : (
                           <StaticDotRows
@@ -10083,6 +10084,7 @@ function SessionPage({
                             rowGap={currentQuiz.visual.rowGap}
                             highlightAllRows={false}
                             highlightRowClassName="border-2 border-amber-500 rounded-xl px-2 py-1"
+                            fitRows={isLevelTwoNumberQuiz}
                           />
                         )}
                         {isTapSkipQuiz ? (

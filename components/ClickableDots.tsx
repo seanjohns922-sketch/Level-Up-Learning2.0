@@ -43,6 +43,8 @@ type DotRowsProps = {
   highlightRow?: number;
   highlightRowClassName?: string;
   highlightAllRows?: boolean;
+  /** Each row is only as wide as its counters, centred, not a long bar (Level 2 weekly quiz arrays). */
+  fitRows?: boolean;
 };
 
 export function ClickableDotRows({
@@ -56,6 +58,7 @@ export function ClickableDotRows({
   highlightRow,
   highlightRowClassName = "border-2 border-amber-500 rounded-xl px-2 py-1",
   highlightAllRows = false,
+  fitRows = false,
 }: DotRowsProps) {
   const rowsKey = rows.join(",");
   return (
@@ -71,6 +74,7 @@ export function ClickableDotRows({
       highlightRow={highlightRow}
       highlightRowClassName={highlightRowClassName}
       highlightAllRows={highlightAllRows}
+      fitRows={fitRows}
     />
   );
 }
@@ -157,13 +161,14 @@ function ClickableDotRowsInner({
   highlightRow,
   highlightRowClassName,
   highlightAllRows,
+  fitRows,
 }: DotRowsProps) {
   const [active, setActive] = useState<boolean[][]>(() =>
     rows.map((count) => Array.from({ length: count }, () => true))
   );
 
   return (
-    <div className="grid" style={{ rowGap }}>
+    <div className="grid" style={{ rowGap, justifyItems: fitRows ? "center" : undefined }}>
       {rows.map((count, ri) => (
         <div
           key={ri}

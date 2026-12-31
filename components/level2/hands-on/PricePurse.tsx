@@ -39,11 +39,12 @@ export default function PricePurse({ prices, onReady }: { prices: Array<{ item: 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
-        <div className="flex flex-col gap-2 lg:w-[300px] lg:shrink-0">
+        {/* Wide enough for every note and coin on one line, so the tray is no taller than the purse. */}
+        <div className="flex flex-col gap-2 lg:w-[380px] lg:shrink-0">
           <div className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#3f5f59]">Money tray · drag or tap</div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5">
             {tray.map((coin) => (
-              <DragPiece key={coin.value} label={`${coin.label} ${coin.type}. Tap to pay it in`} disabled={ready} onPlace={() => pay(coin.value)} accepts={(id) => id === "purse"} className="flex min-w-[96px] flex-col items-center gap-1 rounded-xl border-2 border-[#cdebe4] bg-white px-3 py-2 disabled:opacity-40">
+              <DragPiece key={coin.value} label={`${coin.label} ${coin.type}. Tap to pay it in`} disabled={ready} onPlace={() => pay(coin.value)} accepts={(id) => id === "purse"} className="flex min-w-[90px] flex-col items-center gap-1 rounded-xl border-2 border-[#cdebe4] bg-white px-3 py-2 disabled:opacity-40">
                 <MoneyPicture piece={coin} />
                 <span className="text-[16px] font-extrabold">{coin.label}</span>
               </DragPiece>
@@ -51,7 +52,11 @@ export default function PricePurse({ prices, onReady }: { prices: Array<{ item: 
           </div>
         </div>
         <div data-drop-target="purse" data-price-purse className="flex flex-1 flex-col gap-2 rounded-xl border-[3px] border-dashed border-[#0f9f8f] bg-[#e6fbf6] p-3 data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300">
-          <div className="text-[15px] font-extrabold uppercase tracking-[0.12em] text-[#0f766e]">Purse</div>
+          {/* The purse total sits on the purse's own top line, so the board is short enough for the choices to fit. */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-[15px] font-extrabold uppercase tracking-[0.12em] text-[#0f766e]">Purse</div>
+            <div className="rounded-xl bg-[#0d2b27] px-4 py-1 text-[22px] font-extrabold text-white">Purse: ${ready ? "?" : total}</div>
+          </div>
           <div className="flex flex-wrap gap-2">
             {prices.map(({ item, price }, index) => {
               const coins = paid[index]!;
@@ -59,12 +64,13 @@ export default function PricePurse({ prices, onReady }: { prices: Array<{ item: 
               return (
                 <div key={index} data-pocket={done ? "paid" : index === active ? "open" : "waiting"} className={`flex min-w-[150px] flex-1 flex-col gap-1.5 rounded-xl border-2 bg-white p-2 ${done ? "border-[#5eead4]" : index === active ? "border-[#f97316]" : "border-[#cdebe4] opacity-70"}`}>
                   <div className="flex items-center justify-between gap-2 text-[15px] font-extrabold capitalize text-[#134e4a]"><span>{item}</span><span className="rounded-lg bg-[#f59e0b] px-2 text-white">${price}</span></div>
-                  <div className="flex min-h-[64px] flex-wrap items-center gap-1">
+                  <div className="flex min-h-[52px] flex-wrap items-center gap-1">
                     {coins.map((value, coinIndex) => {
                       const last = index === active && coinIndex === coins.length - 1;
                       return (
                         <button key={coinIndex} type="button" disabled={!last} aria-label={last ? `Take the ${coinFor(value).label} back` : coinFor(value).label} onClick={() => setPaid(paid.map((list, i) => (i === index ? list.slice(0, -1) : list)))} className="disabled:opacity-100">
-                          <span className="block origin-center scale-[0.7]"><MoneyPicture piece={coinFor(value)} /></span>
+                          {/* zoom (not a scale transform) so a paid coin takes up only its drawn size and the pocket stays short */}
+                          <span className="block" style={{ zoom: 0.6 }}><MoneyPicture piece={coinFor(value)} /></span>
                         </button>
                       );
                     })}
@@ -74,7 +80,6 @@ export default function PricePurse({ prices, onReady }: { prices: Array<{ item: 
               );
             })}
           </div>
-          <div className="self-start rounded-xl bg-[#0d2b27] px-4 py-1.5 text-[22px] font-extrabold text-white">Purse: ${ready ? "?" : total}</div>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f0fbf8] px-4 py-2.5">

@@ -47,6 +47,15 @@
 /* Level 2 Number runs on its own lesson screen */
 [data-number-nexus-level="2"] { --l1-ink: #16302d; --l1-edge: #c8e6df; }
 [data-number-nexus-level="2"] h2, [data-number-nexus-level="2"] h3 { color: var(--l1-ink); }
+/* Level 2 W9 arrays and fact families fit 1180x820 (L2-NN-J02): choices two by two, the array beside the family numbers. */
+[data-number-nexus-level="2"] [data-arrays-options] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-number-nexus-level="2"] [data-fact-family-options] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-number-nexus-level="2"] [data-fact-family-array] { padding: 0.75rem; gap: 5px; }
+[data-number-nexus-level="2"] [data-fact-family-array] > div { gap: 5px; }
+[data-number-nexus-level="2"] [data-fact-family-array] .h-5.w-5 { height: 14px; width: 14px; }
+[data-number-nexus-level="2"] [data-fact-family-model] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; }
+[data-number-nexus-level="2"] [data-fact-family-model] > :first-child { flex-basis: 100%; }
+[data-number-nexus-level="2"] [data-fact-family-model] > [data-fact-family-array] { margin-top: 0.5rem; }
 [data-number-nexus-level="2"] [data-mcq-option], [data-number-nexus-level="2"] button.w-full.text-left { min-height: 60px; border-radius: 14px; font-size: 1.4rem; font-weight: 800; box-shadow: 0 0 0 1px var(--l1-edge), 0 5px 0 var(--l1-edge); }
 /* Statistica panels were dark, so their text was light */
 [data-level1-look="statistics"] .bg-\[\#17281f\] *:not(button):not(button *) { color: #17331f; }

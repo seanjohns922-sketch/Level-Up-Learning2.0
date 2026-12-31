@@ -42,6 +42,8 @@ type DotRowsProps = {
   inactiveClassName?: string;
   borderClassName?: string;
   highlightAllRows?: boolean;
+  /** Each row is only as wide as its counters, centred, not a long bar (Level 2 weekly quiz arrays). */
+  fitRows?: boolean;
   highlightRow?: number;
   highlightRowClassName?: string;
 };
@@ -57,9 +59,10 @@ export function StaticDotRows({
   highlightAllRows = false,
   highlightRow,
   highlightRowClassName = "border-2 border-amber-500 rounded-xl px-2 py-1",
+  fitRows = false,
 }: DotRowsProps) {
   return (
-    <div className="grid" style={{ rowGap }}>
+    <div className="grid" style={{ rowGap, justifyItems: fitRows ? "center" : undefined }}>
       {rows.map((count, ri) => (
         <div
           key={ri}

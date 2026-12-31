@@ -81,7 +81,8 @@ export function RealmActiveLessonShell({
         )}
       </div>
 
-      <FitToScreen>
+      {/* Level 2 Number keeps one zoom through the lesson, so the header does not jump size between questions. */}
+      <FitToScreen holdSmallest={realm === "number" && levelNumber === 2}>
       <header className={`mb-3 flex flex-wrap items-center justify-between gap-3 ${isCoreHunt ? "sticky top-0 z-40" : ""}`}>
         <button
           type="button"

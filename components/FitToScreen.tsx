@@ -28,9 +28,18 @@ function paddingBelow(element: HTMLElement) {
  * sees the whole question without scrolling on an iPad or laptop. Uses CSS zoom
  * (not a transform) so full-screen overlays and tap positions keep working.
  */
-export function FitToScreen({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function FitToScreen({ children, className = "", holdSmallest = false }: {
+  children: ReactNode;
+  className?: string;
+  /**
+   * Start at the smallest zoom and stay there, so the page header is one size from question to
+   * question however tall each one is (Level 2 Number lessons, L2-NN-03). A page taller still
+   * scrolls, as at any zoom.
+   */
+  holdSmallest?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(holdSmallest ? MIN_ZOOM : 1);
 
   useEffect(() => {
     const element = ref.current;
@@ -48,7 +57,7 @@ export function FitToScreen({ children, className = "" }: { children: ReactNode;
         if (natural <= 0 || available <= 0) return;
         const next = Math.min(1, Math.max(MIN_ZOOM, available / natural));
         // Shrink straight away; only grow back for a real change, so reflow can't make it flicker.
-        setZoom((previous) => (next < previous || next - previous >= STEP || (next === 1 && previous !== 1) ? next : previous));
+        setZoom((previous) => (next < previous || (!holdSmallest && (next - previous >= STEP || (next === 1 && previous !== 1))) ? next : previous));
       });
     };
     measure();
@@ -60,7 +69,7 @@ export function FitToScreen({ children, className = "" }: { children: ReactNode;
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [holdSmallest]);
 
   return (
     <div ref={ref} data-fit-to-screen className={className} style={zoom < 1 ? { zoom } : undefined}>

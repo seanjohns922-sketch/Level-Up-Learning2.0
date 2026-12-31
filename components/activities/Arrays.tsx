@@ -63,7 +63,8 @@ export default function Arrays({
         {/* No "Think: 5 added 10 times" line: it said the sentence the child is asked to find (L2-NN-J02). */}
       </div>
 
-      <div className="mt-6 grid gap-3">
+      {/* Level 2 sets the choices two by two (app/level1-look.css), so the last one fits an iPad screen. */}
+      <div data-arrays-options className="mt-6 grid gap-3">
         {questionData.options.map((option) => (
           <button
             key={option}

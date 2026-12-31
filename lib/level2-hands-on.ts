@@ -51,7 +51,25 @@ export type Level2HandsOn =
   /** W4: drag the number cards into the Odd and Even hoops. */
   | { kind: "hoops" }
   /** W7: "If 15 + ? = 18, what is the missing number?" is typed, not picked (L2-NN-J06). */
-  | { kind: "missingNumber"; a: number; total: number };
+  | { kind: "missingNumber"; a: number; total: number }
+  /** W4 L3 addition facts within 20: both numbers on a double ten-frame, then the sum is typed. */
+  | { kind: "addFact"; a: number; b: number; strategy: AddFactStrategy };
+
+/** How a W4 L3 fact is best worked out: a double, a near double (one more than a double), or bridging ten. */
+export type AddFactStrategy = "double" | "nearDouble" | "bridge";
+export function addFactStrategy(a: number, b: number): AddFactStrategy {
+  return a === b ? "double" : Math.abs(a - b) === 1 ? "nearDouble" : "bridge";
+}
+
+/** "8 + 8 is double 8. Double 8 is 16." The fact itself, explained by its strategy (L2-NN-03). */
+export function addFactExplanation(a: number, b: number): string {
+  const small = Math.min(a, b);
+  switch (addFactStrategy(a, b)) {
+    case "double": return `${a} + ${b} is double ${a}. Double ${a} is ${a + b}.`;
+    case "nearDouble": return `${a} + ${b} is a near double: double ${small} is ${small * 2}, and 1 more makes ${a + b}.`;
+    case "bridge": { const fill = 10 - a; return `Bridge ten: ${a} + ${fill} makes 10, then ${b - fill} more makes ${a + b}. So ${a} + ${b} = ${a + b}.`; }
+  }
+}
 
 /** How the task is answered once the hands-on part is done. */
 export type Level2Answer =
@@ -219,6 +237,12 @@ export function level2HandsOn(lessonId: string, question: Year2QuestionData): Le
 
   if (["4.1", "4.2", "4.3"].includes(lesson) && q.kind === "odd_even_sort" && (q.mode === "identify" || q.mode === "odd_even_sums")) return { kind: "hoops" };
 
+  if (lesson === "4.3" && q.kind === "typed_response") {
+    const fact = /^What is (\d+) \+ (\d+)\?$/.exec(q.prompt);
+    const [a, b] = fact ? [Number(fact[1]), Number(fact[2])] : [0, 0];
+    if (fact && a >= 1 && b >= 1 && a <= 10 && b <= 10 && Number(q.answer) === a + b) return { kind: "addFact", a, b, strategy: addFactStrategy(a, b) };
+  }
+
   if (["7.1", "7.2", "7.3"].includes(lesson) && q.kind === "multiple_choice") {
     const missing = missingAddend(q.prompt);
     if (missing && missing.total > missing.a) return { kind: "missingNumber", ...missing };
@@ -263,7 +287,7 @@ export function pricesOf(prompt: string): Array<{ item: string; price: number }>
   return null;
 }
 
-const TYPED_KINDS = new Set<Level2HandsOn["kind"]>(["jumps", "roll", "takeAway", "friendlyTen", "rows", "missingNumber"]);
+const TYPED_KINDS = new Set<Level2HandsOn["kind"]>(["jumps", "roll", "takeAway", "friendlyTen", "rows", "missingNumber", "addFact"]);
 
 /** How a hands-on task is answered: the task's own choices or answer, never a new one. */
 export function level2Answer(plan: Level2HandsOn, question: Year2QuestionData): Level2Answer {
@@ -405,6 +429,8 @@ export function level2Explanation(plan: Level2HandsOn, question: Year2QuestionDa
     }
     case "hoops":
       return "Even numbers end in 0, 2, 4, 6 or 8: every counter has a partner. Odd numbers end in 1, 3, 5, 7 or 9: one is left over.";
+    case "addFact":
+      return addFactExplanation(plan.a, plan.b);
     case "missingNumber":
       return `Count on from ${plan.a} to ${plan.total}: that is ${plan.total - plan.a}. So ${plan.a} + ${plan.total - plan.a} = ${plan.total}.`;
     case "factFamily":

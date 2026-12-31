@@ -250,6 +250,14 @@ const LEVEL2: ByKind<Level2HandsOn> = {
   friendlyTen: (p) => show(jumps(p.a, [p.a + p.fill, ...(p.b > p.fill ? [p.a + p.b] : [])])),
   purse: (p) => show(jumps(0, p.prices.map((_, i) => p.prices.slice(0, i + 1).reduce((n, entry) => n + entry.price, 0)), { money: "dollars" })),
   hoops: (_p, q) => oddEvenSort(q),
+  // W4 L3 facts (L2-NN-03): a double is two equal rows; a near double is a double and 1 more; any
+  // other fact bridges ten on the number line.
+  addFact: (p) => {
+    const big = Math.max(p.a, p.b);
+    if (p.strategy === "double") return show({ kind: "rows", rows: 2, perRow: p.a, label: "row", count: "total" });
+    if (p.strategy === "nearDouble") return show({ kind: "rows", rows: 2, perRow: big, label: "row", count: "total", total: p.a + p.b });
+    return show(jumps(p.a, [10, p.a + p.b]));
+  },
   // Count on from the part to the whole, the tens then the ones: the answer is the distance jumped.
   missingNumber: (p) => { const tens = Math.floor((p.total - p.a) / 10); return show(jumps(p.a, [...Array.from({ length: tens }, (_, i) => p.a + 10 * (i + 1)), ...((p.total - p.a) % 10 ? [p.total] : [])], { answer: "gap" })); },
 };

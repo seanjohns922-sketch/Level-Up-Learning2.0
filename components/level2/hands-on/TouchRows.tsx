@@ -18,5 +18,8 @@ export default function TouchRows({ rows, perRow, label, onReady }: { rows: numb
     setCounted(next);
     sayRowTotal(size, next, row, true);
   }
-  return <ArrayRows size={size} filled={size} counted={counted} pile={null} label={label} hideFinalTotal finalMark="?" onTouch={touch} />;
+  // Five rows or more sit in two columns, counters a little smaller, so Check stays on an iPad screen.
+  const twoColumns = rows >= 5;
+  const slot = twoColumns && perRow > 5 ? 40 : 46;
+  return <ArrayRows size={size} filled={size} counted={counted} pile={null} label={label} hideFinalTotal finalMark="?" slot={slot} twoColumns={twoColumns} onTouch={touch} />;
 }
