@@ -9,6 +9,7 @@ import {level7Answer} from '@/lib/level7-answer';
 import {solutionSteps} from '@/lib/level7-guide-steps';
 import type {Cave7Question} from '@/data/activities/cave7/shared';
 import Cave7Visual from './Cave7Visual';
+import {withMinusSigns} from '@/lib/level7-text';
 import SkillGuideChoices from '../SkillGuideChoices';
 import Cave7LearningLab from './Cave7LearningLab';
 export default function Cave7SkillGuide({realm,week,lesson,onContinue,review=false}:{realm:NewCave7Realm;week:number;lesson:number;onContinue:()=>void;review?:boolean}){
@@ -36,5 +37,6 @@ export default function Cave7SkillGuide({realm,week,lesson,onContinue,review=fal
  </section>;
 }
 // Show the same unit the typed answer box shows.
-function answerText(q:Cave7Question){const u=level7Answer(q)?.unit;return !u?q.answer:u==='$'?`$${q.answer}`:u==='%'||u==='°'?`${q.answer}${u}`:`${q.answer} ${u}`;}
+/** The answer as the question writes numbers: true minus signs (−3, not -3) and its unit. */
+function answerText(q:Cave7Question){const u=level7Answer(q)?.unit;return withMinusSigns(!u?q.answer:u==='$'?`$${q.answer}`:u==='%'||u==='°'?`${q.answer}${u}`:`${q.answer} ${u}`);}
 export function Cave7SkillGuideDialog({realm,week,lesson,onClose}:{realm:NewCave7Realm;week:number;lesson:number;onClose:()=>void}){const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{const d=ref.current;d?.showModal();return()=>d?.close();},[]);return <dialog ref={ref} onCancel={e=>{e.preventDefault();onClose();}} className="fixed inset-0 m-auto max-h-[90vh] w-[min(95vw,1100px)] overflow-y-auto rounded-2xl border-0 p-0 backdrop:bg-slate-950/85" aria-label="Skill guide"><Cave7SkillGuide realm={realm} week={week} lesson={lesson} review onContinue={onClose}/></dialog>;}

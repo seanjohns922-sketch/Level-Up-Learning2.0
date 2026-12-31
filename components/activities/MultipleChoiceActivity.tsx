@@ -167,6 +167,11 @@ function VisualAnswerLayout({visual,children}:{visual?:ReactNode;children:ReactN
   </div></div>;
 }
 
+/** Level 7 Measurelands headings keep a number with its unit ("13 m" never wraps to "13 / m"). */
+function level7Heading(question: MultipleChoiceQuestion, text: string) {
+  return "lessonId" in question && /^y7-measurement-/.test(String(question.lessonId)) ? text.replace(/(\d) (?=(?:cm|mm|km|kg|mL|m|g|L)(?:[²³]|\b))/g, "$1\u00a0") : text;
+}
+
 export default function MultipleChoiceActivity({
   questionData,
   onCorrect,
@@ -203,6 +208,7 @@ export default function MultipleChoiceActivity({
     ? getPatternQuestionReadAloudText(questionData, { includeSupport: !assessmentMode })
     : questionData.prompt);
   const theme = getRealmTheme(realmId);
+  const isLevel7Question = "lessonId" in questionData && /^y7-/.test(String(questionData.lessonId));
   const isNewCaveQuestion = "lessonId" in questionData && /^y7-(pattern|statistics|chance)-/.test(String(questionData.lessonId));
   const [picked, setPicked] = useState<string | null>(null);
   // Quiz answers are not marked on the spot, so say clearly when a typed answer has been saved.
@@ -362,7 +368,7 @@ export default function MultipleChoiceActivity({
         {isNumber7Question && !ratioVisual && !number7Pic && !questionData.visual && !questionData.paintContext && <Number7ContextArt prompt={questionData.prompt}/>}
 
         <h2 className="min-w-0 flex-1 text-[1.65rem] md:text-[1.85rem] font-bold text-slate-900 leading-[1.15] tracking-[-0.02em]">
-          <MathFormattedText text={answerSpec?.prompt??questionData.prompt} />
+          <MathFormattedText text={level7Heading(questionData, answerSpec?.prompt??questionData.prompt)} />
         </h2>
         <div className="mt-1.5">
           <ReadAloudBtn text={questionReadAloudText} label={isPattern ? "Read all" : undefined} />
@@ -519,6 +525,8 @@ export default function MultipleChoiceActivity({
               style={isNewCaveQuestion&&!submitted?{borderColor:isPicked?theme.ctaFrom:theme.borderRing,background:isPicked?theme.surfaceTint:"white",outlineColor:theme.ctaFrom}:undefined}
               className={[
                 "group relative w-full rounded-2xl border px-5 text-left font-extrabold tracking-tight transition-all duration-150",
+                // Level 7 choices show a clear keyboard focus ring.
+                isLevel7Question ? "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-slate-900" : "",
                 compactPatternOptions
                   ? "min-h-[68px] py-3 text-lg md:text-xl"
                   : "py-4 text-xl md:text-[1.4rem]",

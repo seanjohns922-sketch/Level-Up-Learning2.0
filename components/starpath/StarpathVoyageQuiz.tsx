@@ -48,6 +48,7 @@ import { showMeWhyReview } from "@/lib/show-me-why";
 import { showMeWhyRealmReview } from "@/lib/show-me-why-realms";
 import { getWorld3DReturnPathForQuiz } from "@/lib/world3d/return-context";
 import QuizFinish from "@/components/finish/QuizFinish";
+import Cave7Visual from "@/components/lesson/cave7/Cave7Visual";
 
 export type StarpathVoyageQuizMeta = {
   level: RealmLevelId | "Year 7" | "Year 8";
@@ -674,6 +675,8 @@ export default function StarpathVoyageQuiz({
                         <MathFormattedText text={reviewLine} compactFractions />
                       </div>
                       {reviewTask.kind === "starpathShapeFeature" ? <ShapeFeatureReviewPicture task={reviewTask} /> : null}
+                      {/* Level 7 Pattern, Statistica and Chance questions keep their picture, data or spinner in the review. */}
+                      {reviewTask.kind === "cave7Question" && reviewTask.question.cave7Visual ? <Cave7Visual visual={reviewTask.question.cave7Visual} realm={realm} /> : null}
                     </div>
                   );
                 })}
