@@ -602,7 +602,7 @@ function makeAutoTallyTask(mode: "most" | "least" | "compareTrials" | "predictMa
   const prompt = mode === "compareTrials"
     ? `Run the same experiment twice: auto-${action} the ${tool} ${spins} times, twice. Then compare the two trials.`
     : mode === "predictMatch"
-      ? `Predict, then test: will two trials of ${spins} ${action}s come out exactly the same? Make your prediction, then run both.`
+      ? `Predict, then test: will two trials of ${spins} ${action}s give exactly the same tally? Make your prediction, then run both.`
       : `Auto-${action} the ${tool} ${spins} times, then read the tally to answer.`;
   return { kind: "chanceAutoTally", tool, draw, spins, labels, mode, prompt };
 }

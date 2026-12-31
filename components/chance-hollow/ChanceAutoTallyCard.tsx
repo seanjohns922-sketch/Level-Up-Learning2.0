@@ -98,8 +98,37 @@ function TallyTable({ labels, tally, title }: { labels: Task["labels"]; tally: T
   );
 }
 
-/** "Will two trials of the same experiment match exactly?": the child's prediction, in words. */
-const MATCH_PREDICTIONS = { no: "No — they will be different", yes: "Yes — they will match exactly" } as const;
+/** "Will two trials give exactly the same tally?": the child's prediction, in words. */
+const MATCH_PREDICTIONS = { no: "No — the tallies will be different", yes: "Yes — the tallies will be exactly the same" } as const;
+
+/**
+ * How often two runs of `spins` give exactly the same tally: the sum, over every possible tally, of its
+ * chance squared. A coin flipped 10 times matches about 1 time in 6; a die rolled 10 times about 1 in 860.
+ */
+export function tallyMatchChance(chances: number[], spins: number): number {
+  const factorial = (n: number): number => (n <= 1 ? 1 : n * factorial(n - 1));
+  let ways = new Map<number, number>([[0, 1]]);
+  for (const chance of chances) {
+    const next = new Map<number, number>();
+    for (const [used, value] of ways) {
+      for (let count = 0; used + count <= spins; count += 1) {
+        const term = chance ** count / factorial(count);
+        next.set(used + count, (next.get(used + count) ?? 0) + value * term * term);
+      }
+    }
+    ways = next;
+  }
+  return (ways.get(spins) ?? 0) * factorial(spins) ** 2;
+}
+
+/** The luck note on "Will two trials match?", true to this tool: usually they don't, and how rarely they do. */
+export function matchLuckNote(matched: boolean, chance: number): string {
+  const oneIn = Math.round(1 / Math.max(chance, 1e-9));
+  const rarity = oneIn > 100 ? "A match almost never happens: less than 1 time in 100." : `A match happens only about 1 time in ${oneIn}.`;
+  return matched
+    ? `These two trials matched! ${rarity} So this time it was luck.`
+    : `Usually they don't match. ${rarity}`;
+}
 
 /** The keys of whatever came up most in one run (more than one when they tied). */
 function runTopKeys(labels: Task["labels"], tally: Tally): string[] {
@@ -305,8 +334,8 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
             ) : (
               <div className="space-y-2">
                 <div className="flex items-start gap-2">
-                  <p className="text-lg font-black text-[#3a2f52]">First, predict: will the two trials come out exactly the same?</p>
-                  <ReadAloudBtn text="First, predict: will the two trials come out exactly the same?" />
+                  <p className="text-lg font-black text-[#3a2f52]">First, predict: will the two trials give exactly the same tally?</p>
+                  <ReadAloudBtn text="First, predict: will the two trials give exactly the same tally?" />
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {(["no", "yes"] as const).map((id) => [id, MATCH_PREDICTIONS[id]] as const).map(([id, label]) => (
@@ -329,9 +358,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong }: { task
               {/* "Will they match?" is marked on what is likely: a rare exact match is said to be luck. */}
               {mode === "predictMatch" && settled ? (
                 <p className={`rounded-lg px-3 py-2 text-base font-black ${predictionRight ? "bg-[#e9f7ee] text-[#1d6b3a]" : "bg-[#fdf0f0] text-[#9a2f2f]"}`}>
-                  {trialsIdentical()
-                    ? "These two trials matched, but that is rare luck: two runs are almost never exactly the same."
-                    : "The two trials came out differently, as two runs of the same experiment almost always do."}
+                  {matchLuckNote(trialsIdentical(), tallyMatchChance(labels.map((l) => draw.filter((key) => key === l.key).length / draw.length), spins))}
                 </p>
               ) : null}
               {/* Why the prediction was right, even when this run came out differently. */}
