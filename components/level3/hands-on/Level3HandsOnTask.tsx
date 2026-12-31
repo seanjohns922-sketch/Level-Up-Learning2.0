@@ -79,7 +79,7 @@ export default function Level3HandsOnTask({ plan, question, fractionSupport = fa
   if (plan.kind === "flag" && question.kind === "number_line") return <NumberLineActivity questionData={question} dragFlag onCorrect={onCorrect} onWrong={onWrong} />;
   if (plan.kind === "flag" && question.kind === "number_line_place") {
     // Only "place" items carry a card to drag; "pick the point" is tapped and "order" keeps its own buttons.
-    return <NumberLinePlace questionData={fractionSupport ? question : { ...question, showSupportModel: false }} dragCard={question.mode === "place_fraction"} onCorrect={onCorrect} onWrong={onWrong} />;
+    return <NumberLinePlace questionData={fractionSupport ? question : { ...question, showSupportModel: false }} dragCard={question.mode === "place_fraction"} bigOrderFractions onCorrect={onCorrect} onWrong={onWrong} />;
   }
   // The shop card keeps its list and operation choice; only its answer is typed.
   if (plan.kind === "shopTotal" && question.kind === "mixed_word_problem") return <MixedWordProblem questionData={question} typedMoney onCorrect={onCorrect} onWrong={onWrong} />;

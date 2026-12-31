@@ -20,8 +20,10 @@ type Plan = Extract<Level3HandsOn, { kind: "jumps" }>;
  * Choose your jumps (Level 3 Weeks 3-4): the child picks the jumps. In Week 4 Lesson 1 they first
  * decide to count back or count up (the lesson's real question); then they drag jumps of their own
  * choosing (+3 to the next ten, then +30 ...) onto an open number line, or tap a jump to make it.
- * Each landing is labelled and said aloud, and the jumps add up beside the line. A jump that would
- * go too far is refused with how many are left. In Week 3 Lesson 3 (compensation) the child may
+ * Each landing is labelled and said aloud, and the jumps add up beside the line. Jumping on or back,
+ * the last landing is the answer, so it shows "?" and is not said: the child works out the last jump.
+ * (Counting up, the end is the target and the jumps add up to the answer.) A jump that would go too
+ * far is refused with how many are left. In Week 3 Lesson 3 (compensation) the child may
  * instead round the part up to a friendly ten (+20 for 19) and then jump back the extra (−1).
  * The answer is then typed or chosen as the lesson has always asked; the question and its answer
  * are unchanged.
@@ -41,6 +43,8 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
   const left = line ? line.goal - jumped : 0;
   const ready = line !== null && left === 0;
   const sign = line?.direction === -1 ? "−" : "+";
+  // Jumping on or back, the end is the answer; counting up, it is the target and the jumps are the answer.
+  const endIsAnswer = mode !== "up";
 
   function choose(next: JumpMode) {
     setMode(next);
@@ -64,7 +68,7 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
     setRefusal("");
     const landing = line.start + line.direction * (jumped + size);
     setJumps([...jumps, size]);
-    void speak(String(landing));
+    if (!(endIsAnswer && landing === line.end)) void speak(String(landing));
   }
 
   const decideNote = plan.decide && mode
@@ -97,7 +101,7 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
         </div>
       ) : null}
 
-      {line ? <JumpTrack start={line.start} end={line.end} direction={line.direction} jumps={jumps} showEnd={mode === "up"} /> : (
+      {line ? <JumpTrack start={line.start} end={line.end} direction={line.direction} jumps={jumps} showEnd={!endIsAnswer} /> : (
         <div className="grid h-[150px] place-items-center rounded-xl border-2 border-dashed border-[#9fd9cf] bg-[#f8fdfc] text-[18px] font-bold text-[#3f5f59]">
           Decide first, then the number line opens.
         </div>
@@ -163,7 +167,10 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
   );
 }
 
-/** The open number line with every jump drawn as an arc, its size above and its landing below. */
+/**
+ * The open number line with every jump drawn as an arc, its size above and its landing below. When the end
+ * is not shown (it is the answer), a landing on it reads "?".
+ */
 function JumpTrack({ start, end, direction, jumps, showEnd }: { start: number; end: number; direction: 1 | -1; jumps: number[]; showEnd: boolean }) {
   const path = jumps.reduce((landed, size) => [...landed, landed[landed.length - 1]! + direction * size], [start]);
   // A rounded-up jump can pass the end, so the line stretches to every landing.
@@ -207,7 +214,7 @@ function JumpTrack({ start, end, direction, jumps, showEnd }: { start: number; e
       {path.map((value, index) => (
         <div key={`land-${index}`} className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${x(value)}%`, top: 118 }}>
           <span className={`h-[20px] w-[20px] rounded-full border-[3px] border-[#0f766e] ${index === 0 ? "bg-white" : "bg-[#ccfbf1]"}`} />
-          <span className="font-[family-name:var(--font-display)] text-[19px] font-black leading-none text-[#134e4a]" style={{ marginTop: labelRow[index] ? 26 : 4 }}>{value}</span>
+          <span className="font-[family-name:var(--font-display)] text-[19px] font-black leading-none text-[#134e4a]" style={{ marginTop: labelRow[index] ? 26 : 4 }}>{!showEnd && index > 0 && value === end ? "?" : value}</span>
         </div>
       ))}
     </div>

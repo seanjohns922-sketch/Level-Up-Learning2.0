@@ -78,6 +78,7 @@ export default function NumberLinePlace({
   onWrong,
   renderMode = "lesson",
   dragCard = false,
+  bigOrderFractions = false,
 }: {
   questionData: NumberLinePlaceQuestion;
   onCorrect?: () => void;
@@ -85,6 +86,8 @@ export default function NumberLinePlace({
   renderMode?: "lesson" | "quiz";
   /** Place the fraction by dragging its card onto the line (the line can still be tapped). */
   dragCard?: boolean;
+  /** Order tiles with no bar write their fraction large in the middle, so a tile never looks empty (Level 3). */
+  bigOrderFractions?: boolean;
 }) {
   const [order, setOrder] = useState<string[]>([]);
   const [placedFraction, setPlacedFraction] = useState<string | null>(null);
@@ -97,6 +100,7 @@ export default function NumberLinePlace({
   const { targetFraction, denominator, maxWhole } = useMemo(() => fractionPlaceLine(questionData), [questionData]);
   const showPartitions = questionData.showPartitions ?? true;
   const isPointPick = questionData.mode === "pick_point" && Boolean(questionData.pointOptions?.length);
+  const bigTiles = bigOrderFractions && questionData.showSupportModel === false;
   // A line from 0 to 1 already labels both of its whole numbers at the ends.
   const labelWholes = Boolean(questionData.labelWholeNumbers) && maxWhole > 1;
   const lineStops = useMemo(
@@ -183,9 +187,9 @@ export default function NumberLinePlace({
                 key={value}
                 type="button"
                 onClick={() => choose(value)}
-                className="rounded-2xl border border-emerald-200 bg-white p-4 text-left shadow-sm transition hover:bg-emerald-50"
+                className={`rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm transition hover:bg-emerald-50 ${bigTiles ? "grid min-h-28 place-items-center text-center" : "text-left"}`}
               >
-                <div className="text-lg font-black text-slate-900">
+                <div className={`font-black text-slate-900 ${bigTiles ? "text-5xl" : "text-lg"}`}>
                   <FractionText value={value} />
                 </div>
                 {questionData.showSupportModel === false ? null : (
