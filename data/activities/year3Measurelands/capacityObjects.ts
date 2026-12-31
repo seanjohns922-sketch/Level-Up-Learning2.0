@@ -21,7 +21,8 @@ export const ML_OBJECTS: CapObject[] = [
 
 export const L_OBJECTS: CapObject[] = [
   { label: "kettle", emoji: "🫖", unit: "L", capacity: 2 },
-  { label: "water bottle", emoji: "💧", image: "/images/measurelands/containers-3d/bottle.png", unit: "L", capacity: 2 },
+  // The picture is a drink bottle you carry, so it holds about 1 L.
+  { label: "water bottle", emoji: "💧", image: "/images/measurelands/containers-3d/bottle.png", unit: "L", capacity: 1 },
   { label: "cooking pot", emoji: "🍲", unit: "L", capacity: 5 },
   { label: "watering can", emoji: "💧", image: "/images/measurelands/containers-3d/watering-can.png", unit: "L", capacity: 8 },
   { label: "bucket", emoji: "🪣", unit: "L", capacity: 10 },

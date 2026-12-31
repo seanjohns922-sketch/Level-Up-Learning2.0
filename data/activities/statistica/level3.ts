@@ -335,7 +335,8 @@ export function rankTask(round: number, target: number): PracticeTask {
     feedback: { correct: "Perfect order — ranked by frequency.", wrong: "Compare the heights, then order them one by one." },
   };
 }
-const GAP_PAIRS = [[9, 6], [7, 10], [11, 8], [5, 8], [10, 12], [8, 6]];
+// Differences of 2 to 5, so the answer to "how many more" changes from card to card.
+const GAP_PAIRS = [[9, 6], [7, 11], [12, 7], [5, 7], [6, 10], [11, 6]];
 export function gapTask(round: number, target: number): PracticeTask {
   const survey = pick(CAT_SURVEYS, round + 3);
   const pair = pick(GAP_PAIRS, round);
