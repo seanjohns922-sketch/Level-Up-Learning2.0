@@ -160,3 +160,29 @@ export function TypedAnswerRow({ label, before, after, ready, waitingNote, onSub
     </div>
   );
 }
+
+/** Cents as the child typed them in the money boxes: 350 -> "$3.50". */
+export const typedMoneyText = (cents: number) => `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+
+/** "$ [3] . [50]": dollars and two-digit cents in their own boxes, so a money answer is typed, not picked. */
+export function MoneyAnswerRow({ label, ready, waitingNote, onSubmit }: { label: string; ready: boolean; waitingNote: string; onSubmit: (cents: number) => void }) {
+  const [dollars, setDollars] = useState("");
+  const [cents, setCents] = useState("");
+  const complete = ready && dollars !== "" && cents.length === 2;
+  const submit = () => {
+    if (complete) onSubmit(Number(dollars) * 100 + Number(cents));
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <div className={`flex flex-wrap items-center justify-center gap-2 rounded-xl bg-[#f0fbf8] px-4 py-4 transition-opacity ${ready ? "" : "opacity-55"}`}>
+        <span className="mr-1 text-[22px] font-extrabold">{label}</span>
+        <span className="text-[34px] font-extrabold text-[#0f2f2a]">$</span>
+        <NumberBox value={dollars} onChange={setDollars} label={`${label} dollars`} disabled={!ready} onEnter={submit} maxLength={3} />
+        <span className="text-[34px] font-extrabold text-[#0f2f2a]">.</span>
+        <NumberBox value={cents} onChange={setCents} label={`${label} cents, two digits`} disabled={!ready} onEnter={submit} maxLength={2} width="w-20" />
+        <DragCheckButton onClick={submit} disabled={!complete} />
+      </div>
+      <p className="m-0 text-center text-[15px] font-bold text-[#3f5f59]">{ready ? "Dollars in the first box, cents in the second." : waitingNote}</p>
+    </div>
+  );
+}

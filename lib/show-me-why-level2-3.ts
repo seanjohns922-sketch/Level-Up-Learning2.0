@@ -292,6 +292,8 @@ const LEVEL3: ByKind<Level3HandsOn> = {
   money: (p) => show(money(0, [...p.pieces].sort((a, b) => b - a), 0, "", "", "cents").plan),
   change: (p) => show(change(p.cost, makeAmount(p.paid - p.cost), "decimal")),
   priceLine: (p) => show(jumps(0, Array.from({ length: p.quantity }, (_, i) => Math.round(p.price * (i + 1) * 100) / 100), { money: "decimal" })),
+  // The shop card's own replay (start at one price, add the other) is the question's.
+  shopTotal: () => null,
   machine: (p) => show({ kind: "tape", cells: p.outputs, rule: `+${p.step}`, given: 1 }),
   decision: (p) => { const stop = stoppingRule(p.rules, p.value); return show({ kind: "decision", value: p.value, rules: p.rules.slice(0, stop + 1).map((rule, i) => ({ text: rule.text, holds: i === stop })), output: Number(p.answer) }); },
 };
@@ -406,7 +408,10 @@ const BY_QUESTION: Partial<Record<Year2QuestionData["kind"], (q: Q, ctx: ShowMeW
     return show(strips({ parts: d, shaded: d, build: true, label: `${d} × 1/${d}`, tone: "right" }), `Copy the part along the whole: ${plural(d, partsWord(d))} make 1 whole.`);
   },
   fraction_compare: (q) => {
-    const right = q.answer === ">" || q.answer === "true" ? (/>/.test(q.statement ?? ">") ? q.leftFraction : q.rightFraction) : q.answer === "<" ? q.rightFraction : q.answer === "=" ? null : (/>/.test(q.statement ?? "") ? q.rightFraction : q.leftFraction);
+    // The bigger fraction of the two shown, whatever the task asked (a symbol, true or false, or the fraction itself).
+    const [left, rightSide] = [fraction(q.leftFraction), fraction(q.rightFraction)];
+    const gap = left && rightSide ? left.n / left.d - rightSide.n / rightSide.d : 0;
+    const right = gap > 0 ? q.leftFraction : gap < 0 ? q.rightFraction : null;
     const why = compareFractions([q.leftFraction, q.rightFraction], right ? [right] : []);
     return why && right ? show(why.plan, `${why.say} ${right} is bigger.`) : why;
   },

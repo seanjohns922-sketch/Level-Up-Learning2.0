@@ -837,11 +837,13 @@ const YEAR3_PROGRAM_RAW: WeekPlan[] = [
           "Use fact knowledge in mixed reasoning and simple 2-step problems"
         ),
         activities: [
-          makeActivity("mixed_word_problem", 2, {
+          // Calculations are typed; only "Which sentence matches?" keeps its choices.
+          makeActivity("typed_response", 2, {
             min: 20,
             max: 200,
             mode: "mult_div_problems",
             operations: ["x", "/"],
+            sourceActivityType: "mixed_word_problem",
           }),
           makeActivity("fact_family", 1, {
             min: 12,

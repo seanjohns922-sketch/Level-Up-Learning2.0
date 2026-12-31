@@ -2,6 +2,7 @@
 
 import NumberLineActivity from "@/components/activities/NumberLineActivity";
 import NumberLinePlace from "@/components/activities/NumberLinePlace";
+import MixedWordProblem from "@/components/activities/MixedWordProblem";
 import { DragTaskCard } from "@/components/drag/DragTaskKit";
 import ChooseJumps from "@/components/level3/hands-on/ChooseJumps";
 import ColumnTrade from "@/components/level3/hands-on/ColumnTrade";
@@ -40,6 +41,7 @@ function badgeOf(plan: Level3HandsOn) {
     case "money": return "Count the money";
     case "change": return "Count up the change";
     case "priceLine": return "Price line";
+    case "shopTotal": return "Shop total";
     case "rows": return plan.sentence ? "Repeated addition" : plan.label === "Row" ? "Arrays" : "Equal groups";
   }
 }
@@ -62,14 +64,24 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
     case "money": return <CountCents plan={plan} {...mark} />;
     case "change": return <CountUpCents plan={plan} {...mark} />;
     case "priceLine": return <PriceLine plan={plan} {...mark} />;
+    case "shopTotal": return null;
   }
 }
 
 /** A Level 3 Number lesson task worked out by hand first (lib/level3-hands-on decides which). */
-export default function Level3HandsOnTask({ plan, question, onCorrect, onWrong }: { plan: Level3HandsOn; question: Year2QuestionData } & Mark) {
+export default function Level3HandsOnTask({ plan, question, fractionSupport = false, onCorrect, onWrong }: {
+  plan: Level3HandsOn;
+  question: Year2QuestionData;
+  /** A fraction line shows its shaded support bar only once the child has placed one wrongly. */
+  fractionSupport?: boolean;
+} & Mark) {
   // The number line keeps its own card; only its flag is new.
   if (plan.kind === "flag" && question.kind === "number_line") return <NumberLineActivity questionData={question} dragFlag onCorrect={onCorrect} onWrong={onWrong} />;
-  if (plan.kind === "flag" && question.kind === "number_line_place") return <NumberLinePlace questionData={question} dragCard onCorrect={onCorrect} onWrong={onWrong} />;
+  if (plan.kind === "flag" && question.kind === "number_line_place") {
+    return <NumberLinePlace questionData={fractionSupport ? question : { ...question, showSupportModel: false }} dragCard onCorrect={onCorrect} onWrong={onWrong} />;
+  }
+  // The shop card keeps its list and operation choice; only its answer is typed.
+  if (plan.kind === "shopTotal" && question.kind === "mixed_word_problem") return <MixedWordProblem questionData={question} typedMoney onCorrect={onCorrect} onWrong={onWrong} />;
   return (
     <DragTaskCard badge={badgeOf(plan)} prompt={question.prompt.replace(/ - /g, " − ")}>
       <Task plan={plan} onCorrect={onCorrect} onWrong={onWrong} />

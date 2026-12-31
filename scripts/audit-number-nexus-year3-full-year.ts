@@ -121,6 +121,18 @@ for (const week of YEAR3_PROGRAM) {
           // A trade the column does not need is refused, never applied.
           const refused = tradeColumn(handsOn, startColumn(handsOn), 0);
           if (!columnNeedsTrade(handsOn, startColumn(handsOn)) && handsOn.operation === "-") assert(!refused.ok, `${lesson.id} accepts a trade nobody needs.`);
+          // Lesson 1 "With Regrouping": every sum carries. Lesson 3 "Across Zeros": 0 tens on top and a ones trade.
+          const [top, bottom] = [handsOn.top, handsOn.bottom];
+          if (lesson.lesson === 1) assert(top.some((digit, index) => digit + bottom[index]! >= 10), `${lesson.id} needs no regrouping: "${question.prompt}"`);
+          if (lesson.lesson === 3) assert(top.length === 3 && top[1] === 0 && top[2]! < bottom[2]!, `${lesson.id} does not subtract across a zero: "${question.prompt}"`);
+        }
+        if (question.kind === "fraction_compare") {
+          // Year 3 compares unit fractions or the same denominator (halves to fifths); never an equal pair.
+          const [left, right] = [question.leftFraction, question.rightFraction].map((text) => text.split("/").map(Number) as [number, number]);
+          assert(left[1]! <= 5 && right[1]! <= 5 && (left[0] === 1 && right[0] === 1 ? left[1] !== right[1] : left[1] === right[1] && left[0] !== right[0]), `${lesson.id} compares ${question.leftFraction} and ${question.rightFraction}.`);
+          const bigger = left[0]! / left[1]! > right[0]! / right[1]! ? question.leftFraction : question.rightFraction;
+          if (question.mode === "visual_compare") assert.equal(question.answer, bigger, `${lesson.id} "Which fraction is bigger?" marks ${question.answer}.`);
+          if (question.mode === "symbol_compare") assert.equal(question.answer, bigger === question.leftFraction ? ">" : "<", `${lesson.id} marks the wrong symbol.`);
         }
         if (question.kind === "build_the_whole" && question.mode !== "pick_whole") {
           // Copy the part: the strip is full at `denominator` copies, and the answer must be what it shows.
@@ -136,6 +148,20 @@ for (const week of YEAR3_PROGRAM) {
           });
           assert.equal(String(handsOn.steps.at(-1)!.result), String(handsOn.response.answer), `${lesson.id} bar model does not lead to the answer: "${question.prompt}"`);
           assert.equal(handsOn.steps.length, week.week === 6 ? 2 : 1, `${lesson.id} has the wrong number of bars.`);
+          // Week 6 answers are typed; Lesson 1 asks "add or take away?" first, Lesson 3 asks for an estimate first.
+          if (week.week === 6) {
+            assert.equal(handsOn.response.type, "number", `${lesson.id} two-step answer is not typed.`);
+            const ask = handsOn.ask;
+            if (lesson.lesson === 1) assert.equal(ask?.kind, "operation", `${lesson.id} never asks add or take away.`);
+            if (lesson.lesson === 3) {
+              assert(ask?.kind === "estimate", `${lesson.id} never asks for an estimate: "${question.prompt}"`);
+              const exact = handsOn.steps.at(-1)!.result;
+              assert(ask.options.includes(ask.answer) && new Set(ask.options).size === 3, `${lesson.id} estimate choices are not three different numbers.`);
+              for (const other of ask.options.filter((value) => value !== ask.answer)) {
+                assert(Math.abs(other - exact) > Math.abs(ask.answer - exact), `${lesson.id} estimate ${other} is as close to ${exact} as the right one.`);
+              }
+            }
+          }
         }
         if (question.kind === "skip_count" && (question.mode === "algorithm_follow" || question.mode === "algorithm_decision")) {
           assert(handsOn?.kind === (question.mode === "algorithm_follow" ? "machine" : "decision"), `${lesson.id} algorithm has no machine: "${question.prompt}"`);
@@ -154,7 +180,7 @@ for (const week of YEAR3_PROGRAM) {
         if (week.week === 9 && question.kind === "mixed_word_problem" && question.mode === "money_equivalence") {
           // Real Australian money only: every piece must have its real picture, or the task is reported here.
           assert(handsOn?.kind === "money", `${lesson.id} money task has no real notes and coins to count: "${question.prompt}" ${JSON.stringify(question.visual)}`);
-          assert(handsOn.response.type === "choice" && handsOn.response.options.includes(String(question.answer)), `${lesson.id} cents choices omit the answer.`);
+          assert(handsOn.response.type === "number" && handsOn.response.answer === question.answer, `${lesson.id} the typed cents are not the answer.`);
         }
         if (week.week === 9 && question.kind === "mixed_word_problem" && /How much change/.test(question.prompt)) {
           assert(handsOn?.kind === "change", `${lesson.id} change task has no count-up: "${question.prompt}"`);

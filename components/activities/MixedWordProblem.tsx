@@ -6,15 +6,19 @@ import type { MixedWordProblemQuestion } from "@/data/activities/year2/lessonEng
 import MoneyContextVisual from "@/components/activities/MoneyContextVisual";
 import { moneyShowsCents, prefixedOption } from "@/lib/money-pieces";
 import ArrayVisual from "@/components/activities/ArrayVisual";
+import { MoneyAnswerRow, typedMoneyText } from "@/components/drag/DragTaskKit";
 
 export default function MixedWordProblem({
   questionData,
   onCorrect,
   onWrong,
+  typedMoney = false,
 }: {
   questionData: MixedWordProblemQuestion;
-  onCorrect?: () => void;
+  onCorrect?: (response?: string) => void;
   onWrong?: (studentAnswer?: string) => void;
+  /** Level 3 Week 9: the dollars and cents are typed after the operation is chosen, not picked. */
+  typedMoney?: boolean;
 }) {
   const needsOperationChoice =
     questionData.mode === "choose_operation" &&
@@ -126,6 +130,16 @@ export default function MixedWordProblem({
         </div>
       ) : null}
 
+      {typedMoney ? (
+        <div className="mt-6">
+          <MoneyAnswerRow
+            label="Total:"
+            ready={operationReady}
+            waitingNote="Choose the operation first."
+            onSubmit={(cents) => (cents === Math.round(questionData.answer * 100) ? onCorrect?.(typedMoneyText(cents)) : onWrong?.(typedMoneyText(cents)))}
+          />
+        </div>
+      ) : (
       <div className={priceBoard ? "mt-4 grid gap-3 sm:grid-cols-2" : "mt-6 grid gap-3"}>
         {questionData.options.map((option) => (
           <button
@@ -145,6 +159,7 @@ export default function MixedWordProblem({
           </button>
         ))}
       </div>
+      )}
     </div>
   );
 }

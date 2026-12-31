@@ -5054,9 +5054,10 @@ function buildMoneyAdditionWrittenMethodLayout(
   };
 }
 
+/** Level 3 Week 5 Lesson 1 "Long Addition (With Regrouping)": every sum carries at least once. */
 function generateLongAdditionOperands(config: GenericConfig): { a: number; b: number } {
   const configuredMax = typeof config.max === "number" ? config.max : 999;
-  const requireCarry = randInt(0, 99) < 55;
+  const requireCarry = true;
   const useThreeDigits = configuredMax >= 100 && randInt(0, 99) < 45;
 
   if (useThreeDigits) {
@@ -5082,16 +5083,28 @@ function generateLongAdditionOperands(config: GenericConfig): { a: number; b: nu
   }
 }
 
-function generateRegroupingSubtractionOperands(
-  config: GenericConfig,
-  preferHarder: boolean
-): { total: number; remove: number } {
+/**
+ * Level 3 Week 5 Lesson 3 "Subtraction Across Zeros": the first number has 0 tens (403, 700) and the
+ * ones need a trade, so the trade has to go across the zero: 1 hundred becomes 10 tens first.
+ */
+function generateAcrossZeroSubtractionOperands(): { total: number; remove: number } {
+  const hundreds = randInt(2, 9);
+  const topOnes = randInt(0, 1) === 0 ? 0 : randInt(1, 8);
+  const total = hundreds * 100 + topOnes;
+  const removeOnes = randInt(topOnes + 1, 9);
+  const removeTens = randInt(1, 9);
+  // At least 1 hundred stays, so the answer is a 3-digit number written under all three columns.
+  const removeHundreds = randInt(0, hundreds - 2);
+  return { total, remove: removeHundreds * 100 + removeTens * 10 + removeOnes };
+}
+
+function generateRegroupingSubtractionOperands(config: GenericConfig): { total: number; remove: number } {
   const configuredMax = typeof config.max === "number" ? config.max : 999;
-  const useThreeDigits = configuredMax >= 100 && randInt(0, 99) < (preferHarder ? 65 : 45);
+  const useThreeDigits = configuredMax >= 100 && randInt(0, 99) < 45;
 
   if (useThreeDigits) {
     while (true) {
-      const total = randInt(preferHarder ? 240 : 140, Math.min(preferHarder ? 899 : 720, configuredMax));
+      const total = randInt(140, Math.min(720, configuredMax));
       const remove = randInt(120, Math.min(399, total - 12));
       const topOnes = total % 10;
       const bottomOnes = remove % 10;
@@ -5104,7 +5117,7 @@ function generateRegroupingSubtractionOperands(
   }
 
   while (true) {
-    const total = randInt(preferHarder ? 62 : 52, 98);
+    const total = randInt(52, 98);
     const remove = randInt(18, total - 11);
     if (total % 10 < remove % 10) {
       return { total, remove };
@@ -6450,7 +6463,7 @@ function buildYear3Week5SubtractionQuestion(
   lesson: Lesson,
   config: GenericConfig
 ): SubtractionStrategyQuestion {
-  const { total, remove } = generateRegroupingSubtractionOperands(config, lesson.lesson === 3);
+  const { total, remove } = lesson.lesson === 3 ? generateAcrossZeroSubtractionOperands() : generateRegroupingSubtractionOperands(config);
   const answer = total - remove;
   return {
     kind: "subtraction_strategy",
@@ -7645,6 +7658,42 @@ function assertPolicyValidation(
   console.error(`[Year2Policy:${context}] ${summary}`);
 }
 
+/**
+ * Level 3 (Year 3, AC9M3N02: halves, thirds, quarters and fifths) compares unit fractions (1/3 and
+ * 1/5) and fractions with the same denominator (2/5 and 4/5) only: no pair needs equivalent fractions, and no pair is equal. The bigger
+ * fraction is on either side, and a true-or-false statement uses > or < so either answer can be right.
+ */
+const YEAR3_COMPARE_DENOMINATORS = [2, 3, 4, 5] as const;
+function buildYear3FractionCompare(mode: "symbol_compare" | "visual_compare" | "true_false"): FractionCompareQuestion {
+  let bigger: string;
+  let smaller: string;
+  if (randInt(0, 1) === 0) {
+    const [low, high] = shuffle([...YEAR3_COMPARE_DENOMINATORS]).slice(0, 2).sort((x, y) => x - y) as [number, number];
+    [bigger, smaller] = [`1/${low}`, `1/${high}`];
+  } else {
+    const denominator = YEAR3_COMPARE_DENOMINATORS[randInt(1, YEAR3_COMPARE_DENOMINATORS.length - 1)]!;
+    const [low, high] = shuffle(Array.from({ length: denominator - 1 }, (_, index) => index + 1)).slice(0, 2).sort((x, y) => x - y) as [number, number];
+    [bigger, smaller] = [`${high}/${denominator}`, `${low}/${denominator}`];
+  }
+  const biggerOnLeft = randInt(0, 1) === 0;
+  const [leftFraction, rightFraction] = biggerOnLeft ? [bigger, smaller] : [smaller, bigger];
+  const symbol = biggerOnLeft ? ">" : "<";
+  if (mode === "true_false") {
+    const statedSymbol = randInt(0, 1) === 0 ? ">" : "<";
+    const statement = `${leftFraction} ${statedSymbol} ${rightFraction}`;
+    return { kind: "fraction_compare", prompt: `True or false: ${statement}`, mode, leftFraction, rightFraction, answer: statedSymbol === symbol ? "true" : "false", statement };
+  }
+  return {
+    kind: "fraction_compare",
+    prompt: mode === "symbol_compare" ? `${leftFraction} ☐ ${rightFraction}` : "Which fraction is bigger?",
+    mode,
+    leftFraction,
+    rightFraction,
+    // "Which fraction is bigger?" offers the two fractions, so its answer is the bigger fraction itself.
+    answer: mode === "symbol_compare" ? symbol : bigger,
+  };
+}
+
 function generateInteractiveQuestion(
   level: SupportedMathLevel,
   activityType: ActivityType,
@@ -8805,6 +8854,7 @@ function generateInteractiveQuestion(
             : "Use the bars or equivalent fractions.",
       };
     }
+    if (level === 3) return buildYear3FractionCompare(mode);
     const pairs = [
       ["1/2", "1/4", ">"],
       ["1/3", "1/2", "<"],

@@ -76,6 +76,10 @@ export default function FillBarModel({ plan, onCorrect, onWrong }: {
   const [note, setNote] = useState("");
   const [result, setResult] = useState("");
   const [resultWrong, setResultWrong] = useState(false);
+  // W6 L1: the operation of the current step, once the child has chosen it rightly. W6 L3: the estimate.
+  const [chosenStep, setChosenStep] = useState<number | null>(null);
+  const [estimated, setEstimated] = useState(false);
+  const [askNote, setAskNote] = useState("");
 
   const step = plan.steps[stepIndex]!;
   const last = stepIndex === plan.steps.length - 1;
@@ -83,6 +87,28 @@ export default function FillBarModel({ plan, onCorrect, onWrong }: {
   const placedCount = Object.keys(filled).length;
   const barDone = placedCount === 2;
   const says = `${step.from} ${minus(step.sign)} ${step.change} = ?`;
+  const ask = plan.ask;
+  // The bar (which shows the operation by its shape) waits until the question before it is answered.
+  const open = !ask || (ask.kind === "operation" ? chosenStep === stepIndex : estimated);
+
+  function chooseOperation(sign: BarStep["sign"]) {
+    if (sign === step.sign) {
+      setChosenStep(stepIndex);
+      setAskNote("");
+      return;
+    }
+    setAskNote(`Not quite. Read that part of the story again: does ${step.change} make the amount bigger or smaller?`);
+  }
+
+  function chooseEstimate(value: number) {
+    if (ask?.kind !== "estimate") return;
+    if (value === ask.answer) {
+      setEstimated(true);
+      setAskNote("");
+      return;
+    }
+    setAskNote(`Not quite. Round each number to the nearest ten (${ask.rounded.join(", ")}), then follow the story.`);
+  }
 
   function place(value: number, slot: Slot | null) {
     if (barDone) return;
@@ -132,6 +158,45 @@ export default function FillBarModel({ plan, onCorrect, onWrong }: {
         </div>
       ) : null}
 
+      {ask?.kind === "estimate" ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#f0fbf8] px-4 py-3">
+          <span className="text-[14px] font-extrabold uppercase tracking-[0.1em] text-[#0f766e]">Estimate first</span>
+          {estimated ? (
+            <span className="rounded-xl bg-[#0f766e] px-4 py-2 font-[family-name:var(--font-display)] text-[22px] font-black text-white">About {ask.answer}</span>
+          ) : (
+            <>
+              <span className="text-[17px] font-bold text-[#3f5f59]">About how many will it be?</span>
+              {ask.options.map((value) => (
+                <button key={value} type="button" data-estimate={value} onClick={() => chooseEstimate(value)} className="min-h-[56px] rounded-xl border-2 border-b-[5px] border-[#0f766e] bg-white px-5 font-[family-name:var(--font-display)] text-[22px] font-black text-[#134e4a]">
+                  About {value}
+                </button>
+              ))}
+            </>
+          )}
+          {estimated ? <span className="flex-1 text-[17px] font-bold text-[#3f5f59]">Now work it out exactly. Your answer should be close to {ask.answer}.</span> : null}
+        </div>
+      ) : null}
+
+      {ask?.kind === "operation" && chosenStep !== stepIndex ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#f0fbf8] px-4 py-3">
+          <span className="text-[14px] font-extrabold uppercase tracking-[0.1em] text-[#0f766e]">Step {stepIndex + 1}</span>
+          <span className="text-[17px] font-bold text-[#3f5f59]">{stepIndex === 0 ? "What happens first:" : "What happens next:"} add or take away {step.change}?</span>
+          {(["+", "-"] as const).map((sign) => (
+            <button key={sign} type="button" data-operation={sign} onClick={() => chooseOperation(sign)} className="min-h-[56px] rounded-xl border-2 border-b-[5px] border-[#0f766e] bg-white px-6 font-[family-name:var(--font-display)] text-[22px] font-black text-[#134e4a]">
+              {sign === "+" ? "Add" : "Take away"}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {askNote ? (
+        <div aria-live="polite" className="flex items-center gap-2 rounded-xl bg-[#fff7ed] px-4 py-3 text-[17px] font-bold text-[#9a3412]">
+          <span className="flex-1">{askNote}</span>
+          <ReadAloudBtn text={askNote} />
+        </div>
+      ) : null}
+
+      {open ? (<>
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-[14px] font-extrabold uppercase tracking-[0.1em] text-[#0f766e]">{plan.knownFact ? "Known fact" : `Step ${stepIndex + 1} numbers`}</span>
         {plan.knownFact ? <span className="rounded-xl bg-[#0f2f2a] px-4 py-2 font-[family-name:var(--font-display)] text-[24px] font-black text-white">{plan.knownFact}</span> : null}
@@ -177,10 +242,12 @@ export default function FillBarModel({ plan, onCorrect, onWrong }: {
           label={`${step.from} ${minus(step.sign)} ${step.change} =`}
           ready={barDone}
           waitingNote="The answer opens when both numbers are in the bar."
+          maxLength={4}
           onCorrect={onCorrect}
           onWrong={onWrong}
         />
       )}
+      </>) : null}
     </div>
   );
 }

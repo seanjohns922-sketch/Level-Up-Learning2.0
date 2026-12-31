@@ -1,6 +1,6 @@
 "use client";
 
-import { ChoiceRow, TypedAnswerRow } from "@/components/drag/DragTaskKit";
+import { ChoiceRow, MoneyAnswerRow, TypedAnswerRow, typedMoneyText } from "@/components/drag/DragTaskKit";
 import type { Level3Response } from "@/lib/level3-hands-on";
 import { prefixedOption } from "@/lib/money-pieces";
 
@@ -20,7 +20,6 @@ export default function ResponseRow({ response, label, ready, waitingNote, cents
   onCorrect?: (response?: string) => void;
   onWrong?: (studentAnswer?: string) => void;
 }) {
-  const mark = (given: string) => (given === String(response.answer) ? onCorrect?.(given) : onWrong?.(given));
   if (response.type === "choice") {
     // Options show with their prefix ("$2.50"); the mark compares the lesson's own value.
     const shown = response.options.map((option) => prefixedOption(option, response.prefix, cents));
@@ -29,5 +28,12 @@ export default function ResponseRow({ response, label, ready, waitingNote, cents
       return value === String(response.answer) ? onCorrect?.(option) : onWrong?.(option);
     }} />;
   }
-  return <TypedAnswerRow label={label} ready={ready} waitingNote={waitingNote} onSubmit={(typed) => mark(String(typed))} maxLength={maxLength} />;
+  if (response.type === "money") {
+    return <MoneyAnswerRow label={label} ready={ready} waitingNote={waitingNote} onSubmit={(cents) => {
+      const typed = typedMoneyText(cents);
+      return cents === Math.round(response.answer * 100) ? onCorrect?.(typed) : onWrong?.(typed);
+    }} />;
+  }
+  const answer = String(response.answer);
+  return <TypedAnswerRow label={label} ready={ready} waitingNote={waitingNote} onSubmit={(typed) => (String(typed) === answer ? onCorrect?.(String(typed)) : onWrong?.(String(typed)))} maxLength={maxLength} />;
 }
