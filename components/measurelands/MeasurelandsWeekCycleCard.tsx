@@ -11,6 +11,7 @@ import { Engine, Wheels } from "@/components/measurelands/MeasurelandsDaysTrain"
 import { useLessonLevel } from "@/lib/level1-look";
 import { WEEK_DAYS } from "@/lib/measurelands-ground-scenes";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { useQuizPicks } from "@/lib/quiz-picks";
 
 type WeekTask = Extract<PracticeTask, { kind: "weekCycle" }>;
 type DayCard = { id: string; imageSrc?: string; label: string };
@@ -732,7 +733,8 @@ function TrainBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorre
   return (
     <Shell badge={task.badgeLabel ?? "Build the Week"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <Train cars={expected.map((_, i) => (picked[i] ? byId(picked[i]!) ?? null : null))} nextGap={picked.length} />
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      {/* Room between cards, so each card's read-aloud button sits clear of the next card. */}
+      <div className="flex flex-wrap items-center justify-center gap-5">
         {items.filter((d) => !picked.includes(d.id)).map((d) => (
           <OrderPiece key={d.id} handsOn label={`Put ${d.label} on the train`} onPick={() => pick(d.id)} disabled={locked} className="rounded-2xl" speak={{ text: d.label, className: "-right-1 -top-1" }}>
             <TrainCard card={d} />
@@ -748,9 +750,16 @@ function TrainGapScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect
   const cars = task.scene === "next" ? [...(task.sequence ?? []), null] : task.strip ?? [];
   const gap = cars.findIndex((card) => card === null);
   const [placed, setPlaced] = useState<DayCard | null>(null);
+  // A weekly quiz shows the child's pick on the train, right or wrong, without marking it.
+  const quiz = useQuizPicks();
   function choose(card: DayCard) {
     if (placed) return;
-    if (card.id !== task.correctOptionId) return onWrong(card.label);
+    const right = card.id === task.correctOptionId;
+    if (quiz) {
+      setPlaced(card);
+      return right ? onCorrect() : onWrong(card.label);
+    }
+    if (!right) return onWrong(card.label);
     setPlaced(card);
     window.setTimeout(onCorrect, 750);
   }

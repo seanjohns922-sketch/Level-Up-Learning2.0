@@ -505,7 +505,9 @@ function PositionDropScene({ anchorObject, moverObject, spots, placed, locked, m
                     ? "sp-pos-shake border-rose-400 bg-rose-500/20"
                     : "border-cyan-200/85 bg-cyan-100/10 shadow-[0_0_22px_rgba(103,232,249,0.4)] hover:border-cyan-200 hover:bg-cyan-100/20 data-[drag-over]:border-yellow-200 data-[drag-over]:bg-yellow-100/25",
               ].join(" ")}
-              style={{ left: `calc(50% + ${at.dx}px)`, top: `calc(50% + ${at.dy}px)`, transform: "translate(-50%,-50%)", zIndex: spot.relation === "behind" ? 5 : 25 }}
+              // Behind, and an empty in-front spot, sit under the reference object, so their dashed outlines never
+              // cross it; the object takes no taps, so a tap on it still reaches the spot.
+              style={{ left: `calc(50% + ${at.dx}px)`, top: `calc(50% + ${at.dy}px)`, transform: "translate(-50%,-50%)", zIndex: spot.relation === "behind" ? 5 : spot.relation === "in-front" && !filled ? 15 : 25 }}
             >
               {filled ? <span className="block" style={{ transform: `scale(${at.scale})` }}><PositionObjectVisual nameTag objectId={moverObject} className="h-14 w-14 sm:h-16 sm:w-16" /></span> : null}
             </button>
