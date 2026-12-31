@@ -51,7 +51,7 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
         <ChanceVisual visual={task.visual} hideCounts={levelFour} onLight={level === 6} />
       ) : null}
       {onLine ? <PlaceOnScale task={task} onChoose={choose} /> : diceTap ? (
-        <DiceTapGrid plan={diceTap} locked={picked !== null} onAnswer={(typed, correct) => choose(correct ? task.answer : typed)} />
+        <DiceTapGrid plan={diceTap} locked={picked !== null} reveal={false} onAnswer={(typed, correct) => choose(correct ? task.answer : typed)} />
       ) : typedKind ? (
         <ChanceTypedAnswer kind={typedKind} options={task.options} locked={false} onAnswer={choose} />
       ) : (

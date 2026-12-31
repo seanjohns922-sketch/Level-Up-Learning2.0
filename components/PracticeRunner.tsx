@@ -1232,6 +1232,11 @@ export function PracticeRunner({
           ? ((task as McqTask).feedback?.wrong ?? null)
           : ((task as McqTask).feedback?.correct ?? null)
         : null;
+  // Level 5: before an answer, the bar's hint is the method line, never the "Correct. …" line,
+  // which names the answer.
+  const hudHint = /^y5-/.test(liveContext?.lessonId ?? "") && task.kind === "mcq" && status !== "correct"
+    ? ((task as McqTask).feedback?.wrong ?? null)
+    : hint;
   const statusMessage =
     status === "correct"
       ? hint ?? (completionMode === "time_only" ? "✓ Correct! Keep going!" : "✓ Correct! Keep going!")
@@ -1558,7 +1563,7 @@ export function PracticeRunner({
             xpDisplayMax={hudXPMax}
             xpDisplayLabel={hudXPLabel}
             xpDisplayRightLabel={hudXPRightLabel}
-            hint={hint}
+            hint={hudHint}
             comboCount={comboCount}
             realmId={realmId}
             onLearnSkill={groundGuide || lowerGuide || nativeGuide || lessonHelp ? () => { helpOpenRef.current = true; setHelpOpen(true); } : undefined}

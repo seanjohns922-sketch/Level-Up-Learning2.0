@@ -62,7 +62,7 @@ export default function ChanceCompareToolsCard({ task, onCorrect, onWrong }: { t
         {/* Tools side by side */}
         <div className="chance-compare-tools flex flex-wrap items-start justify-center gap-4 rounded-xl border border-[#e4d8f5] bg-[#faf7ff] p-4">
           {task.tools.map((tool, i) => (
-            <div key={i} className={`chance-compare-tool flex flex-col items-center gap-1${wideCharts ? " min-w-[15rem] flex-1 basis-[15rem]" : ""}`}>
+            <div key={i} className={`chance-compare-tool flex flex-col items-center gap-1${wideCharts ? " min-w-[15rem] flex-1 basis-[15rem] [&>.chance-visual]:self-stretch" : ""}`}>
               <span className="rounded-full bg-[#6d3f9c] px-3 py-1 text-xs font-black uppercase tracking-wide text-white">{tool.label}</span>
               <ChanceVisual visual={tool.visual} />
               {tool.caption ? <span className="text-sm font-bold text-[#3a2f52]">{tool.caption}</span> : null}

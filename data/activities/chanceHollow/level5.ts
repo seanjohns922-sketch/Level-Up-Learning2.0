@@ -740,7 +740,10 @@ const investigationSpinner = fresh(() => {
   const [major, second, third] = shuffle(COLOURS).slice(0, 3) as [string, string, string];
   const majorCount = randInt(3, 5);
   const secondCount = randInt(1, majorCount - 1);
-  return { kind: "chanceAutoTally", prompt: "Predict, run and record the uneven spinner investigation.", tool: "spinner", draw: shuffle([...Array(majorCount).fill(major), ...Array(secondCount).fill(second), third] as string[]), spins: randInt(24, 40), labels: [{ key: major, name: cap(NAMES[major]!), colour: major }, { key: second, name: cap(NAMES[second]!), colour: second }, { key: third, name: cap(NAMES[third]!), colour: third }], mode: "predictMost" };
+  const parts = majorCount + secondCount + 1;
+  // The prediction is marked against the spinner's parts (CH5-05), so the feedback says so.
+  return { kind: "chanceAutoTally", prompt: "Predict, run and record the uneven spinner investigation.", tool: "spinner", draw: shuffle([...Array(majorCount).fill(major), ...Array(secondCount).fill(second), third] as string[]), spins: randInt(24, 40), labels: [{ key: major, name: cap(NAMES[major]!), colour: major }, { key: second, name: cap(NAMES[second]!), colour: second }, { key: third, name: cap(NAMES[third]!), colour: third }], mode: "predictMost",
+    feedback: { correct: `Yes. ${cap(NAMES[major]!)} has ${majorCount} of the ${parts} parts, more than any other colour, so it is the best prediction.`, wrong: `Predict from the spinner: ${NAMES[major]} has ${majorCount} of the ${parts} parts, more than any other colour.` } };
 });
 const investigationCoin = fresh(() => ({ kind: "chanceAutoTally", prompt: "Run and compare two fair-coin investigations, then defend what the relative frequencies show.", tool: "coin", draw: ["heads", "tails"], spins: randInt(20, 40), labels: [{ key: "heads", name: "Heads" }, { key: "tails", name: "Tails" }], mode: "compareFrequencies" }));
 const investigationDie = fresh(() => ({ kind: "chanceSpinTally", prompt: "Run the die investigation and record every result, then find a relative frequency.", tool: "die", draw: ["1", "2", "3", "4", "5", "6"], spins: randInt(18, 36), labels: [1, 2, 3, 4, 5, 6].map((value) => ({ key: String(value), name: String(value) })), followUpKey: String(randInt(1, 6)) }));
@@ -808,7 +811,9 @@ const verdictFrequency = fresh(() => {
   const name = winner ? topName : pick(items);
   const count = counts[items.indexOf(name)]!;
   const answer = `${count}/${total}`;
-  return mcq(`Back the verdict with evidence. What fraction of all ${total} results were ${name}?`, answer,
+  // "were 5s", "were red": a die face or a colour, read in the middle of the sentence.
+  const results = /^\d$/.test(name) ? `${name}s` : name.toLowerCase();
+  return mcq(`Back the verdict with evidence. What fraction of all ${total} results were ${results}?`, answer,
     [`${total}/${count}`, `${count}/${total - count}`, `${total - count}/${total}`],
     `Correct. ${name} has ${count} of the ${total} results: ${count}/${total}.`, `Count ${name}'s results, then write that over all ${total} results.`, visual);
 });
