@@ -174,7 +174,7 @@ function TurnRay({ type, value, onChange }: { type: "line" | "point"; value: num
  * and the angle left over (orange, unlabelled) is the one to find. The box opens once the ray is set.
  * Marked against the same answer as before ("65", "65°", "65 degrees").
  * ───────────────────────────────────────────────────────────────────────────*/
-function TurnRayScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+function TurnRayScene({ task, onCorrect, onWrong, weeklyQuiz }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; weeklyQuiz: boolean }) {
   const [deg, setDeg] = useState(0);
   const d = task.diagram!;
   const known = d.sectors.filter((sector) => !sector.unknown);
@@ -187,13 +187,14 @@ function TurnRayScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect
         <div className={panel}>
           {ctxLine(task)}
           <TurnRay type={d.type === "point" ? "point" : "line"} value={deg} onChange={setDeg} />
-          <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{d.type === "line" ? "Angles on a straight line add to 180°." : "Angles around a point add to 360°."}</p>
+          {/* A weekly quiz gives no help: the lesson states the rule and the method, the quiz does not. */}
+          {weeklyQuiz ? null : <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{d.type === "line" ? "Angles on a straight line add to 180°." : "Angles around a point add to 360°."}</p>}
         </div>
         <div className="grid gap-3">
           <div className="rounded-[18px] border border-[rgba(214,184,108,0.5)] bg-white px-4 py-3 text-[15px] font-bold leading-snug text-[#2c1c07]">
             <div className="text-[12px] font-black uppercase tracking-[0.12em] text-[#7c4a12]">Known angles</div>
             <div className="mt-1 text-xl font-black text-[#5b21b6]">{known.map((sector) => sector.label).join(" + ")}</div>
-            <div className={`mt-1 text-[14px] font-bold ${set ? "text-[#15803d]" : "text-[#7a5d33]"}`} aria-live="polite">{set ? "Set. The orange angle is the one to find." : "Turn the ray until your purple angle is all the known angles together."}</div>
+            <div className={`mt-1 text-[14px] font-bold ${set ? "text-[#15803d]" : "text-[#7a5d33]"}`} aria-live="polite">{set ? "Set. The orange angle is the one to find." : weeklyQuiz ? "Turn the ray, then type the orange angle." : "Turn the ray until your purple angle is all the known angles together."}</div>
           </div>
           <MeasureTypedNumber label="What is the orange angle?" unit="°" answer={answer} ready={set} waitingNote="Turn the ray first." onCorrect={onCorrect} onWrong={onWrong} />
         </div>
@@ -202,7 +203,7 @@ function TurnRayScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect
   );
 }
 
-function FindScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+function FindScene({ task, onCorrect, onWrong, weeklyQuiz }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; weeklyQuiz: boolean }) {
   const d = task.diagram!;
   const answer = task.answerDeg ?? 0;
   const total = task.total ?? (d.type === "line" ? 180 : 360);
@@ -217,7 +218,7 @@ function FindScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: (
         ) : (
           <AngleDiagram type={d.type} sectors={d.sectors} revealDeg={solved ? answer : undefined} />
         )}
-        <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{diagramFact(d.type)}</p>
+        {weeklyQuiz ? null : <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{diagramFact(d.type)}</p>}
       </div>
       {!solved ? (
         <Keypad answer={answer} onCorrect={() => setSolved(true)} onWrong={onWrong} />
@@ -234,12 +235,12 @@ function FindScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: (
   );
 }
 
-function WhichScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+function WhichScene({ task, onCorrect, onWrong, weeklyQuiz }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; weeklyQuiz: boolean }) {
   const d = task.diagram!;
   const [wrong, setWrong] = useState<number | null>(null);
   return (
     <Shell badge={task.badgeLabel ?? "Which Answer Is Correct?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className={panel}>{ctxLine(task)}<AngleDiagram type={d.type} sectors={d.sectors} /><p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{diagramFact(d.type, true)}</p></div>
+      <div className={panel}>{ctxLine(task)}<AngleDiagram type={d.type} sectors={d.sectors} />{weeklyQuiz ? null : <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{diagramFact(d.type, true)}</p>}</div>
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((n) => (
           <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : (setWrong(n), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === n ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
@@ -336,15 +337,15 @@ function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => voi
   );
 }
 
-export function MeasurelandsAngleReasonCard({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsAngleReasonCard({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: AngleTask; onCorrect: () => void; onWrong: () => void; weeklyQuiz?: boolean }) {
   // Level 6 lessons and weekly quizzes turn the ray before typing the missing angle.
-  if (turnRayTask(useLessonLevel(), task)) return <TurnRayScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (turnRayTask(useLessonLevel(), task)) return <TurnRayScene task={task} onCorrect={onCorrect} onWrong={onWrong} weeklyQuiz={weeklyQuiz} />;
   // Crossing lines are Level 6 only.
   if (task.diagram?.type === "cross") return <CrossScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
-    case "find": return <FindScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "which": return <WhichScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "find": return <FindScene task={task} onCorrect={onCorrect} onWrong={onWrong} weeklyQuiz={weeklyQuiz} />;
+    case "which": return <WhichScene task={task} onCorrect={onCorrect} onWrong={onWrong} weeklyQuiz={weeklyQuiz} />;
     default: return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   }
 }

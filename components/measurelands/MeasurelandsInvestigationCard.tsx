@@ -14,9 +14,16 @@ const STRAT_COLOR: Record<string, string> = {
   Plan: "#a16207",
 };
 
+/** A number answer with a unit ("60 m²", "8 bows", "55°"), which a weekly quiz asks the child to type. A time ("10:30 am") stays a choice. */
+function typedAnswer(answer: string): { value: string; gap: string; unit: string } | null {
+  const m = answer.match(/^(\d+(?:\.\d+)?)(\s?)([a-zA-Z°²³]+)$/);
+  return m ? { value: m[1]!, gap: m[2]!, unit: m[3]! } : null;
+}
+
 /**
  * In a weekly quiz (investigations are Level 6 only) no part is marked on the spot: each pick is kept,
- * the next part opens, and the whole investigation is right only if every part is.
+ * the next part opens, and the whole investigation is right only if every part is. A number answer is
+ * typed, and the part's strategy chip is hidden, so the quiz does not name the maths to use.
  */
 export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: InvestigationTask; onCorrect: () => void; onWrong: () => void; weeklyQuiz?: boolean }) {
   const parts = task.parts ?? [];
@@ -26,7 +33,9 @@ export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weekly
   const [solved, setSolved] = useState<string[]>([]); // answers of completed parts, in order
   const [phase, setPhase] = useState<"parts" | "reflect">("parts");
   const [picked, setPicked] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
   const part = parts[idx];
+  const typedPart = weeklyQuiz && part ? typedAnswer(part.answer) : null;
   const stratColor = part ? STRAT_COLOR[part.strategy] ?? "#5b21b6" : "#5b21b6";
 
   const pick = (o: string) => {
@@ -35,6 +44,7 @@ export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weekly
       if (solved.length >= parts.length) return;
       const nextSolved = [...solved, o];
       setSolved(nextSolved);
+      setTyped("");
       if (idx + 1 < parts.length) setIdx(idx + 1);
       else if (nextSolved.every((answer, i) => answer === parts[i]?.answer)) onCorrect();
       else onWrong();
@@ -114,7 +124,7 @@ export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weekly
               <ul className="space-y-1">
                 {solved.map((ans, i) => (
                   <li key={i} className="flex items-center justify-between gap-2 text-[14px] font-bold text-[#2c1c07]">
-                    <span className="text-[#5b7a52]">{parts[i]?.spec ?? parts[i]?.strategy}</span>
+                    <span className="text-[#5b7a52]">{weeklyQuiz ? `Part ${i + 1}` : parts[i]?.spec ?? parts[i]?.strategy}</span>
                     <span className={`font-black ${weeklyQuiz ? "text-[#2c1c07]" : "text-[#166534]"}`}>{ans}</span>
                   </li>
                 ))}
@@ -124,7 +134,11 @@ export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weekly
         </div>
         <div className="flex flex-col justify-center rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
           <div className="mb-2 flex items-center justify-between">
-            <span className="rounded-full px-3 py-1 text-[12px] font-black uppercase tracking-wide text-white" style={{ background: stratColor }}>{part?.strategy}</span>
+            {weeklyQuiz ? (
+              <span className="rounded-full bg-[rgba(91,33,182,0.08)] px-3 py-1 text-[12px] font-black uppercase tracking-wide text-[#5b21b6]">Part {idx + 1} of {parts.length}</span>
+            ) : (
+              <span className="rounded-full px-3 py-1 text-[12px] font-black uppercase tracking-wide text-white" style={{ background: stratColor }}>{part?.strategy}</span>
+            )}
             <div className="flex gap-1.5">{parts.map((_, i) => <span key={i} className={`h-2.5 w-6 rounded-full ${i < idx ? (weeklyQuiz ? "bg-[#a78bfa]" : "bg-[#16a34a]") : i === idx ? "bg-[#5b21b6]" : "bg-[rgba(124,58,237,0.2)]"}`} />)}</div>
           </div>
           {part?.note && <p className="mb-2 rounded-[14px] bg-[rgba(124,58,237,0.06)] px-3 py-2 text-[14px] font-bold text-[#5b21b6]">{part.note}</p>}
@@ -135,8 +149,36 @@ export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weekly
       {weeklyQuiz && solved.length >= parts.length ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[rgba(214,184,108,0.45)] bg-white px-4 py-3">
           <p role="status" className="font-bold text-[#2c1c07]">✓ Answers recorded. You can change them before you submit.</p>
-          <button type="button" onClick={() => { setSolved([]); setIdx(0); }} className="rounded-[18px] border-2 border-[rgba(214,184,108,0.6)] bg-[#fffaf0] px-4 py-2 font-black text-[#7c4a12]">Change my answers</button>
+          <button type="button" onClick={() => { setSolved([]); setIdx(0); setTyped(""); }} className="rounded-[18px] border-2 border-[rgba(214,184,108,0.6)] bg-[#fffaf0] px-4 py-2 font-black text-[#7c4a12]">Change my answers</button>
         </div>
+      ) : typedPart ? (
+        <form
+          className="flex flex-wrap items-center justify-center gap-3 rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 py-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = typed.replace(/,/g, "").trim();
+            if (!/^\d+(?:\.\d+)?$/.test(value)) return;
+            pick(`${Number(value)}${typedPart.gap}${typedPart.unit}`);
+          }}
+        >
+          <label className="flex items-center gap-2 text-2xl font-black text-[#2c1c07]">
+            <span className="sr-only">Your answer</span>
+            <input
+              key={idx}
+              autoFocus
+              inputMode="decimal"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              aria-label="Type your answer"
+              placeholder="?"
+              className="h-14 w-40 rounded-[16px] border-2 border-[rgba(214,184,108,0.7)] bg-white px-3 text-center text-2xl font-black text-[#2c1c07] outline-none focus:border-[#7c3aed]"
+            />
+            <span>{typedPart.unit}</span>
+          </label>
+          <button type="submit" disabled={!/^\d[\d,]*(?:\.\d+)?$/.test(typed.trim())} className="min-h-14 rounded-[18px] bg-[#7c3aed] px-6 text-lg font-black text-white shadow-[0_10px_22px_rgba(124,58,237,0.22)] disabled:opacity-40">
+            {idx + 1 < parts.length ? "Next part" : "Done"}
+          </button>
+        </form>
       ) : <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {(part?.options ?? []).map((o) => (
           <button key={o} type="button" onClick={() => pick(o)} className={`relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>

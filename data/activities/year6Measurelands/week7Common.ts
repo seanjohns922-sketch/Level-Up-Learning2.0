@@ -51,12 +51,14 @@ export function areaOrPerimeterSolve(): InvestigationTask {
 }
 
 /** Lesson 1: two measurements in different units; convert first, then solve. */
-export function convertThenSolve(): InvestigationTask {
-  const job = choose([
+export const CONVERT_SOLVE_COUNT = 3;
+export function convertThenSolve(jobIndex?: number): InvestigationTask {
+  const jobs = [
     { title: "Cut the Ribbon", emoji: "🎀", fact: (n: number, k: number) => `A ribbon is ${n / 100} m long. Each bow needs ${k} cm.`, total: [150, 200, 240, 300], piece: [20, 25, 30, 50], from: "m", to: "cm", f: 100, ask: "How many bows can be made?", unit: "bows" },
     { title: "Fill the Cups", emoji: "🥤", fact: (n: number, k: number) => `A jug holds ${n / 1000} L. Each cup holds ${k} mL.`, total: [1500, 2000, 3000], piece: [250, 300, 500], from: "L", to: "mL", f: 1000, ask: "How many cups can be filled?", unit: "cups" },
     { title: "Pack the Flour", emoji: "🧁", fact: (n: number, k: number) => `A sack holds ${n / 1000} kg of flour. Each bag holds ${k} g.`, total: [2000, 3000, 4000], piece: [250, 500], from: "kg", to: "g", f: 1000, ask: "How many bags can be filled?", unit: "bags" },
-  ]);
+  ];
+  const job = jobIndex === undefined ? choose(jobs) : jobs[jobIndex % jobs.length]!;
   let total = choose(job.total), piece = choose(job.piece), guard = 0;
   while (total % piece !== 0 && guard < 30) { total = choose(job.total); piece = choose(job.piece); guard += 1; }
   if (total % piece !== 0) { total = job.total[0]!; piece = job.piece.find((k) => job.total[0]! % k === 0) ?? job.piece[0]!; }
@@ -115,12 +117,15 @@ export function gaugeConvert(jobIndex = randInt(GAUGE_CONVERT_JOBS.length)): Too
  * Professor Gauge's number is right but its unit is wrong (Lesson 2 and its quiz). Each job is its own
  * scenario, and its picture shows the unit Gauge wrote, so it matches the card without naming the fix.
  */
+// Every choice has the same form and names a unit ("His answer should be an area, in m²"), so only
+// knowing what is being measured decides it; Gauge's own unit is never a choice.
+const should = (quantity: string, unit: string) => `His answer should be ${quantity}, in ${unit}`;
 const GAUGE_UNIT_JOBS: ReadonlyArray<(a: number, b: number) => { label: string; icon: string; story: string; right: string; wrongs: [string, string]; fix: string }> = [
-  (a, b) => ({ label: `${a * b} m`, icon: "m-tape", story: `A rug is ${a} m long and ${b} m wide. Professor Gauge says it covers ${a * b} m of floor.`, right: "Floor covered is an area, so it is in m²", wrongs: ["He should have added the two sides", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} m², an area.` }),
-  (a, b) => ({ label: `${2 * (a + b)} m²`, icon: "m-area", story: `A track is ${a} m long and ${b} m wide. Professor Gauge says one lap is ${2 * (a + b)} m².`, right: "A distance around is in m, not m²", wrongs: ["He should have multiplied the sides", "He forgot to change to one unit first"], fix: `${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m, a distance.` }),
-  (a, b) => ({ label: `${a * b} m`, icon: "m-tape", story: `${a} buckets each pour ${b} L into a tank. Professor Gauge says the tank holds ${a * b} m of water.`, right: "Water poured in is a capacity, in L", wrongs: ["He should have added the two numbers", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} L of water.` }),
-  (a, b) => ({ label: `${a * b} L`, icon: "m-capacity", story: `${a} boxes each weigh ${b} kg. Professor Gauge says the boxes weigh ${a * b} L altogether.`, right: "Weight is a mass, so it is in kg", wrongs: ["He should have added the two numbers", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} kg altogether.` }),
-  (a, b) => ({ label: `${a * b} km`, icon: "m-tape", story: `A bus trip has ${a} legs, each ${b} minutes long. Professor Gauge says the trip takes ${a * b} km.`, right: "How long a trip takes is a time, in minutes", wrongs: ["He should have added the two numbers", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} minutes.` }),
+  (a, b) => ({ label: `${a * b} m`, icon: "m-tape", story: `A rug is ${a} m long and ${b} m wide. Professor Gauge says it covers ${a * b} m of floor.`, right: should("an area", "m²"), wrongs: [should("a volume", "m³"), should("a capacity", "L")], fix: `Floor covered is an area: ${a} × ${b} = ${a * b} m².` }),
+  (a, b) => ({ label: `${2 * (a + b)} m²`, icon: "m-area", story: `A track is ${a} m long and ${b} m wide. Professor Gauge says one lap is ${2 * (a + b)} m².`, right: should("a length", "m"), wrongs: [should("a volume", "m³"), should("a mass", "kg")], fix: `A lap is a distance around: ${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m.` }),
+  (a, b) => ({ label: `${a * b} m`, icon: "m-tape", story: `${a} buckets each pour ${b} L into a tank. Professor Gauge says the tank holds ${a * b} m of water.`, right: should("a capacity", "L"), wrongs: [should("a mass", "kg"), should("an area", "m²")], fix: `Water poured in is a capacity: ${a} × ${b} = ${a * b} L.` }),
+  (a, b) => ({ label: `${a * b} L`, icon: "m-capacity", story: `${a} boxes each weigh ${b} kg. Professor Gauge says the boxes weigh ${a * b} L altogether.`, right: should("a mass", "kg"), wrongs: [should("a length", "m"), should("an area", "m²")], fix: `Weight is a mass: ${a} × ${b} = ${a * b} kg altogether.` }),
+  (a, b) => ({ label: `${a * b} km`, icon: "m-tape", story: `A bus trip has ${a} legs, each ${b} minutes long. Professor Gauge says the trip takes ${a * b} km.`, right: should("a time", "minutes"), wrongs: [should("a length", "m"), should("a mass", "kg")], fix: `How long a trip takes is a time: ${a} × ${b} = ${a * b} minutes.` }),
 ];
 export const GAUGE_UNIT_COUNT = GAUGE_UNIT_JOBS.length;
 

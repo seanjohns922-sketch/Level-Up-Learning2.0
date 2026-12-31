@@ -611,7 +611,7 @@ function TaskRendererInner({
     case "metricConvert":
       return wrapMeasurelands(<MeasurelandsMetricConvertCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "angleReason":
-      return wrapMeasurelands(<MeasurelandsAngleReasonCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsAngleReasonCard key={k} task={t} onCorrect={onC} onWrong={onW} weeklyQuiz={weeklyQuiz} />);
     case "investigation":
       return wrapMeasurelands(<MeasurelandsInvestigationCard key={k} task={t} onCorrect={onC} onWrong={onW} weeklyQuiz={weeklyQuiz} />);
     case "temperature":
