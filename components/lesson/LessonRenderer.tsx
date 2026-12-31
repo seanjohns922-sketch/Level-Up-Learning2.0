@@ -71,6 +71,8 @@ type LessonRendererProps = {
   onWrong?: (studentAnswer?: string, step?: WrongStep) => void;
   renderMode?: "lesson" | "quiz";
   realmId?: string;
+  /** Level 6 outlines each empty fraction box (TypedResponseActivity). */
+  outlineFractionBoxes?: boolean;
 };
 
 function RecoveryCard({
@@ -273,6 +275,7 @@ function LessonRendererInner({
   onWrong,
   renderMode = "lesson",
   realmId,
+  outlineFractionBoxes,
 }: LessonRendererProps) {
   const safeQuestion = isLessonQuestionSafe(activity, questionData)
     ? questionData
@@ -622,6 +625,7 @@ function LessonRendererInner({
             onWrong={onWrong}
             renderMode={renderMode}
             realmId={realmId}
+            outlineFractionBoxes={outlineFractionBoxes}
           />
         );
       }
@@ -662,6 +666,7 @@ function LessonRendererInner({
           onWrong={onWrong}
           renderMode={renderMode}
           realmId={realmId}
+          outlineFractionBoxes={outlineFractionBoxes}
         />
       );
     }

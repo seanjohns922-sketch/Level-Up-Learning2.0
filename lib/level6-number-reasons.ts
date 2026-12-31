@@ -302,8 +302,28 @@ function bestBuy(question: Question): string | null {
   // Only a "per ..." rate in whole cents is worked; a total for a need, or a rate like $2.625, keeps the tip.
   const unit = (cards[0]?.unitRateLabel ?? "").trim();
   if (cards.length === 1) return unitPriceWorking(given[0]!, unit, String(question.answer ?? ""));
+  if (/^total for /i.test(unit)) return buyWhatYouNeed(given, unit);
   if (cards.length < 2 || !/^per /i.test(unit) || cards.some((card) => typeof card.unitRate !== "number" || !Number.isInteger(Math.round(card.unitRate * 1e6) / 1e4))) return null;
   return `${cards.map((card) => `${card.label}: ${money(card.price)} for ${card.quantityLabel} is ${money(Number(card.unitRate))} ${unit.replace(/^Per/, "per")}`).join(". ")}. Compare the same unit, not the totals.`;
+}
+
+/**
+ * "You need 20 cans": each option's packs make the amount needed, and its price is the total for it.
+ * "Option A: 4 packs of 5 make 20 cans for $36. Option B: 5 packs of 4 make 20 cans for $34. $34 is less, so Option B is cheaper."
+ */
+function buyWhatYouNeed(cards: PriceCard[], unit: string): string | null {
+  const need = unit.match(/^total for (\d+) (.+)$/i);
+  if (!need || cards.length !== 2) return null;
+  const count = Number(need[1]), noun = need[2]!;
+  const lines = cards.map((card) => {
+    const packs = card.quantityLabel.match(/^(\d+) packs? of (\d+)$/);
+    if (!packs || Number(packs[1]) * Number(packs[2]) !== count) return null;
+    return `${card.label}: ${card.quantityLabel} ${Number(packs[1]) === 1 ? "makes" : "make"} ${count} ${noun} for ${money(card.price)}`;
+  });
+  if (lines.some((line) => line === null)) return null;
+  const [a, b] = cards as [PriceCard, PriceCard];
+  const verdict = a.price === b.price ? `Both cost ${money(a.price)}, so they cost the same` : `${money(Math.min(a.price, b.price))} is less, so ${(a.price < b.price ? a : b).label} is cheaper`;
+  return `${lines.join(". ")}. ${verdict}.`;
 }
 
 /** One typed unit price, worked as a division: "$14 ÷ 5 = $2.80, so it is $2.80 per L." */

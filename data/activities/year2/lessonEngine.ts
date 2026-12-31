@@ -11157,7 +11157,8 @@ function generateGenericQuestion(
         answer: "9/5",
         options: ["1 3/4", "9/5", "They are equal"],
         helper: "Compare the positions between 1 and 2.",
-        visual: makeFractionNumberLineVisual(["1 3/4", "9/5"], "Compare the two fractions", 3),
+        // Beside its choices the line runs from 1 to 2 only, so the two points and the whole numbers each have room.
+        visual: { ...makeFractionNumberLineVisual(["1 3/4", "9/5"], "Compare the two fractions", 2), min: 1, besideChoices: true },
       },
     ];
     const chosen = pickBalancedTemplate(templates);
@@ -21652,7 +21653,7 @@ function generateGenericQuestion(
           title: "Supermarket Compare",
           cards: [
             { label: "First", productName: "Snack Pack A", price: 27, quantityLabel: "9 bars", unitRateLabel: "Per bar", unitRate: 3, hideUnitRateUntilReveal: true },
-            { label: "Second", productName: "Snack Pack B", price: 35, quantityLabel: "12 bars", unitRateLabel: "Per bar", unitRate: 35 / 12, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Snack Pack B", price: 33, quantityLabel: "12 bars", unitRateLabel: "Per bar", unitRate: 2.75, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21666,7 +21667,7 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "First", productName: "Battery Pack A", price: 10, quantityLabel: "3 batteries", unitRateLabel: "Per battery", unitRate: 10 / 3, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Battery Pack A", price: 10.5, quantityLabel: "3 batteries", unitRateLabel: "Per battery", unitRate: 3.5, hideUnitRateUntilReveal: true },
             { label: "Second", productName: "Battery Pack B", price: 16, quantityLabel: "5 batteries", unitRateLabel: "Per battery", unitRate: 3.2, hideUnitRateUntilReveal: true },
           ],
         },
@@ -21757,7 +21758,7 @@ function generateGenericQuestion(
           title: "Supermarket Compare",
           cards: [
             { label: "First", productName: "Notebook Pack A", price: 15, quantityLabel: "6 notebooks", unitRateLabel: "Per notebook", unitRate: 2.5, hideUnitRateUntilReveal: true },
-            { label: "Second", productName: "Notebook Pack B", price: 21, quantityLabel: "8 notebooks", unitRateLabel: "Per notebook", unitRate: 2.625, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Notebook Pack B", price: 22, quantityLabel: "8 notebooks", unitRateLabel: "Per notebook", unitRate: 2.75, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21801,8 +21802,8 @@ function generateGenericQuestion(
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
           cards: [
-            { label: "First", productName: "Snack Bars A", price: 20, quantityLabel: "9 bars", unitRateLabel: "Per bar", unitRate: 20 / 9, hideUnitRateUntilReveal: true },
-            { label: "Second", productName: "Snack Bars B", price: 15, quantityLabel: "7 bars", unitRateLabel: "Per bar", unitRate: 15 / 7, hideUnitRateUntilReveal: true },
+            { label: "First", productName: "Snack Bars A", price: 20, quantityLabel: "8 bars", unitRateLabel: "Per bar", unitRate: 2.5, hideUnitRateUntilReveal: true },
+            { label: "Second", productName: "Snack Bars B", price: 14, quantityLabel: "7 bars", unitRateLabel: "Per bar", unitRate: 2, hideUnitRateUntilReveal: true },
           ],
         },
       },
@@ -21848,6 +21849,7 @@ function generateGenericQuestion(
         options: ["Yes", "No"],
         answer: "No",
         helper: "Think about packs that hold different amounts.",
+        explanation: "$15 for 5 bars is $3 a bar, but $24 for 12 bars is $2 a bar. The cheaper total is the worse deal here.",
       },
       {
         kind: "multiple_choice",
@@ -21870,6 +21872,7 @@ function generateGenericQuestion(
         options: ["For a fair comparison", "Because totals are always wrong", "Because 100 g is always cheaper"],
         answer: "For a fair comparison",
         helper: "The same unit makes the comparison fair.",
+        explanation: "$10 for 500 g is $2 per 100 g, and $18 for 1 kg is $1.80 per 100 g. The totals are for different amounts, so only the same unit compares them fairly.",
       },
       {
         kind: "multiple_choice",
@@ -21907,6 +21910,7 @@ function generateGenericQuestion(
         options: ["Because the unit rate might still be higher", "Because larger packs are always lower quality", "Because totals do not matter"],
         answer: "Because the unit rate might still be higher",
         helper: "A bigger pack is only better if the value per unit is better.",
+        explanation: "$32 for 10 L is $3.20 per L, but $21 for 7 L is $3 per L. The bigger pack costs more for each litre.",
       },
       {
         kind: "multiple_choice",
@@ -21944,6 +21948,7 @@ function generateGenericQuestion(
         options: ["Fair comparisons use the same unit", "The lower total cost is always the better value", "The biggest pack is always best"],
         answer: "Fair comparisons use the same unit",
         helper: "Unit rate reasoning creates fair comparisons.",
+        explanation: "$9 for 3 L is $3 per L, but $14 for 5 L is $2.80 per L. The higher total is the better value here, so compare the same unit.",
       },
       {
         kind: "multiple_choice",
@@ -21966,6 +21971,7 @@ function generateGenericQuestion(
         options: ["The unit rate", "The packaging colour", "The number of decimals"],
         answer: "The unit rate",
         helper: "A good decision compares value using the same unit.",
+        explanation: "$24 for 6 markers is $4 a marker, but $30 for 10 markers is $3 a marker. The totals hide this; the unit rate shows it.",
       },
       {
         kind: "multiple_choice",
@@ -22018,6 +22024,7 @@ function generateGenericQuestion(
         options: ["It lets you compare offers fairly", "It makes every item free", "It changes the total price"],
         answer: "It lets you compare offers fairly",
         helper: "Same-unit comparisons make decisions clearer.",
+        explanation: "$8 for 4 cans is $2 a can, and $11 for 5 cans is $2.20 a can. The cost of 1 can puts both offers on the same scale.",
       },
       {
         kind: "multiple_choice",
@@ -22070,6 +22077,7 @@ function generateGenericQuestion(
         options: ["Compare using the same unit", "Pick the cheaper total", "Pick the bigger pack"],
         answer: "Compare using the same unit",
         helper: "Unit rates make value comparisons fair.",
+        explanation: "$9.60 for 600 g is $1.60 per 100 g, and $15 for 1 kg is $1.50 per 100 g. In the same unit, the 1 kg bag is the better value.",
       },
       {
         kind: "multiple_choice",
@@ -22077,6 +22085,7 @@ function generateGenericQuestion(
         options: ["Yes", "No"],
         answer: "Yes",
         helper: "Think about packs that hold different amounts.",
+        explanation: "$16 for 8 staplers is $2 each, and $27 for 12 staplers is $2.25 each. The price of one item shows the smaller pack is better value.",
       },
     ];
     return pickTemplateForActivityType(templates, activityType);

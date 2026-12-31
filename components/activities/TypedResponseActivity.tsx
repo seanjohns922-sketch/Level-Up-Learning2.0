@@ -1726,6 +1726,7 @@ export default function TypedResponseActivity({
   renderMode = "lesson",
   realmId,
   assessmentMode = false,
+  outlineFractionBoxes = false,
 }: {
   questionData: TypedResponseQuestion;
   onCorrect?: (response?: string) => void;
@@ -1734,6 +1735,8 @@ export default function TypedResponseActivity({
   renderMode?: "lesson" | "quiz";
   realmId?: string;
   assessmentMode?: boolean;
+  /** Level 6: each empty fraction box gets an outline and a light fill, so a child can see where to type. */
+  outlineFractionBoxes?: boolean;
 }) {
   const isPattern = realmId === "pattern";
   const questionReadAloudText = isPattern
@@ -1830,6 +1833,13 @@ export default function TypedResponseActivity({
   const [fractionNumeratorInput, setFractionNumeratorInput] = useState("");
   const [fractionDenominatorInput, setFractionDenominatorInput] = useState("");
   const [fractionFormMessage, setFractionFormMessage] = useState("");
+  // Level 6 outlines each empty fraction box so a child can see where to type. Other levels keep their checked look.
+  const fractionBoxBorder = (value: string) =>
+    !outlineFractionBoxes
+      ? "border-0 bg-transparent"
+      : value
+        ? "rounded-lg border-2 border-transparent bg-transparent"
+        : "rounded-lg border-2 border-slate-400 bg-slate-50";
   const [conversionDecimalInput, setConversionDecimalInput] = useState("");
   const [conversionPercentInput, setConversionPercentInput] = useState("");
   const [percentMethodStep, setPercentMethodStep] = useState(0);
@@ -3926,7 +3936,7 @@ export default function TypedResponseActivity({
                       }}
                       inputMode="numeric"
                       placeholder=""
-                      className="h-16 w-16 appearance-none border-0 bg-transparent px-1 text-center text-[2rem] font-black leading-none text-slate-900 caret-teal-600 outline-none"
+                      className={`h-16 w-16 appearance-none ${fractionBoxBorder(fractionWholeInput)} px-1 text-center text-[2rem] font-black leading-none text-slate-900 caret-teal-600 outline-none`}
                       style={{ WebkitTextFillColor: "#0f172a" }}
                       aria-label="Whole number"
                     />
@@ -3952,7 +3962,7 @@ export default function TypedResponseActivity({
                       }}
                       inputMode="numeric"
                       placeholder=""
-                      className="block h-11 w-16 appearance-none border-0 bg-transparent px-1 text-center text-[1.65rem] font-black leading-none text-slate-900 caret-teal-600 outline-none"
+                      className={`block h-11 w-16 appearance-none ${fractionBoxBorder(fractionNumeratorInput)} px-1 text-center text-[1.65rem] font-black leading-none text-slate-900 caret-teal-600 outline-none`}
                       style={{ WebkitTextFillColor: "#0f172a" }}
                       aria-label="Fraction numerator"
                     />
@@ -3982,7 +3992,7 @@ export default function TypedResponseActivity({
                         }}
                         inputMode="numeric"
                         placeholder=""
-                        className="block h-11 w-16 appearance-none border-0 bg-transparent px-1 text-center text-[1.65rem] font-black leading-none text-slate-900 caret-teal-600 outline-none"
+                        className={`block h-11 w-16 appearance-none ${fractionBoxBorder(fractionDenominatorInput)} px-1 text-center text-[1.65rem] font-black leading-none text-slate-900 caret-teal-600 outline-none`}
                         style={{ WebkitTextFillColor: "#0f172a" }}
                         aria-label="Fraction denominator"
                       />

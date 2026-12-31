@@ -9748,6 +9748,7 @@ function SessionPage({
                         prompt={currentQuiz.prompt}
                         questionData={currentQuiz.questionData}
                         renderMode="quiz"
+                        outlineFractionBoxes={newLookLevel === 6}
                         onCorrect={(response) =>
                           setQuizLessonActivityResults((prev) =>
                             ({

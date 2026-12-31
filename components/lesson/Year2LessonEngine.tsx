@@ -1323,7 +1323,9 @@ export function Year2LessonEngine({
   const moneyQuestion=currentQuestion as {optionPrefix?:string;visual?:{boardLabel?:string;type?:string}}|null;
   // Level 6 typed unit prices read in dollars too: "$2.80", not "2.8".
   const levelSixUnitPrice=isLevelSixNumber&&currentQuestion?.kind==='typed_response'&&moneyQuestion?.visual?.type==='best_buy_card_comparison';
-  const dollars=(isLevelFourNumber&&(Boolean(moneyQuestion?.visual?.boardLabel)||moneyQuestion?.optionPrefix==='$'))||levelSixUnitPrice;
+  // So do Level 6 typed prices ("A $160 item has 25% off, then 50% off. What is the final price?" reads "$60").
+  const levelSixPrice=isLevelSixNumber&&currentQuestion?.kind==='typed_response'&&/\$\d/.test(currentQuestion.prompt)&&/\b(final|sale) price\b|\bamount left\b/i.test(currentQuestion.prompt);
+  const dollars=(isLevelFourNumber&&(Boolean(moneyQuestion?.visual?.boardLabel)||moneyQuestion?.optionPrefix==='$'))||levelSixUnitPrice||levelSixPrice;
   const feedbackUnit=dollars?'$':currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.unit:undefined;
   const feedbackLabels=currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.labels:undefined;
   const activityLabel = (() => {
@@ -1825,6 +1827,7 @@ export function Year2LessonEngine({
                     onCorrect={handleCorrect}
                     onWrong={handleWrong}
                     realmId={realmId}
+                    outlineFractionBoxes={isLevelSixNumber}
                   />}
                 </fieldset>
                 {status === "wrong" && wrongFeedback ? (
