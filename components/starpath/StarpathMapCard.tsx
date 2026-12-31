@@ -234,7 +234,7 @@ export function StarpathMapCard({
               if (option.id === task.correctOptionId) onCorrect(option.id);
               else onWrong();
             }}
-            className={`relative flex min-h-14 items-center justify-center rounded-2xl border-2 bg-white px-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-lg active:scale-[0.98] ${editableAssessmentMode && assessmentAnswer === option.id ? "border-cyan-600 bg-cyan-50 ring-4 ring-cyan-200" : "border-violet-200"}`}
+            className={`relative flex ${levelTwo ? "min-h-16" : "min-h-14"} items-center justify-center rounded-2xl border-2 bg-white px-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-lg active:scale-[0.98] ${editableAssessmentMode && assessmentAnswer === option.id ? "border-cyan-600 bg-cyan-50 ring-4 ring-cyan-200" : "border-violet-200"}`}
           >
             <span className="text-base font-black text-indigo-950">{option.label}</span>
             <OptionReadAloudButton text={option.label} className="absolute right-2 top-1/2 -translate-y-1/2" />

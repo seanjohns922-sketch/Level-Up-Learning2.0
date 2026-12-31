@@ -5,6 +5,7 @@ import type { ReplayDirection, ReplayPlan } from "@/lib/show-me-why";
 import { MeasurelandsScale } from "@/components/measurelands/MeasurelandsScale";
 import styles from "./ShowMeWhy.module.css";
 import { at, Caption, MUTED, TEAL, TONE, toneOf, YELLOW } from "./replay-kit";
+import { useLessonLevel } from "@/lib/level1-look";
 
 /**
  * The Level 2 and 3 Measurelands, Starpath, Statistica and Chance Hollow replays: clocks, turns, the
@@ -252,28 +253,54 @@ export function CalendarReplay({ plan }: P<"calendar">) {
 const FACING: Record<"N" | "E" | "S" | "W", number> = { N: 0, E: 90, S: 180, W: 270 };
 const MOVE: Record<ReplayDirection, [number, number]> = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
 export function MapReplay({ plan }: P<"map">) {
-  const cell = Math.min(64, Math.floor(560 / plan.cols));
+  // Level 2 place names are as big as the question map's (about 14 px on screen once the sheet is
+  // zoomed to fit) and wrap onto two lines, on a map drawn wider to make room (L2-SP-J02).
+  const levelTwo = useLessonLevel() === 2;
+  // Level 2 squares are wide enough for a two-line name and a little shorter than wide, so the sheet still fits.
+  const cw = levelTwo ? Math.min(110, Math.floor(880 / plan.cols)) : Math.min(64, Math.floor(560 / plan.cols));
+  const ch = levelTwo ? Math.round(cw * 0.75) : cw;
+  const cell = Math.min(cw, ch);
   const facings = plan.explorer ? (plan.explorer.turns ?? []).reduce<number[]>((acc, t) => [...acc, acc.at(-1)! + (t === "right" ? 90 : -90)], [FACING[plan.explorer.facing]]) : [];
   const path = plan.explorer && plan.moves ? plan.moves.reduce<{ r: number; c: number }[]>((acc, m) => { const last = acc.at(-1)!; return [...acc, { r: last.r + MOVE[m][0], c: last.c + MOVE[m][1] }]; }, [{ r: plan.explorer.r, c: plan.explorer.c }]) : [];
-  return (
-    <svg viewBox={`0 0 ${plan.cols * cell} ${plan.rows * cell}`} style={{ width: plan.cols * cell, height: plan.rows * cell }} aria-hidden="true">
-      {Array.from({ length: plan.rows * plan.cols }, (_, i) => <rect key={i} x={(i % plan.cols) * cell + 1} y={Math.floor(i / plan.cols) * cell + 1} width={cell - 2} height={cell - 2} rx={6} fill="rgba(255,255,255,0.1)" />)}
+  const width = plan.cols * cw, height = plan.rows * ch;
+  const map = (
+    <svg viewBox={`0 0 ${width} ${height}`} style={{ width, height }} aria-hidden="true">
+      {Array.from({ length: plan.rows * plan.cols }, (_, i) => <rect key={i} x={(i % plan.cols) * cw + 1} y={Math.floor(i / plan.cols) * ch + 1} width={cw - 2} height={ch - 2} rx={6} fill="rgba(255,255,255,0.1)" />)}
       {plan.landmarks.map((l, i) => (
         <g key={i} className={l.tone ? styles.pop : undefined} style={l.tone ? at(400) : undefined}>
-          <rect x={l.c * cell + 3} y={l.r * cell + 3} width={cell - 6} height={cell - 6} rx={8} fill={l.tone === "right" ? "rgba(110,231,183,0.3)" : l.tone === "picked" ? "rgba(251,146,60,0.3)" : "rgba(196,181,253,0.25)"} stroke={l.tone ? toneOf(l.tone) : "transparent"} strokeWidth={3} />
-          <text x={l.c * cell + cell / 2} y={l.r * cell + cell / 2 - 2} textAnchor="middle" fontSize={16} fill="#fff">{l.symbol ?? "★"}</text>
-          <text x={l.c * cell + cell / 2} y={l.r * cell + cell - 8} textAnchor="middle" fontSize={Math.max(7, Math.min(10, (cell - 6) / Math.max(4, l.label.length) * 1.6))} fontWeight={800} fill={l.tone ? toneOf(l.tone) : "#fff"}>{l.label}</text>
+          <rect x={l.c * cw + 3} y={l.r * ch + 3} width={cw - 6} height={ch - 6} rx={8} fill={l.tone === "right" ? "rgba(110,231,183,0.3)" : l.tone === "picked" ? "rgba(251,146,60,0.3)" : "rgba(196,181,253,0.25)"} stroke={l.tone ? toneOf(l.tone) : "transparent"} strokeWidth={3} />
+          {levelTwo ? (
+            <text x={l.c * cw + cw / 2} y={l.r * ch + 26} textAnchor="middle" fontSize={20} fill="#fff">{l.symbol ?? "★"}</text>
+          ) : (
+            <>
+              <text x={l.c * cell + cell / 2} y={l.r * cell + cell / 2 - 2} textAnchor="middle" fontSize={16} fill="#fff">{l.symbol ?? "★"}</text>
+              <text x={l.c * cell + cell / 2} y={l.r * cell + cell - 8} textAnchor="middle" fontSize={Math.max(7, Math.min(10, (cell - 6) / Math.max(4, l.label.length) * 1.6))} fontWeight={800} fill={l.tone ? toneOf(l.tone) : "#fff"}>{l.label}</text>
+            </>
+          )}
         </g>
       ))}
-      {path.length > 1 ? <path className={styles.fadeIn} style={at(500)} d={`M${path.map((p) => `${p.c * cell + cell / 2} ${p.r * cell + cell / 2}`).join(" L")}`} fill="none" stroke={YELLOW} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {path.length > 1 ? <path className={styles.fadeIn} style={at(500)} d={`M${path.map((p) => `${p.c * cw + cw / 2} ${p.r * ch + ch / 2}`).join(" L")}`} fill="none" stroke={YELLOW} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" /> : null}
       {plan.explorer ? (
-        <g transform={`translate(${plan.explorer.c * cell + cell / 2} ${plan.explorer.r * cell + cell / 2})`}>
+        <g transform={`translate(${plan.explorer.c * cw + cw / 2} ${plan.explorer.r * ch + ch / 2})`}>
           <circle r={cell / 3} fill={TEAL} />
           {/* Each facing in turn: earlier ones faint, the last one bright. */}
           {facings.map((deg, k) => <path key={k} className={styles.fadeIn} style={{ ...at(400 + k * 500), opacity: k === facings.length - 1 ? 1 : 0.3 }} transform={`rotate(${deg})`} d={`M0 ${-cell / 2.2} L${cell / 6} ${-cell / 6} L${-cell / 6} ${-cell / 6} Z`} fill={k === facings.length - 1 ? TONE.right : YELLOW} />)}
         </g>
       ) : null}
     </svg>
+  );
+  if (!levelTwo) return map;
+  // The names are page text laid over each square, so a long one wraps instead of shrinking.
+  return (
+    <div className="relative" style={{ width, height }}>
+      {map}
+      {plan.landmarks.map((l, i) => (
+        <span key={i} data-map-name aria-hidden="true" className={`absolute flex items-start justify-center px-1 text-center text-[19px] font-black leading-[1.05] tracking-tight [text-shadow:0_1px_2px_rgba(15,23,42,0.9)] ${l.tone ? styles.pop : ""}`}
+          style={{ left: l.c * cw, top: l.r * ch + 30, width: cw, height: ch - 32, color: l.tone ? toneOf(l.tone) : "#fff", ...(l.tone ? at(400) : {}) }}>
+          {l.label}
+        </span>
+      ))}
+    </div>
   );
 }
 

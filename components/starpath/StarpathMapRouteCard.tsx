@@ -56,7 +56,7 @@ function useMapLabel() {
     labelClass: levelTwo ? "max-w-full px-0.5 text-center text-[19px] font-black leading-[1.05] tracking-tight [text-shadow:0_1px_2px_rgba(15,23,42,0.9)]" : "max-w-full truncate px-0.5 text-[6px] font-black leading-none sm:text-[7px]",
     levelTwo,
     // The goal and checkpoint boxes give the two-line name room by drawing the picture a little smaller.
-    boxClass: levelTwo ? "h-[92%] w-[92%]" : "h-4/5 w-4/5",
+    boxClass: levelTwo ? "h-full w-full" : "h-4/5 w-4/5",
     iconClass: levelTwo ? "h-2/5 w-2/5" : "h-1/2 w-1/2",
   };
 }
@@ -119,8 +119,10 @@ function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; re
 
 function ArrowPad({ onPick, wrong, disabled }: { onPick: (d: Direction) => void; wrong?: Direction | null; disabled?: boolean }) {
   const cellFor: Record<Direction, string> = { up: "col-start-2 row-start-1", left: "col-start-1 row-start-2", right: "col-start-3 row-start-2", down: "col-start-2 row-start-3" };
+  // Level 2: finger-sized arrows (64px, about 48px on an iPad screen once the page is zoomed to fit).
+  const big = useLessonLevel() === 2;
   return (
-    <div className="mx-auto mt-5 grid w-44 grid-cols-3 grid-rows-3 gap-2">
+    <div className={`mx-auto mt-5 grid grid-cols-3 grid-rows-3 gap-2 ${big ? "w-52" : "w-44"}`}>
       {(Object.keys(DIRECTION_WORD) as Direction[]).map((direction) => {
         const Icon = ARROW_ICON[direction];
         return (
@@ -130,7 +132,7 @@ function ArrowPad({ onPick, wrong, disabled }: { onPick: (d: Direction) => void;
             aria-label={DIRECTION_WORD[direction]}
             disabled={disabled}
             onClick={() => onPick(direction)}
-            className={[cellFor[direction], "flex h-12 w-12 items-center justify-center rounded-xl border-2 text-indigo-950 transition active:scale-95", wrong === direction ? "sp-mroute-shake border-rose-400 bg-rose-100" : "border-violet-300 bg-white hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md", disabled ? "opacity-30" : ""].join(" ")}
+            className={[cellFor[direction], big ? "h-16 w-16" : "h-12 w-12", "flex items-center justify-center rounded-xl border-2 text-indigo-950 transition active:scale-95", wrong === direction ? "sp-mroute-shake border-rose-400 bg-rose-100" : "border-violet-300 bg-white hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md", disabled ? "opacity-30" : ""].join(" ")}
           >
             <Icon className="h-6 w-6" strokeWidth={2.75} />
           </button>
@@ -143,6 +145,9 @@ function ArrowPad({ onPick, wrong, disabled }: { onPick: (d: Direction) => void;
 
 // ── Test & Fix: find the broken step in a route drawn across the map ──────────
 function DebugRoute({ task, onCorrect, onWrong, editableAssessmentMode = false, assessmentAnswer, onAssessmentAnswer }: { task: MapRouteTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; editableAssessmentMode?: boolean; assessmentAnswer?: string; onAssessmentAnswer?: (correct: boolean, response: string) => void }) {
+  // Level 2: the steps sit beside a wider map, so a long place name fits its goal box, and the step
+  // buttons are finger-sized (64px, about 48px on an iPad screen once the page is zoomed to fit).
+  const levelTwo = useLessonLevel() === 2;
   const [wrongTap, setWrongTap] = useState<string | null>(null);
   const steps = task.debugSteps ?? [];
 
@@ -165,11 +170,13 @@ function DebugRoute({ task, onCorrect, onWrong, editableAssessmentMode = false, 
   return (
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <div className="mx-auto max-w-3xl"><MapBase task={task} rover={task.start} reached={false} /></div>
-      <p className="mt-4 mb-2 text-center text-xs font-black uppercase tracking-[0.16em] text-violet-700">
+      <div className={levelTwo ? "flex items-center justify-center gap-6" : undefined}>
+      <div className={levelTwo ? "min-w-0 max-w-[880px] flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={task.start} reached={false} /></div>
+      <div className={levelTwo ? "w-[15rem] shrink-0" : undefined}>
+      <p className={`${levelTwo ? "" : "mt-4 "}mb-2 text-center text-xs font-black uppercase tracking-[0.16em] text-violet-700`}>
         Tap the step that breaks the route
       </p>
-      <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-2">
+      <div className={levelTwo ? "grid grid-cols-2 gap-2" : "mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-2"}>
         {steps.map((step, index) => {
           const Icon = ARROW_ICON[step.direction];
           return (
@@ -179,7 +186,7 @@ function DebugRoute({ task, onCorrect, onWrong, editableAssessmentMode = false, 
               aria-label={`Step ${index + 1}: ${DIRECTION_WORD[step.direction]}`}
               aria-pressed={editableAssessmentMode ? assessmentAnswer === step.id : undefined}
               onClick={() => tap(step.id)}
-              className={["flex min-h-14 items-center gap-1.5 rounded-2xl border-2 px-3 py-2 font-black text-indigo-950 transition active:scale-95", wrongTap === step.id ? "sp-mroute-shake border-rose-400 bg-rose-100" : editableAssessmentMode && assessmentAnswer === step.id ? "border-cyan-600 bg-cyan-50 ring-4 ring-cyan-200" : "border-violet-200 bg-white hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md"].join(" ")}
+              className={[levelTwo ? "min-h-16" : "min-h-14", "flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 font-black text-indigo-950 transition active:scale-95", wrongTap === step.id ? "sp-mroute-shake border-rose-400 bg-rose-100" : editableAssessmentMode && assessmentAnswer === step.id ? "border-cyan-600 bg-cyan-50 ring-4 ring-cyan-200" : "border-violet-200 bg-white hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md"].join(" ")}
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-100 text-xs">{index + 1}</span>
               <Icon className="h-5 w-5" strokeWidth={2.75} />
@@ -187,6 +194,8 @@ function DebugRoute({ task, onCorrect, onWrong, editableAssessmentMode = false, 
             </button>
           );
         })}
+      </div>
+      </div>
       </div>
       {ROUTE_STYLE}
     </div>
@@ -333,7 +342,7 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
             {moves.length === 0 ? <span className="px-2 text-sm font-semibold text-slate-500">Add moves to guide the rover.</span> : moves.map((d, i) => { const Icon = ARROW_ICON[d]; return <span key={i} className="flex items-center gap-1 rounded-xl border-2 border-violet-200 bg-white px-2.5 py-1.5 text-sm font-black text-indigo-950"><span className="text-xs text-violet-500">{i + 1}</span><Icon className="h-4 w-4" strokeWidth={2.75} /></span>; })}
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {(task.palette ?? []).map((d) => { const Icon = ARROW_ICON[d]; return <button key={d} type="button" disabled={disabled || moves.length >= (task.maxSteps ?? 12)} onClick={() => { setMoves((m) => [...m, d]); setStatus("editing"); setRover(task.start); }} className="flex h-12 min-w-12 items-center justify-center gap-1 rounded-xl border-2 border-violet-300 bg-white px-3 text-indigo-950 transition hover:-translate-y-0.5 hover:border-cyan-400 active:scale-95 disabled:opacity-30"><Icon className="h-5 w-5" strokeWidth={2.75} /><span className="text-sm font-black">{DIRECTION_WORD[d]}</span></button>; })}
+            {(task.palette ?? []).map((d) => { const Icon = ARROW_ICON[d]; return <button key={d} type="button" disabled={disabled || moves.length >= (task.maxSteps ?? 12)} onClick={() => { setMoves((m) => [...m, d]); setStatus("editing"); setRover(task.start); }} className={`flex ${sideBySide ? "h-16 min-w-16" : "h-12 min-w-12"} items-center justify-center gap-1 rounded-xl border-2 border-violet-300 bg-white px-3 text-indigo-950 transition hover:-translate-y-0.5 hover:border-cyan-400 active:scale-95 disabled:opacity-30`}><Icon className="h-5 w-5" strokeWidth={2.75} /><span className="text-sm font-black">{DIRECTION_WORD[d]}</span></button>; })}
           </div>
           <div className="mt-3 flex items-center justify-center gap-2">
             <button type="button" disabled={disabled || moves.length === 0} onClick={() => { setMoves((m) => m.slice(0, -1)); setStatus("editing"); setRover(task.start); }} className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700 transition active:scale-95 disabled:opacity-30"><X className="h-4 w-4" strokeWidth={3} /> Undo</button>
