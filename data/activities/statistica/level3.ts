@@ -420,9 +420,9 @@ export function missingCellTask(round: number, target: number): PracticeTask {
 // names its display; the reason is in what the job needs (names kept, quick marks, pictures to count,
 // a glance at a big survey).
 const DISPLAYS = [
-  { id: "list", label: "A list of names and answers" },
+  { id: "list", label: "A list of names" },
   { id: "tally", label: "A tally table" },
-  { id: "picture", label: "A picture graph (one picture for each answer)" },
+  { id: "picture", label: "A picture graph" },
   { id: "column", label: "A column graph" },
 ] as const;
 const DISPLAY_JOBS: ReadonlyArray<{ job: string; right: (typeof DISPLAYS)[number]["id"]; why: string }> = [
