@@ -1,5 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { RULE_LABEL, TESSELLATING_IDS, getTile, tileNameInSentence, type TileRule } from "./tessellation";
+import { RULE_LABEL, RULE_LABEL_EVEN, TESSELLATING_IDS, getTile, tileNameInSentence, type TileRule } from "./tessellation";
 import { balancedOrder as order } from "@/data/activities/starpath/level6/lessonUtils";
 
 type TessTask = Extract<PracticeTask, { kind: "starpathTessellation" }>;
@@ -31,10 +31,12 @@ export function willTessellateTask(round: number, target: number): TessTask {
 }
 
 // W6 L2 — which transformation rule generates the tiling?
-export function patternRuleTask(round: number, target: number): TessTask {
+export const patternRuleTask = (round: number, target: number) => patternRule(round, target, RULE_LABEL);
+export const patternRuleEvenTask = (round: number, target: number) => patternRule(round, target, RULE_LABEL_EVEN);
+function patternRule(round: number, target: number, labels: Record<TileRule, string>): TessTask {
   const tile = getTile(ruleFor(round));
   const rules: TileRule[] = ["translate", "rotate", "reflect"];
-  const options = order(rules.map((r) => ({ id: r, label: RULE_LABEL[r] })), round);
+  const options = order(rules.map((r) => ({ id: r, label: labels[r] })), round);
   return {
     ...base("rule", tile.id, target),
     prompt: `Which transformation rule repeats the ${tileNameInSentence(tile)} to make this pattern?`,
@@ -68,10 +70,12 @@ function explainFit(round: number, target: number, reasons: typeof FIT_REASONS):
 }
 
 // W7 L1 — notice the repeating rule (same idea as pattern rule, investigation framing).
-export function noticeRuleTask(round: number, target: number): TessTask {
+export const noticeRuleTask = (round: number, target: number) => noticeRule(round, target, RULE_LABEL);
+export const noticeRuleEvenTask = (round: number, target: number) => noticeRule(round, target, RULE_LABEL_EVEN);
+function noticeRule(round: number, target: number, labels: Record<TileRule, string>): TessTask {
   const tile = getTile(ruleFor(round + 1));
   const rules: TileRule[] = ["translate", "rotate", "reflect"];
-  const options = order(rules.map((r) => ({ id: r, label: RULE_LABEL[r] })), round);
+  const options = order(rules.map((r) => ({ id: r, label: labels[r] })), round);
   return {
     ...base("notice", tile.id, target),
     prompt: "Investigate the pattern. What rule takes each tile to the next?",

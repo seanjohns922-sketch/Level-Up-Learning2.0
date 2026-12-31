@@ -1,6 +1,6 @@
 import { sliceShapeTask, prismTask, explainTask } from "./crossTasks";
 import { readWideTask, plotWideTask, quadrantTask } from "./cartesianTasks";
-import { patternRuleTask, evidenceEvenTask } from "./tessellationTasks";
+import { patternRuleEvenTask, evidenceEvenTask } from "./tessellationTasks";
 import { findChainTask } from "./transformChainTasks";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
@@ -9,7 +9,7 @@ import { lessonContent, taskSet, teaching } from "./lessonUtils";
 // (transformation or tessellation).
 const teach = (heading: string, prompt: string, speakText: string) => teaching(heading, prompt, speakText, "l6Integrate");
 
-export const createAnalyseTaskSet = () => taskSet([sliceShapeTask, readWideTask, patternRuleTask], teach("Orbital Design", "One mission joins objects, locations and patterns.", "A design brief describes an object to read, a place to locate and a pattern to name. Interpret each part: the cross-section, the coordinate and the transformation rule."));
+export const createAnalyseTaskSet = () => taskSet([sliceShapeTask, readWideTask, patternRuleEvenTask], teach("Orbital Design", "One mission joins objects, locations and patterns.", "A design brief describes an object to read, a place to locate and a pattern to name. Interpret each part: the cross-section, the coordinate and the transformation rule."));
 export const createBuildTestTaskSet = () => taskSet([prismTask, plotWideTask, findChainTask], teach("Build and Test", "Classify, place, then transform.", "Test whether an object is a prism, plot a position in the four quadrants, and work out the transformation chain. Every part must be right."), 20);
 export const createDefendTaskSet = () => taskSet([explainTask, quadrantTask, evidenceEvenTask], teach("Defend the Model", "Prove every part with evidence.", "Defend the design: explain the object from its sections, justify a point's quadrant, and give the evidence that a pattern truly tessellates."), 30);
 

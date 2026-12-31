@@ -1,11 +1,11 @@
-import { willTessellateTask, patternRuleTask, explainFitEvenTask } from "./tessellationTasks";
+import { willTessellateTask, patternRuleEvenTask, explainFitEvenTask } from "./tessellationTasks";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathTessellation", "starpathTessellation", "starpathTessellation"] as const;
 const teach = (heading: string, prompt: string, speakText: string) => teaching(heading, prompt, speakText, "l6Trans");
 
 export const createWillTessellateTaskSet = () => taskSet([willTessellateTask, willTessellateTask, willTessellateTask], teach("Tessellations", "A tessellation fills the plane with no gaps.", "A tessellation repeats one tile to cover the plane with no gaps and no overlaps. Squares, triangles and hexagons tessellate; a regular pentagon leaves gaps."));
-export const createPatternRuleTaskSet = () => taskSet([patternRuleTask, patternRuleTask, patternRuleTask], teach("Transformation Pattern", "A rule repeats the tile.", "Each tessellation is made by repeating a tile with a transformation: sliding, turning or flipping the copies."), 20);
+export const createPatternRuleTaskSet = () => taskSet([patternRuleEvenTask, patternRuleEvenTask, patternRuleEvenTask], teach("Transformation Pattern", "A rule repeats the tile.", "Each tessellation is made by repeating a tile with a transformation: sliding, turning or flipping the copies."), 20);
 export const createExplainFitTaskSet = () => taskSet([explainFitEvenTask, explainFitEvenTask, explainFitEvenTask], teach("Explain the Fit", "Angles at a corner add to 360 degrees.", "Tiles fit with no gaps when the angles meeting at each shared corner add up to exactly 360 degrees."), 30);
 
 export const WILL_TESSELLATE_CONTENT = lessonContent({

@@ -38,3 +38,10 @@ export const RULE_LABEL: Record<TileRule, string> = {
   rotate: "Rotate every second copy",
   reflect: "Reflect (flip) alternate rows",
 };
+/** Lessons and weekly quizzes: rules of about the same length, so the slide (the answer for most
+ *  tiles) is not the longest choice (X-ALL-01). The assessments keep RULE_LABEL. */
+export const RULE_LABEL_EVEN: Record<TileRule, string> = {
+  translate: "Slide (translate) every copy",
+  rotate: "Rotate (turn) every second copy",
+  reflect: "Reflect (flip) alternate rows",
+};

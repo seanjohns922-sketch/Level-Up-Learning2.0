@@ -1,10 +1,10 @@
-import { noticeRuleTask, varyTask, evidenceEvenTask } from "./tessellationTasks";
+import { noticeRuleEvenTask, varyTask, evidenceEvenTask } from "./tessellationTasks";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathTessellation", "starpathTessellation", "starpathTessellation"] as const;
 const teach = (heading: string, prompt: string, speakText: string) => teaching(heading, prompt, speakText, "l6Trans");
 
-export const createNoticeRuleTaskSet = () => taskSet([noticeRuleTask, noticeRuleTask, noticeRuleTask], teach("Investigate Patterns", "Notice the rule behind a pattern.", "Investigate a tessellation by tracking one tile onto the next. The move that repeats — a slide, turn or flip — is the pattern rule."));
+export const createNoticeRuleTaskSet = () => taskSet([noticeRuleEvenTask, noticeRuleEvenTask, noticeRuleEvenTask], teach("Investigate Patterns", "Notice the rule behind a pattern.", "Investigate a tessellation by tracking one tile onto the next. The move that repeats — a slide, turn or flip — is the pattern rule."));
 export const createVaryTaskSet = () => taskSet([varyTask, varyTask, varyTask], teach("Vary a Transformation", "Change one part and see what happens.", "A tessellation needs identical copies fitting exactly. Changing a copy's size or angle breaks the fit, leaving gaps or overlaps."), 20);
 export const createEvidenceTaskSet = () => taskSet([evidenceEvenTask, evidenceEvenTask, evidenceEvenTask], teach("Explain with Evidence", "Prove it with evidence.", "Use evidence, not looks. A pattern is a tessellation only when there are no gaps and no overlaps anywhere."), 30);
 

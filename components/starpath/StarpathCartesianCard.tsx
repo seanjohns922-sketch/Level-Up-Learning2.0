@@ -28,6 +28,9 @@ export default function StarpathCartesianCard({ task, onCorrect, onWrong }: { ta
   const OX = PAD + R * STEP, OY = PAD + R * STEP;
   const cx = (x: number) => OX + x * STEP;
   const cy = (y: number) => OY - y * STEP;
+  // The Level 6 grid out to 6 is drawn smaller on screen, so its numbers are drawn larger (they read at about 9 px, not 6).
+  const wide = R >= 6;
+  const label = { fontSize: wide ? 13 : 8.5, below: wide ? 16 : 13, left: wide ? 5 : 8 };
 
   const [selected, setSelected] = useState<Point | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -80,7 +83,7 @@ export default function StarpathCartesianCard({ task, onCorrect, onWrong }: { ta
   function submitTap() {
     if (settled || !selected) return;
     setSettled(true);
-    if (task.answer && samePoint(selected, task.answer)) onCorrect(JSON.stringify(selected)); else onWrong(selected ? `${selected.x},${selected.y}` : "");
+    if (task.answer && samePoint(selected, task.answer)) onCorrect(JSON.stringify(selected)); else onWrong(selected ? (level === 6 ? `(${selected.x}, ${selected.y})` : `${selected.x},${selected.y}`) : ""); // Level 6's sheet reads "(0, 2)", not "0,2"
   }
   function submitOption() {
     if (settled || !chosen) return;
@@ -93,7 +96,7 @@ export default function StarpathCartesianCard({ task, onCorrect, onWrong }: { ta
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
 
       <div className="mx-auto w-fit rounded-2xl border border-cyan-300/25 bg-slate-950 p-3 shadow-[0_16px_40px_-20px_rgba(8,145,178,0.5)]">
-        <svg ref={svgRef} viewBox={`0 0 ${W} ${W}`} className={`h-auto ${moveRover ? "w-[min(24rem,84vw)] touch-none select-none" : "w-[min(20rem,80vw)]"}`} role="img"
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${W}`} className={`h-auto ${moveRover ? "w-[min(24rem,84vw)] touch-none select-none" : wide ? "w-[min(22rem,80vw)]" : "w-[min(20rem,80vw)]"}`} role="img"
           onPointerDown={onRoverDown} onPointerMove={onRoverMove} onPointerUp={onRoverEnd} onPointerCancel={onRoverEnd} data-rover-at={selected ? `${selected.x},${selected.y}` : "start"}>
           {/* grid lines */}
           {ticks.map((x) => (
@@ -109,12 +112,12 @@ export default function StarpathCartesianCard({ task, onCorrect, onWrong }: { ta
           <polygon points={`${cx(0)},${cy(R) - 6} ${cx(0) - 4},${cy(R) + 3} ${cx(0) + 4},${cy(R) + 3}`} fill="#67e8f9" />
           {/* axis numbers (skip 0) */}
           {ticks.filter((n) => n !== 0).map((x) => (
-            <text key={`xl${x}`} x={cx(x)} y={cy(0) + 13} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#7dd3fc">{x}</text>
+            <text key={`xl${x}`} x={cx(x)} y={cy(0) + label.below} textAnchor="middle" fontSize={label.fontSize} fontWeight="700" fill="#7dd3fc">{x}</text>
           ))}
           {ticks.filter((n) => n !== 0).map((y) => (
-            <text key={`yl${y}`} x={cx(0) - 8} y={cy(y) + 3} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#7dd3fc">{y}</text>
+            <text key={`yl${y}`} x={cx(0) - label.left} y={cy(y) + (wide ? 4 : 3)} textAnchor={wide ? "end" : "middle"} fontSize={label.fontSize} fontWeight="700" fill="#7dd3fc">{y}</text>
           ))}
-          <text x={cx(0) - 8} y={cy(0) + 13} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#7dd3fc">0</text>
+          <text x={cx(0) - label.left} y={cy(0) + label.below} textAnchor={wide ? "end" : "middle"} fontSize={label.fontSize} fontWeight="700" fill="#7dd3fc">0</text>
           {/* points */}
           {(task.points ?? []).map((p) => {
             if (p.kind === "star" || p.kind === "goal") return <StarMark key={p.id} cx={cx(p.x)} cy={cy(p.y)} />;
