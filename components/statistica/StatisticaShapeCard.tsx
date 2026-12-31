@@ -32,10 +32,8 @@ export default function StatisticaShapeCard({ task, onCorrect, onWrong }: { task
     if (task.correctOptionIds.includes(chosen)) onCorrect(chosen); else onWrong(chosen);
   }
 
-  const plots = twoSets ? (
-    <div className="mx-auto w-full max-w-2xl">
-    {task.title ? <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#fff0c7]" data-plot-title>{task.title}</div> : null}
-    <div className="flex w-full flex-col items-stretch gap-3 sm:flex-row">
+  const pair = twoSets ? (
+    <div className="mx-auto flex w-full max-w-2xl flex-col items-stretch gap-3 sm:flex-row">
       <figure className="flex-1">
         <figcaption className="mb-1 text-center text-xs font-black uppercase tracking-[0.12em] text-[#f2bc45]/75">{task.setLabelA ?? "Set A"}</figcaption>
         <StatisticaPlot categories={task.categories} display="columns" labelReadAloud={false} axisMax={sharedMax} dense />
@@ -45,7 +43,15 @@ export default function StatisticaShapeCard({ task, onCorrect, onWrong }: { task
         <StatisticaPlot categories={task.categoriesB!} display="columns" labelReadAloud={false} axisMax={sharedMax} dense />
       </figure>
     </div>
-    </div>
+  ) : null;
+  // A titled pair (Level 4, L4-ST-03) has its title above both graphs; an untitled pair is drawn as it was.
+  const plots = pair ? (
+    task.title ? (
+      <div className="mx-auto w-full max-w-2xl">
+        <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#fff0c7]" data-plot-title>{task.title}</div>
+        {pair}
+      </div>
+    ) : pair
   ) : (
     <StatisticaPlot categories={task.categories} display="columns" dense={level4} title={task.title} />
   );
