@@ -52,7 +52,9 @@ const cellKey = (c: { r: number; c: number }) => `${c.r}:${c.c}`;
 function useMapLabel() {
   const levelTwo = useLessonLevel() === 2;
   return {
-    labelClass: levelTwo ? "line-clamp-2 max-w-full px-0.5 text-center text-[11px] font-black leading-tight" : "max-w-full truncate px-0.5 text-[6px] font-black leading-none sm:text-[7px]",
+    // About 14 px on screen once the page is zoomed to fit (19 px at 0.75), on a map drawn wider to make room.
+    labelClass: levelTwo ? "max-w-full px-0.5 text-center text-[19px] font-black leading-[1.05] tracking-tight [text-shadow:0_1px_2px_rgba(15,23,42,0.9)]" : "max-w-full truncate px-0.5 text-[6px] font-black leading-none sm:text-[7px]",
+    levelTwo,
     // The goal and checkpoint boxes give the two-line name room by drawing the picture a little smaller.
     boxClass: levelTwo ? "h-[92%] w-[92%]" : "h-4/5 w-4/5",
     iconClass: levelTwo ? "h-2/5 w-2/5" : "h-1/2 w-1/2",
@@ -61,9 +63,9 @@ function useMapLabel() {
 
 function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; reached: boolean }) {
   const blockedKeys = new Set((task.blocked ?? []).map(cellKey));
-  const { labelClass, boxClass, iconClass } = useMapLabel();
+  const { labelClass, boxClass, iconClass, levelTwo } = useMapLabel();
   return (
-    <DirectionGrid cols={task.cols} rows={task.rows}>
+    <DirectionGrid cols={task.cols} rows={task.rows} wide={levelTwo}>
       <MapCompass />
       {/* Blocked hazard cells (mission mode) */}
       {task.blocked?.map((b) => (
@@ -89,8 +91,8 @@ function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; re
         .filter((l) => !blockedKeys.has(cellKey(l)))
         .map((l) => (
           <GridMarker key={l.id} cell={l} cols={task.cols} rows={task.rows} z={3}>
-            <div className="flex flex-col items-center justify-center opacity-45">
-              <PositionObjectVisual objectId={l.object} className="h-1/2 w-1/2" />
+            <div className={`flex flex-col items-center justify-center ${levelTwo ? "opacity-60" : "opacity-45"}`}>
+              <PositionObjectVisual objectId={l.object} className={levelTwo ? iconClass : "h-1/2 w-1/2"} />
               <span className={`${labelClass} text-cyan-100`}>{l.label}</span>
             </div>
           </GridMarker>
@@ -318,8 +320,10 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
     return (
       <div>
         <TaskHeading prompt={task.prompt} speech={task.speakText} />
-        <div className="mx-auto max-w-3xl"><MapBase task={task} rover={rover} reached={reached} /></div>
-        <div className="mx-auto mt-4 max-w-xl">
+        {/* Level 2: the moves and Run sit beside the map, so they stay on an iPad screen. */}
+        <div className={sideBySide ? "flex items-center justify-center gap-5" : undefined}>
+        <div className={sideBySide ? "min-w-0 max-w-[760px] flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={rover} reached={reached} /></div>
+        <div className={sideBySide ? "w-[24rem] shrink-0" : "mx-auto mt-4 max-w-xl"}>
           {isMission && task.missionRule ? (
             <div className="mb-3 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-black text-amber-900">
               Mission rule: {task.missionRule}
@@ -344,6 +348,7 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
           {!props.editableAssessmentMode && status === "fail" ? <p className="sp-mroute-shake mt-3 flex items-center justify-center gap-1.5 text-center text-sm font-black text-rose-600"><X className="h-4 w-4" strokeWidth={3} /> {isMission ? "Mission not complete — moving on." : "Not there yet — moving on."}</p> : null}
           {!props.editableAssessmentMode && status === "done" ? <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-sm font-black text-emerald-600"><Check className="h-4 w-4" strokeWidth={3} /> {task.feedback.correct}</p> : null}
         </div>
+        </div>
         {ROUTE_STYLE}
       </div>
     );
@@ -363,7 +368,7 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
       </div>
       {/* Level 2: the arrows sit beside the map, so every arrow stays on an iPad screen (L2-SP-J02). */}
       <div className={sideBySide ? "flex items-center justify-center gap-6" : undefined}>
-        <div className={sideBySide ? "min-w-0 max-w-2xl flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={rover} reached={reached} /></div>
+        <div className={sideBySide ? "min-w-0 max-w-[880px] flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={rover} reached={reached} /></div>
         <div className={sideBySide ? "shrink-0" : undefined}>
           <ArrowPad onPick={follow} wrong={props.editableAssessmentMode ? null : wrong} />
           <p className="mt-3 text-center text-sm font-semibold text-slate-600">Step {Math.min(stepIndex + 1, task.steps?.length ?? 1)} of {task.steps?.length ?? 1}</p>

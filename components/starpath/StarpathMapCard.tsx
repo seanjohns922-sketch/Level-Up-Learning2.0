@@ -49,10 +49,11 @@ function MapView({
   wrongId?: string | null;
   selectedId?: string | null;
 }) {
-  // Level 2 place names are big enough to read on an iPad and wrap instead of being cut off (L2-SP-J02).
+  // Level 2 place names are big enough to read on an iPad (about 14 px on screen once the page is
+  // zoomed to fit) and wrap instead of being cut off; the map is drawn wider to make room (L2-SP-J02).
   const levelTwo = useLessonLevel() === 2;
   return (
-    <DirectionGrid cols={task.cols} rows={task.rows}>
+    <DirectionGrid cols={task.cols} rows={task.rows} wide={levelTwo}>
       <MapCompass />
       {task.highlight ? (
         <GridMarker cell={task.highlight} cols={task.cols} rows={task.rows} z={4}>
@@ -87,7 +88,11 @@ function MapView({
             {task.mode === "symbol" && symbol ? (
               <span className="text-xl font-black text-amber-200 sm:text-2xl" aria-label="Map symbol">{symbol}</span>
             ) : (
-              <><PositionObjectVisual objectId={landmark.object} className="h-3/5 w-3/5" /><span className={levelTwo ? "line-clamp-2 max-w-full px-0.5 text-center text-[11px] font-black leading-tight text-cyan-100" : "max-w-full truncate px-0.5 text-[7px] font-black leading-tight text-cyan-100 sm:text-[8px]"}>{landmark.label}</span></>
+              levelTwo ? (
+                <><PositionObjectVisual objectId={landmark.object} className="h-[38%] w-[38%] shrink-0" /><span data-map-name className="max-w-full px-0.5 text-center text-[19px] font-black leading-[1.05] tracking-tight text-cyan-50 [text-shadow:0_1px_2px_rgba(15,23,42,0.9)]">{landmark.label}</span></>
+              ) : (
+                <><PositionObjectVisual objectId={landmark.object} className="h-3/5 w-3/5" /><span className="max-w-full truncate px-0.5 text-[7px] font-black leading-tight text-cyan-100 sm:text-[8px]">{landmark.label}</span></>
+              )
             )}
           </div>
         );
@@ -160,6 +165,7 @@ export function StarpathMapCard({
   onAssessmentAnswer?: (correct: boolean, response: string) => void;
 }) {
   const [wrongId, setWrongId] = useState<string | null>(null);
+  const levelTwo = useLessonLevel() === 2;
 
   function tapLandmark(id: string) {
     if (editableAssessmentMode && onAssessmentAnswer) {
@@ -183,7 +189,7 @@ export function StarpathMapCard({
       <div>
         <TaskHeading prompt={task.prompt} speech={task.speakText} />
         <MapKey task={task} />
-        <div className="mx-auto max-w-3xl">
+        <div className={`mx-auto ${levelTwo ? "max-w-5xl" : "max-w-3xl"}`}>
           <MapView task={task} onLandmarkTap={tapLandmark} wrongId={wrongId} selectedId={assessmentAnswer} />
         </div>
         <p className="mt-3 text-center text-sm font-semibold text-slate-600">Tap the place on the map.</p>
@@ -192,16 +198,19 @@ export function StarpathMapCard({
     );
   }
 
-  // What-is-here / relative / clues: read the map, then choose from options.
+  // What-is-here / relative / clues: read the map, then choose from options. Level 2 sets the
+  // choices beside a wider map, so the bigger place names fit an iPad screen (L2-SP-J02).
   return (
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
       <MapKey task={task} />
-      <div className="mx-auto max-w-3xl">
+      <div className={levelTwo ? "grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]" : undefined}>
+      <div className={levelTwo ? "min-w-0" : "mx-auto max-w-3xl"}>
         <MapView task={task} />
       </div>
+      <div>
       {task.clues && task.clues.length > 0 ? (
-        <div className="mx-auto mt-5 grid max-w-lg gap-2">
+        <div className={`mx-auto grid max-w-lg gap-2 ${levelTwo ? "" : "mt-5"}`}>
           {task.clues.map((clue, index) => (
             <div key={index} className="relative flex items-center gap-2 rounded-2xl border-2 border-cyan-200 bg-cyan-50 px-4 py-2.5">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-500 text-xs font-black text-white">{index + 1}</span>
@@ -211,7 +220,7 @@ export function StarpathMapCard({
           ))}
         </div>
       ) : null}
-      <div className="mx-auto mt-5 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className={`mx-auto mt-5 grid max-w-lg grid-cols-1 gap-3 ${levelTwo ? "" : "sm:grid-cols-2"} ${levelTwo && !task.clues?.length ? "lg:mt-0" : ""}`}>
         {(task.options ?? []).map((option) => (
           <button
             key={option.id}
@@ -231,6 +240,8 @@ export function StarpathMapCard({
             <OptionReadAloudButton text={option.label} className="absolute right-2 top-1/2 -translate-y-1/2" />
           </button>
         ))}
+      </div>
+      </div>
       </div>
       {MAP_STYLE}
     </div>

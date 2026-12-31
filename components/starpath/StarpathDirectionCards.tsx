@@ -50,16 +50,19 @@ export function DirectionGrid({
   cols,
   rows,
   surface = "space",
+  wide = false,
   children,
 }: {
   cols: number;
   rows: number;
   surface?: "space" | "planet";
+  /** Fill the space given (Level 2 star maps, L2-SP-J02), instead of the usual width cap. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
-      className={`relative mx-auto w-full ${cols >= rows * 2 ? "max-w-3xl" : "max-w-md"}`}
+      className={`relative mx-auto w-full ${wide ? "" : cols >= rows * 2 ? "max-w-3xl" : "max-w-md"}`}
       style={{ aspectRatio: `${cols} / ${rows}` }}
     >
       <div data-direction-grid className={`absolute inset-0 overflow-hidden rounded-2xl border-2 border-violet-200 shadow-inner ${SURFACE_BG[surface]}`}>
