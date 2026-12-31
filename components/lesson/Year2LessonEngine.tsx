@@ -1213,7 +1213,10 @@ export function Year2LessonEngine({
     const submittedAnswer = shownStep?.entered ?? answerText(studentAnswer?.trim() || "Submitted response");
     // Level 2 built, shaded and picked answers show the real answer, never "See the worked correction" (L2-NN-J05).
     const correctAnswer = answerText((isLevelTwoNumber ? level2CorrectAnswer(currentQuestion) : null) ?? getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction");
-    const shownCorrect = shownStep?.correct ?? correctAnswer;
+    // Level 2 money choices read "$13" on the sheet, as they did on the buttons, not a bare 13.
+    const moneyPrefix = isLevelTwoNumber ? (currentQuestion as { optionPrefix?: string } | null)?.optionPrefix : undefined;
+    const asShown = (value: string) => (moneyPrefix && /^\d/.test(value) ? `${moneyPrefix}${value}` : value);
+    const shownCorrect = asShown(shownStep?.correct ?? correctAnswer);
     // Levels 2 and 3 Number and Pattern Peaks Level 3: "Show me why" plans the replay and the method line read with it.
     const why = currentQuestion ? whyFor(currentQuestion, { picked: submittedAnswer, correctAnswer }) : null;
     const explanation = showMeWhyLevel && currentQuestion && why
@@ -1222,14 +1225,14 @@ export function Year2LessonEngine({
         ? patternWrongLine(lesson.id, currentQuestion, correctAnswer, why)
         : getQuestionExplanation(currentQuestion, correctAnswer, !isLevelFourNumber || drawsModelLevel4(currentQuestion));
     feedbackLockRef.current = "incorrect";
-    setWrongFeedback({ studentAnswer: submittedAnswer, correctAnswer: shownCorrect, explanation });
+    setWrongFeedback({ studentAnswer: asShown(submittedAnswer), correctAnswer: shownCorrect, explanation });
     setLessonMistakes((current) => [
       ...current,
       {
         id: `${resumeLessonKey}-mistake-${questionNumber}`,
         questionNumber,
         prompt: currentQuestion?.prompt ?? topicLabel,
-        studentAnswer: submittedAnswer,
+        studentAnswer: asShown(submittedAnswer),
         correctAnswer: shownCorrect,
         explanation,
         replay: why?.plan ?? null,

@@ -90,7 +90,8 @@ export function BuildBlocks({ blocks, editable, onAdd, onRemove, caption, missin
       disabled={!onMat && blocks[place] >= 9}
       onPlace={() => (onMat ? onRemove(place) : onAdd(place))}
       accepts={(id) => id === (onMat ? "supply" : place)}
-      className="rounded disabled:opacity-40"
+      // A supply block keeps its true size but gets a finger-sized touch area (60px, about 45px on an iPad screen).
+      className={onMat ? "rounded disabled:opacity-40" : "inline-flex min-h-[60px] min-w-[60px] items-center justify-center rounded disabled:opacity-40"}
     >
       <MabArt place={place} />
     </DragPiece>

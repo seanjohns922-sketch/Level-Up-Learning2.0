@@ -22,7 +22,7 @@ export const countRow = (counted: number[], row: number) => (counted[row] ? coun
  * tapped to fill the next space), and each row that fills glows and counts on aloud (2, 4, 6).
  * Touch: the rows are already full, and touching each one in turn counts on the same way.
  */
-export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, showPileCount = true, hideFinalTotal = false, finalMark = "", assessmentMode = false, twoColumns = false, onAdd, onTake, onTouch }: {
+export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, showPileCount = true, hideFinalTotal = false, finalMark = "", assessmentMode = false, twoColumns = false, dense = false, onAdd, onTake, onTouch }: {
   /** Spaces in each row. */
   size: number[];
   /** Counters in each row. */
@@ -42,8 +42,10 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
   finalMark?: string;
   /** A weekly quiz: no pile count, no running totals and no numbered row names, which count for the child. */
   assessmentMode?: boolean;
-  /** Many rows sit in two columns (rows 1-5, then 6-10; or 1-3, then 4-5), so the board fits an iPad screen (Level 2, L2-NN-02). */
+  /** Many equal groups sit in two columns (groups 1-5, then 6-10; or 1-3, then 4-5), so the board fits an iPad screen (Level 2, L2-NN-02). An array never does: its rows stay one block. */
   twoColumns?: boolean;
+  /** Tight rows (less padding, less space between them), so a ten-row array fits an iPad screen as one block (Level 2). */
+  dense?: boolean;
   onAdd?: () => void;
   onTake?: (row: number) => void;
   onTouch?: (row: number) => void;
@@ -70,12 +72,12 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
           {showPileCount && !assessmentMode ? <span className="text-[15px] font-bold text-[#92400e]">{pile} left in the pile</span> : null}
         </div>
       ) : null}
-      <div className={twoColumns ? "grid grid-flow-col justify-center gap-x-6 gap-y-2 rounded-xl border-2 border-[#cdebe4] bg-[#f8fdfc] p-3" : "flex flex-col items-center gap-2 rounded-xl border-2 border-[#cdebe4] bg-[#f8fdfc] p-3"}
+      <div className={twoColumns ? "grid grid-flow-col justify-center gap-x-6 gap-y-2 rounded-xl border-2 border-[#cdebe4] bg-[#f8fdfc] p-3" : `flex flex-col items-center ${dense ? "gap-1 p-2" : "gap-2 p-3"} rounded-xl border-2 border-[#cdebe4] bg-[#f8fdfc]`}
         style={twoColumns ? { gridTemplateRows: `repeat(${Math.ceil(size.length / 2)}, auto)` } : undefined}>
         {size.map((spaces, row) => {
           const open = build && row === nextRow;
           const last = build && row === lastFilled;
-          const rowBox = `flex gap-2 rounded-xl border-[3px] p-1.5 ${counted[row] ? "border-[#5eead4] bg-[#ccfbf1]" : open ? "border-dashed border-[#fb923c] bg-white" : "border-dashed border-[#cbd5e1] bg-white"}`;
+          const rowBox = `flex gap-2 rounded-xl border-[3px] ${dense ? "p-1" : "p-1.5"} ${counted[row] ? "border-[#5eead4] bg-[#ccfbf1]" : open ? "border-dashed border-[#fb923c] bg-white" : "border-dashed border-[#cbd5e1] bg-white"}`;
           const cells = Array.from({ length: spaces }, (_, cell) => {
             const has = cell < filled[row]!;
             return (
@@ -94,7 +96,7 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
               ) : (
                 <button type="button" data-count-row={row} aria-label={`Count ${label.toLowerCase()} ${row + 1}`} disabled={Boolean(counted[row])} onClick={() => onTouch?.(row)} className={`${rowBox} transition active:scale-95 disabled:cursor-default`}>{cells}</button>
               )}
-              {assessmentMode ? null : <span aria-live="polite" className="w-12 font-[family-name:var(--font-display)] text-[30px] font-black text-[#0f766e]">{totals[row] ?? (hiddenFinal(row) ? finalMark : "")}</span>}
+              {assessmentMode ? null : <span aria-live="polite" className={`w-12 font-[family-name:var(--font-display)] font-black text-[#0f766e] ${dense ? "text-[24px] leading-none" : "text-[30px]"}`}>{totals[row] ?? (hiddenFinal(row) ? finalMark : "")}</span>}
             </div>
           );
         })}

@@ -86,7 +86,7 @@ export type ReplayPlan =
    * Rows (or groups) of counters, touched one at a time. "total" counts on to the total, "each"
    * shows how many in one row, "groups" counts the rows. `total` (when less) leaves the last row short.
    */
-  | { kind: "rows"; rows: number; perRow: number; label: "row" | "group"; count: "total" | "each" | "groups"; sentence?: boolean; total?: number; about?: number }
+  | { kind: "rows"; rows: number; perRow: number; label: "row" | "group"; count: "total" | "each" | "groups"; sentence?: boolean; total?: number; about?: number; rowLabels?: string[] }
   /** One part-part-whole bar per step: the answer of one step starts the next. */
   | { kind: "bars"; bars: { parts: [number, number]; unknown: "a" | "b" | "whole" }[] }
   /** The written column method: trades cross out digits and carries go up; answers fill right to left. */

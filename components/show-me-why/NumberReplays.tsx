@@ -267,7 +267,8 @@ export function FactFamilyReplay({ plan }: P<"factFamily">) {
 export function RowsReplay({ plan }: P<"rows">) {
   const total = plan.total ?? plan.rows * plan.perRow;
   // Keep tall arrays short enough for the sheet on a small iPad.
-  const size = plan.rows > 6 || plan.rows * plan.perRow > 60 ? 11 : 16;
+  // Two named rows (an addition fact) are drawn bigger, so each counter is easy to see.
+  const size = plan.rowLabels ? 22 : plan.rows > 6 || plan.rows * plan.perRow > 60 ? 11 : 16;
   const rowMs = Math.max(260, Math.min(520, 3600 / plan.rows));
   const end = 300 + plan.rows * rowMs;
   const word = plan.label === "row" ? "rows" : "groups";
@@ -283,7 +284,8 @@ export function RowsReplay({ plan }: P<"rows">) {
               <span className={`${styles.slideIn} flex gap-1 rounded-full px-1.5 py-0.5`} style={{ ...at(300 + r * rowMs), background: plan.count === "each" && r === 0 ? "rgba(110,231,183,0.18)" : "rgba(255,255,255,0.06)" }}>
                 {Array.from({ length: plan.perRow }, (_, k) => <span key={k} className="block rounded-full" style={{ width: size, height: size, background: k < inRow ? (lit ? TEAL : "rgba(94,234,212,0.55)") : "transparent", border: k < inRow ? "2px solid rgba(6,32,28,0.4)" : "none" }} />)}
               </span>
-              {plan.count === "total" ? <span className={`${styles.pop} min-w-8 text-sm font-black`} style={{ ...at(300 + r * rowMs + 200), color: r === plan.rows - 1 ? TONE.right : YELLOW }}>{fmt(Math.min(total, (r + 1) * plan.perRow))}</span> : null}
+              {plan.rowLabels ? <span className={`${styles.pop} min-w-8 text-lg font-black`} style={{ ...at(300 + r * rowMs + 200), color: YELLOW }}>{plan.rowLabels[r]}</span>
+                : plan.count === "total" ? <span className={`${styles.pop} min-w-8 text-sm font-black`} style={{ ...at(300 + r * rowMs + 200), color: r === plan.rows - 1 ? TONE.right : YELLOW }}>{fmt(Math.min(total, (r + 1) * plan.perRow))}</span> : null}
               {plan.count === "each" && r === 0 ? <span className={`${styles.pop} text-sm font-black`} style={{ ...at(end), color: TONE.right }}>{plan.perRow} in each</span> : null}
             </div>
           );

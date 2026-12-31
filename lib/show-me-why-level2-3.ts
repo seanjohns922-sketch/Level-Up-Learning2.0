@@ -254,8 +254,9 @@ const LEVEL2: ByKind<Level2HandsOn> = {
   // other fact bridges ten on the number line.
   addFact: (p) => {
     const big = Math.max(p.a, p.b);
-    if (p.strategy === "double") return show({ kind: "rows", rows: 2, perRow: p.a, label: "row", count: "total" });
-    if (p.strategy === "nearDouble") return show({ kind: "rows", rows: 2, perRow: big, label: "row", count: "total", total: p.a + p.b });
+    // Each row is named by what it holds ("5 + 1" and "5"), not a running total; the total shows once.
+    if (p.strategy === "double") return show({ kind: "rows", rows: 2, perRow: p.a, label: "row", count: "total", rowLabels: [String(p.a), String(p.a)] });
+    if (p.strategy === "nearDouble") return show({ kind: "rows", rows: 2, perRow: big, label: "row", count: "total", total: p.a + p.b, rowLabels: [`${big - 1} + 1`, String(big - 1)] });
     return show(jumps(p.a, [10, p.a + p.b]));
   },
   // Count on from the part to the whole, the tens then the ones: the answer is the distance jumped.

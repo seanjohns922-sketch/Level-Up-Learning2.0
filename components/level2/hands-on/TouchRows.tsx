@@ -18,8 +18,14 @@ export default function TouchRows({ rows, perRow, label, onReady }: { rows: numb
     setCounted(next);
     sayRowTotal(size, next, row, true);
   }
-  // Five rows or more sit in two columns, counters a little smaller, so Check stays on an iPad screen.
-  const twoColumns = rows >= 5;
-  const slot = twoColumns && perRow > 5 ? 40 : 46;
-  return <ArrayRows size={size} filled={size} counted={counted} pile={null} label={label} hideFinalTotal finalMark="?" slot={slot} twoColumns={twoColumns} onTouch={touch} />;
+  // Five groups or more sit in two columns, counters a little smaller, so Check stays on an iPad screen.
+  // An array stays one block of rows (ten rows of 10 must not read as five rows of 20): a tall one
+  // draws smaller counters, and its card sets the answer beside it (arrayBesideAnswer).
+  const twoColumns = label === "Group" && rows >= 5;
+  const tall = arrayBesideAnswer({ rows, label });
+  const slot = tall ? 28 : twoColumns ? 40 : 46;
+  return <ArrayRows size={size} filled={size} counted={counted} pile={null} label={label} hideFinalTotal finalMark="?" slot={slot} twoColumns={twoColumns} dense={tall} onTouch={touch} />;
 }
+
+/** A tall array (more than five rows) is drawn as one block with the answer beside it, so it fits an iPad screen. */
+export const arrayBesideAnswer = ({ rows, label }: { rows: number; label: "Group" | "Row" }) => label === "Row" && rows > 5;

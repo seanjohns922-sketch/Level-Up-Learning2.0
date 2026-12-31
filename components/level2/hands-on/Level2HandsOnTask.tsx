@@ -11,7 +11,7 @@ import PairCounters from "@/components/level2/hands-on/PairCounters";
 import SortHoops, { movePlacement } from "@/components/drag/SortHoops";
 import { BuildBlocks, COLUMN_MAX, countLabel, TradeBlocks, valueCaption } from "@/components/level2/hands-on/PlaceBlocks";
 import RollHill from "@/components/level2/hands-on/RollHill";
-import TouchRows from "@/components/level2/hands-on/TouchRows";
+import TouchRows, { arrayBesideAnswer } from "@/components/level2/hands-on/TouchRows";
 import FactFrames from "@/components/level2/hands-on/FactFrames";
 import NumberLineActivity from "@/components/activities/NumberLineActivity";
 import FriendlyTen from "@/components/level2/hands-on/FriendlyTen";
@@ -241,10 +241,11 @@ function OddEvenHoops({ question, onCorrect, onWrong }: { question: OddEvenSortQ
   };
   return (
     <>
-      <SortHoops items={items} hoops={ODD_EVEN_HOOPS} placement={placement} onPlace={(id, hoop) => setPlacement(movePlacement(placement, id, hoop))} renderItem={(item) => <span className="font-[family-name:var(--font-display)] text-[26px] font-black text-[#134e4a]">{item.label}</span>} />
+      {/* With a rule to choose as well, the hoops stay short and the rules sit two by two, so Check fits an iPad screen. */}
+      <SortHoops items={items} hoops={ODD_EVEN_HOOPS} placement={placement} compact={Boolean(question.patternOptions)} onPlace={(id, hoop) => setPlacement(movePlacement(placement, id, hoop))} renderItem={(item) => <span className="font-[family-name:var(--font-display)] text-[26px] font-black text-[#134e4a]">{item.label}</span>} />
       {question.patternOptions ? (
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#3f5f59]">Which rule do the sums show?</span>
+        <div className="grid gap-2 md:grid-cols-2">
+          <span className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#3f5f59] md:col-span-2">Which rule do the sums show?</span>
           {question.patternOptions.map((option) => (
             <button key={option} type="button" data-pattern-option={option} onClick={() => setPattern(option)} className={`rounded-xl border-2 px-4 py-3 text-left text-[18px] font-bold ${pattern === option ? "border-[#0f9f8f] bg-[#f0fdfa]" : "border-[#cdebe4] bg-white"}`}>{option}</button>
           ))}
@@ -344,19 +345,29 @@ function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2Hands
     }
   })();
 
+  const hintBar = OWN_HINT.has(plan.kind) ? null : <DragHintBar><span className="inline-flex items-center gap-2">{hint}<ReadAloudBtn text={hint} size="sm" /></span></DragHintBar>;
+  const answerRow = answer.type === "choice" ? (
+    <ChoiceRow options={answer.options.map((option) => `${answer.prefix ?? ""}${option}`)} ready={answerReady} waitingNote={`The choices wake up ${waiting}.`} onChoose={(shown) => { const option = shown.slice((answer.prefix ?? "").length); mark(option, option === answer.answer); }} />
+  ) : answer.type === "number" ? (
+    <TypedAnswerRow label={label} ready={answerReady} waitingNote={`The answer box opens ${waiting}.`} onSubmit={(typed) => mark(String(typed), typed === answer.answer)} />
+  ) : answer.type === "word" ? (
+    <WordAnswerRow label={label} placeholder={"placeholder" in question ? question.placeholder : undefined} ready={answerReady} waitingNote={`The answer box opens ${waiting}.`} onSubmit={(typed) => mark(typed, typed.toLowerCase() === answer.answer.toLowerCase())} />
+  ) : null;
+  // A tall array keeps its rows in one block, so its hint and answer sit beside it to fit an iPad screen.
+  const besideBoard = plan.kind === "rows" && arrayBesideAnswer(plan);
+
   return (
     <DragTaskCard badge={plan.kind === "jumps" && plan.thinkAddition ? "Think addition" : BADGE[plan.kind]} prompt={level2Prompt(plan, question)}>
       <div data-hands-on={plan.kind} className="contents">
         {operation ? <OperationChoice question={operation} right={operationRight} onRight={() => setOperationRight(true)} /> : null}
-        {board}
-        {OWN_HINT.has(plan.kind) ? null : <DragHintBar><span className="inline-flex items-center gap-2">{hint}<ReadAloudBtn text={hint} size="sm" /></span></DragHintBar>}
-        {answer.type === "choice" ? (
-          <ChoiceRow options={answer.options.map((option) => `${answer.prefix ?? ""}${option}`)} ready={answerReady} waitingNote={`The choices wake up ${waiting}.`} onChoose={(shown) => { const option = shown.slice((answer.prefix ?? "").length); mark(option, option === answer.answer); }} />
-        ) : answer.type === "number" ? (
-          <TypedAnswerRow label={label} ready={answerReady} waitingNote={`The answer box opens ${waiting}.`} onSubmit={(typed) => mark(String(typed), typed === answer.answer)} />
-        ) : answer.type === "word" ? (
-          <WordAnswerRow label={label} placeholder={"placeholder" in question ? question.placeholder : undefined} ready={answerReady} waitingNote={`The answer box opens ${waiting}.`} onSubmit={(typed) => mark(typed, typed.toLowerCase() === answer.answer.toLowerCase())} />
-        ) : null}
+        {besideBoard ? (
+          <div className="grid items-center gap-4 md:grid-cols-[auto_minmax(0,1fr)]">
+            {board}
+            <div className="flex flex-col gap-3">{hintBar}{answerRow}</div>
+          </div>
+        ) : (
+          <>{board}{hintBar}{answerRow}</>
+        )}
       </div>
     </DragTaskCard>
   );
