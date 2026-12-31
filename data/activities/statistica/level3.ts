@@ -430,6 +430,8 @@ const DISPLAY_JOBS: ReadonlyArray<{ job: string; right: (typeof DISPLAYS)[number
   { job: "Keep count of the colours of cars as they drive past the school gate.", right: "tally", why: "a tally mark is quick to make as each car goes past, and the marks give each count" },
   { job: "Show how many chose each fruit, for Prep children who cannot read numbers yet.", right: "picture", why: "Prep children can count the pictures; the other displays need numbers" },
   { job: "Show which sport the whole school likes most, at a glance. Over 100 students answered.", right: "column", why: "one picture for each of over 100 answers is too many, and the tallest column shows the most at a glance" },
+  { job: "Count the birds of each kind that land on the fence at lunchtime.", right: "tally", why: "birds come and go fast, and a tally mark is quick to make for each one" },
+  { job: "Know which party food each student asked for, so every child gets their own.", right: "list", why: "only a list keeps each student's name beside what they asked for" },
 ];
 export function chooseDisplayTask(round: number, target: number): PracticeTask {
   const item = pick([...DISPLAY_JOBS], round);

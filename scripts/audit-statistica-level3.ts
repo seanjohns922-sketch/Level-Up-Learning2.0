@@ -22,9 +22,18 @@ function auditTask(lessonId: string, task: PracticeTask) {
   switch (task.kind) {
     case "statisticaClassify": {
       const ids = new Set(task.options.map((o) => o.id));
-      // L3-ST-01: "Which display should we use?" (W4 L1) and "Which question should we ask everyone?" (W6 L1)
-      // offer three choices; only one does the job, and neither of the others shows the class's data.
-      const chooser = { "What it must do": ["graph", "table", "list"], "Our investigation": ["question"] }[task.variableLabel ?? ""];
+      // L3-ST-01 round 2: "Which display should we use?" (W4 L1) offers the same four real displays every
+      // time; exactly one is right, and the job never names it.
+      if (task.variableLabel === "What it must do") {
+        const displays = ["list", "tally", "picture", "column"];
+        const right = task.options.find((o) => o.id === task.correctOptionIds[0]);
+        const named = right ? right.label.replace(/^A /, "").split(" ")[0]!.toLowerCase() : "";
+        check(task.options.length === 4 && displays.every((id) => ids.has(id)) && task.correctOptionIds.length === 1 && Boolean(right), `${lessonId}: "${task.prompt}" needs the four displays and exactly one right choice`);
+        check(Boolean(named) && !String(task.variable ?? "").toLowerCase().includes(named), `${lessonId}: the job names its display ("${task.variable}")`);
+        break;
+      }
+      // "Which question should we ask everyone?" (W6 L1) offers three choices; only one does the job.
+      const chooser = { "Our investigation": ["question"] }[task.variableLabel ?? ""];
       if (chooser) {
         check(task.options.length === 3 && task.correctOptionIds.length === 1 && chooser.includes(task.correctOptionIds[0]!) && task.options.filter((o) => chooser.includes(o.id)).length === 1, `${lessonId}: "${task.prompt}" needs exactly one right choice`);
         break;
