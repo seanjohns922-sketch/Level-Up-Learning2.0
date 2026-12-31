@@ -29,4 +29,4 @@ const csv='\ufeff'+rows.map(row=>row.map(cell=>`"${String(cell).replaceAll('"','
 const file='public/curriculum/number-level7-scope-and-sequence.csv';
 if(process.argv.includes('--check'))assert.equal(fs.readFileSync(file,'utf8'),csv,'Scope and sequence is out of date');
 else fs.writeFileSync(file,csv);
-console.log(`${process.argv.includes('--check')?'Verified':'Generated'} 36 lessons, 11 weekly quizzes, the modelling task and the existing post-test with worked reasoning/application examples.`);
+console.log(`${process.argv.includes('--check')?'Verified':'Generated'} 36 lessons, 11 weekly quizzes and the existing post-test with worked reasoning/application examples.`);

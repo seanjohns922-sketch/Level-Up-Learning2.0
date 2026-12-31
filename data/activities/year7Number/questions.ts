@@ -5,7 +5,7 @@ import type { Lesson } from '@/data/programs/year1';
 import type { LessonActivity } from '@/data/programs/types';
 import { number7Guide, number7ContentKey, NUMBER7_READABILITY_REVISION } from './curriculum';
 import { number7Challenge, type Number7Role } from './challenges';
-import { pickLevel7LessonQuiz, distinctQuizPrompts } from '@/lib/level7-quiz';
+import { pickLevel7LessonQuiz, distinctQuizPrompts, promptTemplate } from '@/lib/level7-quiz';
 import { level7OptionShuffle, level7SeedInt } from '@/lib/level7-option-shuffle';
 /** Three-part ratios already in simplest form (overall HCF 1). */
 const THREE_PART_RATIOS=[[1,2,3],[1,3,4],[2,3,5],[1,2,5],[2,5,7],[3,4,6],[1,4,6],[2,3,4]];
@@ -100,9 +100,11 @@ export function generateNumber7Question(_level:unknown,lesson:Lesson,activity:Le
 export function number7Quiz(week:number,attempt=0) {
  if(!Number.isInteger(week)||week<1||week>11)throw new Error('Unknown Level 7 quiz');
  const taken=new Set<string>();
- return distinctQuizPrompts([1,2,3].flatMap(lesson=>pickLevel7LessonQuiz((role,seed)=>number7Question(week,lesson,seed,role),700001+week*10007+lesson*101+attempt*1000003,q=>q.prompt+q.options.slice().sort().join('|'),`Number ${week}/${lesson}`,taken)
+ return distinctQuizPrompts([1,2,3].flatMap(lesson=>pickLevel7LessonQuiz((role,seed)=>number7Question(week,lesson,seed,role),700001+week*10007+lesson*101+attempt*1000003,q=>q.prompt+q.options.slice().sort().join('|'),`Number ${week}/${lesson}`,taken,sameFormAnyPower)
   .map((q,i)=>({...q,lessonTag:lesson as 1|2|3,id:`y7-w${week}-quiz-l${lesson}-${i+1}`}))).map(rewordRepeatedPoint()),()=>'example');
 }
+/** 10³ and 10⁴ are the same question form ("A warehouse holds 5 × 10⁴ items…"), so a quiz does not ask it twice. */
+const sameFormAnyPower=(prompt:string)=>promptTemplate(prompt.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,'ⁿ'));
 /**
  * Week 6 asks "What decimal is at P?" four times and "Which fraction is at P?" twice, each on a new number line.
  * A number ("Number line 2:") counted repeats, not lines, so each repeat is asked in other words instead.

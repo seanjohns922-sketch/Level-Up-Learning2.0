@@ -85,7 +85,8 @@ export function validChallenge(key,q,option) {
       case 33: answer=v[1]/v[0];break;
       case 34: answer=v[0]-v[1]*v[2];break;
       case 35: answer=v[0]+v[1]-v[2];break;
-      case 36: answer=v[0]/100*v[1]*v[2]-v[3];break;
+      // Checking a plan against a budget: cost of the tickets plus the fee, minus the budget.
+      case 36: answer=/budget of/.test(p)?v[1]*v[2]+v[3]-v[0]:v[0]/100*v[1]*v[2]-v[3];break;
       default: throw Error(`Missing application oracle ${key}`);
     }
     return eq(calculate(option),answer);
@@ -127,7 +128,16 @@ export function validChallenge(key,q,option) {
     case 33: {const [a,b]=[v[1]/v[0],v[3]/v[2]];return option.startsWith(`${a<b?'A':'B'} is cheaper:`)&&eq(o[0],Math.min(a,b))&&eq(o[1],Math.max(a,b));}
     case 34: answer=v[0]-v[1]*v[2]-v[3];break;
     case 35: answer=v[0]+v[1]-v[2];break;
-    case 36: answer=v[0]/100*v[1]*v[2];break;
+    case 36: {
+      // Find the first mistake: redo each step from the price, rate and delivery in the wording.
+      if(/Which step has the first mistake/.test(p)){const [price,rate,fee]=v,steps=[...p.matchAll(/Step \d: (.*?)\.(?= Step| Which)/g)].map(m=>m[1]);
+        const shown=steps.map(t=>calculate(t.split('=')[1].replace('$','')));const right=[price*rate/100,price-shown[0],shown[1]+fee];
+        const first=steps.findIndex((t,i)=>!eq(calculate(t.split('=')[0].replace(/^\d+% of \$/,`${rate/100}*`).replaceAll('$','')),shown[i])||(i===0?!eq(shown[0],right[0]):i===1?!/− \$/.test(t):!/\+ \$/.test(t)));
+        return option===(first<0?'No mistake':`Step ${first+1}`);}
+      // Check a claimed answer: the model's value, and whether it matches the claim.
+      if(/Is Kai right/.test(p)){const [pct,students,price,claim]=v,value=students*pct/100*price;return option.startsWith(eq(value,claim)?'Yes, because':'No, because')&&eq(calculate(option.replace(/^(Yes|No), because /,'').split('=')[0]),value)&&eq(o[o.length-1],value);}
+      answer=v[0]/100*v[1]*v[2];break;
+    }
     default: throw Error(`Missing reasoning oracle ${key}`);
   }
   return eq(calculate(option),answer);

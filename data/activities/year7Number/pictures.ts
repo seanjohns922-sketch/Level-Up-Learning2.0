@@ -256,6 +256,18 @@ export function number7Picture(prompt: string): Number7Picture | undefined {
   return undefined;
 }
 
+/**
+ * Weekly quizzes give no help (Level 7 decision L7-ALL-01): the teaching pictures for Weeks 1–3 (a factor tree's
+ * first split, a power's named parts, the powers-of-ten ladder, a place-value chart headed with its powers, a square
+ * drawn for a bare square or square root) stay in the lessons. Pictures that set up a context are kept.
+ */
+const QUIZ_HELPERS = new Set<Number7Picture["kind"]>(["tree", "power", "powerstrip", "placevalue"]);
+export function number7QuizPicture(prompt: string): Number7Picture | undefined {
+  const picture = number7Picture(prompt);
+  if (!picture || QUIZ_HELPERS.has(picture.kind)) return undefined;
+  return /^What is (?:\d+²|√\d+)\?$|whole number is immediately (?:below|above) √/.test(ungroupDigits(prompt)) ? undefined : picture;
+}
+
 /** Pictures for the skill guides' worked examples, drawn from each example's own numbers. */
 const GUIDE: Record<string, Number7Picture> = {
   '1-2': { kind: 'plots', title: 'A square of area 81', plots: [{ w: 9, h: 9, material: 'plain', centre: 'area 81', bottom: '9' }] },

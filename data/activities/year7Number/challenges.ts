@@ -291,6 +291,23 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `Use the signed starting position, add the rise and subtract the descent. Distance travelled would be ${n+b}, a different quantity.`); break;
     }
     case 36: {
+      // Week 12 Lesson 3 "Justify a model and check a solution": a third of the items find the first mistake in a worked
+      // solution, a third check a claimed answer with a model, and the rest choose the model.
+      const form=level7SeedInt(seed,36,0,2);
+      if(form===1){
+        const price=(n+2)*20,rate=pick([10,20,25]),fee=c,off=price*rate/100,wrong=level7SeedInt(seed,361,0,3);
+        const step1=wrong===1?rate:off,step2=wrong===2?price+step1:price-step1,step3=wrong===3?step2-fee:step2+fee;
+        choice(`Jo works out the final cost of ${withArticle(`$${price}`)} bag at ${rate}% off, plus $${fee} delivery. Step 1: ${rate}% of $${price} = $${cents(step1)}. Step 2: $${price} ${wrong===2?'+':'−'} $${cents(step1)} = $${cents(step2)}. Step 3: $${cents(step2)} ${wrong===3?'−':'+'} $${fee} = $${cents(step3)}. Which step has the first mistake?`,
+          wrong?`Step ${wrong}`:'No mistake',['Step 1','Step 2','Step 3','No mistake'].filter(x=>x!==(wrong?`Step ${wrong}`:'No mistake')),
+          wrong===1?`${rate}% of $${price} is $${cents(off)}, not $${rate}: a percentage is a share of the price, not a number of dollars.`:wrong===2?`The discount is taken off the price, so Step 2 should be $${price} − $${cents(off)} = $${cents(price-off)}.`:wrong===3?`Delivery is added to the sale price, so Step 3 should be $${cents(step2)} + $${fee} = $${cents(step2+fee)}.`:`Every step is right: $${price} − $${cents(off)} = $${cents(price-off)}, then add $${fee} delivery to get $${cents(price-off+fee)}.`); break;
+      }
+      if(form===2){
+        const students=n*20,pct=pick([35,45,65,75]),price=b+.5,rate=pct/100,revenue=students*rate*price,flipped=students*(1-rate)*price,right=level7SeedInt(seed,362,0,1)===1,claim=right?revenue:flipped;
+        const yes=`Yes, because ${students} × ${rate} × ${price} = ${cents(revenue)}.`,no=`No, because ${students} × ${rate} × ${price} = ${cents(revenue)}.`;
+        choice(`${pct}% of ${students} students buy a ticket costing $${price.toFixed(2)}. Kai says the ticket money is $${cents(claim)}. Check Kai's answer with a model. Is Kai right?`,
+          right?yes:no,[right?no:yes,`Yes, because ${students} × ${price} = ${cents(students*price)}.`,`No, because ${students} × ${Math.round((1-rate)*100)/100} × ${price} = ${cents(flipped)}.`],
+          `${pct}% of ${students} is ${students} × ${rate} = ${students*rate} students. ${students*rate} × $${price.toFixed(2)} = $${cents(revenue)}, so Kai is ${right?'right':`wrong: $${cents(claim)} is the money from the ${100-pct}% who did not buy`}.`); break;
+      }
       const students=n*20,pct=pick([35,45,65,75]),price=b+.5;
       model(`${pct}% of ${students} students buy a ticket costing $${price.toFixed(2)}. Which model gives ticket revenue?`,[`${students} × ${pct/100} × ${price}`,students*pct/100*price],[[`${students} × ${pct} × ${price}`,students*pct*price],[`${students} × ${pct/100} + ${price}`,students*pct/100+price],[`${students} × ${1-pct/100} × ${price}`,students*(1-pct/100)*price]],
         `Convert the attendance percentage to a decimal to find the number buying tickets, then multiply by the ticket price.`); break;
@@ -339,7 +356,10 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
     case 34: { const budget=n*20,count=a+3,price=b+2.5; numeric(`You have $${budget}. You buy ${count} kits at $${price.toFixed(2)} each. How many dollars remain?`,budget-count*price,[budget-price,budget+count*price,count*price],`Kits cost ${count} × $${price.toFixed(2)}. Subtract this cost from $${budget}.`,true); break; }
     case 35: { // The lift finishes below its highest floor and not where it started.
       const start=-a,rise=n,top=start+rise,low=Math.min(-b,top-1),finish=low===start?low-1:low; numeric(`A lift starts at floor ${start}, rises ${rise} floors, then descends to floor ${finish}. How many floors does it descend?`,start+rise-finish,[rise+finish,start+rise+finish,rise-start-finish],`After rising, the lift is at floor ${start+rise}. The descent from there to ${finish} is ${start+rise} − (${finish}) = ${start+rise-finish} floors.`, false, 'floors'); break; }
-    case 36: { const students=n*20,percent=60,ticket=b+.5,cost=n*5; numeric(`${percent}% of ${students} students attend an event and pay $${ticket.toFixed(2)} each. Total event costs are $${cost}. What is the profit in dollars?`,students*.6*ticket-cost,[students*ticket-cost,students*.6*ticket,students*.4*ticket-cost],`Attendance = ${students} × 0.6 = ${students*.6}. Revenue = ${students*.6} × $${ticket.toFixed(2)} = $${students*.6*ticket}. Subtract costs of $${cost} to get $${students*.6*ticket-cost}.`,true); break; }
+    case 36: {
+      // Half the items check a plan against a budget (Week 12 Lesson 3: check a solution).
+      if(level7SeedInt(seed,363,0,1)===1){ const count=a+20,price=b+.5,fee=c*5,cost=count*price+fee,budget=Math.floor(cost/10)*10-10; numeric(`A class has a budget of $${budget}. It plans to buy ${count} tickets at $${price.toFixed(2)} each and pay a $${fee} booking fee. Check the plan against the budget. How many dollars over budget is it?`,cost-budget,[budget-count*price,cost,count*price-budget],`The plan costs ${count} × $${price.toFixed(2)} + $${fee} = $${cents(cost)}. That is $${cents(cost)} − $${budget} = $${cents(cost-budget)} more than the budget.`,true); break; }
+      const students=n*20,percent=60,ticket=b+.5,cost=n*5; numeric(`${percent}% of ${students} students attend an event and pay $${ticket.toFixed(2)} each. Total event costs are $${cost}. What is the profit in dollars?`,students*.6*ticket-cost,[students*ticket-cost,students*.6*ticket,students*.4*ticket-cost],`Attendance = ${students} × 0.6 = ${students*.6}. Revenue = ${students*.6} × $${ticket.toFixed(2)} = $${students*.6*ticket}. Subtract costs of $${cost} to get $${students*.6*ticket-cost}.`,true); break; }
   }
   // Second application forms: half of the application questions ask a structurally different
   // question about the same skill, so a quiz's two application questions are not twins.

@@ -380,7 +380,7 @@ function ProgramPage() {
       { type: "lesson" as const, n: 3, title: lessons[2]?.displayTitle ?? lessons[2]?.title ?? "Lesson 3", focus: lessons[2]?.focus ?? "" },
     ];
     if(isLevel8){base.push(weekNum===lastWeek?{type:"posttest",n:1,title:"Level 8 Post-Test",focus:"Show your mastery. Score 85% or above to recover the Core."}:{type:"quiz",n:1,title:"Weekly Quiz",focus:"15 questions: five from each lesson. Score at least 12/15 (80%) to continue."});return base;}
-    if(isNumber7){base.push(weekNum===lastWeek?{type:"posttest",n:1,title:"Level 7 Post-Test",focus:"Show your Level 7 mastery in the existing post-test. Score 85% or above to unlock Level 8."}:{type:"quiz",n:1,title:"Weekly Quiz",focus:"15 questions: five from each lesson. Score at least 12/15 (80%) to continue."});return base;}
+    if(isNumber7){base.push(weekNum===lastWeek?{type:"posttest",n:1,title:"Level 7 Post-Test",focus:"Show your Level 7 mastery in the existing post-test. Score 85% or above to unlock Level 8."}:{type:"quiz",n:1,title:"Nexus Quiz",focus:"15 questions: five from each lesson. Score at least 12/15 (80%) to continue."});return base;}
     if (isChanceRealm) {
       if (weekNum === lastWeek) {
         base.push({ type: "posttest" as const, n: 1, title: "Post-Test", focus: "Show your Level mastery and unlock your Legend" });

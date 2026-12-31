@@ -138,11 +138,13 @@ export function RealmWeeklyQuizChrome({
   onBack: () => void;
 }) {
   const theme = REALM_QUIZ_THEMES[realm];
+  // Level 7 Number has its own themed name like the other Level 7 realms; other Number levels keep "Weekly Quiz".
+  const quizName = realm === "number" && levelNumber === 7 ? "Nexus Quiz" : theme.quizName;
   const artworkSrc = getQuizArtwork(realm, levelNumber, year);
   // Ground and Level 1 questions: the slimmest header (one title line), so each question, its answers
   // and Next stay on an old iPad's landscape screen.
   const slim = compact && levelNumber <= 1;
-  const readText = `${theme.quizName}. ${levelLabel}, week ${week}. ${questionCount} questions. ${focus ?? "Show what you know from this week."}`;
+  const readText = `${quizName}. ${levelLabel}, week ${week}. ${questionCount} questions. ${focus ?? "Show what you know from this week."}`;
 
   return (
     <>
@@ -207,7 +209,7 @@ export function RealmWeeklyQuizChrome({
             {levelLabel} · Week {week} · {theme.eyebrow}
           </span>
           <div className={`flex flex-wrap items-center gap-3 ${slim ? "" : compact ? "mt-1.5" : "mt-3"}`}>
-            <h1 className={`font-[family-name:var(--font-display)] font-black tracking-normal text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)] ${slim ? "text-2xl sm:text-3xl" : compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl"}`}>{theme.quizName}</h1>
+            <h1 className={`font-[family-name:var(--font-display)] font-black tracking-normal text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)] ${slim ? "text-2xl sm:text-3xl" : compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl"}`}>{quizName}</h1>
             <ReadAloudBtn
               text={readText}
               label="Read"

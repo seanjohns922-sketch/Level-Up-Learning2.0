@@ -7,7 +7,7 @@ import Algebra8Visual from '@/components/lesson/level8/AlgebraVisual';
 import Chance8Visual from '@/components/lesson/level8/ChanceVisual';
 import Number7RatioVisual from './Number7RatioVisual';
 import {number7RatioVisual} from '@/lib/number7-ratio-visual';
-import {number7Picture} from '@/data/activities/year7Number/pictures';
+import {number7Picture,number7QuizPicture} from '@/data/activities/year7Number/pictures';
 import Number7Picture from '@/components/lesson/level7/Number7Picture';
 import Number7ContextArt, { Number7AreaModel } from './Number7ContextArt';
 import PaintTinsVisual from './PaintTinsVisual';
@@ -196,7 +196,8 @@ export default function MultipleChoiceActivity({
   const isSpace = realmId === "space";
   const ratioVisual=number7RatioVisual(questionData as MultipleChoiceQuestion & {lessonId?:string});
   // Level 7 Number pictures are drawn from the question's own numbers and sit beside the answer.
-  const number7Pic=isNumber7Question&&!ratioVisual&&!questionData.visual&&!questionData.paintContext?number7Picture(questionData.prompt):undefined;
+  // Weekly quizzes leave out the Week 1–3 teaching pictures (area model, factor tree, place-value chart): quizzes give no help.
+  const number7Pic=isNumber7Question&&!ratioVisual&&!questionData.visual&&!questionData.paintContext?(renderMode==='quiz'?number7QuizPicture:number7Picture)(questionData.prompt):undefined;
   const answerSpec=level7Answer(questionData as MultipleChoiceQuestion & {lessonId?:string});
   const questionReadAloudText = answerSpec?.prompt ?? (isPattern
     ? getPatternQuestionReadAloudText(questionData, { includeSupport: !assessmentMode })
@@ -386,7 +387,7 @@ export default function MultipleChoiceActivity({
       {questionData.visual?.type === "decimal_shift" ? (
         <DecimalShiftVisual visual={questionData.visual} />
       ) : null}
-      {isNumber7Question && <Number7AreaModel prompt={questionData.prompt}/>}
+      {isNumber7Question && renderMode !== "quiz" && <Number7AreaModel prompt={questionData.prompt}/>}
       {ratioVisual && <Number7RatioVisual model={ratioVisual}/>}
       {questionData.paintContext && <PaintTinsVisual {...questionData.paintContext} />}
       {/* A Level 6 comparison line (besideChoices) sits beside its choices instead (VisualAnswerLayout below). */}
