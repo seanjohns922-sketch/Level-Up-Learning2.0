@@ -39,6 +39,7 @@ const isPick = (ctx: ShowMeWhyContext, ...names: unknown[]) => ctx.picked != nul
 const tone = (right: boolean, picked: boolean): Tone | undefined => (right ? "right" : picked ? "picked" : undefined);
 const fmt = (n: number) => n.toLocaleString("en-AU");
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const UNIT_WORD: Record<string, string> = { cm: "centimetres", m: "metres", g: "grams", kg: "kilograms", mL: "millilitres", L: "litres", s: "seconds", min: "minutes", hr: "hours" };
 /** A value in the base unit, so 2 L and 250 mL (or 3 min and 1 s) compare. */
 const BASE: Record<string, number> = { mL: 1, L: 1000, g: 1, kg: 1000, s: 1, min: 60, hr: 3600, cm: 1, m: 100 };
@@ -236,7 +237,7 @@ const capacityL3: Builder = (t, ctx) => {
   if (t.scene === "readJug" && t.jug) return show({ kind: "jug", jugs: [{ ...t.jug, step: t.jug.majorStep, minor: t.jug.minorStep, tone: "right" }] }, `Read the scale where the top of the water reaches: ${withUnit(t.jug.value, t.jug.unit)}.`);
   if (t.scene === "matchJug" && t.jugs) { const right = t.jugs.find((j: { id: string }) => j.id === t.correctJugId); return show({ kind: "jug", jugs: t.jugs.map((j: { id: string; value: number; unit: string; max: number; majorStep: number; minorStep?: number }) => ({ value: j.value, unit: j.unit, max: j.max, step: j.majorStep, minor: j.minorStep, tone: tone(j.id === t.correctJugId, isPick(ctx, j.id)) })) }, `Read each scale. Only one jug reaches ${withUnit(right?.value ?? 0, right?.unit ?? "")}.`); }
   const items: { label: string; emoji?: string; value: number; unit: string }[] = t.compareItems ?? [];
-  if (t.scene === "compareMore" && items.length) { const more = [...items].sort((a, b) => base(b.value, b.unit) - base(a.value, a.unit))[0]; return pick({ label: "Which holds more?" }, items.map((i) => `${i.emoji ?? ""} ${i.label}: ${withUnit(i.value, i.unit)}`.trim()), `${more.emoji ?? ""} ${more.label}: ${withUnit(more.value, more.unit)}`.trim(), ctx, `Use the same unit: 1 L is 1,000 mL. ${listAnd(items.map((i) => `the ${i.label} holds ${withUnit(i.value, i.unit)}`))}, so the ${t.correctLabel} holds more.`); }
+  if (t.scene === "compareMore" && items.length) { const more = [...items].sort((a, b) => base(b.value, b.unit) - base(a.value, a.unit))[0]; return pick({ label: "Which holds more?" }, items.map((i) => `${i.emoji ?? ""} ${i.label}: ${withUnit(i.value, i.unit)}`.trim()), `${more.emoji ?? ""} ${more.label}: ${withUnit(more.value, more.unit)}`.trim(), ctx, `Use the same unit: 1 L is 1,000 mL. ${upper(listAnd(items.map((i) => `the ${i.label} holds ${withUnit(i.value, i.unit)}`)))}, so the ${t.correctLabel} holds more.`); }
   if (t.scene === "order" && items.length) { const ordered: string[] = t.orderedLabels ?? []; return show({ kind: "train", cars: ordered.map((label) => { const i = items.find((x) => x.label === label)!; return { label: `${i.emoji ?? ""} ${label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) }; }) }, `Change litres to millilitres (1 L = 1,000 mL), then order: ${then(ordered)}.`); }
   if (t.scene === "howMuchMore" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.value, stops: [a.value], answer: "gap", unit: a.unit }, `Count up from ${withUnit(b.value, b.unit)} to ${withUnit(a.value, a.unit)}: ${a.value} − ${b.value} = ${withUnit(t.answerValue, t.answerUnit)}.`); }
   if (["chooseUnit", "whichJug", "spotMistake"].includes(t.scene)) return sensible(t, ctx, t.scene === "chooseUnit" ? `Small amounts, like a cup or a spoon, are millilitres; big amounts, like a bath, are litres.` : `${t.statement ?? ""} Picture how much a ${t.object?.label} holds: ${lower(t.correctOption)}.`.trim());
@@ -277,8 +278,8 @@ const clockMinute: Builder = (t, ctx) => {
 
 const angleQuest: Builder = (t, ctx) => {
   if (t.scene === "compareRight" && t.angle) return show({ kind: "angle", angles: [{ turn: t.angle.turn > 180 ? 360 - t.angle.turn : t.angle.turn, tone: "right" }], tester: true }, `Lay a right-angle corner on it. The arm is ${t.correctCompare === "smaller" ? "inside the corner, so it is smaller" : t.correctCompare === "equal" ? "on the edge, so it is a right angle" : "outside the corner, so it is larger"}.`);
-  const figures: { id: string; kind: string; turn?: number }[] = t.figures ?? [];
-  if (t.scene === "order" && figures.length) { const ordered = [...figures].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)); return show({ kind: "angle", angles: ordered.map((f, i) => ({ turn: Math.min(f.turn ?? 0, 359), label: `${i + 1}`, })), tester: false }, "Look at how far each arm turns from the other: smallest turn first."); }
+  const figures: { id: string; kind: string; turn?: number; label?: string }[] = t.figures ?? [];
+  if (t.scene === "order" && figures.length) { const ordered = [...figures].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)); return show({ kind: "angle", angles: ordered.map((f, i) => ({ turn: Math.min(f.turn ?? 0, 359), label: f.label ?? `${i + 1}`, })), tester: false }, "Look at how far each arm turns from the other: smallest turn first."); }
   if (t.scene === "pickAngle" && figures.length) { const right = figures.find((f) => f.id === t.correctId); return right?.turn != null ? show({ kind: "angle", angles: [{ turn: right.turn > 180 ? 360 - right.turn : right.turn, tone: "right", label: "an angle" }], tester: false }, "An angle is two arms joined at a point, with a turn between them. A straight line or a single ray has no turn."  ) : null; }
   void ctx;
   return null;
@@ -471,7 +472,7 @@ const chanceEvent: Builder = (t, ctx) => {
 const chanceTally: Builder = (t) => show(null, ({
   most: "Read the tally: the longest row of marks is the result that happened most.",
   compareTrials: "Chance results change from trial to trial, even with the same chance tool and the same number of tries.",
-  predictMatch: "Two trials of the same experiment rarely come out exactly the same: chance changes each result.",
+  predictMatch: "Two trials of the same experiment usually give different tallies: chance changes each result.",
 } as Record<string, string>)[t.mode] ?? "Record one tally mark for each result, then count the marks.");
 
 // ── Pattern Peaks Level 3 (lesson questions and quiz questions) ─────────────
@@ -681,8 +682,7 @@ export function showMeWhyPattern(lessonId: string, question: Year2QuestionData, 
 }
 export function patternWrongLine(lessonId: string, question: Year2QuestionData, correctAnswer: string, why = showMeWhyPattern(lessonId, question)): string {
   const own = getQuestionExplanation(question, correctAnswer);
-  // The question's hint stays on screen while answering; after a wrong answer the sheet says how
-  // instead when the hint reads as a retry ("one more time", "test the rule again") or is the bare fallback.
-  const replaceable = /^The correct answer is .+\.( Check the model and the value of each part\.)?$/.test(own) || /\btry\b|\bagain\b|one more time/i.test(own);
-  return joinLines(replaceable && why.say ? [why.say] : [own, why.say]) || own;
+  // The question's hint stays on screen while answering, so after a wrong answer the sheet says the
+  // method once, in the replay's words; the hint is used only when there is no replay line.
+  return why.say?.trim() ? why.say.trim() : own;
 }

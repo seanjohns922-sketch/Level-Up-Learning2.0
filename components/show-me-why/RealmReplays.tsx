@@ -43,7 +43,8 @@ export function ClockReplay({ plan }: P<"clock">) {
         <div key={i} className={`${styles.fadeIn} flex flex-col items-center gap-1`} style={at(i * 300)}>
           <ClockFace hour={clock.hour} minute={clock.minute} tone={clock.tone} delay={300 + i * 300} />
           <span className="text-lg font-black" style={{ color: toneOf(clock.tone) }}>{clock.label}</span>
-          <span className="text-xs font-bold" style={{ color: MUTED }}>{timeWords(clock.hour, clock.minute)}</span>
+          {/* The digital time, unless the label above already says it. */}
+          {clock.label === timeWords(clock.hour, clock.minute) ? null : <span className="text-xs font-bold" style={{ color: MUTED }}>{timeWords(clock.hour, clock.minute)}</span>}
         </div>
       ))}
     </div>

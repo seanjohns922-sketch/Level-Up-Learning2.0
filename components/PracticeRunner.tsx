@@ -1268,7 +1268,10 @@ export function PracticeRunner({
   const groundWrongAnswer = alwaysSpeak ? groundAnswer(task) : null;
   const groundWrongText = wrongSheetText("ground", task, why, groundWrongAnswer?.say) ?? "Have another look.";
   const groundWrongLine = `Good try! ${groundWrongText}`;
-  const level1WrongText = notQuiteSheet ? wrongSheetText("level1", task, why) : null;
+  // Level 3 realm sheets say the method once: the replay's own line, or the task's tip when there is none,
+  // never both in different words.
+  const level3RealmSheet = /^y3-(measurement|space|statistics|chance)-/.test(liveContext?.lessonId ?? "");
+  const level1WrongText = notQuiteSheet ? (level3RealmSheet && why?.say?.trim() ? why.say.trim() : wrongSheetText("level1", task, why)) : null;
   // Level 2 keeps its answer-only read-aloud.
   const level2WrongLine = /^y2-/.test(liveContext?.lessonId ?? "") && currentWrongFeedback?.correctAnswer ? `Not quite. The answer is ${answerInSentence(currentWrongFeedback.correctAnswer)}.` : null;
   const level1WrongLine = notQuiteSheet
