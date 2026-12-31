@@ -85,6 +85,46 @@ export function gaugeStrategy(): ToolTask {
   };
 }
 
+/** Lesson 1 (and its quiz): Professor Gauge forgot to change to one unit first. */
+export function gaugeConvert(): ToolTask {
+  const job = choose([
+    { total: 2, big: "m", small: "cm", f: 100, piece: 25, thing: "bows from a 2 m ribbon, each 25 cm" },
+    { total: 3, big: "L", small: "mL", f: 1000, piece: 250, thing: "cups from a 3 L jug, each 250 mL" },
+    { total: 4, big: "kg", small: "g", f: 1000, piece: 500, thing: "bags from a 4 kg sack, each 500 g" },
+    { total: 1.5, big: "m", small: "cm", f: 100, piece: 30, thing: "pieces from a 1.5 m plank, each 30 cm" },
+  ]);
+  const count = (job.total * job.f) / job.piece;
+  const right = "He forgot to change to one unit first";
+  return {
+    kind: "toolChoice", scene: "whyBad", wrongTool: { label: `${job.piece} ÷ ${job.total}`, iconKey: "m-convert" },
+    reasonOptions: shuffle([right, "He should have added the two numbers", "He worked it out correctly"]),
+    correctReason: right,
+    prompt: `How many ${job.thing}? Professor Gauge worked out ${job.piece} ÷ ${job.total}. What went wrong?`,
+    speakText: `Professor Gauge worked out ${job.piece} divided by ${job.total}. What went wrong?`,
+    badgeLabel: "Professor Gauge's Choice",
+    feedback: { correct: "Right — the units must match before you divide.", wrong: `${job.total} ${job.big} = ${job.total * job.f} ${job.small}, then ${job.total * job.f} ÷ ${job.piece} = ${count}.` },
+  };
+}
+
+/** Lesson 2 (and its quiz): Professor Gauge's number is right but its unit is wrong. */
+export function gaugeUnit(): ToolTask {
+  const a = choose([6, 8, 9, 12]), b = choose([3, 4, 5]);
+  const job = choose([
+    { label: `${a * b} m`, story: `A rug is ${a} m long and ${b} m wide. Professor Gauge says it covers ${a * b} m of floor.`, right: "Floor covered is an area, so it is in m²", wrongs: ["He should have added the two sides", "He worked it out correctly"], fix: `${a} × ${b} = ${a * b} m², an area.` },
+    { label: `${2 * (a + b)} m²`, story: `A track is ${a} m long and ${b} m wide. Professor Gauge says one lap is ${2 * (a + b)} m².`, right: "A distance around is in m, not m²", wrongs: ["He should have multiplied the sides", "He worked it out correctly"], fix: `${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m, a distance.` },
+    { label: `${a * b} kg`, story: `${a} buckets each pour ${b} L into a tank. Professor Gauge says the tank holds ${a * b} kg.`, right: "Water poured in is a capacity, in L", wrongs: ["He should have added the two numbers", "He worked it out correctly"], fix: `${a} × ${b} = ${a * b} L of water.` },
+  ]);
+  return {
+    kind: "toolChoice", scene: "whyBad", wrongTool: { label: job.label, iconKey: "m-convert" },
+    reasonOptions: shuffle([job.right, ...job.wrongs]),
+    correctReason: job.right,
+    prompt: `${job.story} What went wrong?`,
+    speakText: `${job.story} What went wrong?`,
+    badgeLabel: "Professor Gauge's Choice",
+    feedback: { correct: "Right — the number is right but the unit is wrong.", wrong: job.fix },
+  };
+}
+
 /** Lesson 2: choose the unit the answer should be in, then solve. */
 export function unitThenSolve(): InvestigationTask {
   const job = choose([

@@ -1,16 +1,16 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { unitThenSolve, efficientSolve, areaOrPerimeterSolve } from "@/data/activities/year6Measurelands/week7Common";
+import { unitThenSolve, efficientSolve, gaugeUnit } from "@/data/activities/year6Measurelands/week7Common";
 import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 2 — "Optimise the Solution" ───────
 // Choose the right unit or the smartest first step, then solve.
 //   A. right unit     — choose the unit the answer is in, then work it out.
 //   B. most efficient — choose the smartest first step, then work it out.
-//   C. strategy check — area or perimeter for a fresh problem.
+//   C. Gauge's unit   — his number is right, but name what is wrong with its unit.
 
 type LessonMemory = { cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<() => PracticeTask> = [unitThenSolve, efficientSolve, areaOrPerimeterSolve];
+const ROTATION: Array<() => PracticeTask> = [unitThenSolve, efficientSolve, gaugeUnit];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -31,12 +31,13 @@ export function resetY6MeasurelandsWeek7Lesson2TaskSessionState() {
   lessonMemory.clear();
 }
 
+// The quiz shows Professor Gauge's finished answer with no strategy chips, and the child names what went wrong.
 export function buildY6MeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
   return distinctQuizTasks([
-    () => unitThenSolve(),
-    () => efficientSolve(),
-    () => unitThenSolve(),
-    () => efficientSolve(),
-    () => areaOrPerimeterSolve(),
+    () => gaugeUnit(),
+    () => gaugeUnit(),
+    () => gaugeUnit(),
+    () => gaugeUnit(),
+    () => gaugeUnit(),
   ]);
 }
