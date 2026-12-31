@@ -470,7 +470,7 @@ const IMPLEMENTED_LEVEL_TWO_LESSONS: Record<
   "y2-space-w2-l1": { learningIntention: "I can count the sides of a shape.", mechanics: L2_SIDES_MECHANICS },
   "y2-space-w2-l2": { learningIntention: "I can find a shape by its number of sides.", mechanics: L2_SIDES_MECHANICS },
   "y2-space-w2-l3": { learningIntention: "I can classify shapes by their sides.", mechanics: L2_SIDES_MECHANICS },
-  "y2-space-w3-l1": { learningIntention: "I can tell if a shape has parallel sides.", mechanics: L2_PARALLEL_MECHANICS },
+  "y2-space-w3-l1": { learningIntention: "I can find opposite sides and tell if a shape has parallel sides.", mechanics: L2_PARALLEL_MECHANICS },
   "y2-space-w3-l2": { learningIntention: "I can find shapes with parallel sides.", mechanics: L2_PARALLEL_MECHANICS },
   "y2-space-w3-l3": { learningIntention: "I can reason about parallel sides.", mechanics: L2_PARALLEL_MECHANICS },
   "y2-space-w4-l1": { learningIntention: "I can say what is the same about two shapes.", mechanics: L2_COMPARE_MECHANICS },

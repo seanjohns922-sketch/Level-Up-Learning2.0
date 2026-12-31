@@ -388,6 +388,16 @@ function ParallelSidesShape() {
   );
 }
 
+function OppositeSidesShape() {
+  return (
+    <svg viewBox="0 0 120 120" className="h-24 w-24" aria-hidden="true">
+      <rect x="24" y="24" width="72" height="72" rx="3" fill="#dcfce7" stroke="#312e81" strokeWidth="4" />
+      <path d="M24 24H96M24 96H96" fill="none" stroke="#f97316" strokeWidth="8" strokeLinecap="round" />
+      <path d="M60 32v56" fill="none" stroke="#94a3b8" strokeWidth="3" strokeDasharray="4 5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function MasterTeachGrid({ variant }: { variant: "masterShapeMap" | "masterPathway" | "masterMission" }) {
   if (variant === "masterShapeMap") {
     return (
@@ -447,8 +457,10 @@ function MasterTeachGrid({ variant }: { variant: "masterShapeMap" | "masterPathw
 // practice, matching the Week 8 treatment.
 function ConceptTeachGrid({
   variant,
+  heading,
 }: {
   variant: "featureEdges" | "featureSides" | "featureParallel" | "featureCompare" | "mapLocate" | "mapPositions" | "mapRoute" | "mapMission" | "mapDebug";
+  heading?: string;
 }) {
   if (variant === "mapMission") {
     return (
@@ -529,8 +541,15 @@ function ConceptTeachGrid({
     );
   }
   if (variant === "featureParallel") {
+    // "Opposite Sides" (Level 2 W3 L1, L2-SP-01) teaches the word "opposite" first.
+    const opposite = heading === "Opposite Sides";
     return (
-      <div className="mx-auto grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className={`mx-auto grid gap-3 grid-cols-1 ${opposite ? "max-w-4xl sm:grid-cols-3" : "max-w-2xl sm:grid-cols-2"}`}>
+        {opposite ? (
+          <TeachCard readAloud="Opposite sides are straight across from each other. The top and the bottom of this square are opposite." title="Opposite sides" tip="Straight across from each other, facing each other.">
+            <OppositeSidesShape />
+          </TeachCard>
+        ) : null}
         <TeachCard readAloud="Parallel sides run alongside each other like train tracks and never meet." title="Parallel sides" tip="They run alongside like train tracks and never meet.">
           <ParallelSidesShape />
         </TeachCard>
@@ -724,7 +743,7 @@ export function StarpathShapeIntroCard({
       ) : variant === "masterShapeMap" || variant === "masterPathway" || variant === "masterMission" ? (
         <MasterTeachGrid variant={variant} />
       ) : variant === "featureEdges" || variant === "featureSides" || variant === "featureParallel" || variant === "featureCompare" || variant === "mapLocate" || variant === "mapPositions" || variant === "mapRoute" || variant === "mapMission" || variant === "mapDebug" ? (
-        <ConceptTeachGrid variant={variant} />
+        <ConceptTeachGrid variant={variant} heading={task.heading} />
       ) : variant === "builders" ? (
         <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
           {[

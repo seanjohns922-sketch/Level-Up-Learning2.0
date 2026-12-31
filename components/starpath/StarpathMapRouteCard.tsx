@@ -16,6 +16,7 @@ import {
   type Direction,
 } from "@/components/starpath/StarpathDirectionCards";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type MapRouteTask = Extract<PracticeTask, { kind: "starpathMapRoute" }>;
 
@@ -47,8 +48,20 @@ function MapCompass() {
 
 const cellKey = (c: { r: number; c: number }) => `${c.r}:${c.c}`;
 
+/** Level 2 map labels are big enough to read on an iPad and wrap onto two lines rather than cut off (L2-SP-J02). */
+function useMapLabel() {
+  const levelTwo = useLessonLevel() === 2;
+  return {
+    labelClass: levelTwo ? "line-clamp-2 max-w-full px-0.5 text-center text-[11px] font-black leading-tight" : "max-w-full truncate px-0.5 text-[6px] font-black leading-none sm:text-[7px]",
+    // The goal and checkpoint boxes give the two-line name room by drawing the picture a little smaller.
+    boxClass: levelTwo ? "h-[92%] w-[92%]" : "h-4/5 w-4/5",
+    iconClass: levelTwo ? "h-2/5 w-2/5" : "h-1/2 w-1/2",
+  };
+}
+
 function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; reached: boolean }) {
   const blockedKeys = new Set((task.blocked ?? []).map(cellKey));
+  const { labelClass, boxClass, iconClass } = useMapLabel();
   return (
     <DirectionGrid cols={task.cols} rows={task.rows}>
       <MapCompass />
@@ -63,9 +76,9 @@ function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; re
       {/* Checkpoints to visit first (mission mode) */}
       {task.checkpoints?.map((cp) => (
         <GridMarker key={`checkpoint-${cellKey(cp)}`} cell={cp} cols={task.cols} rows={task.rows} z={8}>
-          <div className="flex h-4/5 w-4/5 flex-col items-center justify-center rounded-xl border-2 border-dashed border-cyan-300 bg-cyan-300/10">
-            <PositionObjectVisual objectId={cp.object} className="h-1/2 w-1/2" />
-            {cp.label ? <span className="max-w-full truncate px-0.5 text-[6px] font-black leading-none text-cyan-200 sm:text-[7px]">{cp.label}</span> : null}
+          <div className={`flex ${boxClass} flex-col items-center justify-center rounded-xl border-2 border-dashed border-cyan-300 bg-cyan-300/10`}>
+            <PositionObjectVisual objectId={cp.object} className={iconClass} />
+            {cp.label ? <span className={`${labelClass} text-cyan-200`}>{cp.label}</span> : null}
           </div>
         </GridMarker>
       ))}
@@ -78,15 +91,15 @@ function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; re
           <GridMarker key={l.id} cell={l} cols={task.cols} rows={task.rows} z={3}>
             <div className="flex flex-col items-center justify-center opacity-45">
               <PositionObjectVisual objectId={l.object} className="h-1/2 w-1/2" />
-              <span className="max-w-full truncate px-0.5 text-[6px] font-black leading-none text-cyan-100 sm:text-[7px]">{l.label}</span>
+              <span className={`${labelClass} text-cyan-100`}>{l.label}</span>
             </div>
           </GridMarker>
         ))}
       {/* Goal */}
       <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={6}>
-        <div className="flex h-4/5 w-4/5 flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
-          <PositionObjectVisual objectId={task.goal.object} className="h-1/2 w-1/2" />
-          <span className="max-w-full truncate px-0.5 text-[6px] font-black leading-none text-amber-200 sm:text-[7px]">{task.goal.label}</span>
+        <div className={`flex ${boxClass} flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10`}>
+          <PositionObjectVisual objectId={task.goal.object} className={iconClass} />
+          <span className={`${labelClass} text-amber-200`}>{task.goal.label}</span>
         </div>
       </GridMarker>
       {/* Rover */}
@@ -188,6 +201,7 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
   const [status, setStatus] = useState<"editing" | "running" | "fail" | "done">("editing");
   const [settled, setSettled] = useState(false);
   const doneRef = useRef(false);
+  const sideBySide = useLessonLevel() === 2;
   // The first wrong arrow on a route to follow: the task is then answered wrong, in a lesson and a quiz (L2-SP-J01).
   const firstWrong = useRef<string | null>(null);
 
@@ -347,9 +361,14 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
         </div>
         {step && !reached ? <ReadAloudBtn text={step.speakText} size="md" label="Read" className="shrink-0" /> : null}
       </div>
-      <div className="mx-auto max-w-3xl"><MapBase task={task} rover={rover} reached={reached} /></div>
-      <ArrowPad onPick={follow} wrong={props.editableAssessmentMode ? null : wrong} />
-      <p className="mt-3 text-center text-sm font-semibold text-slate-600">Step {Math.min(stepIndex + 1, task.steps?.length ?? 1)} of {task.steps?.length ?? 1}</p>
+      {/* Level 2: the arrows sit beside the map, so every arrow stays on an iPad screen (L2-SP-J02). */}
+      <div className={sideBySide ? "flex items-center justify-center gap-6" : undefined}>
+        <div className={sideBySide ? "min-w-0 max-w-2xl flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={rover} reached={reached} /></div>
+        <div className={sideBySide ? "shrink-0" : undefined}>
+          <ArrowPad onPick={follow} wrong={props.editableAssessmentMode ? null : wrong} />
+          <p className="mt-3 text-center text-sm font-semibold text-slate-600">Step {Math.min(stepIndex + 1, task.steps?.length ?? 1)} of {task.steps?.length ?? 1}</p>
+        </div>
+      </div>
       {ROUTE_STYLE}
     </div>
   );

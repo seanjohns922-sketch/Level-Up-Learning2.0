@@ -6,6 +6,7 @@ import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import { PositionObjectVisual } from "@/components/starpath/StarpathPositionCards";
 import { DirectionGrid, GridMarker } from "@/components/starpath/StarpathDirectionCards";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type MapTask = Extract<PracticeTask, { kind: "starpathMapLocate" }>;
 
@@ -48,6 +49,8 @@ function MapView({
   wrongId?: string | null;
   selectedId?: string | null;
 }) {
+  // Level 2 place names are big enough to read on an iPad and wrap instead of being cut off (L2-SP-J02).
+  const levelTwo = useLessonLevel() === 2;
   return (
     <DirectionGrid cols={task.cols} rows={task.rows}>
       <MapCompass />
@@ -84,7 +87,7 @@ function MapView({
             {task.mode === "symbol" && symbol ? (
               <span className="text-xl font-black text-amber-200 sm:text-2xl" aria-label="Map symbol">{symbol}</span>
             ) : (
-              <><PositionObjectVisual objectId={landmark.object} className="h-3/5 w-3/5" /><span className="max-w-full truncate px-0.5 text-[7px] font-black leading-tight text-cyan-100 sm:text-[8px]">{landmark.label}</span></>
+              <><PositionObjectVisual objectId={landmark.object} className="h-3/5 w-3/5" /><span className={levelTwo ? "line-clamp-2 max-w-full px-0.5 text-center text-[11px] font-black leading-tight text-cyan-100" : "max-w-full truncate px-0.5 text-[7px] font-black leading-tight text-cyan-100 sm:text-[8px]"}>{landmark.label}</span></>
             )}
           </div>
         );
