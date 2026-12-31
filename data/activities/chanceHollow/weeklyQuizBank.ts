@@ -501,12 +501,13 @@ function level6(week: number, lesson: number, variant: number): QuizTask {
     }
     // Lesson 3: five different ways to reason about the same variation, one per question.
     const visual: ChanceVisual = { type: "expectedObserved", expected, observed, total: trials };
+    // Every choice is about as long as the answer, so the answer cannot be picked by its length (X-ALL-01).
     const reasoning = [
-      { prompt: "Why are the expected and observed counts not identical?", answer: "Chance variation can make observed frequency differ from expected frequency", options: ["Observed results must equal expected results", "The simulation is automatically invalid", "Expected frequency is the next guaranteed result"] },
+      { prompt: "Why are the expected and observed counts not identical?", answer: "Chance makes results vary a little", options: ["The spinner must be unfair now", "Someone must have counted wrong", "The expected count is a guess"] },
       { prompt: "How many wins away from the expected frequency is the observed result?", answer: `${gap} ${gap === 1 ? "win" : "wins"}`, options: [`${gap + 1} wins`, `${gap + 3} wins`, `${expected} wins`] },
-      { prompt: `Expected ${expected}, observed ${observed}. Is the simulation broken?`, answer: "No — a small difference is normal chance variation", options: ["Yes — any difference means it is broken", "Yes — the probability must have changed", "No — observed results always match exactly"] },
-      { prompt: `A second run of ${trials} trials gives ${observed + 3} wins. What does this show?`, answer: "Results vary from run to run around the expected frequency", options: ["The first run was wrong", "The probability changed between runs", "Expected frequency is the next guaranteed result"] },
-      { prompt: `What would you expect from many more runs of ${trials} trials?`, answer: `Results that cluster around ${expected} wins`, options: [`Exactly ${expected} wins every time`, `Exactly ${observed} wins every time`, "Results that keep moving further from the expected count"] },
+      { prompt: `Expected ${expected}, observed ${observed}. Is the simulation broken?`, answer: "No — small gaps are normal chance", options: ["Yes — any gap means it is broken", "Yes — the chance must have changed", "No — results always match exactly"] },
+      { prompt: `A second run of ${trials} trials gives ${observed + 3} wins. What does this show?`, answer: "Results vary from run to run", options: ["The first run must be wrong", "The chance changed between runs", `The next run will be ${observed + 3}`] },
+      { prompt: `What would you expect from many more runs of ${trials} trials?`, answer: `Counts that cluster around ${expected}`, options: [`Exactly ${expected} wins every time`, `Exactly ${observed} wins every time`, `Counts that move away from ${expected}`] },
     ][variant]!;
     return question({ ...reasoning, options: [reasoning.answer, ...reasoning.options], correct: "Expected frequency is probability multiplied by trials; observed results may vary.", wrong: "Calculate the expectation, then allow for chance variation.", visual }, variant, false);
   }

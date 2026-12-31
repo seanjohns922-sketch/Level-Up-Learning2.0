@@ -151,48 +151,74 @@ function simulation(
   });
 }
 
-const DEBUG_TARGETS = [
-  "a 1 in 2 event", "a 1 in 4 event", "a 1 in 5 event", "a 2 in 5 event",
-  "a 3 in 5 event", "a 3 in 4 event", "a 20% event", "a 40% event", "a 75% event",
-] as const;
-const DEBUG_POOLS: Record<"choose" | "debug" | "audit", { correct: string[]; wrong: string[] }> = {
-  choose: {
-    correct: ["Its winning share matches {t} exactly.", "The outcomes have the same proportions as {t}.", "Every outcome is mapped so the chance equals {t}."],
-    wrong: ["A winning outcome is mapped twice.", "Its winning share does not match the event.", "It uses more winning outcomes than the event.", "One losing outcome is treated as a win."],
-  },
-  debug: {
-    correct: ["Outcomes are mapped once and the tool resets after every trial.", "Each outcome is used once and nothing carries over between trials.", "The mapping is one-to-one and the tool is reset before each trial."],
-    wrong: ["A winning outcome is mapped twice.", "Used outcomes stay removed after each trial.", "The tool is not reset between trials.", "Two different outcomes share the same result."],
-  },
-  audit: {
-    correct: ["All outcomes are included and their probabilities total 100%.", "Every outcome is listed and the shares add to one whole.", "Nothing is missing and the probabilities total 100%."],
-    wrong: ["One possible outcome is missing.", "The probabilities add up to more than 100%.", "An outcome is listed twice.", "Its winning share does not match the event."],
-  },
-};
-function debuggerTask(prompt: string, purpose: "choose" | "debug" | "audit"): Gen {
+// W6 L1 "Plan the Investigation": three plan decisions, one per card — the tool that models the event,
+// how many trials, and what to record. Every plan line is about the same length and none repeats the
+// event's wording, so the right plan has to be reasoned, not spotted.
+type PlanCase = { scenario: string; right: string; wrongs: [string, string]; why: string };
+const PLAN_TOOLS: PlanCase[] = [
+  { scenario: "Test a 1 in 4 chance of rain.", right: "A spinner with 4 equal parts, 1 shaded", wrongs: ["A spinner with 4 parts, 1 shaded but larger", "A coin, with heads for a rainy day"], why: "4 equal parts with 1 shaded gives exactly 1 in 4; a coin is 1 in 2, and unequal parts change the chance." },
+  { scenario: "Test a 1 in 6 chance of winning.", right: "A normal die, with a 6 counting as a win", wrongs: ["A normal die, with 5 or 6 counting as a win", "A coin, with tails counting as a win"], why: "One face of six is 1 in 6; two faces is 2 in 6, and a coin is 1 in 2." },
+  { scenario: "Test a 1 in 2 chance of a goal.", right: "A coin, with heads counting as a goal", wrongs: ["A die, with only a 6 counting as a goal", "A spinner with 3 equal parts, 1 shaded"], why: "A coin has two equal outcomes, so heads is 1 in 2; a 6 on a die is 1 in 6 and 1 of 3 parts is 1 in 3." },
+  { scenario: "Test a 3 in 5 chance of sunshine.", right: "A bag of 5 counters, 3 yellow and 2 grey", wrongs: ["A bag of 8 counters, 3 yellow and 5 grey", "A bag of 5 counters, 2 yellow and 3 grey"], why: "3 yellow out of 5 counters is 3 in 5; 3 out of 8 and 2 out of 5 are different chances." },
+];
+const PLAN_TRIALS: PlanCase[] = [
+  { scenario: "You want to know if a spinner is fair.", right: "Spin it 200 times and tally each result", wrongs: ["Spin it 5 times and tally each result", "Spin it once and see where it stops"], why: "Many trials give a steadier result; a few trials can be far from the true chance." },
+  { scenario: "You want to check a coin lands heads half the time.", right: "Toss it 100 times and record every toss", wrongs: ["Toss it 4 times and record every toss", "Toss it twice and keep the better result"], why: "With 100 tosses, chance swings even out; 2 or 4 tosses can easily all be heads." },
+  { scenario: "You want to test the chance of rolling a 6.", right: "Roll the die 120 times and tally the 6s", wrongs: ["Roll the die 6 times and tally the 6s", "Roll the die until the first 6 turns up"], why: "120 rolls should give about 20 sixes; 6 rolls is too few to tell, and stopping early skews the count." },
+];
+const PLAN_RECORD: PlanCase[] = [
+  { scenario: "Your spinner investigation runs 50 trials.", right: "Tally every trial: win or not a win", wrongs: ["Tally only the trials that were wins", "Write down the first and last trials"], why: "Recording every trial keeps all the evidence; leaving trials out changes the result." },
+  { scenario: "Your coin investigation runs 80 tosses.", right: "Record heads or tails for every toss", wrongs: ["Record a toss only if it lands heads", "Record the tosses you can remember"], why: "Every toss must be recorded, or the count of heads out of 80 is wrong." },
+  { scenario: "Your counter bag investigation runs 60 draws.", right: "Tally each colour, then return the counter", wrongs: ["Tally each colour and keep the counter out", "Tally only the colours you were hoping for"], why: "Returning the counter keeps the chance the same each draw, and every draw is tallied." },
+];
+function planTask(prompt: string, cases: PlanCase[]): Gen {
   return fresh(() => {
-    const target = pick(DEBUG_TARGETS);
-    const machineSet = `machine-${randInt(1000, 9999)}`;
-    const answerId = `${machineSet}-1`;
-    const wrongA = `${machineSet}-0`;
-    const wrongB = `${machineSet}-2`;
-    const pool = DEBUG_POOLS[purpose];
-    const correct = pick(pool.correct).replace("{t}", target);
-    const [w1, w2] = shuffle(pool.wrong).slice(0, 2);
+    const item = pick(cases);
+    const set = `plan-${randInt(1000, 9999)}`;
     return {
-      kind: "chanceModelDebugger",
-      prompt,
-      scenario: `Model ${target}.`,
-      // Shuffle first, THEN label A/B/C by position, so the correct machine's
-      // label is not always the same (otherwise kids just learn to pick it).
+      kind: "chanceModelDebugger", prompt, scenario: item.scenario, briefLabel: "Investigation plan", checkLabel: "Lock in the plan",
       machines: shuffle([
-        { id: wrongA, detail: w1!, fair: false },
-        { id: answerId, detail: correct, fair: true },
-        { id: wrongB, detail: w2!, fair: false },
-      ]).map((machine, index) => ({ ...machine, title: `Machine ${String.fromCharCode(65 + index)}` })),
-      answerId,
-      reason: correct,
+        { id: `${set}-0`, detail: item.wrongs[0], fair: false },
+        { id: `${set}-1`, detail: item.right, fair: true },
+        { id: `${set}-2`, detail: item.wrongs[1], fair: false },
+      ]).map((machine, index) => ({ ...machine, title: `Plan ${String.fromCharCode(65 + index)}` })),
+      answerId: `${set}-1`,
+      reason: item.why,
     };
+  });
+}
+
+// W3 L3 "Explain the Variation": two runs of the same tool give different counts; choose the explanation.
+function variationTask(prompt: string): Gen {
+  return fresh(() => {
+    const f = pick(FRACTIONS.filter((item) => item.total <= 5 && item.winning < item.total));
+    const trials = f.total * pick([8, 10, 12]);
+    const expected = (trials * f.winning) / f.total;
+    const a = expected - randInt(1, 3), b = expected + randInt(1, 3);
+    const set = `idea-${randInt(1000, 9999)}`;
+    return {
+      kind: "chanceModelDebugger", prompt,
+      scenario: `Two groups used the same ${f.winning}/${f.total} spinner for ${trials} spins. Group 1 got ${a} wins and Group 2 got ${b}.`,
+      briefLabel: "Two runs", checkLabel: "Choose this idea",
+      machines: shuffle([
+        { id: `${set}-0`, detail: `Group 2's spinner must be broken`, fair: false },
+        { id: `${set}-1`, detail: `Both fit: results vary around ${expected}`, fair: true },
+        { id: `${set}-2`, detail: `Group 1 must have spun it wrongly`, fair: false },
+      ]).map((machine, index) => ({ ...machine, title: `Idea ${String.fromCharCode(65 + index)}` })),
+      answerId: `${set}-1`,
+      reason: `${f.winning}/${f.total} of ${trials} spins is ${expected}. ${a} and ${b} are both close to ${expected}, so the difference is normal chance variation.`,
+    };
+  });
+}
+
+// W2 L3 "Build the Device": the target is a percentage only, so it is changed to a fraction first.
+function percentForge(prompt: string, tool: "spinner" | "bag"): Gen {
+  return fresh(() => {
+    const total = pick([4, 5, 10] as const);
+    const targetWinning = randInt(1, total - 1);
+    let initialWinning = randInt(0, total);
+    if (initialWinning === targetWinning) initialWinning = (initialWinning + 1) % (total + 1);
+    return { kind: "chanceProbabilityForge", prompt, tool, targetWinning, total, initialWinning, targetLabel: "Build this chance", targetForm: "percent" };
   });
 }
 
@@ -219,13 +245,12 @@ const countSpinner = forge("Set the winning sectors so the spinner shows the tar
 const countBag = forge("Set the winning counters so the bag shows the target probability.", "Bag target", "bag");
 const countDie = forge("Choose the winning faces so the die shows the target probability.", "Die target", "die");
 const completeWhole = complement("Complete the other side so both probabilities total one whole.");
-const buildSpinner = forge("Build a spinner with the target probability.", "Spinner target", "spinner");
-const buildBag = forge("Load the bag with the target probability.", "Bag target", "bag");
-const buildDie = forge("Mark the faces to create the target probability.", "Die target", "die");
+const buildSpinner = percentForge("Change the percentage to a fraction, then build a spinner with that chance.", "spinner");
+const buildBag = percentForge("Change the percentage to a fraction, then load the bag with that chance.", "bag");
 // W3 Expected and Observed
 const predictFrequency = simulation("Predict the count, then launch the experiment.", "predict");
 const expectedObserved = simulation("Run the experiment and compare expected with observed.", "compare");
-const explainVariation = simulation("Explain how different results can still fit the same model.", "compare");
+const explainVariation = variationTask("Two runs of the same spinner gave different results. Which idea explains it?");
 // W4 Trial-Size Effect
 const trialLadder = simulation("Climb the trial ladder, then find which run sat closest to the expected chance.", "convergence", [10, 50, 200], "closest");
 const convergence = simulation("Chase the expected probability, then measure how far the biggest sample missed.", "convergence", [20, 100, 500], "gap");
@@ -239,7 +264,9 @@ const fixBag = forge("Repair the bag simulator so its winning share models the e
 const fixDie = forge("Fix the die simulator so the winning faces model the event.", "Model the event", "die", true);
 const auditComplete = complement("Audit the machine: add the missing outcomes so every result is covered and the chances total one whole.");
 // W6 Master's Grand Trial
-const planInvestigation = debuggerTask("Lock in a fair investigation plan.", "choose");
+const planTool = planTask("Which tool models the event fairly?", PLAN_TOOLS);
+const planTrials = planTask("How many trials should the plan use?", PLAN_TRIALS);
+const planRecord = planTask("What should the plan record?", PLAN_RECORD);
 const runInvestigation = simulation("Run the full investigation and track its evidence.", "convergence", [20, 100, 500]);
 const masterVerdict = simulation("Read the shield's trials and lock the careful verdict.", "convergence", [30, 120, 400]);
 
@@ -249,7 +276,7 @@ const LESSONS: Record<string, LessonSpec> = {
   "1-3": { teaching: estimateEvent, activities: [estimateEvent, estimateEvent, estimateEvent] },
   "2-1": { teaching: countSpinner, activities: [countSpinner, countBag, countDie] },
   "2-2": { teaching: completeWhole, activities: [completeWhole, completeWhole, completeWhole] },
-  "2-3": { teaching: buildSpinner, activities: [buildSpinner, buildBag, buildDie] },
+  "2-3": { teaching: buildSpinner, activities: [buildSpinner, buildBag, buildSpinner] },
   "3-1": { teaching: predictFrequency, activities: [predictFrequency, predictFrequency, predictFrequency] },
   "3-2": { teaching: expectedObserved, activities: [expectedObserved, expectedObserved, expectedObserved] },
   "3-3": { teaching: explainVariation, activities: [explainVariation, explainVariation, explainVariation] },
@@ -259,7 +286,7 @@ const LESSONS: Record<string, LessonSpec> = {
   "5-1": { teaching: chooseSimulator, activities: [chooseSimulator, chooseSimulator, chooseSimulator] },
   "5-2": { teaching: fixSpinner, activities: [fixSpinner, fixBag, fixDie] },
   "5-3": { teaching: auditComplete, activities: [auditComplete, auditComplete, auditComplete] },
-  "6-1": { teaching: planInvestigation, activities: [planInvestigation, planInvestigation, planInvestigation] },
+  "6-1": { teaching: planTool, activities: [planTool, planTrials, planRecord] },
   "6-2": { teaching: runInvestigation, activities: [runInvestigation, runInvestigation, runInvestigation] },
   "6-3": { teaching: masterTrial, activities: [masterTrial, masterVerdict, masterVerdict] },
 };
