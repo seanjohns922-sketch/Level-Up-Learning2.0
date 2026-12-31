@@ -6472,8 +6472,8 @@ function buildQuizMistakeReviewItems(
   quizLessonActivityResults: Record<string, QuizActivityResult>,
   weekNumber: number,
   lessonTitleLookup?: Record<number, string>,
-  /** Review cards that replay the method and say the real line: Ground and Level 1, or Level 2 and 3 Number. */
-  showMeWhyCards: false | "ground-level1" | "level2-3" | "realm" = false
+  /** Review cards that replay the method and say the real line: Ground and Level 1, Level 2 and 3 Number, or the realms. */
+  showMeWhyCards: false | QuizShowMeWhyCards = false
 ): MistakeReviewItem[] {
   return buildQuizQuestionResults(
     questions,
@@ -6506,7 +6506,7 @@ function buildQuizMistakeReviewItems(
       studentAnswer,
       correctAnswer,
       explanation: why
-        ? joinLines([why.line, question?.feedbackIncorrect]) || (correctAnswer ? `The answer is ${correctAnswer}.` : null)
+        ? (showMeWhyCards === "realm-say-once" && why.line ? why.line : joinLines([why.line, question?.feedbackIncorrect])) || (correctAnswer ? `The answer is ${correctAnswer}.` : null)
         : explanation ?? "Review the key idea, then continue your adventure.",
       replay: why?.plan ?? null,
       week: weekNumber,
@@ -6521,10 +6521,16 @@ function buildQuizMistakeReviewItems(
  * The replay and line for one quiz question: Ground and Level 1 from its task or its picture;
  * Level 2 and 3 Number from its prompt and picture.
  */
-function quizShowMeWhy(cards: "ground-level1" | "level2-3" | "realm", question: QuizQuestion | undefined, picked: string | null | undefined, correctAnswer: string | null | undefined) {
+/**
+ * "realm-say-once": Level 3 Measurelands says the method once, as its lesson sheets do: the replay's own line,
+ * without the question's tip in other words.
+ */
+type QuizShowMeWhyCards = "ground-level1" | "level2-3" | "realm" | "realm-say-once";
+
+function quizShowMeWhy(cards: QuizShowMeWhyCards, question: QuizQuestion | undefined, picked: string | null | undefined, correctAnswer: string | null | undefined) {
   if (!question) return null;
   if (cards === "level2-3") { const why = showMeWhyNumberQuiz(question); return { plan: why.plan, line: why.say }; }
-  if (cards === "realm") return question.practiceTask ? showMeWhyRealmReview(question.practiceTask, { picked, correctAnswer }) : null;
+  if (cards === "realm" || cards === "realm-say-once") return question.practiceTask ? showMeWhyRealmReview(question.practiceTask, { picked, correctAnswer }, cards === "realm-say-once") : null;
   if (question.practiceTask) return showMeWhyReview(question.practiceTask, { picked, correctAnswer });
   const why = showMeWhyForQuizVisual(question.visual as QuizVisual | undefined, correctAnswer);
   return { plan: why.plan, line: why.say };
@@ -9016,7 +9022,7 @@ function SessionPage({
         quizLessonActivityResults,
         Number(week),
         lessonTitleLookup,
-        year === "Prep" || year === "Year 1" ? "ground-level1" : year === "Year 2" || year === "Year 3" ? (quizRealmId === "number" ? "level2-3" : "realm") : false
+        year === "Prep" || year === "Year 1" ? "ground-level1" : year === "Year 2" || year === "Year 3" ? (quizRealmId === "number" ? "level2-3" : year === "Year 3" ? "realm-say-once" : "realm") : false
       );
 
     const quizCompletionKey = `quiz:${quizRealmId}:${year}:${week}`;

@@ -1888,13 +1888,13 @@ export type PracticeTask = (
         | "howMuchMore";
       /** Level 4: read partial jug graduations (0.5 L, 250 mL) — minors unlabelled. */
       precision?: boolean;
-      /** The familiar container being judged (emoji MATCHES the label). */
-      object?: { label: string; emoji: string };
+      /** The familiar container being judged (emoji MATCHES the label; `image` is shown instead when there is one). */
+      object?: { label: string; emoji: string; image?: string };
       /** Text MCQ options + the correct one (chooseUnit / spotMistake / whichJug). */
       options?: string[];
       correctOption?: string;
       /** "sort": containers to sort into the mL / L bins. */
-      items?: Array<{ label: string; emoji: string; unit: "mL" | "L" }>;
+      items?: Array<{ label: string; emoji: string; image?: string; unit: "mL" | "L" }>;
       /** "spotMistake": Professor Gauge's capacity claim. */
       statement?: string;
       /** "readJug": a single jug to read; number options are in `numberOptions`. */
@@ -1909,7 +1909,7 @@ export type PracticeTask = (
       /** Level 3 "matchJug": bigger jugs with bold marks, so every unnumbered mark can be counted. */
       largeJugs?: boolean;
       /** "compareMore"/"order"/"howMuchMore": measured containers to reason about. */
-      compareItems?: Array<{ label: string; emoji: string; value: number; unit: "mL" | "L" }>;
+      compareItems?: Array<{ label: string; emoji: string; image?: string; value: number; unit: "mL" | "L" }>;
       compareMode?: "more" | "less";
       correctLabel?: string;
       orderedLabels?: string[];

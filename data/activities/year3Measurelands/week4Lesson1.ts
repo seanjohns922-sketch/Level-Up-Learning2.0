@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { ML_OBJECTS, L_OBJECTS, ALL_CAP_OBJECTS, type CapObject } from "@/data/activities/year3Measurelands/capacityObjects";
+import { ML_OBJECTS, L_OBJECTS, ALL_CAP_OBJECTS, type CapObject, capacityLook } from "@/data/activities/year3Measurelands/capacityObjects";
 import { withArticle, withCapitalArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
 
@@ -46,7 +46,7 @@ function buildChooseUnit(memory: LessonMemory): CapTask {
     prompt: `Would you measure ${withArticle(o.label)} in millilitres or litres?`,
     speakText: `Would you measure ${withArticle(o.label)} in millilitres or litres?`,
     badgeLabel: "Which Unit?",
-    object: { label: o.label, emoji: o.emoji },
+    object: capacityLook(o),
     options: ["Millilitres (mL)", "Litres (L)"],
     correctOption: correct,
     feedback: {
@@ -59,7 +59,7 @@ function buildChooseUnit(memory: LessonMemory): CapTask {
 function buildSort(memory: LessonMemory): CapTask {
   const ml = shuffle(ML_OBJECTS).slice(0, 3);
   const l = shuffle(L_OBJECTS).slice(0, 3);
-  const items = shuffle([...ml, ...l]).map((o) => ({ label: o.label, emoji: o.emoji, unit: o.unit }));
+  const items = shuffle([...ml, ...l]).map((o) => ({ ...capacityLook(o), unit: o.unit }));
   memory.recent = items.map((i) => i.label).slice(-6);
   return {
     kind: "capacity", scene: "sort",
@@ -80,7 +80,7 @@ function buildSpotMistake(memory: LessonMemory): CapTask {
       prompt: "Does that make sense?",
       speakText: `Professor Gauge says ${withArticle(o.label)} holds about ${o.capacity} ${o.unit}. Does that make sense?`,
       badgeLabel: "Does That Make Sense?",
-      object: { label: o.label, emoji: o.emoji },
+      object: capacityLook(o),
       statement: `${withCapitalArticle(o.label)} holds about ${o.capacity} ${o.unit}.`,
       options: ["Yes, that makes sense", "No, that's not sensible"],
       correctOption: "Yes, that makes sense",
@@ -95,7 +95,7 @@ function buildSpotMistake(memory: LessonMemory): CapTask {
     prompt: "Does that make sense?",
     speakText: `Professor Gauge says ${withArticle(o.label)} holds ${sillyVal} ${wrongUnit}. Does that make sense?`,
     badgeLabel: "Does That Make Sense?",
-    object: { label: o.label, emoji: o.emoji },
+    object: capacityLook(o),
     statement: `${withCapitalArticle(o.label)} holds ${sillyVal} ${wrongUnit}.`,
     options: ["Yes, that makes sense", "No, that's not sensible"],
     correctOption: "No, that's not sensible",

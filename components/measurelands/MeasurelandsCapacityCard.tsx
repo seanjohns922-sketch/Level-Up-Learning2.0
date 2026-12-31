@@ -45,11 +45,22 @@ function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: 
   );
 }
 
-function ObjectHero({ object, sub }: { object: { label: string; emoji: string }; sub?: string }) {
+/**
+ * A container's picture when it has one (no emoji fits a watering can), else its emoji in `emojiClass`.
+ * The picture is drawn a third larger than the emoji's `size`, as its file has a margin round it.
+ */
+function Container({ item, size, emojiClass }: { item: { label: string; emoji: string; image?: string }; size: number; emojiClass?: string }) {
+  const box = Math.round(size * 1.3);
+  // eslint-disable-next-line @next/next/no-img-element
+  if (item.image) return <img src={item.image} alt="" aria-hidden className="shrink-0 object-contain" style={{ width: box, height: box, margin: (size - box) / 2 }} />;
+  return <span className={emojiClass} aria-hidden>{item.emoji}</span>;
+}
+
+function ObjectHero({ object, sub }: { object: { label: string; emoji: string; image?: string }; sub?: string }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] px-6 py-4">
       <div className="flex h-[104px] w-[104px] items-center justify-center rounded-full bg-[rgba(214,184,108,0.16)] ring-1 ring-[rgba(214,184,108,0.45)]">
-        <span className="text-[68px] leading-none" aria-hidden>{object.emoji}</span>
+        <Container item={object} size={68} emojiClass="text-[68px] leading-none" />
       </div>
       <span className="rounded-full bg-[rgba(91,33,182,0.08)] px-4 py-1 text-xl font-black text-[#2c1c07]">{object.label}</span>
       {sub ? <span className="text-lg font-black text-[#5b21b6]">{sub}</span> : null}
@@ -129,7 +140,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () 
       <div className="flex items-center gap-2"><span className="text-2xl">{glyph}</span><span className="text-sm font-black uppercase tracking-[0.12em] text-[#5b21b6]">{title}</span></div>
       <div className="flex flex-wrap gap-2">
         {items.filter((it) => placed[it.label] === bin).map((it) => (
-          <span key={it.label} className="flex items-center gap-1 rounded-full border border-[rgba(15,118,110,0.4)] bg-[rgba(15,118,110,0.12)] px-3 py-1 text-sm font-black text-[#0f766e]"><span>{it.emoji}</span> {it.label}</span>
+          <span key={it.label} className="flex items-center gap-1 rounded-full border border-[rgba(15,118,110,0.4)] bg-[rgba(15,118,110,0.12)] px-3 py-1 text-sm font-black text-[#0f766e]"><Container item={it} size={18} /> {it.label}</span>
         ))}
       </div>
     </button>
@@ -146,7 +157,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () 
         <div className="flex flex-wrap justify-center gap-2">
           {unplaced.map((it) => (
             <button key={it.label} type="button" onClick={() => setSelected((c) => (c === it.label ? null : it.label))} className={`flex items-center gap-1.5 rounded-full border-2 px-4 py-2 text-base font-black text-[#2c1c07] transition ${wrong === it.label ? "border-[#C0564E] bg-[#FCE0E0]" : selected === it.label ? "-translate-y-0.5 border-[#b4781e] bg-[rgba(214,184,108,0.3)] shadow" : "border-[rgba(214,184,108,0.6)] bg-[#fffaf0]"}`}>
-              <span className="text-xl">{it.emoji}</span> {it.label}
+              <Container item={it} size={24} emojiClass="text-xl" /> {it.label}
             </button>
           ))}
         </div>
@@ -304,7 +315,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: 
       <div className="grid grid-cols-2 gap-3">
         {items.map((it) => (
           <button key={it.label} type="button" onClick={() => (it.label === task.correctLabel ? onCorrect() : onWrong(it.label))} className="flex flex-col items-center gap-2 rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] px-4 py-5 transition hover:-translate-y-0.5 active:scale-[0.98]">
-            <span className="text-[60px] leading-none">{it.emoji}</span>
+            <Container item={it} size={60} emojiClass="text-[60px] leading-none" />
             <span className="text-lg font-black text-[#2c1c07]">{it.label}</span>
             <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-4 py-1 text-xl font-black text-[#5b21b6]">{it.value} {it.unit}</span>
           </button>
@@ -345,7 +356,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
           const look = `relative flex flex-col items-center gap-1 rounded-[22px] border-2 px-2 py-4 transition ${wrong === it.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`;
           const body = <>
             {order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}
-            <span className="text-3xl leading-none">{it.emoji}</span>
+            <Container item={it} size={30} emojiClass="text-3xl leading-none" />
             <span className="text-sm font-black text-[#2c1c07]">{it.value} {it.unit}</span>
           </>;
           return podium ? (
@@ -390,7 +401,7 @@ function HowMuchMoreScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
           <div className="grid grid-cols-2 gap-3">
             {items.map((it) => (
               <div key={it.label} className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(214,184,108,0.45)] bg-[rgba(255,252,245,0.96)] px-4 py-3">
-                <span className="text-[52px] leading-none">{it.emoji}</span>
+                <Container item={it} size={52} emojiClass="text-[52px] leading-none" />
                 <span className="text-base font-black text-[#2c1c07]">{it.label}</span>
                 <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-lg font-black text-[#5b21b6]">{it.value} {it.unit}</span>
               </div>

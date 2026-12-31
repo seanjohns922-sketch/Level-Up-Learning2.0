@@ -2,6 +2,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { clockReading } from "@/lib/measurelands-level2-hands-on";
 import { durationAmount, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
+import { ALL_CAP_OBJECTS } from "@/data/activities/year3Measurelands/capacityObjects";
 import { benchResult, benchSentence, rampTestTask } from "@/lib/starpath-level3-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { getQuestionExplanation } from "@/lib/lesson-answer";
@@ -231,16 +232,36 @@ const massScale: Builder = (t, ctx) => {
   return null;
 };
 
+/** The one line for a "which unit" or "does that make sense" capacity card, about this container. */
+function capacitySenseLine(t: T): string {
+  const label: string = t.object?.label ?? "container";
+  const real = ALL_CAP_OBJECTS.find((o) => o.label === label);
+  const realAmount = real ? withUnit(real.capacity, real.unit) : null;
+  if (t.scene === "chooseUnit") {
+    const litres = /^litres/i.test(t.correctOption ?? "");
+    return `${upper(withA(label))} holds ${litres ? "a lot, so litres are" : "a little, so millilitres are"} the sensible unit.`;
+  }
+  if (t.scene === "whichJug") return `Picture ${withA(label)}: it holds about ${lower(t.correctOption ?? "")}.`;
+  if (/^yes/i.test(t.correctOption ?? "")) return `${t.statement ?? ""} Yes, that makes sense.`.trim();
+  const claim = /holds (?:about )?([\d,.]+) (mL|L)\b/.exec(t.statement ?? "");
+  if (!claim || !real || !realAmount) return `${t.statement ?? ""} That is not sensible for ${withA(label)}.`.trim();
+  const claimed = Number(claim[1]!.replace(/,/g, ""));
+  const tooLittle = base(claimed, claim[2]!) < base(real.capacity, real.unit);
+  return `${claim[1]} ${claim[2]} is far too ${tooLittle ? "little" : "much"} for ${withA(label)}. It holds about ${realAmount}.`;
+}
+
 const JUG_STEP = (max: number) => (max <= 10 ? 1 : max <= 1000 ? 100 : 500);
 const capacityL3: Builder = (t, ctx) => {
   if (t.scene === "sort" && t.items) return sortBins(t.items, ["mL", "L"]);
   if (t.scene === "readJug" && t.jug) return show({ kind: "jug", jugs: [{ ...t.jug, step: t.jug.majorStep, minor: t.jug.minorStep, tone: "right" }] }, `Read the scale where the top of the water reaches: ${withUnit(t.jug.value, t.jug.unit)}.`);
   if (t.scene === "matchJug" && t.jugs) { const right = t.jugs.find((j: { id: string }) => j.id === t.correctJugId); return show({ kind: "jug", jugs: t.jugs.map((j: { id: string; value: number; unit: string; max: number; majorStep: number; minorStep?: number }) => ({ value: j.value, unit: j.unit, max: j.max, step: j.majorStep, minor: j.minorStep, tone: tone(j.id === t.correctJugId, isPick(ctx, j.id)) })) }, `Read each scale. Only one jug reaches ${withUnit(right?.value ?? 0, right?.unit ?? "")}.`); }
-  const items: { label: string; emoji?: string; value: number; unit: string }[] = t.compareItems ?? [];
-  if (t.scene === "compareMore" && items.length) { const more = [...items].sort((a, b) => base(b.value, b.unit) - base(a.value, a.unit))[0]; return pick({ label: "Which holds more?" }, items.map((i) => `${i.emoji ?? ""} ${i.label}: ${withUnit(i.value, i.unit)}`.trim()), `${more.emoji ?? ""} ${more.label}: ${withUnit(more.value, more.unit)}`.trim(), ctx, `Use the same unit: 1 L is 1,000 mL. ${upper(listAnd(items.map((i) => `the ${i.label} holds ${withUnit(i.value, i.unit)}`)))}, so the ${t.correctLabel} holds more.`); }
-  if (t.scene === "order" && items.length) { const ordered: string[] = t.orderedLabels ?? []; return show({ kind: "train", cars: ordered.map((label) => { const i = items.find((x) => x.label === label)!; return { label: `${i.emoji ?? ""} ${label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) }; }) }, `Change litres to millilitres (1 L = 1,000 mL), then order: ${then(ordered)}.`); }
+  // A container with a picture (a watering can) has no fitting emoji, so its name is written alone.
+  const items: { label: string; emoji?: string; image?: string; value: number; unit: string }[] = t.compareItems ?? [];
+  const icon = (i: { emoji?: string; image?: string }) => (i.image ? "" : i.emoji ?? "");
+  if (t.scene === "compareMore" && items.length) { const more = [...items].sort((a, b) => base(b.value, b.unit) - base(a.value, a.unit))[0]; return pick({ label: "Which holds more?" }, items.map((i) => `${icon(i)} ${i.label}: ${withUnit(i.value, i.unit)}`.trim()), `${icon(more)} ${more.label}: ${withUnit(more.value, more.unit)}`.trim(), ctx, `${items.every((i) => i.unit === items[0]!.unit) ? `Both are in ${UNIT_WORD[items[0]!.unit] ?? items[0]!.unit}, so compare the numbers` : "Use the same unit: 1 L is 1,000 mL"}. ${upper(listAnd(items.map((i) => `the ${i.label} holds ${withUnit(i.value, i.unit)}`)))}, so the ${t.correctLabel} holds more.`); }
+  if (t.scene === "order" && items.length) { const ordered: string[] = t.orderedLabels ?? []; return show({ kind: "train", cars: ordered.map((label) => { const i = items.find((x) => x.label === label)!; return { label: `${icon(i)} ${label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) }; }) }, `Change litres to millilitres (1 L = 1,000 mL), then order: ${then(ordered)}.`); }
   if (t.scene === "howMuchMore" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.value, stops: [a.value], answer: "gap", unit: a.unit }, `Count up from ${withUnit(b.value, b.unit)} to ${withUnit(a.value, a.unit)}: ${a.value} − ${b.value} = ${withUnit(t.answerValue, t.answerUnit)}.`); }
-  if (["chooseUnit", "whichJug", "spotMistake"].includes(t.scene)) return sensible(t, ctx, t.scene === "chooseUnit" ? `Small amounts, like a cup or a spoon, are millilitres; big amounts, like a bath, are litres.` : `${t.statement ?? ""} Picture how much a ${t.object?.label} holds: ${lower(t.correctOption)}.`.trim());
+  if (["chooseUnit", "whichJug", "spotMistake"].includes(t.scene)) return sensible(t, ctx, capacitySenseLine(t));
   void JUG_STEP;
   return null;
 };
@@ -670,10 +691,10 @@ export function showMeWhyRealmTask(task: PracticeTask, ctx: ShowMeWhyContext = {
 /** The sheet's line for a realm task: the replay's line, then the task's own tip, saying nothing twice. */
 export const realmWrongSheetText = (task: PracticeTask, why: ShowMeWhy) => wrongSheetText("level1", task, why);
 
-/** A review card's replay and line for a realm quiz question. */
-export function showMeWhyRealmReview(task: PracticeTask, ctx: ShowMeWhyContext = {}): { plan: ReplayPlan | null; line: string | null } {
+/** A review card's replay and line for a realm quiz question; with `sayOnce`, the replay's own line alone when it has one. */
+export function showMeWhyRealmReview(task: PracticeTask, ctx: ShowMeWhyContext = {}, sayOnce = false): { plan: ReplayPlan | null; line: string | null } {
   const why = showMeWhyRealmTask(task, ctx);
-  return { plan: why.plan, line: realmWrongSheetText(task, why) };
+  return { plan: why.plan, line: (sayOnce ? why.say?.trim() : null) || realmWrongSheetText(task, why) };
 }
 
 /** Pattern Peaks Level 3 lesson questions (they run in the Year 2 lesson engine). */

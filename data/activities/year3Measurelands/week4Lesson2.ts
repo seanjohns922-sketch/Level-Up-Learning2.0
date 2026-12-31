@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { ALL_CAP_OBJECTS, type CapObject } from "@/data/activities/year3Measurelands/capacityObjects";
+import { ALL_CAP_OBJECTS, type CapObject, capacityLook } from "@/data/activities/year3Measurelands/capacityObjects";
 import { withArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
 
@@ -107,7 +107,7 @@ function buildWhichJug(memory: LessonMemory): CapTask {
     prompt: `Which is a sensible amount for ${withArticle(o.label)}?`,
     speakText: `Which is a sensible amount for ${withArticle(o.label)}?`,
     badgeLabel: "Which Reading Is Correct?",
-    object: { label: o.label, emoji: o.emoji },
+    object: capacityLook(o),
     options: shuffle([correct, ...distractors]),
     correctOption: correct,
     feedback: { correct: `Yes — ${withArticle(o.label)} holds about ${correct}.`, wrong: `Think about its size — ${withArticle(o.label)} holds about ${correct}.` },

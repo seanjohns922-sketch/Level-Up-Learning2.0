@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { ML_OBJECTS, L_OBJECTS, ALL_CAP_OBJECTS, type CapObject } from "@/data/activities/year3Measurelands/capacityObjects";
+import { ML_OBJECTS, L_OBJECTS, ALL_CAP_OBJECTS, type CapObject, capacityLook } from "@/data/activities/year3Measurelands/capacityObjects";
 import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · L3 · Week 4 · Lesson 3 — "Compare Capacity" (Apply) ──
@@ -7,7 +7,7 @@ import { drawWithoutRepeats } from "./quizDraw";
 // THREE rotating activities: compareMore · order · howMuchMore (typed).
 
 type CapTask = Extract<PracticeTask, { kind: "capacity" }>;
-type Item = { label: string; emoji: string; value: number; unit: "mL" | "L" };
+type Item = { label: string; emoji: string; image?: string; value: number; unit: "mL" | "L" };
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
@@ -29,11 +29,11 @@ function pickItems(n: number, forceUnit?: "mL" | "L"): Item[] {
   const pool = forceUnit === "mL" ? ML_OBJECTS : forceUnit === "L" ? L_OBJECTS : ALL_CAP_OBJECTS;
   for (let attempt = 0; attempt < 60; attempt++) {
     const objs = shuffle(pool).slice(0, n);
-    const items = objs.map((o: CapObject) => ({ label: o.label, emoji: o.emoji, unit: o.unit, value: o.capacity }));
+    const items = objs.map((o: CapObject) => ({ ...capacityLook(o), unit: o.unit, value: o.capacity }));
     const comps = items.map((i) => toMl(i.value, i.unit));
     if (new Set(comps).size === n && new Set(items.map((i) => i.label)).size === n) return items;
   }
-  return pool.slice(0, n).map((o: CapObject) => ({ label: o.label, emoji: o.emoji, unit: o.unit, value: o.capacity }));
+  return pool.slice(0, n).map((o: CapObject) => ({ ...capacityLook(o), unit: o.unit, value: o.capacity }));
 }
 
 function buildIntro(): CapTask {
