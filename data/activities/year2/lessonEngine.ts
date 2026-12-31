@@ -1313,12 +1313,13 @@ function year5BenchmarkClosest(): MultipleChoiceQuestion {
     value = percent / 100;
     label = form === 1 ? `${percent}%` : String(value);
   }
-  const answer = value < 0.25 ? "0" : value > 0.75 ? "1" : "1/2";
+  // The benchmarks are named in words, so a half is not the one fraction among whole numbers.
+  const answer = value < 0.25 ? "Zero" : value > 0.75 ? "One whole" : "One half";
   return {
     kind: "multiple_choice",
-    prompt: `Which benchmark is ${label} closest to?`,
+    prompt: `Which benchmark is ${label} closest to: zero, one half or one whole?`,
     answer,
-    options: shuffle(["0", "1/2", "1"]),
+    options: shuffle(["Zero", "One half", "One whole"]),
     helper: "Estimate the position. You do not need exact conversion.",
   };
 }

@@ -296,10 +296,16 @@ const measurementFieldRule: Rule = (task, _item, draw) => {
       // Level 5 problems (L5-7): the sides drawn as "?" share what the perimeter leaves after the shown
       // sides, and fencing that leaves a gate is the perimeter less the gate.
       const hidden = Array.isArray(task.hiddenSides) ? (task.hiddenSides as number[]) : [];
-      const gate = /leaving a (\d+) \w+ gate/.exec(text(task.prompt))?.[1];
+      // Level 5 Week 8 park missions (ML5-13) take a second step: a gap left for the gate, the fencing
+      // left on a roll, or two pens the same size.
+      const gate = (/leaving a (\d+) \w+ gate/.exec(text(task.prompt)) ?? /leave a (\d+) m gap for the gate/.exec(text(task.prompt)))?.[1];
+      const roll = /A roll holds (\d+) m of fencing/.exec(text(task.prompt))?.[1];
+      const twoPens = /two pens, each the same size/.test(text(task.prompt));
       const shown = sides.filter((_, index) => !hidden.includes(index));
       if (hidden.length) add("perimeter-answer", `perimeter ${text(task.perimeter)} less ${shown.join(" + ")}, shared by ${hidden.length} sides`, (num(task.perimeter)! - sum(shown)) / hidden.length, [task.answerValue, task.correctNumber]);
       else if (gate) add("perimeter-answer", `sides ${sides.join(" + ")} less a ${gate} gate`, sum(sides) - Number(gate), [task.answerValue, task.correctNumber]);
+      else if (roll) add("perimeter-answer", `a ${roll} roll less sides ${sides.join(" + ")}`, Number(roll) - sum(sides), [task.answerValue, task.correctNumber]);
+      else if (twoPens) add("perimeter-answer", `two pens of sides ${sides.join(" + ")}`, 2 * sum(sides), [task.answerValue, task.correctNumber]);
       else add("perimeter-answer", `sides ${sides.join(" + ")}`, sum(sides), [task.answerValue, task.correctNumber]);
     }
   }

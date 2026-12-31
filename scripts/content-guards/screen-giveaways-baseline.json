@@ -600,18 +600,6 @@
     "example": "Which missing step completes this rule for divisibility by 5? — \"Check whether the last digit is 0 or 5\" among \"Divide by 2\", \"Add all the digits\", \"Round to the nearest 10\""
   },
   {
-    "key": "L5|number|lesson|w4|l3|only long option",
-    "level": 5,
-    "realm": "number",
-    "src": "lesson",
-    "week": 4,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "Multiples of 9 Which statement is true? — \"Only “digit sum is a multiple of 9” is correct\" among \"Only “all are odd” is correct\", \"Both are correct\", \"Neither is correct\""
-  },
-  {
     "key": "L5|number|lesson|w5|l1|only long option",
     "level": 5,
     "realm": "number",
@@ -636,30 +624,6 @@
     "example": "Which mistake shows a strategy misunderstanding? — \"Thinking 12 × 30 should be treated the same as 12 × 3\" among \"Using compensation for 19 × 5\", \"Using partitioning for 907 × 8\", \"Checking 352 × 5 with estimation\""
   },
   {
-    "key": "L5|number|lesson|w10|l3|answer in the helper",
-    "level": 5,
-    "realm": "number",
-    "src": "lesson",
-    "week": 10,
-    "lesson": 3,
-    "family": "printed",
-    "rule": "answer in the helper",
-    "certainty": "check",
-    "example": "A pizza is cut into 5 equal slices. Sam eats 1 slice. What percentage did Sam eat? — shows \"The whole pizza is 100%, so each slice is 20%.\"; the answer is 20"
-  },
-  {
-    "key": "L5|number|quiz|w4|l3|only long option",
-    "level": 5,
-    "realm": "number",
-    "src": "quiz",
-    "week": 4,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "Multiples of 9: which statement is true? — \"Only “digit sum is a multiple of 9” is correct\" among \"Both are correct\", \"Neither is correct\", \"Only “all are odd” is correct\""
-  },
-  {
     "key": "L5|number|quiz|w9|l2|only fraction among whole numbers",
     "level": 5,
     "realm": "number",
@@ -672,30 +636,6 @@
     "example": "Which benchmark is 0.55 closest to? — \"1/2\" among \"1\", \"0\""
   },
   {
-    "key": "L5|pattern|lesson|w3|l3|answer in the helper",
-    "level": 5,
-    "realm": "pattern",
-    "src": "lesson",
-    "week": 3,
-    "lesson": 3,
-    "family": "printed",
-    "rule": "answer in the helper",
-    "certainty": "check",
-    "example": "Find the unknown factor. — shows \"Use the small fact 5 × 10, then scale.\"; the answer is 10"
-  },
-  {
-    "key": "L5|pattern|lesson|w7|l3|answer in the helper",
-    "level": 5,
-    "realm": "pattern",
-    "src": "lesson",
-    "week": 7,
-    "lesson": 3,
-    "family": "printed",
-    "rule": "answer in the helper",
-    "certainty": "check",
-    "example": "Complete the missing factor partner. — shows \"Use the visible factor and the product 24. Every completed branch must multiply to 24.\"; the answer is 24"
-  },
-  {
     "key": "L5|space|lesson|w2|l1|only long option",
     "level": 5,
     "realm": "space",
@@ -706,18 +646,6 @@
     "rule": "only long option",
     "certainty": "check",
     "example": "Which flat shapes make up this net? — \"3 rectangles and 2 triangles\" among \"6 rectangles\", \"6 squares\""
-  },
-  {
-    "key": "L5|space|lesson|w6|l3|only long option",
-    "level": 5,
-    "realm": "space",
-    "src": "lesson",
-    "week": 6,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "The shape slid 3 right, 1 up to the purple image. What stayed the same? — \"Its size, its shape and the way it faces\" among \"Only its size\", \"Its position on the grid\""
   },
   {
     "key": "L5|space|lesson|w8|l2|only long option",
@@ -742,18 +670,6 @@
     "rule": "only long option",
     "certainty": "check",
     "example": "Which symmetries does this shape have? — \"The mirror line and the half turn\" among \"The mirror line only\", \"The half turn only\", \"Neither\""
-  },
-  {
-    "key": "L5|space|quiz|w6|l3|only long option",
-    "level": 5,
-    "realm": "space",
-    "src": "quiz",
-    "week": 6,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only long option",
-    "certainty": "check",
-    "example": "The shape slid 1 right, 3 up to the purple image. What stayed the same? — \"Its size, its shape and the way it faces\" among \"Only its size\", \"Its position on the grid\""
   },
   {
     "key": "L5|statistics|lesson|w1|l1|only long option",
