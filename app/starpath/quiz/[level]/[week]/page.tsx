@@ -53,7 +53,7 @@ export default async function StarpathQuizPage({
     };
     return (
       <CanonicalRealmActivityGate realmId="space" year={definition.yearLabel} week={week} activity="quiz">
-        {level === "level-1" || level === "level-5" ? <AttemptQuiz realm="space" level={level === "level-1" ? 1 : 5} quiz={quiz} /> : <StarpathVoyageQuiz quiz={quiz} tasks={quizTasks} />}
+        {level === "level-1" || level === "level-4" || level === "level-5" ? <AttemptQuiz realm="space" level={level === "level-1" ? 1 : level === "level-4" ? 4 : 5} quiz={quiz} /> : <StarpathVoyageQuiz quiz={quiz} tasks={quizTasks} />}
       </CanonicalRealmActivityGate>
     );
   }

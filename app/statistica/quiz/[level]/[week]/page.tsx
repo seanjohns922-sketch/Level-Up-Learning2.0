@@ -55,7 +55,7 @@ export default async function StatisticaQuizPage({
   };
   return (
     <CanonicalRealmActivityGate realmId="statistics" year={year} week={week} activity="quiz">
-      {level === 1 || level === 5 ? <AttemptQuiz realm="statistics" level={level} quiz={quiz} /> : <StarpathVoyageQuiz realm="statistics" quiz={quiz} tasks={tasks} />}
+      {level === 1 || level === 4 || level === 5 ? <AttemptQuiz realm="statistics" level={level} quiz={quiz} /> : <StarpathVoyageQuiz realm="statistics" quiz={quiz} tasks={tasks} />}
     </CanonicalRealmActivityGate>
   );
 }

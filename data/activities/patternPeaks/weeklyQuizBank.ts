@@ -1,3 +1,4 @@
+import { quizAttemptRound } from "@/lib/weekly-quiz-contract";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { MultipleChoiceQuestion, TypedResponseQuestion } from "@/data/activities/year2/lessonEngine";
 
@@ -23,7 +24,8 @@ function trueFalse(prompt: string, holds: boolean, visual: MultipleChoiceQuestio
   return { kind: "multiple_choice", prompt, answer: holds ? "True" : "False", options: ["True", "False"], visual };
 }
 
-function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number, variant: number): PatternQuestion {
+/** [shift] (Level 4): a later attempt's own numbers and order (L4-ALL-J01); 0 is the fixed quiz. */
+function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number, variant: number, shift = 0): PatternQuestion {
   const seed = level * 100 + week * 20 + lesson * 5 + variant;
 
   if (level === 3) {
@@ -124,7 +126,9 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     // fifteen questions are all different and their answers do not climb by one each time.
     // Each lesson's five questions test that lesson's own form, and no card names the method.
     const slot = (lesson - 1) * 5 + variant;
-    const spread = (size: number, stride: number, offset: number) => (slot * stride + offset + week) % size;
+    const spread = (size: number, stride: number, offset: number) => ((slot + shift) * stride + offset + week) % size;
+    // A later attempt also takes each lesson's listed facts in another order (the same five, so no fact repeats another lesson's).
+    const listed = (variant + shift) % 5;
     // The "?" is the answer box, and it names the side the child is solving as the mystery side.
     const sides = (title: string, left: string, right: string) => ({ type: "unknown_tile_equation" as const, title, left, right, unknownSymbol: "?" });
     // The quiz card hides the inverse calculation; it is kept so the marked answer can be checked.
@@ -223,20 +227,20 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     });
     if (week === 5) {
       if (lesson === 1) {
-        // Read the Fact Grid: the turned fact of an array, or one more column than a known fact.
+        // Read the Array: the turned fact of an array, or one more column than a known fact.
         // The facts are listed so that no Week 5 item repeats another's fact or answer.
-        const [rows, columns] = ([[4, 7], [6, 4], [8, 6], [7, 8], [9, 5]] as const)[variant]!;
+        const [rows, columns] = ([[4, 7], [6, 4], [8, 6], [7, 8], [9, 5]] as const)[listed]!;
         if (variant % 2 === 0) return typed(`The array shows ${rows} rows of ${columns}. What is the product of ${columns} × ${rows}?`, rows * columns, { type: "array", rows, columns });
         return typed(`${rows} × ${columns} = ${rows * columns}. The array has one more column. What is the product of ${rows} × ${columns + 1}?`, rows * (columns + 1), { type: "array", rows, columns: columns + 1, splitAfterColumns: columns });
       }
       if (lesson === 2) {
         // Connect Related Facts: no route is named. None of these facts (either way round) is a
         // Week 5 Lesson 1 or Week 7 Lesson 1 fact.
-        const [rows, columns] = ([[6, 9], [7, 6], [9, 7], [9, 4], [7, 3]] as const)[variant]!;
+        const [rows, columns] = ([[6, 9], [7, 6], [9, 7], [9, 4], [7, 3]] as const)[listed]!;
         return typed(`Use a fact you know to work out the product of ${rows} × ${columns}.`, rows * columns, { type: "array", rows, columns });
       }
       // Reveal the Division Facts: the known product is the skill, so it stays on the card.
-      const knownFactor = [4, 6, 7, 9][Math.floor(slot / 4) % 4]!;
+      const knownFactor = [4, 6, 7, 9][Math.floor((slot + shift) / 4) % 4]!;
       const product = knownFactor * groups;
       return typed(`Use the related fact to work out ${product} ÷ ${knownFactor}.`, groups, { type: "inverse_step_card", title: "Related facts", equation: `${knownFactor} × ${groups} = ${product}`, inverseOperation: `${product} ÷ ${knownFactor}` });
     }
@@ -257,12 +261,12 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
         { fact: [9, 8], best: "10 × 8 − 8", others: ["5 × 8 + 4 × 8", "Add 8 nine times"] },
         { fact: [6, 6] },
       ];
-      const route = routes[variant]!;
+      const route = routes[listed]!;
       const card = { type: "expression_flow" as const, title: "Multiplication fact", cards: [{ tokens: [String(route.fact[0]), "×", String(route.fact[1])] }] };
       if (route.best && route.others) return choice(`All three ways work. Which is the most efficient way to work out ${route.fact[0]} × ${route.fact[1]}?`, route.best, route.others, card, variant);
       return typed("Work out the product.", route.fact[0] * route.fact[1], factCard("Multiplication fact", [], route.fact));
     }
-    const factor = [3, 4, 6, 7, 8][variant]!;
+    const factor = [3, 4, 6, 7, 8][listed]!;
     if (lesson === 2) return typed("Use the known fact to work out the product.", factor * groups * 10, factCard("Known fact", [[factor, groups]], [factor, groups * 10]));
     // Split the larger factor: the split is what the child has to find, so no parts are shown.
     const twoDigit = 21 + spread(9, 2, 0);
@@ -482,8 +486,8 @@ const LEVEL4_WRONG_FEEDBACK = [
   "Start from a fact you know well, then adjust it one step at a time.",
 ] as const;
 
-function buildTask(level: PatternQuizLevel, week: number, lesson: number, variant: number): PracticeTask {
-  const question = sequenceQuestion(level, week, lesson, variant);
+function buildTask(level: PatternQuizLevel, week: number, lesson: number, variant: number, shift = 0): PracticeTask {
+  const question = sequenceQuestion(level, week, lesson, variant, shift);
   const options = question.kind === "multiple_choice" ? question.options.map((label, index) => ({ id: String(index), label })) : undefined;
   const correctIndex = question.kind === "multiple_choice" ? question.options.indexOf(question.answer) : -1;
   const position = (lesson - 1) * 5 + variant;
@@ -508,10 +512,15 @@ function buildTask(level: PatternQuizLevel, week: number, lesson: number, varian
   };
 }
 
-export function getPatternPeaksWeeklyQuizTasks(level: number, week: number): PracticeTask[] | null {
+/**
+ * A week's quiz. [attempt] (Level 4, L4-ALL-J01): each later attempt has its own numbers, the same on every
+ * build of that attempt; attempt 0 is the fixed quiz that tests, teacher review and the other levels use.
+ */
+export function getPatternPeaksWeeklyQuizTasks(level: number, week: number, attempt = 0): PracticeTask[] | null {
   if (!Number.isInteger(level) || level < 3 || level > 6 || !Number.isInteger(week) || week < 1 || week > 7) return null;
+  const shift = level === 4 ? quizAttemptRound(attempt) : 0;
   return [1, 2, 3].flatMap((lesson) =>
-    Array.from({ length: 5 }, (_, variant) => buildTask(level as PatternQuizLevel, week, lesson, variant)),
+    Array.from({ length: 5 }, (_, variant) => buildTask(level as PatternQuizLevel, week, lesson, variant, shift)),
   );
 }
 
