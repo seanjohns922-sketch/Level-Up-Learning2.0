@@ -13587,8 +13587,8 @@ function generateGenericQuestion(
     const templates = [
       {
         prompt: "4.56 + 2.3 = 4.79",
-        answer: "Decimal places not aligned",
-        options: ["Decimal places not aligned", "Multiplied", "Nothing wrong"],
+        answer: "Places not lined up",
+        options: ["Places not lined up", "Numbers multiplied", "Nothing wrong"],
       },
       {
         prompt: "2.506 = 2 + 0.5 + 0.06",
@@ -13607,8 +13607,8 @@ function generateGenericQuestion(
       },
       {
         prompt: "8.04 + 1.6 = 8.20",
-        answer: "Decimal places not aligned",
-        options: ["Decimal places not aligned", "Regrouping error", "Nothing wrong"],
+        answer: "Places not lined up",
+        options: ["Places not lined up", "Regrouping error", "Nothing wrong"],
       },
       {
         prompt: "10 - 3.456 = 7.456",
@@ -13628,7 +13628,7 @@ function generateGenericQuestion(
       {
         prompt: "9.5 - 4.275 = 5.225",
         answer: "Nothing wrong",
-        options: ["Regrouping error", "Decimal places not aligned", "Nothing wrong"],
+        options: ["Regrouping error", "Places not lined up", "Nothing wrong"],
       },
       {
         prompt: "13.75 + 6.089 = 19.839",

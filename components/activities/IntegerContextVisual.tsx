@@ -44,7 +44,7 @@ function getContextTheme(context: IntegerContextVisualData["context"]) {
       };
     case "elevator":
       return {
-        badge: "Elevator",
+        badge: "Lift",
         shell: "border-indigo-100 bg-[radial-gradient(circle_at_top_left,_rgba(255,255,255,0.96),_rgba(238,242,255,0.92)_55%,_rgba(224,231,255,0.95))]",
         accent: "from-indigo-500 to-sky-500",
         panel: "bg-indigo-50 text-indigo-950",

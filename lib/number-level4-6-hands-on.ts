@@ -12,7 +12,7 @@ export type NumberHandsOn =
   /** Every number line: the flag (or fraction card) is dragged onto the line; tapping still works. */
   | { kind: "flag" }
   /** × or ÷ by 10, 100 or 1000: the digits slide across a place-value chart, then the answer is typed. */
-  | { kind: "slide"; start: string; operation: "×" | "÷"; factor: 10 | 100 | 1000; answer: string; places: [PlacePower, PlacePower] }
+  | { kind: "slide"; start: string; operation: "×" | "÷"; factor: 10 | 100 | 1000; answer: string; places: [PlacePower, PlacePower]; headsAsWritten?: true }
   /** A fraction (or a benchmark percentage) of a quantity: split the bar, shade the parts, then type. */
   | { kind: "bar"; whole: number; numerator: number; denominator: number; answer: number; percent?: number }
   /** A computation with number choices: typed instead of picked. */
@@ -73,7 +73,8 @@ const SHIFT_MC = /^After (multiplying|dividing) by (10|100|1000), ([\d,]+(?:\.\d
 const SHIFT_EQUATION = /^(?:If )?([\d,]*\.?\d+) ([×÷]) (10|100|1000) = (?:\?|___)(?:, type the answer\.)?$/;
 
 /** × or ÷ by 10, 100, 1000 worked on the place-value chart, when the question's answer is that shift exactly. */
-function slidePlan(question: Year2QuestionData): NumberHandsOn | null {
+/** [headsAsWritten]: Level 6 shows the column heads as written (t, h, th), so tenths do not read as tens. */
+function slidePlan(question: Year2QuestionData, headsAsWritten = false): NumberHandsOn | null {
   if (question.kind !== "multiple_choice" && question.kind !== "typed_response") return null;
   const answer = String(question.answer ?? "");
   const mc = SHIFT_MC.exec(question.prompt);
@@ -86,7 +87,7 @@ function slidePlan(question: Year2QuestionData): NumberHandsOn | null {
   const expected = num(answer);
   if (expected === null || !close(shiftedValue(start, shift), expected)) return null;
   if (question.kind === "multiple_choice" && !(question.options ?? []).includes(answer)) return null;
-  return { kind: "slide", start: start.replace(/,/g, ""), operation, factor: factor as 10 | 100 | 1000, answer, places: chartPlaces(start, shift) };
+  return { kind: "slide", start: start.replace(/,/g, ""), operation, factor: factor as 10 | 100 | 1000, answer, places: chartPlaces(start, shift), ...(headsAsWritten ? { headsAsWritten: true as const } : {}) };
 }
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
@@ -290,7 +291,7 @@ export function numberLevel46HandsOn(lessonId: string, question: Year2QuestionDa
   if (!lesson) return null;
   if (question.kind === "number_line") return { kind: "flag" };
   if (question.kind === "number_line_place" && (question.mode === "place_fraction" || (question.mode === "pick_point" && !question.pointOptions?.length))) return { kind: "flag" };
-  if ((lesson.level === 4 && lesson.week === 4 && lesson.lesson <= 2) || (lesson.level === 6 && lesson.week === 3)) return slidePlan(question);
+  if ((lesson.level === 4 && lesson.week === 4 && lesson.lesson <= 2) || (lesson.level === 6 && lesson.week === 3)) return slidePlan(question, lesson.level === 6);
   if ((lesson.level === 6 && lesson.week === 7 && lesson.lesson === 1) || (lesson.level === 6 && lesson.week === 9 && lesson.lesson === 2)) return barPlan(question);
   if (lesson.level === 5 && lesson.week === 5 && lesson.lesson === 1) return typedPlan(question);
   const q = question as Loose;
