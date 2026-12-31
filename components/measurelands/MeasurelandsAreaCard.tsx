@@ -398,6 +398,9 @@ function RowColScene({ task, dir, onCorrect, onWrong }: { task: AreaTask; dir: "
  * ───────────────────────────────────────────────────────────────────────────*/
 function DragRectangleScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
   const [size, setSize] = useState({ cols: 1, rows: 1 });
+  // Level 5 (Week 8 Lesson 1's tall gardens): the readout sits beside a grid no taller than 290 px, so
+  // Next stays on a 1180x820 screen after a right answer (L5 round 6). Level 6 keeps its layout.
+  const compact = useLessonLevel() === 5;
   if (!rectangleArea(task)) return null;
   const fits = size.cols === task.gridW && size.rows === task.gridH;
   return (
@@ -405,7 +408,8 @@ function DragRectangleScene({ task, onCorrect, onWrong }: { task: AreaTask; onCo
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
         <div className="space-y-2 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
           {task.context ? <div className="text-center text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{task.emoji} {task.context}</div> : null}
-          <DragRectangle cols={size.cols} rows={size.rows} room={rectangleRoom(task.gridW, task.gridH)} target={{ cols: task.gridW, rows: task.gridH }} onResize={(cols, rows) => setSize({ cols, rows })} />
+          <DragRectangle cols={size.cols} rows={size.rows} room={rectangleRoom(task.gridW, task.gridH)} target={{ cols: task.gridW, rows: task.gridH }} onResize={(cols, rows) => setSize({ cols, rows })}
+            {...(compact ? { maxHeight: 290, readoutBeside: true } : {})} />
         </div>
         <MeasureTypedNumber label="What is the area?" unit={areaUnitLabel(task)} answer={task.correctNumber} ready={fits}
           waitingNote="Drag the rectangle to cover the dashed outline first." onCorrect={onCorrect} onWrong={onWrong} />
