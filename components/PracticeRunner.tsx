@@ -553,6 +553,9 @@ export function PracticeRunner({
   const diceTap = isChance && task.kind === "mcq" ? diceTapPlan(liveContext?.lessonId, task as McqTask) : null;
   // Levels 4-5: counts and relative-frequency fractions are typed, not picked.
   const chanceTyped = isChance && task.kind === "mcq" && !chanceLine && !diceTap ? chanceTypedKind(liveContext?.lessonId, task as McqTask) : null;
+  // Level 5: a typed count or fraction read off a results chart sits beside the chart, so Next stays on
+  // screen at 1180x820 with Chance Hint open (a six-bar die chart in Defend the Verdict ran under it).
+  const chanceTypedBeside = Boolean(chanceTyped) && levelNumber === 5 && (task as McqTask).visual?.type === "frequency";
   const isIntroTask = isStructuredRealm && isNativeLessonIntro(task);
   const lessonStage: MeasurelandsLessonStage = transitionError
     ? "transition_error"
@@ -1523,7 +1526,7 @@ export function PracticeRunner({
         {/* Level 1 skip counting: Numbot jumps, and where he lands is the answer. */}
         {skipJump ? <SkipJumpChoice key={taskNonce} plan={skipJump} onAnswer={(value) => (value === skipJump.answer ? markCorrect() : markWrong(String(value)))} /> : null}
         {task.kind === "mcq" && (task as McqTask).groupPicture && <GroupPicture {...(task as McqTask).groupPicture!} />}
-        {task.kind === "mcq" && (task as McqTask).visual && !(chanceLine && chanceLine.mode !== "possible") && !diceTap && (
+        {task.kind === "mcq" && (task as McqTask).visual && !(chanceLine && chanceLine.mode !== "possible") && !diceTap && !chanceTypedBeside && (
           <ChanceVisual visual={(task as McqTask).visual!} />
         )}
         {diceTap ? <DiceTapGrid key={taskNonce} plan={diceTap} locked={status !== "idle"} onAnswer={(typed, correct) => (correct ? markCorrect() : markWrong(typed))} /> : null}
@@ -1537,10 +1540,18 @@ export function PracticeRunner({
             onPile={(label) => (label === (task as McqTask).answer ? markCorrect() : markWrong(label))} />
         ) : null}
         {chanceAsleep ? <p className="mb-2 text-center text-[15px] font-bold text-[#4c3d75]">The answers wake up once the cards are on the line.</p> : null}
-        {chanceTyped ? (
-          <ChanceTypedAnswer key={taskNonce} kind={chanceTyped} options={(task as McqTask).options} locked={status !== "idle"}
-            onAnswer={(response) => (response === (task as McqTask).answer ? markCorrect() : markWrong(response))} />
-        ) : null}
+        {chanceTyped ? (() => {
+          const typed = (
+            <ChanceTypedAnswer key={taskNonce} kind={chanceTyped} options={(task as McqTask).options} locked={status !== "idle"}
+              onAnswer={(response) => (response === (task as McqTask).answer ? markCorrect() : markWrong(response))} />
+          );
+          return chanceTypedBeside ? (
+            <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-chance-typed-beside>
+              <ChanceVisual visual={(task as McqTask).visual!} />
+              {typed}
+            </div>
+          ) : typed;
+        })() : null}
         {task.kind === "mcq" && !skipJump && !diceTap && !chanceTyped && (!chanceLine || chanceLine.mode === "place") && (
           <div className={`grid gap-3 ${(task as McqTask).optionIcons || chanceToolBeside || chanceChartPairs ? "sm:grid-cols-2" : ""}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
