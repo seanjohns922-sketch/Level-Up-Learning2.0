@@ -41,7 +41,7 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
         <ReadAloudBtn text={task.speakText} label="Read" className="shrink-0 border-[#b4588d]/35 bg-white text-[#6e315d]" />
       </div>
       {task.visual ? (
-        <ChanceVisual visual={task.visual} hideCounts={levelFour} />
+        <ChanceVisual visual={task.visual} hideCounts={levelFour} onLight={level === 6} />
       ) : null}
       {onLine ? <PlaceOnScale task={task} onChoose={choose} /> : typedCount ? (
         <ChanceTypedAnswer kind="count" options={task.options} locked={false} onAnswer={choose} />

@@ -173,13 +173,17 @@ function ExpectedObserved({
   total,
   eventLabel,
   hideVariation = false,
+  onLight = false,
 }: {
   expected: number;
   observed: number;
   total: number;
   eventLabel?: string;
   hideVariation?: boolean;
+  /** Drawn on a light card (the Level 6 quiz): the names, axis and guide use dark ink so they read. */
+  onLight?: boolean;
 }) {
+  const ink = onLight ? { name: "#2b1730", sub: "#6b4f86", guide: "#0e8fa6", axis: "#9c86bd", track: "#5b3a8a" } : { name: "#ffffff", sub: "#c7b8e8", guide: "#7fe7ff", axis: "#ffffff", track: "#ffffff" };
   // Both counts live on one shared 0..total axis so the prediction and the
   // real result can be read against each other. A dotted guide line marks the
   // expected count, and the observed bar overshoots or falls short of it — that
@@ -210,7 +214,7 @@ function ExpectedObserved({
         </defs>
 
         {/* dotted prediction guide, drawn behind the bars */}
-        <line x1={expX} y1="26" x2={expX} y2="132" stroke="#7fe7ff" strokeWidth="2" strokeDasharray="3 5" opacity="0.7" />
+        <line x1={expX} y1="26" x2={expX} y2="132" stroke={ink.guide} strokeWidth="2" strokeDasharray="3 5" opacity="0.7" />
 
         {rows.map((row, i) => {
           const cy = 44 + i * 52;
@@ -218,10 +222,10 @@ function ExpectedObserved({
           const isObserved = row.key === "obs";
           return (
             <g key={row.key}>
-              <text x="14" y={cy - 2} className="fill-white" fontSize="15" fontWeight="800">{row.label}</text>
-              <text x="14" y={cy + 15} fontSize="10.5" fontWeight="700" letterSpacing="0.5" fill="#c7b8e8" style={{ textTransform: "uppercase" }}>{row.sub}</text>
+              <text x="14" y={cy - 2} fill={ink.name} fontSize="15" fontWeight="800">{row.label}</text>
+              <text x="14" y={cy + 15} fontSize="10.5" fontWeight="700" letterSpacing="0.5" fill={ink.sub} style={{ textTransform: "uppercase" }}>{row.sub}</text>
               {/* track */}
-              <rect x={x0} y={barTop} width={trackW} height="30" rx="9" fill="#ffffff" opacity="0.08" />
+              <rect x={x0} y={barTop} width={trackW} height="30" rx="9" fill={ink.track} opacity="0.08" />
               {/* value bar */}
               <rect
                 x={x0}
@@ -230,13 +234,13 @@ function ExpectedObserved({
                 height="30"
                 rx="9"
                 fill={isObserved ? "url(#eo-observed)" : "none"}
-                stroke={isObserved ? "none" : "#7fe7ff"}
+                stroke={isObserved ? "none" : ink.guide}
                 strokeWidth={isObserved ? 0 : 2.5}
                 strokeDasharray={isObserved ? undefined : "6 5"}
               />
               {/* count chip */}
               <g transform={`translate(${row.endX + 10}, ${cy})`}>
-                <circle cx="0" cy="0" r="15" fill={isObserved ? "#e64bd8" : "#0b1020"} stroke={isObserved ? "#ffffff" : "#7fe7ff"} strokeWidth="2" />
+                <circle cx="0" cy="0" r="15" fill={isObserved ? "#e64bd8" : "#0b1020"} stroke={isObserved ? "#ffffff" : ink.guide} strokeWidth="2" />
                 <text x="0" y="5" textAnchor="middle" fontSize="14" fontWeight="900" fill="#ffffff">{row.value}</text>
               </g>
             </g>
@@ -244,14 +248,14 @@ function ExpectedObserved({
         })}
 
         {/* baseline axis */}
-        <line x1={x0} y1="150" x2={x1} y2="150" stroke="#ffffff" strokeWidth="1.5" opacity="0.25" />
-        <text x={x0} y="164" fontSize="11" fontWeight="800" fill="#c7b8e8">0</text>
-        <text x={x1} y="164" textAnchor="end" fontSize="11" fontWeight="800" fill="#c7b8e8">{total}{eventLabel ? ` ${eventLabel}` : " trials"}</text>
+        <line x1={x0} y1="150" x2={x1} y2="150" stroke={ink.axis} strokeWidth="1.5" opacity={onLight ? 0.6 : 0.25} />
+        <text x={x0} y="164" fontSize="11" fontWeight="800" fill={ink.sub}>0</text>
+        <text x={x1} y="164" textAnchor="end" fontSize="11" fontWeight="800" fill={ink.sub}>{total}{eventLabel ? ` ${eventLabel}` : " trials"}</text>
       </svg>
 
       {hideVariation ? null : (
         <div className="mt-1 flex items-center justify-center gap-2 text-center">
-          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-black uppercase tracking-[0.12em] text-cyan-200">
+          <span className={`rounded-full px-3 py-1 text-xs font-black uppercase tracking-[0.12em] ${onLight ? "bg-[#efe6fb] text-[#5b3a8a]" : "bg-white/10 text-cyan-200"}`}>
             Chance variation: {diffLabel}
           </span>
         </div>
@@ -391,11 +395,14 @@ export default function ChanceVisual({
   visual,
   variant = "question",
   hideCounts = false,
+  onLight = false,
 }: {
   visual: ChanceVisualData;
   variant?: "question" | "concept";
   /** Leave out the colour-count key under a spinner or bag, when counting the parts is the question. */
   hideCounts?: boolean;
+  /** The expected-and-observed graph sits on a light card, so it is drawn in dark ink (Level 6 quizzes). */
+  onLight?: boolean;
 }) {
   const concept = variant === "concept";
   const legend = hideCounts
@@ -418,7 +425,7 @@ export default function ChanceVisual({
       {visual.type === "toolPair" && <ToolPair tools={visual.tools} />}
       {visual.type === "bag" && <Bag counters={visual.counters} />}
       {visual.type === "frequency" && <Frequency labels={visual.labels} counts={visual.counts} total={visual.total} totalLabel={visual.totalLabel} />}
-      {visual.type === "expectedObserved" && <ExpectedObserved expected={visual.expected} observed={visual.observed} total={visual.total} eventLabel={visual.eventLabel} hideVariation={visual.hideVariation} />}
+      {visual.type === "expectedObserved" && <ExpectedObserved expected={visual.expected} observed={visual.observed} total={visual.total} eventLabel={visual.eventLabel} hideVariation={visual.hideVariation} onLight={onLight} />}
       {visual.type === "convergence" && <Convergence expected={visual.expected} samples={visual.samples} eventLabel={visual.eventLabel} />}
       {visual.type === "scale" && <Scale highlight={visual.highlight} value={visual.value} />}
       {legend && legend.length > 0 && (
