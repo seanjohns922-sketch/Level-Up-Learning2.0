@@ -44,7 +44,23 @@ export function hintGivesUnitSize(prompt: string, hint: string) {
   return /\b(?:each|one|every|a single)\s+[a-z]+\s+(?:is|are|has|holds|makes|shows|is worth|equals|=)\s*\$?\d/i.test(norm(hint));
 }
 
+/**
+ * Whether the hint states a pattern's step when the question asks for a term: "The numbers increase by
+ * 25 each time." for "Type the missing number in the pattern 75, 100, __, 150, 175." leaves one
+ * addition, and finding the step is the skill (Level 5 round 5, Number Week 4 Lesson 1).
+ */
+export function hintGivesStep(prompt: string, hint: string) {
+  if (!/__|\b(?:missing (?:number|term)|comes next|next (?:number|term)|belongs next|which number fits)\b/i.test(prompt)) return false;
+  return /\b(?:(?:increase|increases|increasing|decrease|decreases|decreasing|goes up|go up|going up|goes down|go down|grows|grow|rises|rise|falls|fall|jumps|jump|changes|change|counts|count|skips|skip)\s+(?:up\s+|down\s+)?by\s+\d|(?:add|adds|adding|subtract|subtracts|take away|takes away)\s+\d+(?:\s+(?:each|every)\s+(?:time|term|step))?|(?:step|difference|gap|jump|rule)(?:\s+size)?\s+(?:is|of|=)\s+\+?\d|[+−-]\s*\d+\s+(?:each|every)\s+(?:time|term|step))/i.test(norm(hint));
+}
+
 // The check itself must catch the failure it guards.
+assert(hintGivesStep("Type the missing number in the pattern 75, 100, __, 150, 175.", "The numbers increase by 25 each time."));
+assert(hintGivesStep("Type the next number in this pattern: 130, 145, 160, 175, __.", "The numbers go up by 15 each time."));
+assert(hintGivesStep("What number comes next: 22, 33, 44, __?", "Add 11 each time."));
+assert(!hintGivesStep("Type the missing number in the pattern 75, 100, __, 150, 175.", "Find the difference between the terms, then use it to fill the gap."));
+assert(!hintGivesStep("What number comes next: 22, 33, 44, __?", "Find the difference between the terms, then add it to the last term."));
+assert(!hintGivesStep("What is the fourth positive multiple of 6?", "Count 4 equal jumps of 6."));
 assert(hintGivesUnitSize("100% is split into 4 equal parts. How many parts make 25%?", "Each part is 25%."));
 assert(hintGivesUnitSize("100% is split into 5 equal parts. How many parts make 60%?", "Each part is 20%."));
 assert(!hintGivesUnitSize("100% is split into 4 equal parts. How many parts make 25%?", "Share 100% equally between the parts to find one part, then count how many parts make the percentage."));
@@ -61,6 +77,7 @@ const check = (where: string, hint: string | undefined | null, answers: Array<st
   checked += 1;
   for (const answer of answers) if (answer && hintGivesAnswer(hint, answer)) failures.push(`${where}: hint "${hint}" gives the answer "${answer}"`);
   if (prompt && hintGivesUnitSize(prompt, hint)) failures.push(`${where}: hint "${hint}" gives the unit size for "${prompt}"`);
+  if (prompt && hintGivesStep(prompt, hint)) failures.push(`${where}: hint "${hint}" gives the pattern's step for "${prompt}"`);
 };
 
 // The lesson bar (PracticeRunner) in Chance Hollow, Statistica, Measurelands and Starpath: the hint is

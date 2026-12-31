@@ -16886,7 +16886,7 @@ function generateGenericQuestion(
         return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[2]! + step, "Find the difference between the terms, then add it to the last term.", "Type the next number", {
           type: "rule_box",
           title: "Create the Pattern",
-          steps: ["Find the constant increase.", "Keep the rule going for 3 more terms."],
+          steps: ["Find the constant increase.", "Use the same increase to find the next term."],
         });
       },
       () => typed("The ones digits of consecutive multiples of 5 alternate between 5 and what digit?", 0, "Write the first few multiples of 5 and look at their ones digits.", "Type the digit"),
@@ -17039,7 +17039,8 @@ function generateGenericQuestion(
         return typed(
           `Type the missing number in the pattern ${terms.map((term, index) => (index === 2 ? "__" : term)).join(", ")}.`,
           terms[2]!,
-          `The numbers increase by ${step} each time.`,
+          // Finding the step is the skill (Week 4 Lesson 1, Spot the Pattern), so the helper is the method, not the step.
+          "Find the difference between the terms, then use it to fill the gap.",
           "Type the missing number",
           strip("Complete the sequence", shown)
         );
@@ -17050,7 +17051,8 @@ function generateGenericQuestion(
         return typed(
           `Type the smallest number greater than ${above} divisible by both ${a} and ${b}.`,
           (Math.floor(above / (a * b)) + 1) * a * b,
-          `Find the first multiple of ${a * b} after ${above}.`,
+          // Finding the smallest number both divide is the skill (AC9M5N02), so the helper does not name it.
+          `Find the smallest number divisible by both, then find its first multiple after ${above}.`,
           "Type a number"
         );
       },
