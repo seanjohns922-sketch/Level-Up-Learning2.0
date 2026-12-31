@@ -977,7 +977,7 @@
   },
   "7/measurement/4/2": {
     "title": "Connect volume and capacity",
-    "signature": "cef97f3932b4cec5f951b1be16bcc32fc8b17dc75772b4cb3655e2b5f8775d28"
+    "signature": "1ad13834fe00527d8a99df276d77c4c8ff35b39db177b0771f6110f02d29b272"
   },
   "7/measurement/4/3": {
     "title": "Compare storage designs",
@@ -985,7 +985,7 @@
   },
   "7/measurement/5/1": {
     "title": "Connect radius and diameter",
-    "signature": "cb2f31db5660034048eb1c90153000ea81f2033a364bb8e2d1a88bcfab2b53cc"
+    "signature": "4c2493b3c9c54dba8eb0ec696a21bedd81dd81446c89467f88be9e2efa354730"
   },
   "7/measurement/5/2": {
     "title": "Understand pi",
@@ -1037,11 +1037,11 @@
   },
   "7/measurement/9/2": {
     "title": "Use equal sides and angles",
-    "signature": "72167c9fe7f667df6a21be6443fc5623c113786a1d8ebba6b0823f21c229868a"
+    "signature": "3b24f8e3aa1c369f6fccdfbed024500318adaca499f419f9151723b93c875828"
   },
   "7/measurement/9/3": {
     "title": "Connect interior and exterior angles",
-    "signature": "0ae93d36bcb3f858e68c58fdec4d5910941072738220be135009f43759f76aa1"
+    "signature": "73a8370f7e69c907f81cb0ade3303aa80d6b975627135becdf647baa19c3eba3"
   },
   "7/measurement/10/1": {
     "title": "Split a quadrilateral",
@@ -1089,7 +1089,7 @@
   },
   "7/space/1/3": {
     "title": "Represent prisms with nets",
-    "signature": "6de692ce89460d87e3d86bd825a2d83ba6ad71b53c990544dedbbf5880e68d36"
+    "signature": "80aed04ffc72a9da0abfe75494c728a145206e8af17919b1931f50426ba53525"
   },
   "7/space/2/1": {
     "title": "Read a footprint",
@@ -1133,11 +1133,11 @@
   },
   "7/space/5/2": {
     "title": "Compare kites and trapeziums",
-    "signature": "9179b44d4164a4c66c50bb2784d73b83e7652481c06dc60b8558efa9c364fc41"
+    "signature": "60bb7345669f832a7dc5d0610baae57d9d6824fc86d7b8ca41dd6826f6cf0f07"
   },
   "7/space/5/3": {
     "title": "Test regularity",
-    "signature": "b756638fd6dc71e9e1344a19dacb7eaff5ab8bef1b51fc5629ed34a660f2f57a"
+    "signature": "95c135efbe96d12162c699b917135aa3a44e223809a0103c9dbbc9850320a690"
   },
   "7/space/6/1": {
     "title": "Translate a point",
@@ -1201,147 +1201,147 @@
   },
   "7/pattern/1/1": {
     "title": "Understand a variable",
-    "signature": "bfad45278eeedbb7bd44285b2c49a035e35a53e6c9b742fa0e2e693372e98b1c"
+    "signature": "95488de8dd028c0a70a3ba02303284280ef49a9c152c790536038bc648d9916a"
   },
   "7/pattern/1/2": {
     "title": "Substitute one value",
-    "signature": "5f9bd3843f704ec5cdf47d507b23e2d3c045ff8eb431afec0d8039a9679489b4"
+    "signature": "e42c8fdc7445ac00f6fc15af44c1f2c118bb7437cd1d1107917410d37149972d"
   },
   "7/pattern/1/3": {
     "title": "Substitute several values",
-    "signature": "82e14cf725deaa252b03fc8dfb1a8cd9f75aaed200b11276227e5647411aea12"
+    "signature": "bfb8a9bfb99cd584eda23132eaef5525280dc4045935a5a0b7804bb28964bc8a"
   },
   "7/pattern/2/1": {
     "title": "Translate words into symbols",
-    "signature": "42a7d0af24221f57a1a3cd23fd4ce08f9a6025e28a65daee92ba6838988341c4"
+    "signature": "e0a41464e6c7e55b97f43e2f5372e4608f89c5694da7a37ff1a672a9c7cff0bf"
   },
   "7/pattern/2/2": {
     "title": "Represent a changing cost",
-    "signature": "64733192c8b3c97c3befc81ec1d0f584a9600c25694a7126c8ea27585dea3ca4"
+    "signature": "dc8a1c3affbe976fdd2cd3b95e5e79ad9f86865d550c554034e1d0901f11d05f"
   },
   "7/pattern/2/3": {
     "title": "Write perimeter expressions",
-    "signature": "19b669210f58af1d7ebc17fef81bef4f80e9be9ff5c9a671589c6c0f6c3a6974"
+    "signature": "af0e38c75401f3ab03c44a09e72913d75c1dbd7cdbf99491a3557e1891b8abd2"
   },
   "7/pattern/3/1": {
     "title": "Preserve the calculation order",
-    "signature": "3f0a24920e397ff77517728628b82c44e32eeca6cf0aa9470fd823b3e3f74299"
+    "signature": "a84fbf562b50a984d193ac3d71f9d833a1d6e17eb99a22c6d937e73cdc97d17f"
   },
   "7/pattern/3/2": {
     "title": "Compare expressions",
-    "signature": "aea43e17c3270dce417901f2c6a2e138f6b518a2f1d5dc1cd815f9c2f52ecf3d"
+    "signature": "e3c527ab335065f1d9aaa0f47d664c96b293ef96cf96d6295e8986df12c7c369"
   },
   "7/pattern/3/3": {
     "title": "Model a discount per item",
-    "signature": "1e688456280a731dde5f52bc89088b405a4328638f66648663aa7602b7d42558"
+    "signature": "98f3901ce1144ae0b0c6759f095a33501fed8435b75613f4c767dab2654ba1c8"
   },
   "7/pattern/4/1": {
     "title": "Undo addition and subtraction",
-    "signature": "eb3fa14d1f928b34b0483a40ab1a619933b85239ef687586b864769d28585e5f"
+    "signature": "498ea659708d61db503fc7e7cc881af3a0fb0ce2134dffe0e96b5af07bd91ce0"
   },
   "7/pattern/4/2": {
     "title": "Undo multiplication and division",
-    "signature": "0e10c24f77a549ae398dbe68cc2216193fe4e601c1fbd64c96ac6404c4c80cbe"
+    "signature": "b3abc49c8c05fb61c259e2686eda7d9024aabdb04060529ca2260fad410a5c5b"
   },
   "7/pattern/4/3": {
     "title": "Verify a solution",
-    "signature": "8302b764c38fb80e0189c5b3f2c571d7de63b2fec22016a2cf86566179fd7171"
+    "signature": "7e5e3bee783d3d4be0e17a523f238e73570397f9fcda2af9d198232f5b089bf3"
   },
   "7/pattern/5/1": {
     "title": "Backtrack through two steps",
-    "signature": "93a6729d0c5950fa54f2e2eedddc55a4c3b60af4cb107bf521530617d454796b"
+    "signature": "e13dfe5ae1b1d3bad0e91cd37f6ff37fee99200255701d07d7a7956e9449f055"
   },
   "7/pattern/5/2": {
     "title": "Solve grouped equations",
-    "signature": "8cd8dd0d775514d645dab24f4aca1b06a52aad75c3838cf6b3ae9d03912362fb"
+    "signature": "bce8a5830fc2d0bfcd17b6aeed1ace954ca6e7233a849e0d88b6f07e68e0f7f7"
   },
   "7/pattern/5/3": {
     "title": "Solve division equations",
-    "signature": "68dc6ad6882b8015ce9d988951d142450112664b6080f55725f57c7130c845fc"
+    "signature": "9ba4b343a5dc055c39e5a1007a22c9d25c9022230b7dd0f80dbbfccba002809c"
   },
   "7/pattern/6/1": {
     "title": "Solve perimeter equations",
-    "signature": "544f907eaeb0a7dd4d39137e3f2ffd397976a368f9df38c79865417f81272d7c"
+    "signature": "5c978a02aa77c717d5eb7b095bbd22683ca2032ef0788829f0be7c0326fc97d0"
   },
   "7/pattern/6/2": {
     "title": "Form an equation from a story",
-    "signature": "94e906968683273c3fe3446be10f961c35ab2856cf41490e790bf0ab1bfd8501"
+    "signature": "249f2d878ca563d5453fcb19b8c168c52f66e7f6e7bd25a61e8dad739298a8dd"
   },
   "7/pattern/6/3": {
     "title": "Diagnose an equation error",
-    "signature": "2dc555d6ef6b7fb7a8e9b468ab7a9265498b795c54891b2a4560d00c6f1c04c7"
+    "signature": "b78a65d8d617e7e065aa0adb4865f36efb73edcc6a1ac16832b21a71688f808c"
   },
   "7/pattern/7/1": {
     "title": "Read a graph value",
-    "signature": "c8c6e79f6d40d06836bc9ff76270bdbd3d91c6ef0ef3065e3c46c742e6b0be7b"
+    "signature": "80d7cbfb7cfb9c652ad328c8780e3b6bbbc4367822c79338c379fca27331b3de"
   },
   "7/pattern/7/2": {
     "title": "Describe a journey graph",
-    "signature": "15b324d6fefc56cf2d70e92deec6ba8c19b293f2fa545b100843cf1fb8617c61"
+    "signature": "6c2d0b2fb5340cb2b4815bcc1a37df5790a501ff916a04b335f5b22f4a036106"
   },
   "7/pattern/7/3": {
     "title": "Compare change and graph limits",
-    "signature": "553f0ed6c2c97de27dccdac2f45428eb7dfe7bc26c0527d0aea00e3ff66f4235"
+    "signature": "96ff9e42f7176ab6f5ef5a1e2260e778d97709e595466e617938bdfef542293f"
   },
   "7/pattern/8/1": {
     "title": "Extend a visual pattern",
-    "signature": "f4ec2438659c9eb5276214dd0134c952c8eb9b078de5f6eb0ab537051736a452"
+    "signature": "6b6da71907703b52ef1c0cbb0b82e63bc528826563e4888d9a58568fa61b0b1c"
   },
   "7/pattern/8/2": {
     "title": "Write a stage rule",
-    "signature": "beafbc436d4616501f22ce97741d1b76683d085df8633965e36959474e003079"
+    "signature": "55b8f530d6d960c1c9a2d4e7489e4415bd7961079f521ff8b3d99d55995d6338"
   },
   "7/pattern/8/3": {
     "title": "Find an unknown stage",
-    "signature": "e78167e99b270a71af1dac2d84e5b6bfd351f250f853aaad5065df2468a5c759"
+    "signature": "f31d8e29d56f2e308985e091dee21734702601c18f6370071dbd921f9fc5f388"
   },
   "7/pattern/9/1": {
     "title": "Generate outputs",
-    "signature": "08e25fcecd67937c0b5bc2743bcdd125a1cc29bb3271ee5fd49443da17608b2e"
+    "signature": "e39dcc30c9a76f531a57716ca4a8a4e69f60055fd624b6582eb61fe18c9effec"
   },
   "7/pattern/9/2": {
     "title": "Find an input",
-    "signature": "085052fcf3c0d788c2799ac83ef60a5be9e64dce6228d45bbb2403c81580ca05"
+    "signature": "42c94b335464b94adb1009c7f768f8d72a0f90a0388fda1575d28b041cd8965f"
   },
   "7/pattern/9/3": {
     "title": "Connect a table and rule",
-    "signature": "046272ae0e4402abf7739ac367b9f4670f8c79653eaa35ec59bc13360da992c2"
+    "signature": "adf7b066342d76032ba6b3be6fabbf8c14ac378aa984e977e45914883e033e90"
   },
   "7/pattern/10/1": {
     "title": "Plot ordered pairs",
-    "signature": "bba68bb595b074bb4e7f653001d7aecd6f30ba0a21dfeec1ccc87c9e32e3a61c"
+    "signature": "194c7adf12250097e1de93e4a1f526044c768cd9217cc3488ba24494989d987a"
   },
   "7/pattern/10/2": {
     "title": "Connect a graph and rule",
-    "signature": "924e147052c5ce136804a241e20bbf4daeacd7daa44017069c54aa8c2e8399d4"
+    "signature": "bc3df936f1a44c7eb0d6cf27ad9be8cda14f57a9a2e28bad0a44f344adad1425"
   },
   "7/pattern/10/3": {
     "title": "Interpret a graph prediction",
-    "signature": "881f4e4ef8d0add2d3f0fed72d50622f0181fc4674e6a213f9743414139f90b1"
+    "signature": "7cde8f68172d9327b8c3a83834ee496da48e9855ab073d748a21a515cc275c0b"
   },
   "7/pattern/11/1": {
     "title": "Vary one input",
-    "signature": "9cd982a040b266a8b9c68f2ae5559f08a5f60f6dd2668e80767d51ebc75aa0fa"
+    "signature": "3f71fb4ce5903b9e38654d12638174bd2a9c5d6adf8d36d89a14bcbcdc224d3b"
   },
   "7/pattern/11/2": {
     "title": "Vary two inputs",
-    "signature": "941404d786e7b265d33faf8594b929064156b6f0361ac0c51f984c0778674f9b"
+    "signature": "d99ba04174f78675c88e90fc7ef8938fcaf2be84bb7321c0cf8e36996f95807c"
   },
   "7/pattern/11/3": {
     "title": "Keep an output constant",
-    "signature": "cd8759d1a611523529de38cca44a6b5480d07eecd9dc5c40fab20695340f3e5f"
+    "signature": "1db2893653b10c9ceb18319cc5660aa4b577416562f8b165b7ca76db7ec54735"
   },
   "7/pattern/12/1": {
     "title": "Compare two cost formulas",
-    "signature": "4c081ce5634b5d21137fd3d4948a336f9ca2229a6253606b9fdb4174f79515b5"
+    "signature": "c20c7dde0241c28ebf1ff6c5b1b7ea71d867211f8ef4ecb535f05ed8283031c1"
   },
   "7/pattern/12/2": {
     "title": "Find a target formula input",
-    "signature": "039004e54f6f30b24e1dc4c69cb869dda0664aa14cb251aecdeea4951920c4e2"
+    "signature": "f8b598ba9cbaa214344663b34dea05f292016fd0576e7d019f71f7deb505a5d7"
   },
   "7/pattern/12/3": {
     "title": "Explain a formula investigation",
-    "signature": "cc80aea3cab0d050150cae6d63daf915c35a9708362a8789cf37221a8f6a536a"
+    "signature": "cf59758c22665ea9d92736958c998a664c52d1739564fb9a92a4af41c4b35b89"
   },
   "7/statistics/1/1": {
     "title": "Distinguish numerical variables",
@@ -1349,11 +1349,11 @@
   },
   "7/statistics/1/2": {
     "title": "Ask an investigable question",
-    "signature": "7643a059bb7d2496ee435ddc7d2d99229312fb0b22b565d12ea0a80e97da6ebf"
+    "signature": "ddcd2e5317e243548e875140b5fd7bbcfd84bbfa748697b3c7169e629fba3de7"
   },
   "7/statistics/1/3": {
     "title": "Plan consistent collection",
-    "signature": "4ed4b0fb8aad99d3f22526cd4e4f2a265e658e581664c3d0b792a427336c0655"
+    "signature": "a96046addf5d200c3f659b0937c062152108ccf6746473e079a70e02b86d1e07"
   },
   "7/statistics/2/1": {
     "title": "Calculate a mean",
@@ -1417,7 +1417,7 @@
   },
   "7/statistics/7/1": {
     "title": "Build a dot plot",
-    "signature": "e5c3986c19b51e8c07af3ae703d9f22d353fb9a8e008943a38621e3d8cfaaddd"
+    "signature": "22330980204b407e91cc939a4218b6ad2a8f2b4cbe0fa4616cf5f86fe6e78242"
   },
   "7/statistics/7/2": {
     "title": "Connect frequencies and displays",
@@ -1441,11 +1441,11 @@
   },
   "7/statistics/9/1": {
     "title": "Choose a fair comparison",
-    "signature": "a2e024edce688273ab41d5b54dc77d5d24c87483db51031babfd234f258d20a7"
+    "signature": "8ed8932b3073636959d6bd6429172c381e1ef1a6a95ff3ccb9a355e86837fd05"
   },
   "7/statistics/9/2": {
     "title": "Check unusual measurements",
-    "signature": "2c4636aab2f25a9b009eba592ff39a08218a8bcd621591c300f45cdaf1f04327"
+    "signature": "98e1d2a11ac5dae00851388bf6f623c48509d4c6c90c5b140e1b4f806803fde6"
   },
   "7/statistics/9/3": {
     "title": "Evaluate a design improvement",
@@ -1461,7 +1461,7 @@
   },
   "7/statistics/10/3": {
     "title": "Recognise investigation limits",
-    "signature": "417d131021bd106290d8b053fd0d42b8636817455b6b94533cf9fb1962f814d8"
+    "signature": "37b2bdc6928167d47fd53006cc1695f9ab73d518f216b3db95e17d0050c6ef33"
   },
   "7/chance/1/1": {
     "title": "List a sample space",
