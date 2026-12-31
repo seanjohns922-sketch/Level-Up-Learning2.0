@@ -119,6 +119,36 @@ function cutFace(object: CrossObject, cut: "upright" | "angled"): SceneEl {
   return { k: "poly", pts: baseOutline(object.base, CX, mid, 1).map(([x, y]): P => [x, y - TILT * (x - CX)]), fill: COL.cut, op: 0.8, stroke: "#fff" };
 }
 
+/**
+ * Before the child answers, the cut is drawn as a see-through yellow sheet that reaches past the object
+ * on every side (or, for a round object cut straight down, a line through its middle). Its edges lie
+ * outside the object, so the section's own outline is never drawn and the shape must be pictured.
+ */
+const PLANE = "#fde047";
+function cutPlane(object: CrossObject, cut: "upright" | "angled" | "level", t: number): SceneEl[] {
+  const round = object.base === "circ";
+  const x0 = CX - W / 2 - 16, x1 = CX + W / 2 + 16;
+  if (cut === "upright" && round) {
+    return [{ k: "poly", pts: [[CX - 2.5, YT - 30], [CX + 2.5, YT - 30], [CX + 2.5, YB + 30], [CX - 2.5, YB + 30]], fill: PLANE, op: 0.95, stroke: "#facc15" }];
+  }
+  // A round object is drawn without the oblique slant, so its depth runs up the page; a prism's runs up and to the right.
+  const depth: P = round ? [10, -26] : [DX, DY];
+  const [s0, s1] = round ? [-1, 1] : [-0.45, object.base === "tri" ? 1.8 : 1.35];
+  const at = (x: number, y: number, sd: number): P => [x + depth[0] * sd, y + depth[1] * sd];
+  let pts: P[];
+  if (cut === "upright") {
+    // Straight down through the middle, running from front to back: two upright edges, joined along the depth.
+    const top = YT - 24, bottom = YB + 18;
+    pts = [at(CX, bottom, s0), at(CX, bottom, s1), at(CX, top, s1), at(CX, top, s0)];
+  } else {
+    const y = cut === "level" ? YB - H * t : YB - H * 0.5;
+    const tilt = cut === "angled" ? TILT : 0;
+    const edge = (x: number, sd: number): P => { const [px, py] = at(x, y, sd); return [px, py - tilt * (px - CX)]; };
+    pts = [edge(x0, s0), edge(x1, s0), edge(x1, s1), edge(x0, s1)];
+  }
+  return [{ k: "poly", pts, fill: PLANE, op: 0.38, stroke: "#facc15" }];
+}
+
 function SceneEls({ els }: { els: SceneEl[] }) {
   return (
     <>
@@ -169,9 +199,14 @@ export default function StarpathCrossSectionCard({ task, onCorrect, onWrong, ass
   // An upright or tilted cut is fixed and drawn on the object; its face is the question, so no slice panel shows.
   const fixedCut = task.cut;
   const hideSlice = assessmentMode || Boolean(fixedCut) || (task.mode === "predict" && !settled);
-  const scene = fixedCut
-    ? [...buildScene(object, t).filter((element) => element.fill !== COL.cut), cutFace(object, fixedCut)]
-    : buildScene(object, t).filter((element) => !hidePreview || element.fill !== COL.cut);
+  // Until a predict task is answered, the cut is a plane through the object, not the section's outline.
+  const asPlane = !assessmentMode && task.mode === "predict" && !settled;
+  const solid = buildScene(object, t).filter((element) => element.fill !== COL.cut);
+  const scene = asPlane
+    ? [...solid, ...cutPlane(object, fixedCut ?? "level", t)]
+    : fixedCut
+      ? [...solid, cutFace(object, fixedCut)]
+      : buildScene(object, t).filter((element) => !hidePreview || element.fill !== COL.cut);
 
   function submit() {
     if (settled || !chosen) return;
