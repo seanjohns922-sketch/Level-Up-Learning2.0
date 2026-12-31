@@ -613,7 +613,7 @@ const estimateSpinnerRun = fresh(() => {
   const majorCount = randInt(3, 5);
   return { kind: "chanceAutoTally", prompt: "Run the uneven spinner and use its recorded frequencies to estimate the most likely outcome.", tool: "spinner", draw: shuffle([...Array(majorCount).fill(major), minorA, minorB] as string[]), spins: randInt(18, 32), labels: [{ key: major, name: cap(NAMES[major]!), colour: major }, { key: minorA, name: cap(NAMES[minorA]!), colour: minorA }, { key: minorB, name: cap(NAMES[minorB]!), colour: minorB }], mode: "most",
     question: "Which colour is most likely on this spinner? Use the results.",
-    feedback: { correct: `Yes. The colour that came up most is the best estimate. The spinner agrees when ${NAMES[major]}, with ${majorCount} of the ${majorCount + 2} parts, comes up most.`, wrong: `Use the results: the colour that came up most is the best estimate. Check it against the spinner: ${NAMES[major]} has ${majorCount} of the ${majorCount + 2} parts.` } };
+    feedback: { correct: `Yes. It came up most, so it is the best estimate. On this spinner, ${NAMES[major]} has ${majorCount} of the ${majorCount + 2} parts.`, wrong: `The results are the evidence: pick the colour that came up most. On this spinner, ${NAMES[major]} has ${majorCount} of the ${majorCount + 2} parts.`} };
 });
 
 // Judge a die-results chart: the correct verdict depends on the data, so the
@@ -745,10 +745,10 @@ const investigationSpinner = fresh(() => {
 const investigationCoin = fresh(() => ({ kind: "chanceAutoTally", prompt: "Run and compare two fair-coin investigations, then defend what the relative frequencies show.", tool: "coin", draw: ["heads", "tails"], spins: randInt(20, 40), labels: [{ key: "heads", name: "Heads" }, { key: "tails", name: "Tails" }], mode: "compareFrequencies" }));
 const investigationDie = fresh(() => ({ kind: "chanceSpinTally", prompt: "Run the die investigation and record every result, then find a relative frequency.", tool: "die", draw: ["1", "2", "3", "4", "5", "6"], spins: randInt(18, 36), labels: [1, 2, 3, 4, 5, 6].map((value) => ({ key: String(value), name: String(value) })), followUpKey: String(randInt(1, 6)) }));
 
-// Read a real results chart and choose the verdict that fits — the correct
-// answer depends on whether one outcome clearly won or the results were close,
-// and never overclaims. Varies the tool (die or spinner colours) too.
-const judgeVerdict = fresh(() => {
+// Week 6 Lesson 3 "Defend the Verdict" (CH5-14): read a results chart, pick the verdict it supports,
+// then back a verdict with the chart's evidence. Each chart either has one clear winner or is close,
+// and varies the tool (die faces or spinner colours).
+function verdictChart() {
   const total = pick([30, 36, 42] as const);
   const winner = Math.random() < 0.5;
   const useDie = Math.random() < 0.5;
@@ -763,7 +763,15 @@ const judgeVerdict = fresh(() => {
   } else {
     counts = fairSpread(total, k);
   }
-  const topName = items[counts.indexOf(Math.max(...counts))]!;
+  const top = Math.max(...counts);
+  const topName = items[counts.indexOf(top)]!;
+  return { total, winner, items, counts, top, topName, visual: frequency(items, counts) };
+}
+
+// The right answer depends on whether one outcome clearly won or the results were close, and never
+// overclaims.
+const judgeVerdict = fresh(() => {
+  const { winner, topName, visual } = verdictChart();
   const winnerText = `${topName} came up most often in this investigation`;
   const closeText = "The results were close — no outcome clearly stood out";
   // A close chart usually still has one bar a count or two higher, so "came up most often" would be
@@ -772,9 +780,38 @@ const judgeVerdict = fresh(() => {
   const answer = winner ? winnerText : closeText;
   return mcq("Read the results. Which verdict fits the evidence?", answer,
     [winner ? closeText : overclaimText, `${topName} is certain to come up next time`, "The other outcomes are now impossible"],
-    "Correct. The verdict matches the frequencies without overclaiming.", "Pick the conclusion that matches the chart and does not overclaim.", frequency(items, counts));
+    "Correct. The verdict matches the frequencies without overclaiming.", "Pick the conclusion that matches the chart and does not overclaim.", visual);
 });
-const grandRace = fresh(raceTask);
+
+// The verdict is given; the child picks the sentence of evidence that backs it. Every choice quotes
+// numbers in the same form, and only one is true of this chart.
+const defendVerdict = fresh(() => {
+  const { total, winner, items, counts, top, topName, visual } = verdictChart();
+  const low = Math.min(...counts);
+  const lowName = items[counts.indexOf(low)]!;
+  const outOf = (name: string, count: number) => `${name} came up ${count} of ${total} times`;
+  if (winner) {
+    const answer = `${outOf(topName, top)}, far more than the others`;
+    return mcq(`Verdict: "${topName} came up most often." Which evidence backs it?`, answer,
+      [`${outOf(lowName, low)}, far more than the others`, `Every result came up between ${low} and ${low + 2} times`, `${outOf(topName, low)}, the same as the others`],
+      `Correct. ${topName} has ${top} of the ${total} results, well above every other bar.`, "Find the tallest bar, and check its count against the others.", visual);
+  }
+  const answer = `Every result came up between ${low} and ${top} times`;
+  return mcq('Verdict: "The results were close." Which evidence backs it?', answer,
+    [`${outOf(topName, top)}, far more than the others`, `${lowName} never came up in the ${total} trials`, `Every result came up between ${low + 3} and ${top + 3} times`],
+    `Correct. Every bar is between ${low} and ${top}, so no result stands out.`, "Read the shortest and the tallest bar: how far apart are they?", visual);
+});
+
+// Frequency evidence, typed: the share of all the results that one outcome had.
+const verdictFrequency = fresh(() => {
+  const { total, winner, items, counts, topName, visual } = verdictChart();
+  const name = winner ? topName : pick(items);
+  const count = counts[items.indexOf(name)]!;
+  const answer = `${count}/${total}`;
+  return mcq(`Back the verdict with evidence. What fraction of all ${total} results were ${name}?`, answer,
+    [`${total}/${count}`, `${count}/${total - count}`, `${total - count}/${total}`],
+    `Correct. ${name} has ${count} of the ${total} results: ${count}/${total}.`, `Count ${name}'s results, then write that over all ${total} results.`, visual);
+});
 
 const LESSONS: Record<string, LessonSpec> = {
   "1-1": { teaching: bagLens, activities: [bagLens, dieLens, spinnerLens] },
@@ -794,7 +831,7 @@ const LESSONS: Record<string, LessonSpec> = {
   "5-3": { teaching: judgeDieEvidence, activities: [judgeDieEvidence, compareFairLoaded2, compareFairLoaded] },
   "6-1": { teaching: planQuestion, activities: [planQuestion, planMethod, planTable] },
   "6-2": { teaching: investigationSpinner, activities: [investigationSpinner, investigationCoin, investigationDie] },
-  "6-3": { teaching: judgeVerdict, activities: [judgeVerdict, judgeVerdict, grandRace] },
+  "6-3": { teaching: judgeVerdict, activities: [judgeVerdict, defendVerdict, verdictFrequency] },
 };
 
 export function getChanceHollowLevel5TaskSet(lessonId: string): RealmLessonTaskSet | null {

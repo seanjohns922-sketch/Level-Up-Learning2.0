@@ -377,15 +377,16 @@ function level5(week: number, lesson: number, variant: number): QuizTask {
       return question({ prompt: `How many ordered dice pairs have a sum of ${sum}?`, answer: String(ways), options: [String(ways), String(ways + 1), String(ways + 2), String(Math.max(1, ways - 1) === ways ? ways + 3 : Math.max(1, ways - 1))], correct: `${ways} of the 36 ordered pairs have a sum of ${sum}.`, wrong: `Find every cell where the two dice add to ${sum}, then count them.`, visual: { type: "diceGrid", mode: "sum", highlight: -1 } }, variant, false);
     }
     if (lesson === 1) {
-      // Numeric choices, so the answer is not the only count offered; the grid shows no highlight.
-      return question({ prompt: "How many ordered outcomes are possible when two dice are rolled?", answer: "36 ordered pairs", options: ["36 ordered pairs", "6 ordered pairs", "12 ordered pairs", "18 ordered pairs"], correct: "6 first-die results × 6 second-die results = 36 ordered pairs.", wrong: "Each of the 6 first-die results pairs with each of the 6 second-die results: 6 × 6 = 36.", visual: { type: "diceGrid", mode: "sum", highlight: -1 } }, variant, false);
+      // Typed (CH5-15): the count is the skill; the grid shows no highlight.
+      return question({ prompt: "How many ordered outcomes are possible when two dice are rolled?", answer: "36", options: ["36", "6", "12", "18"], correct: "6 first-die results × 6 second-die results = 36 ordered pairs.", wrong: "Each of the 6 first-die results pairs with each of the 6 second-die results: 6 × 6 = 36.", visual: { type: "diceGrid", mode: "sum", highlight: -1 } }, variant, false);
     }
     const difference = variant;
     const ways = LEVEL5_DIFFERENCE_PAIRS[difference]!;
     if (lesson === 2) {
-      const otherCounts = [2, 4, 6, 8, 10].filter((n) => n !== ways).slice(variant % 2, (variant % 2) + 3).map((n) => `Difference ${difference} has ${n} ordered pairs`);
-      const answer = `Difference ${difference} has ${ways} ordered pairs`;
-      return question({ prompt: `How many ordered pairs have a difference of ${difference}?`, answer, options: [answer, ...otherCounts], correct: `${ways} of the 36 ordered pairs have a difference of ${difference}.`, wrong: `Find every cell where the larger die minus the smaller die is ${difference}, then count them.`, visual: { type: "diceGrid", mode: "difference", highlight: -1 } }, variant, false);
+      // Tapped on the grid, then typed (CH5-15), as in the lesson.
+      const otherCounts = [2, 4, 6, 8, 10].filter((n) => n !== ways).slice(variant % 2, (variant % 2) + 3).map(String);
+      const answer = String(ways);
+      return question({ prompt: `How many ordered dice pairs have a difference of ${difference}?`, answer, options: [answer, ...otherCounts], correct: `${ways} of the 36 ordered pairs have a difference of ${difference}.`, wrong: `Find every cell where the larger die minus the smaller die is ${difference}, then count them.`, visual: { type: "diceGrid", mode: "difference", highlight: -1 } }, variant, false);
     }
     // Lesson 3: every choice is a repair rule, and each question has its own near-miss unfair ones,
     // so the fair rule is found by counting pairs, not by spotting the one new option.
@@ -414,32 +415,36 @@ function level5(week: number, lesson: number, variant: number): QuizTask {
       const trials = [25, 40, 25, 40, 25][variant]!;
       const observed = [9, 14, 11, 23, 17][variant]!;
       const answer = `${observed}/${trials}`;
-      return question({ prompt: "Which is the target outcome's relative frequency?", answer, options: [answer, `${trials}/${observed}`, `${observed}/${trials - observed}`, `${trials - observed}/${trials}`], correct: "Relative frequency is the target count over all completed trials.", wrong: "Write the target count first, then the total number of trials.", visual: { type: "frequency", labels: ["Target", "Other"], counts: [observed, trials - observed], total: trials } }, variant, false);
+      return question({ prompt: "What is the target outcome's relative frequency?", answer, options: [answer, `${trials}/${observed}`, `${observed}/${trials - observed}`, `${trials - observed}/${trials}`], correct: "Relative frequency is the target count over all completed trials.", wrong: "Write the target count first, then the total number of trials.", visual: { type: "frequency", labels: ["Target", "Other"], counts: [observed, trials - observed], total: trials } }, variant, false);
     }
     const a = [12, 17, 14, 19, 11][variant]!;
     const b = [15, 13, 18, 16, 14][variant]!;
-    const answer = `Run A: ${a}/30; Run B: ${b}/30`;
-    return question({ prompt: "Each run had 30 trials. Which record shows both runs' relative frequencies?", answer, options: [answer, `Run A: ${b}/30; Run B: ${a}/30`, `Run A: ${a}/${b}; Run B: ${b}/${a}`, `Run A: ${a}/60; Run B: ${b}/60`], correct: "Each run's target count goes over that run's own 30 trials.", wrong: "Put each run's target count over the 30 trials of that run.", visual: { type: "frequency", labels: ["Run A", "Run B"], counts: [a, b], total: 30, totalLabel: "30 trials per run" } }, variant, false);
+    // One run's relative frequency, typed (CH5-15); the run asked about changes between questions.
+    const [run, mine, theirs] = variant % 2 === 0 ? ["A", a, b] as const : ["B", b, a] as const;
+    const answer = `${mine}/30`;
+    return question({ prompt: `Each run had 30 trials. What is Run ${run}'s relative frequency for the target?`, answer, options: [answer, `${theirs}/30`, `${mine}/60`, `30/${mine}`], correct: `Run ${run} had ${mine} target results out of its own 30 trials: ${mine}/30.`, wrong: "Put that run's target count over the 30 trials of that run.", visual: { type: "frequency", labels: ["Run A", "Run B"], counts: [a, b], total: 30, totalLabel: "30 trials per run" } }, variant, false);
   }
   if (week === 5) {
     if (lesson === 1) {
       // A 10-part spinner design predicts its share of 20 spins; the wedge count is the trap.
       const purple = 2 + variant;
       const predicted = purple * 2;
-      const label = (n: number) => `About ${n} purple results`;
+      // Typed (CH5-15): the predicted count is the skill.
+      const label = (n: number) => String(n);
       const traps = [...new Set([purple, 20 - predicted, predicted + 4, predicted - 2])].filter((n) => n !== predicted && n > 0).slice(0, 3);
-      return question({ prompt: "In 20 spins, how many purple results does this spinner design predict?", answer: label(predicted), options: [label(predicted), ...traps.map(label)], correct: `${purple} of 10 equal parts are purple, so about ${purple}/10 of 20 spins: ${predicted}.`, wrong: "Find the purple share of the spinner, then take that share of 20 spins.", visual: countVisual(purple, 10) }, variant, false);
+      return question({ prompt: "In 20 spins, about how many purple results does this spinner design predict?", answer: label(predicted), options: [label(predicted), ...traps.map(label)], correct: `${purple} of 10 equal parts are purple, so about ${purple}/10 of 20 spins: ${predicted}.`, wrong: "Find the purple share of the spinner, then take that share of 20 spins.", visual: countVisual(purple, 10) }, variant, false);
     }
     const expected = 8;
     // Lesson 3 mixes close and unusual results, so the verdict changes from question to question.
     const observed = lesson === 3 ? [14, 7, 2, 10, 15][variant]! : 5 + 2 * variant;
     const unusualVerdict = "The result is unusual; repeat more trials before deciding it is loaded";
     const closeVerdict = "The result is reasonably close; there is not strong evidence of loading";
-    const answer = lesson === 2 ? `${observed}/${20} estimates the target likelihood` : Math.abs(observed - expected) >= 5 ? unusualVerdict : closeVerdict;
-    const estimate = (fraction: string) => `${fraction} estimates the target likelihood`;
+    // Lesson 2's estimate is a fraction, typed (CH5-15).
+    const answer = lesson === 2 ? `${observed}/20` : Math.abs(observed - expected) >= 5 ? unusualVerdict : closeVerdict;
+    const estimate = (fraction: string) => fraction;
     const estimates = [answer, estimate(`${20 - observed}/20`), estimate(`${observed}/${20 - observed}`), estimate(`${observed === expected ? expected + 2 : expected}/20`)];
     // The lessons' results chart; the design's expectation is stated for the verdict.
-    const prompt = lesson === 2 ? "Which estimate uses the recorded results?" : `The design expects about ${expected} targets in 20 trials. Which verdict about fairness is most careful?`;
+    const prompt = lesson === 2 ? "Use the recorded results. What fraction estimates the target's likelihood?" : `The design expects about ${expected} targets in 20 trials. Which verdict about fairness is most careful?`;
     return question({ prompt, answer, options: lesson === 2 ? estimates : [answer, answer === unusualVerdict ? closeVerdict : unusualVerdict, "One run proves the tool is loaded", "Observed frequency guarantees the next result"], correct: "Compare design probability with observed frequency and use cautious evidence language.", wrong: "One run provides evidence, not absolute proof.", visual: { type: "frequency", labels: ["Target", "Other"], counts: [observed, 20 - observed], total: 20 } }, variant, false);
   }
   const trials = 30 + variant * 10;

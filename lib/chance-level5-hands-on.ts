@@ -28,3 +28,14 @@ export function diceTapPlan(lessonId: string | undefined, task: McqLike): DiceTa
   const answer = Number(task.answer);
   return diceCount(mode, target) === answer ? { mode, target, answer } : null;
 }
+
+/** The same count in a Level 5 weekly quiz (Week 3): tap the cells, then type the count (CH5-15). */
+export function quizDiceTapPlan(level: number | null, task: McqLike): DiceTapPlan | null {
+  if (level !== 5 || task.kind !== "chanceQuizQuestion" || task.visual?.type !== "diceGrid") return null;
+  const match = ASK.exec(task.prompt);
+  if (!match || match[1] !== task.visual.mode) return null;
+  const mode = match[1] as DiceTapPlan["mode"];
+  const target = Number(match[2]);
+  const answer = Number(task.answer);
+  return diceCount(mode, target) === answer ? { mode, target, answer } : null;
+}

@@ -9,7 +9,9 @@ import ChanceShareLine from "@/components/chance-hollow/ChanceShareLine";
 import ChanceTypedAnswer from "@/components/chance-hollow/ChanceTypedAnswer";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
-import { chanceQuizCountTyped, optionAtShare, probabilityPlaceTask } from "@/lib/chance-level4-6-hands-on";
+import DiceTapGrid from "@/components/chance-hollow/DiceTapGrid";
+import { chanceQuizCountTyped, chanceQuizFractionTyped, optionAtShare, probabilityPlaceTask } from "@/lib/chance-level4-6-hands-on";
+import { quizDiceTapPlan } from "@/lib/chance-level5-hands-on";
 
 type ChanceQuizTask = Extract<PracticeTask, { kind: "chanceQuizQuestion" }>;
 
@@ -24,7 +26,12 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
   // Level 4 quizzes: counting the parts is the skill, so pictures show no colour counts, and
   // "How many…?" counts are typed rather than picked.
   const levelFour = level === 4;
-  const typedCount = chanceQuizCountTyped(level, task);
+  // Level 5 Weeks 3-5 (CH5-15): dice-pair counts are tapped on the grid then typed, and other counts
+  // and relative frequencies are typed, as in the lessons.
+  const diceTap = quizDiceTapPlan(level, task);
+  const typedKind = diceTap ? null : chanceQuizCountTyped(level, task) ? "count" : chanceQuizFractionTyped(level, task) ? "fraction" : null;
+  // A typed Level 5 answer is read without the choices, which would give it away.
+  const readText = level === 5 && (diceTap || typedKind) ? task.prompt : task.speakText;
 
   function choose(option: string) {
     setPicked(option);
@@ -38,13 +45,15 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
         <h2 className="text-xl font-black leading-tight text-[#2b1730] md:text-2xl">
           <MathFormattedText text={task.prompt} fractionSize="lg" />
         </h2>
-        <ReadAloudBtn text={task.speakText} label="Read" className="shrink-0 border-[#b4588d]/35 bg-white text-[#6e315d]" />
+        <ReadAloudBtn text={readText} label="Read" className="shrink-0 border-[#b4588d]/35 bg-white text-[#6e315d]" />
       </div>
-      {task.visual ? (
+      {task.visual && !diceTap ? (
         <ChanceVisual visual={task.visual} hideCounts={levelFour} onLight={level === 6} />
       ) : null}
-      {onLine ? <PlaceOnScale task={task} onChoose={choose} /> : typedCount ? (
-        <ChanceTypedAnswer kind="count" options={task.options} locked={false} onAnswer={choose} />
+      {onLine ? <PlaceOnScale task={task} onChoose={choose} /> : diceTap ? (
+        <DiceTapGrid plan={diceTap} locked={picked !== null} onAnswer={(typed, correct) => choose(correct ? task.answer : typed)} />
+      ) : typedKind ? (
+        <ChanceTypedAnswer kind={typedKind} options={task.options} locked={false} onAnswer={choose} />
       ) : (
       <div className="grid gap-3">
         {task.options.map((option) => (

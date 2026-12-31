@@ -17,7 +17,10 @@ type Task = Extract<PracticeTask, { kind: "chanceCompare" }>;
 export default function ChanceCompareToolsCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string) => void }) {
   const [settled, setSettled] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const onLine = chanceLineCompareTask(useLessonLevel(), task);
+  const lessonLevel = useLessonLevel();
+  const onLine = chanceLineCompareTask(lessonLevel, task);
+  // Level 5 results charts (CH5-20): each chart card is wide enough for its bars to keep their shape.
+  const wideCharts = lessonLevel === 5 && task.tools.every((tool) => tool.visual.type === "frequency");
   const [placed, setPlaced] = useState<Record<string, number>>({});
   const [lineRight, setLineRight] = useState(false);
   const shares = task.tools.map((tool) => redShare(tool.visual));
@@ -59,7 +62,7 @@ export default function ChanceCompareToolsCard({ task, onCorrect, onWrong }: { t
         {/* Tools side by side */}
         <div className="chance-compare-tools flex flex-wrap items-start justify-center gap-4 rounded-xl border border-[#e4d8f5] bg-[#faf7ff] p-4">
           {task.tools.map((tool, i) => (
-            <div key={i} className="chance-compare-tool flex flex-col items-center gap-1">
+            <div key={i} className={`chance-compare-tool flex flex-col items-center gap-1${wideCharts ? " min-w-[15rem] flex-1 basis-[15rem]" : ""}`}>
               <span className="rounded-full bg-[#6d3f9c] px-3 py-1 text-xs font-black uppercase tracking-wide text-white">{tool.label}</span>
               <ChanceVisual visual={tool.visual} />
               {tool.caption ? <span className="text-sm font-bold text-[#3a2f52]">{tool.caption}</span> : null}

@@ -175,7 +175,7 @@ export default function ChanceDiceRaceCard({ task, onCorrect, onWrong, assessmen
       ) : phase === "repair" ? (
         <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
           <div className="rounded-lg border border-violet-200 bg-[linear-gradient(135deg,#f8f5ff,#e8fbff)] p-4">
-            <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-fuchsia-700"><Swords className="h-4 w-4" /> Repair Roller&apos;s race</div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-fuchsia-700"><Swords className="h-4 w-4" /> Repair {task.opponentName}&apos;s race</div>
             <p className="mb-4 font-bold text-violet-950">{assessmentMode ? "Two fair six-sided dice are rolled. The difference is the larger number minus the smaller number. Which rules give both racers an equal chance of winning?" : "Choose rules that give each racer 18 of the 36 possible dice pairs."}</p>
             <div className="grid gap-2">
               {task.choices.map((choice, index) => {

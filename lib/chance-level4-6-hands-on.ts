@@ -72,9 +72,14 @@ type McqLike = { kind: string; prompt: string; options?: string[]; answer?: stri
 
 const TYPED_COUNT_LESSONS = new Set(["y4-chance-w2-l2", "y4-chance-w6-l3", "y5-chance-w3-l1", "y5-chance-w4-l2"]);
 
-/** Level 4 weekly quiz "How many…?" counts with number choices: typed in the quiz card. */
+/** Level 4 and 5 weekly quiz "How many…?" counts with number choices: typed in the quiz card. */
 export function chanceQuizCountTyped(level: number | null, task: { prompt: string; options: readonly string[] }): boolean {
-  return level === 4 && /\bhow many\b/i.test(task.prompt) && task.options.length > 0 && task.options.every((option) => /^\d+$/.test(option));
+  return (level === 4 || level === 5) && /\bhow many\b/i.test(task.prompt) && task.options.length > 0 && task.options.every((option) => /^\d+$/.test(option));
+}
+
+/** Level 5 weekly quiz relative frequencies with fraction choices ("9/25"): typed as a fraction (CH5-15). */
+export function chanceQuizFractionTyped(level: number | null, task: { answer: string; options: readonly string[] }): boolean {
+  return level === 5 && /^\d+\/\d+$/.test(task.answer) && task.options.length > 0 && task.options.every((option) => /^\d+\/\d+$/.test(option));
 }
 
 /** Counts picked from number choices ("How many outcomes…?", "How many target results…"): typed (Levels 4-5 lessons; in Level 5 Week 3 Lesson 1 the dice-grid taps come first). */
@@ -84,9 +89,11 @@ export function chanceCountTypedTask(lessonId: string | undefined, task: McqLike
   return task.options.every((o) => /^\d+$/.test(o)) && task.options.includes(task.answer ?? "");
 }
 
+const TYPED_FRACTION_LESSONS = new Set(["y5-chance-w4-l2", "y5-chance-w6-l3"]);
+
 /** "Write the relative frequency" with fraction choices ("12/20"): typed as a numerator and denominator (Level 5). */
 export function chanceFractionTypedTask(lessonId: string | undefined, task: McqLike): boolean {
-  return lessonId === "y5-chance-w4-l2" && task.kind === "mcq" && !!task.options?.length && /^\d+\/\d+$/.test(task.answer ?? "")
+  return TYPED_FRACTION_LESSONS.has(lessonId ?? "") && task.kind === "mcq" && !!task.options?.length && /^\d+\/\d+$/.test(task.answer ?? "")
     && task.options.every((o) => /^\d+\/\d+$/.test(o));
 }
 

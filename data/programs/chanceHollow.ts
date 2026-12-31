@@ -102,7 +102,7 @@ const LEVEL_5_SEEDS: readonly ChanceWeekSeed[] = [
     lessons: ["Equal Regions, Equal Chances", "Unequal Regions, Unequal Chances", "Expose the Hidden Bias"],
   },
   {
-    topic: "Roller's Race",
+    topic: "Chanzia's Race",
     purpose: "Use all two-dice combinations to explain why grouped outcomes may have different chances.",
     curriculum: ["AC9M5P01"],
     lessons: ["Two Dice, Many Pairs", "Differences Are Not Equal", "Repair the Race"],
@@ -120,7 +120,7 @@ const LEVEL_5_SEEDS: readonly ChanceWeekSeed[] = [
     lessons: ["Predict From the Design", "Estimate From Results", "Fair or Loaded?"],
   },
   {
-    topic: "Roller's Grand Trial",
+    topic: "Chanzia's Grand Trial",
     purpose: "Plan, run and explain a repeated chance investigation using frequency evidence.",
     curriculum: ["AC9M5P01", "AC9M5P02"],
     lessons: ["Plan the Investigation", "Run the Investigation", "Defend the Verdict"],

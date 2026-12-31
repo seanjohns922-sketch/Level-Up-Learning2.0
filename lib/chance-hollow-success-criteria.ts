@@ -30,7 +30,7 @@ export function chanceHollowSuccessCriteria(levelNumber: number, week: number, l
       "5-3": ["identify suspicious frequency patterns", "compare fair and loaded results", "make a cautious evidence-based verdict"],
       "6-1": ["write a testable chance question", "choose a consistent procedure", "plan how every result will be recorded"],
       "6-2": ["predict before testing", "run and record repeated trials", "calculate each relative frequency"],
-      "6-3": ["answer the investigation question", "defend my conclusion with frequency evidence", "complete the fair race against Roller"],
+      "6-3": ["answer the investigation question", "pick the verdict the chart supports", "back my verdict with the frequency evidence"],
     };
     return criteria[`${week}-${lessonNumber}`] ?? ["list the possible outcomes", "record repeated results", "explain my conclusion with evidence"];
   }

@@ -130,6 +130,16 @@ export function matchLuckNote(matched: boolean, chance: number): string {
     : `Usually they don't match. ${rarity}`;
 }
 
+/** 0 to count − 1 in a random order. */
+function shuffledIndexes(count: number): number[] {
+  const order = Array.from({ length: count }, (_, index) => index);
+  for (let index = count - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [order[index], order[swap]] = [order[swap]!, order[index]!];
+  }
+  return order;
+}
+
 /** The keys of whatever came up most in one run (more than one when they tied). */
 function runTopKeys(labels: Task["labels"], tally: Tally): string[] {
   const max = Math.max(...labels.map((l) => tally[l.key] ?? 0));
@@ -152,6 +162,9 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
   // Level 5 does the same (CH5-05).
   const lessonLevel = useLessonLevel();
   const markDesign = (lessonLevel === 4 || lessonLevel === 5) && mode === "predictMost";
+  // Level 5 lessons only: the released tests keep their choices and recorded responses.
+  const level5 = lessonLevel === 5 && !assessmentMode;
+  const [choiceOrder] = useState(() => ({ frequency: shuffledIndexes(4), interpretation: shuffledIndexes(4) }));
   const [phase, setPhase] = useState<"ready" | "predict" | "running" | "answer" | "interpret" | "reveal">(isPredict ? "predict" : "ready");
   const [tallies, setTallies] = useState<Tally[]>(() => Array.from({ length: trials }, () => ({})));
   const [current, setCurrent] = useState<string | null>(null);
@@ -249,7 +262,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
       return;
     }
     setSettled(true);
-    onWrong(frequencyOptions.find((option) => option.id === id)?.label ?? id, frequencyOptions.find((option) => option.id === frequencyComparisonId)?.label);
+    onWrong(frequencyOptions.find((option) => option.id === id)?.label ?? id, frequencyCorrectLabel);
   }
 
   function answerInterpretation(id: string) {
@@ -266,18 +279,42 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
     { id: "wrong", label: "One of the trials must be wrong" },
     { id: "broken", label: `The ${tool} is broken` },
   ];
-  const frequencyOptions = [
-    { id: "trial-1", label: `Trial 1 has the greater relative frequency: ${trialOneCount}/${spins} > ${trialTwoCount}/${spins}` },
-    { id: "trial-2", label: `Trial 2 has the greater relative frequency: ${trialTwoCount}/${spins} > ${trialOneCount}/${spins}` },
-    { id: "equal", label: `The relative frequencies are equal: ${trialOneCount}/${spins} = ${trialTwoCount}/${spins}` },
-    { id: "cannot", label: "The trials cannot be compared because their results are different" },
-  ];
-  const interpretationOptions = [
-    { id: "variation", label: "Repeated trials can have different relative frequencies even when the chance process stays fair" },
-    { id: "forever", label: `The trial with more ${comparisonOutcome.name.toLowerCase()} proves that outcome will be more likely forever` },
-    { id: "exact", label: `A fair ${tool} must produce exactly the same frequencies in every experiment` },
-    { id: "invalid", label: "Different frequencies prove that one of the experiments was invalid" },
-  ];
+  // Level 5 (CH5-17): the choices do not write the fractions out, the right conclusion is no longer
+  // or first than the others, and each step's choices are shuffled once.
+  const frequencyOptions = level5
+    ? [
+        { id: "trial-1", label: "Trial 1's relative frequency is greater" },
+        { id: "trial-2", label: "Trial 2's relative frequency is greater" },
+        { id: "equal", label: "The two relative frequencies are equal" },
+        { id: "cannot", label: "Trials with different results can't be compared" },
+      ]
+    : [
+        { id: "trial-1", label: `Trial 1 has the greater relative frequency: ${trialOneCount}/${spins} > ${trialTwoCount}/${spins}` },
+        { id: "trial-2", label: `Trial 2 has the greater relative frequency: ${trialTwoCount}/${spins} > ${trialOneCount}/${spins}` },
+        { id: "equal", label: `The relative frequencies are equal: ${trialOneCount}/${spins} = ${trialTwoCount}/${spins}` },
+        { id: "cannot", label: "The trials cannot be compared because their results are different" },
+      ];
+  const outcomeWord = comparisonOutcome.name.toLowerCase();
+  const interpretationOptions = level5
+    ? [
+        { id: "variation", label: "Fair repeated trials can give different frequencies" },
+        { id: "forever", label: `More ${outcomeWord} in one trial proves ${outcomeWord} is more likely` },
+        { id: "exact", label: `A fair ${tool} gives the same frequencies every time` },
+        { id: "invalid", label: "Different frequencies prove one trial was invalid" },
+      ]
+    : [
+        { id: "variation", label: "Repeated trials can have different relative frequencies even when the chance process stays fair" },
+        { id: "forever", label: `The trial with more ${outcomeWord} proves that outcome will be more likely forever` },
+        { id: "exact", label: `A fair ${tool} must produce exactly the same frequencies in every experiment` },
+        { id: "invalid", label: "Different frequencies prove that one of the experiments was invalid" },
+      ];
+  const shownFrequencyOptions = level5 ? choiceOrder.frequency.map((index) => frequencyOptions[index]!) : frequencyOptions;
+  const shownInterpretationOptions = level5 ? choiceOrder.interpretation.map((index) => interpretationOptions[index]!) : interpretationOptions;
+  // The wrong sheet's right answer still shows the working: "Trial 1's relative frequency is greater: 12/20 > 9/20".
+  const frequencyWorking = frequencyComparisonId === "equal"
+    ? `${trialOneCount}/${spins} = ${trialTwoCount}/${spins}`
+    : frequencyComparisonId === "trial-1" ? `${trialOneCount}/${spins} > ${trialTwoCount}/${spins}` : `${trialTwoCount}/${spins} > ${trialOneCount}/${spins}`;
+  const frequencyCorrectLabel = `${frequencyOptions.find((option) => option.id === frequencyComparisonId)?.label}${level5 ? `: ${frequencyWorking}` : ""}`;
   const question = mode === "least"
     ? "Which came up the fewest times?"
     : mode === "compareTrials"
@@ -392,7 +429,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
                 <div className="space-y-3">
                   <div className="text-xs font-black uppercase tracking-[0.16em] text-[#8d4a96]">Analysis 1 of 2</div>
                   <div className="grid gap-2">
-                    {frequencyOptions.map((option) => (
+                    {shownFrequencyOptions.map((option) => (
                       <button key={option.id} type="button" disabled={settled} onClick={() => answerFrequencyComparison(option.id)} className="flex min-h-16 items-center justify-between gap-3 rounded-lg border-2 border-[#e0d3f2] bg-white px-4 py-3 text-left font-black text-[#3a2f52] transition hover:border-[#6d3f9c] disabled:opacity-60">
                         <span><MathFormattedText text={option.label} fractionSize="md" /></span>
                         <OptionReadAloudButton text={option.label} />
@@ -419,7 +456,7 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
                 <ReadAloudBtn text="What is the strongest conclusion supported by these two experiments?" />
               </div>
               <div className="grid gap-2">
-                {interpretationOptions.map((option) => (
+                {shownInterpretationOptions.map((option) => (
                   <button key={option.id} type="button" disabled={settled} onClick={() => answerInterpretation(option.id)} className="flex min-h-16 items-center justify-between gap-3 rounded-lg border-2 border-[#e0d3f2] bg-white px-4 py-3 text-left font-black text-[#3a2f52] transition hover:border-[#6d3f9c] disabled:opacity-60">
                     <span>{option.label}</span>
                     <OptionReadAloudButton text={option.label} />
