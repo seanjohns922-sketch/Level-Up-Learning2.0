@@ -320,13 +320,12 @@ const starpathShapeFeature: Builder = (t, ctx) => {
 const starpathMapCreate: Builder = (t) => show(null, (t.constraints ?? []).map((c: { text: string; relation: string }) => `${c.text} ${c.relation === "above" || c.relation === "below" ? "Put them in the same column, one row apart." : c.relation === "left" || c.relation === "right" ? "Put them in the same row, side by side." : ""}`.trim()).join(" ") || "Read each condition, then place the landmarks to match it.");
 
 // ── Statistica Levels 2 and 3 ───────────────────────────────────────────────
-const statisticaTable: Builder = (t, ctx) => {
+const statisticaTable: Builder = (t) => {
   const rows: { id: string; label: string; count: number }[] = t.rows ?? [];
   if (!rows.length) return null;
   const rightId = t.correctRowId ?? rows.find((r) => r.count === t.answerCount && new RegExp(r.label, "i").test(t.prompt))?.id;
   const right = rows.find((r) => r.id === rightId);
   // A table question is answered from the table, so the help is words only, never a replayed graph (L2-ST-J03).
-  void ctx;
   const numbers = listAnd(rows.map((r) => `${r.label} ${r.count}`));
   return show(null, right ? (t.mode === "count" ? `The ${right.label} row says ${right.count}.` : `The table says ${numbers}. ${right.label} has the ${/LEAST|FEWEST/.test(t.prompt) ? "fewest" : "most"}.`) : `The table says ${numbers}.`);
 };
