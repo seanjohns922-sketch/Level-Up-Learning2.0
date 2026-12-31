@@ -185,9 +185,10 @@ export function recomputeTypedAnswer(prompt: string, visual: unknown, answer: st
   switch (card.type) {
     case "array": {
       const split = (visual as { splitAfterColumns?: number }).splitAfterColumns;
-      if (split && /teal section/i.test(prompt)) return card.rows! * split;
-      if (split && /violet section/i.test(prompt)) return card.rows! * (card.columns! - split);
-      return /product|total number of dots/i.test(prompt) ? card.rows! * card.columns! : null;
+      // The parts were named by colour, then (Level 5, PP5-16) by where they sit: "first part", "second part".
+      if (split && /teal section|first part/i.test(prompt)) return card.rows! * split;
+      if (split && /violet section|second part/i.test(prompt)) return card.rows! * (card.columns! - split);
+      return /product|total number of dots|dots are in the whole array/i.test(prompt) ? card.rows! * card.columns! : null;
     }
     case "factor_pair_tree": {
       const open = card.pairs?.find((pair) => pair.left === "?" || pair.right === "?");

@@ -16799,7 +16799,7 @@ function generateGenericQuestion(
         const onlyFirst = "Only A is true";
         const onlySecond = "Only B is true";
         return year5Choice(
-          `Multiples of ${step}. A: ${first}. B: ${second}. Which is true?`,
+          `Multiples of ${step}. A: ${first}. B: ${second}. Which statement is true?`,
           answer === "first" ? onlyFirst : answer === "second" ? onlySecond : both,
           [onlyFirst, onlySecond, both, "Neither is true"],
           { helper: "Test which statement always works and which works only sometimes." }

@@ -243,8 +243,8 @@ for (const lessonId of ["y4-chance-w1-l1", "y4-chance-w1-l2", "y4-chance-w1-l3",
   for (const task of [...mcqs(draw("y5-chance-w3-l2", 1)), ...mcqs(draw("y5-chance-w3-l1", "teaching")), ...mcqs(draw("y5-chance-w3-l2", 2))]) {
     if (task.visual?.type === "diceGrid") assert.equal(task.visual.highlight, -1, `Level 5 dice grid highlights the answer: "${task.prompt}"`);
   }
-  // W3 L2 Roller's 1-in-6 claim: the verdict changes with the difference checked.
-  assert.ok(new Set(mcqs(draw("y5-chance-w3-l2", 2)).map((task) => task.answer.startsWith("Roller is wrong"))).size === 2, "y5-chance-w3-l2 Roller check always has the same verdict");
+  // W3 L2 Chanzia's 1-in-6 claim (Roller until CH5-26): the verdict changes with the difference checked.
+  assert.ok(new Set(mcqs(draw("y5-chance-w3-l2", 2)).map((task) => task.answer.startsWith("Chanzia is wrong"))).size === 2, "y5-chance-w3-l2 Chanzia check always has the same verdict");
   // W5 L2 estimate: A and B are each the answer, and the answer always has the larger count.
   const estimates = mcqs(draw("y5-chance-w5-l2", "teaching"));
   for (const task of estimates) {

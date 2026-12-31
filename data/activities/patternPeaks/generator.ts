@@ -2093,7 +2093,8 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         `Find every factor of ${n}. Type the numbers from smallest to largest.`,
         factors.join(", "),
         `Test each whole number in order, starting from 1. Every factor has a partner that multiplies to make ${n}.`,
-        promptVisual("Find every factor", [{ tokens: ["?", "×", "?", "=", `${n}`], note: "Every whole-number pair counts." }]),
+        // Boxes, not "?": the answer goes in the ordered boxes below, not on the card.
+        promptVisual("Find every factor", [{ tokens: ["□", "×", "□", "=", `${n}`], note: "Every whole-number pair counts." }]),
         undefined,
         `The factor pairs of ${n} are ${factors.slice(0, Math.ceil(factors.length / 2)).map((value) => `${value} × ${n / value}`).join(", ")}.`,
       );

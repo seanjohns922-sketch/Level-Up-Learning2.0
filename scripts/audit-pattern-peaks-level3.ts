@@ -466,6 +466,16 @@ for (const activity of levelFiveFactorClues.activities ?? []) {
   for (let sample = 0; sample < 40; sample += 1) {
     const question = generatePatternPeaksQuestion(5, levelFiveFactorClues, activity);
     assert.equal(question.kind, "typed_response", "Use Factor Clues retained a multiple-choice recognition task.");
+    // Find every value that works (PP5-14, 31 Dec): every factor of n, typed in order in the ordered
+    // boxes, so the card itself holds no "?" answer slot.
+    const every = /^Find every factor of (\d+)\. Type the numbers from smallest to largest\.$/.exec(question.prompt);
+    if (every) {
+      const n = Number(every[1]);
+      const factors = Array.from({ length: n }, (_, index) => index + 1).filter((value) => n % value === 0);
+      assert.equal(question.answer, factors.join(", "), `Use Factor Clues lists the wrong factors of ${n}.`);
+      assert.equal(countInlineMathAnswerSlots(question.visual), 0, "The every-factor card must not hold its own answer slot.");
+      continue;
+    }
     assert(Number.isInteger(Number(question.answer)) && Number(question.answer) > 0, "Use Factor Clues generated an invalid numeric answer.");
     assert(!/which number|not a factor|type a factor/i.test(question.prompt), "Use Factor Clues retained a bland factor-selection prompt.");
     assert.equal(countInlineMathAnswerSlots(question.visual), 1, "Use Factor Clues needs one inline numeric answer field.");
@@ -578,6 +588,14 @@ for (const currentLesson of levelFiveMultiplicationProperties.lessons) {
   for (const activity of currentLesson.activities ?? []) {
     for (let sample = 0; sample < 30; sample += 1) {
       const question = generatePatternPeaksQuestion(5, currentLesson, activity);
+      // Why Division Is Different also asks which reason is right (PP5-14, 31 Dec): one true reason
+      // beside the two worked groupings, never an opinion.
+      if (currentLesson.lesson === 3 && question.kind === "multiple_choice") {
+        assert.equal(question.prompt, "Why do the two groupings give different answers?", "Why Division Is Different asks an unexpected choice question.");
+        assert.equal(question.answer, "Moving the brackets changes the number you divide by", "Why Division Is Different's reason step has the wrong answer.");
+        assert.equal(question.options.length, 3, "Why Division Is Different's reason step needs three reasons.");
+        continue;
+      }
       assert.equal(question.kind, "typed_response", `Year 5 Week 5 ${currentLesson.title} must require a numeric response.`);
       assert(Number.isInteger(Number(question.answer)) && Number(question.answer) > 0, `Year 5 Week 5 ${currentLesson.title} generated an invalid numeric answer.`);
       assert(!/which pair is easiest|does regrouping|can you regroup|are .* equal|why is/i.test(question.prompt), `Year 5 Week 5 ${currentLesson.title} retained a subjective or recall-only prompt.`);
