@@ -500,7 +500,8 @@ function level6(week: number, lesson: number, variant: number): QuizTask {
       return question({ prompt: "Which statement compares the two frequencies accurately?", answer, options: [answer, `Expected ${observed}; observed ${expected}`, `Expected ${trials}; observed ${observed}`, "Observed results must equal expected results"], correct: "Expected frequency comes from the probability; observed frequency comes from the trials.", wrong: "Read the expected bar and the observed bar separately.", visual: { type: "expectedObserved", expected, observed, total: trials } }, variant, false);
     }
     // Lesson 3: five different ways to reason about the same variation, one per question.
-    const visual: ChanceVisual = { type: "expectedObserved", expected, observed, total: trials };
+    // No "Chance variation: −2" line: it would answer "how many wins away" and "why do they differ".
+    const visual: ChanceVisual = { type: "expectedObserved", expected, observed, total: trials, hideVariation: true };
     // Every choice is about as long as the answer, so the answer cannot be picked by its length (X-ALL-01).
     const reasoning = [
       { prompt: "Why are the expected and observed counts not identical?", answer: "Chance makes results vary a little", options: ["The spinner must be unfair now", "Someone must have counted wrong", "The expected count is a guess"] },

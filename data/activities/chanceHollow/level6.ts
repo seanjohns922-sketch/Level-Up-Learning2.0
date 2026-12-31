@@ -184,6 +184,7 @@ function planTask(prompt: string, cases: PlanCase[]): Gen {
       ]).map((machine, index) => ({ ...machine, title: `Plan ${String.fromCharCode(65 + index)}` })),
       answerId: `${set}-1`,
       reason: item.why,
+      feedback: { correct: `Yes. ${item.why}`, wrong: item.why },
     };
   });
 }
@@ -207,6 +208,10 @@ function variationTask(prompt: string): Gen {
       ]).map((machine, index) => ({ ...machine, title: `Idea ${String.fromCharCode(65 + index)}` })),
       answerId: `${set}-1`,
       reason: `${f.winning}/${f.total} of ${trials} spins is ${expected}. ${a} and ${b} are both close to ${expected}, so the difference is normal chance variation.`,
+      feedback: {
+        correct: `Yes. ${f.winning}/${f.total} of ${trials} spins is ${expected}, and both counts are close to it.`,
+        wrong: `${f.winning}/${f.total} of ${trials} spins is ${expected}. ${a} and ${b} are both close to ${expected}, so the difference is normal chance variation.`,
+      },
     };
   });
 }
@@ -218,7 +223,9 @@ function percentForge(prompt: string, tool: "spinner" | "bag"): Gen {
     const targetWinning = randInt(1, total - 1);
     let initialWinning = randInt(0, total);
     if (initialWinning === targetWinning) initialWinning = (initialWinning + 1) % (total + 1);
-    return { kind: "chanceProbabilityForge", prompt, tool, targetWinning, total, initialWinning, targetLabel: "Build this chance", targetForm: "percent" };
+    const percent = (targetWinning / total) * 100, parts = tool === "bag" ? "counters" : "parts";
+    const why = `${percent}% = ${percent}/100 = ${targetWinning}/${total}, so ${targetWinning} of the ${total} ${parts} win.`;
+    return { kind: "chanceProbabilityForge", prompt, tool, targetWinning, total, initialWinning, targetLabel: "Build this chance", targetForm: "percent", feedback: { correct: `Yes. ${why}`, wrong: why } };
   });
 }
 

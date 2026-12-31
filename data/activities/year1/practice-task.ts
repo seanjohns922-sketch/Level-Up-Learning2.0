@@ -15,7 +15,7 @@ export type ChanceVisual =
   | { type: "diceGrid"; mode: "sum" | "difference"; highlight: number }
   | { type: "bag"; counters: string[] } // each entry is one counter colour
   | { type: "frequency"; labels: string[]; counts: number[]; total: number; totalLabel?: string }
-  | { type: "expectedObserved"; expected: number; observed: number; total: number; eventLabel?: string }
+  | { type: "expectedObserved"; expected: number; observed: number; total: number; eventLabel?: string; /** Leave off the "Chance variation: −2" line (a Level 6 quiz asks for the gap or its cause). */ hideVariation?: boolean }
   | { type: "convergence"; expected: number; samples: { trials: number; value: number }[]; eventLabel?: string }
   | { type: "scale"; highlight?: "certain" | "likely" | "even" | "unlikely" | "impossible"; value?: number };
 export type StarpathShape = "circle" | "oval" | "triangle" | "square" | "rectangle";
@@ -379,6 +379,8 @@ export type PracticeTask = (
       targetLabel: string;
       /** "percent": the target is shown only as a percentage, so it is changed to a fraction before building. */
       targetForm?: "percent";
+      /** The wrong sheet's worked reason (Level 6 percentage builds). */
+      feedback?: { correct: string; wrong: string };
       sourceWinning?: number;
       // When true, after the build is fixed the child spins their repaired
       // device 10 times against Chanzia's to see who lands more winning outcomes.
@@ -408,6 +410,8 @@ export type PracticeTask = (
       machines: { id: string; title: string; detail: string; fair: boolean }[];
       answerId: string;
       reason: string;
+      /** The wrong sheet's worked reason (Level 6 plans and two-run ideas use their own reason). */
+      feedback?: { correct: string; wrong: string };
     }
   | {
       kind: "chanceMasterTrial";

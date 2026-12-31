@@ -172,11 +172,13 @@ function ExpectedObserved({
   observed,
   total,
   eventLabel,
+  hideVariation = false,
 }: {
   expected: number;
   observed: number;
   total: number;
   eventLabel?: string;
+  hideVariation?: boolean;
 }) {
   // Both counts live on one shared 0..total axis so the prediction and the
   // real result can be read against each other. A dotted guide line marks the
@@ -247,11 +249,13 @@ function ExpectedObserved({
         <text x={x1} y="164" textAnchor="end" fontSize="11" fontWeight="800" fill="#c7b8e8">{total}{eventLabel ? ` ${eventLabel}` : " trials"}</text>
       </svg>
 
-      <div className="mt-1 flex items-center justify-center gap-2 text-center">
-        <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-black uppercase tracking-[0.12em] text-cyan-200">
-          Chance variation: {diffLabel}
-        </span>
-      </div>
+      {hideVariation ? null : (
+        <div className="mt-1 flex items-center justify-center gap-2 text-center">
+          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-black uppercase tracking-[0.12em] text-cyan-200">
+            Chance variation: {diffLabel}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -414,7 +418,7 @@ export default function ChanceVisual({
       {visual.type === "toolPair" && <ToolPair tools={visual.tools} />}
       {visual.type === "bag" && <Bag counters={visual.counters} />}
       {visual.type === "frequency" && <Frequency labels={visual.labels} counts={visual.counts} total={visual.total} totalLabel={visual.totalLabel} />}
-      {visual.type === "expectedObserved" && <ExpectedObserved expected={visual.expected} observed={visual.observed} total={visual.total} eventLabel={visual.eventLabel} />}
+      {visual.type === "expectedObserved" && <ExpectedObserved expected={visual.expected} observed={visual.observed} total={visual.total} eventLabel={visual.eventLabel} hideVariation={visual.hideVariation} />}
       {visual.type === "convergence" && <Convergence expected={visual.expected} samples={visual.samples} eventLabel={visual.eventLabel} />}
       {visual.type === "scale" && <Scale highlight={visual.highlight} value={visual.value} />}
       {legend && legend.length > 0 && (
