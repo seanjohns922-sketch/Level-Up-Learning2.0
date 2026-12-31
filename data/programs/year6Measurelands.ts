@@ -74,8 +74,8 @@ const WEEK_PLANS = [
     topic: "Measurement Mastery",
     focus: "Choose the best mathematical strategy, then combine strands to solve.",
     lessons: [
-      ["Choose the Strategy", "Analyse a problem and pick the right strategy and tool."],
-      ["Optimise the Solution", "Compare approaches and choose the most efficient."],
+      ["Choose the Strategy", "Read a problem, choose area, perimeter or a conversion, then solve it."],
+      ["Optimise the Solution", "Choose the right unit or the smartest first step, then solve it."],
       ["Master Engineer Challenge", "Combine strands in an authentic investigation."],
     ],
   },
