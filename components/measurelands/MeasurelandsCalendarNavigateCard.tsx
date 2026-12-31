@@ -318,17 +318,27 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
   const direction = task.scene === "before" ? "before" : "next";
   // Level 1 reports the date the child picked; other levels and tests report what they always did.
   const pick = useLevel1Pick();
+  // A Level 1 weekly quiz keeps the tapped number highlighted, without showing right or wrong.
+  const quiz = useQuizPicks();
+  const levelOne = useLessonLevel() === 1;
+  const [chosen, setChosen] = useState<number | null>(null);
+  function choose(value: number) {
+    if (quiz && levelOne) setChosen(value);
+    if (value === task.correctAnswer) onCorrect();
+    else onWrong(pick(theDate(value)));
+  }
   return (
     <Shell badge={task.badgeLabel ?? (direction === "next" ? "What Comes Next?" : "What Came Before?")} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <NumberPath from={task.fromDate ?? 1} direction={direction} />
-      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={task.fromDate} insetTags />}>
+      <CalendarBeside levelOne calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={task.fromDate} insetTags />}>
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(pick(theDate(value))))}
-            className="relative flex min-h-[80px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-4xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+            onClick={() => choose(value)}
+            aria-pressed={chosen === null ? undefined : chosen === value}
+            className={`relative flex min-h-[80px] items-center justify-center rounded-[24px] border-2 text-4xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${chosen === value ? "border-[#7c3aed] bg-[#ede9fe] ring-4 ring-[rgba(124,58,237,0.25)]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={String(value)} /></span>
             {value}
@@ -406,12 +416,14 @@ function DaysAnswer({ id, response, setResponse, submit }: { id: string; respons
 
 /**
  * Level 2 sets the calendar beside its choices, typed count or tip, so the whole question and its
- * Next button fit an iPad screen (1180x820). Other levels keep the calendar above them.
+ * Next button fit an iPad screen (1180x820). `levelOne` does the same at Level 1, for a scene that
+ * would not fit stacked. Other levels (and tests, which set no level) keep the calendar above them.
  */
-function CalendarBeside({ calendar, children }: { calendar: React.ReactNode; children: React.ReactNode }) {
-  const levelTwo = useLessonLevel() === 2;
+function CalendarBeside({ calendar, children, levelOne = false }: { calendar: React.ReactNode; children: React.ReactNode; levelOne?: boolean }) {
+  const level = useLessonLevel();
+  const beside = level === 2 || (levelOne && level === 1);
   // Nothing to set beside it (a quiz's tap-the-date question): the calendar stays centred.
-  if (!levelTwo || !children) return <>{calendar}{children}</>;
+  if (!beside || !children) return <>{calendar}{children}</>;
   return (
     <div className="grid items-center gap-4 md:grid-cols-[420px_1fr]">
       {/* A block wrapper, so the calendar fills its column instead of shrinking to its numbers. */}
