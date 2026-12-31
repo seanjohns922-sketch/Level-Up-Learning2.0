@@ -77,7 +77,7 @@ function TileShape({ n, faint = false }: { n: Node; faint?: boolean }) {
   return n.pts ? <polygon points={ptsStr(n.pts)} strokeLinejoin="round" {...look} /> : <circle cx={n.cx} cy={n.cy} r={n.r} {...look} />;
 }
 
-export default function StarpathTessellationCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function StarpathTessellationCard({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void; weeklyQuiz?: boolean }) {
   const tile = getTile(task.tileId);
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
@@ -116,7 +116,9 @@ export default function StarpathTessellationCard({ task, onCorrect, onWrong }: {
             <svg ref={svgRef} viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-[min(24rem,82vw)]" role="img" aria-label={`A patch of ${placed.length} ${tile.name} tiles`} data-drop-target="tess-patch" data-tess-patch={placed.length}>
               <clipPath id="tessclip"><rect x="0" y="0" width={VW} height={VH} rx="10" /></clipPath>
               <g clipPath="url(#tessclip)">
-                {slots.filter((i) => !placed.includes(i)).map((i) => <TileShape key={`o${i}`} n={nodes[i]!} faint />)}
+                {/* The dashed places show the whole tiling (and its gaps) before a tile is laid, so a weekly quiz's "will it tessellate?"
+                    leaves them out: copies still snap to the nearest place. A rule or reason question keeps them: the pattern is its question. */}
+                {weeklyQuiz && task.mode === "will" ? null : slots.filter((i) => !placed.includes(i)).map((i) => <TileShape key={`o${i}`} n={nodes[i]!} faint />)}
                 {placed.map((i) => (
                   <g key={`t${i}`} role="button" tabIndex={0} aria-label={`Lift this ${tile.name} off`} className="cursor-pointer outline-none"
                     onClick={() => lift(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lift(i); } }}>

@@ -4,11 +4,12 @@ import { copyImage, moveCopyTask } from "@/lib/starpath-level5-6-hands-on";
 // Starpath net, coordinate and transformation answers in words for the wrong-answer sheet and the quiz
 // review (SP5-10): choice labels instead of ids such as "b", "opp" or "n4", "(3, 4)" instead of "3,4",
 // and "Net 2 of 3" for a picture choice.
-type GridTask = Extract<PracticeTask, { kind: "starpathNet" | "starpathCoordinate" | "starpathTransform" }>;
+// starpathCartesian is Level 6's four-quadrant plane: its "read the star" and "plot" answers are a point too.
+type GridTask = Extract<PracticeTask, { kind: "starpathNet" | "starpathCoordinate" | "starpathTransform" | "starpathCartesian" }>;
 type Point = { x: number; y: number };
 
 export const isStarpathGridTask = (task: PracticeTask): task is GridTask =>
-  task.kind === "starpathNet" || task.kind === "starpathCoordinate" || task.kind === "starpathTransform";
+  task.kind === "starpathNet" || task.kind === "starpathCoordinate" || task.kind === "starpathTransform" || task.kind === "starpathCartesian";
 
 export const pointWords = (point: Point) => `(${point.x}, ${point.y})`;
 export const pointsWords = (points: readonly Point[]) => points.map(pointWords).join(", ");

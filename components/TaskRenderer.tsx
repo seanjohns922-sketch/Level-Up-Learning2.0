@@ -802,7 +802,7 @@ function TaskRendererInner({
     case "starpathCartesian":
       return <StarpathCartesianCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathTessellation":
-      return <StarpathTessellationCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+      return <StarpathTessellationCard key={k} task={t} onCorrect={onC} onWrong={onW} weeklyQuiz={weeklyQuiz} />;
     case "chanceSpinTally":
       return <ChanceSpinTallyCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "chanceAutoTally":
