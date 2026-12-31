@@ -49,8 +49,15 @@ const BEST_BY_SIZE: Record<1 | 2 | 3, string> = { 1: "ruler", 2: "tape", 3: "whe
 const DISTRACTORS_BY_SIZE: Record<1 | 2 | 3, string[]> = {
   1: ["wheel", "feet"],
   2: ["ruler", "wheel"],
-  // Not the tape measure: it can measure a hallway or a court, just more slowly than a trundle wheel.
-  3: ["ruler", "cubes"],
+  3: ["ruler", "tape"],
+};
+// The tools a "Why is this tool bad?" question may name: only ones that truly cannot do the job well.
+// Not the tape measure for a big space: it can measure a hallway or a court, just more slowly than a
+// trundle wheel, so calling it "too small" would be wrong.
+const WHY_BAD_BY_SIZE: Record<1 | 2 | 3, string[]> = {
+  1: ["wheel", "feet"],
+  2: ["ruler", "wheel"],
+  3: ["ruler"],
 };
 
 type LessonMemory = { introShown: boolean; cursor: number; lastObjectId: string | null };
@@ -129,7 +136,7 @@ function buildWhyBadTask(memory: LessonMemory): ToolTask {
   const obj = pickObject(memory);
   // Only a clearly wrong tool can be called bad: cubes for an eraser or
   // footsteps for a classroom are sensible informal measures (see the intro).
-  const wrongId = shuffle(DISTRACTORS_BY_SIZE[obj.size])[0]!;
+  const wrongId = shuffle(WHY_BAD_BY_SIZE[obj.size])[0]!;
   const wrongReach = TOOLS[wrongId]!.reach;
   const reason = wrongReach < obj.size ? "Too small" : wrongReach > obj.size ? "Too big" : "Hard to use";
   return {
