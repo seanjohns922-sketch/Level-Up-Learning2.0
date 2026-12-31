@@ -74,7 +74,7 @@ function buildIntroTask(): ToolTask {
     prompt: "Real-World Missions",
     speakText:
       "Professor Gauge says: real measurers do not always know what type of problem is coming. Read the mission, choose the measurement skill, then solve it.",
-    badgeLabel: "Master Measurer",
+    badgeLabel: "Professor Gauge",
     introTools: [
       { id: "length", label: "Length", focus: "How long?", iconKey: "ruler", imageSrc: `${TOOLS_BASE}/tool-ruler.png` },
       { id: "mass", label: "Mass", focus: "How heavy?", iconKey: "cubes", imageSrc: `${TOOLS_BASE}/tool-cubes.png` },

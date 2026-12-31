@@ -42,7 +42,7 @@ function buildIntroTask(): ToolTask {
     prompt: "Master Measurer Trial",
     speakText:
       "Professor Gauge says: one final trial stands between you and becoming a Master Measurer. Use everything you've learned.",
-    badgeLabel: "Final Trial",
+    badgeLabel: "Professor Gauge",
     introTools: [
       { id: "length", label: "Length Gate", focus: "compare measured lengths", iconKey: "ruler", imageSrc: `${TOOLS_BASE}/tool-ruler.png` },
       { id: "time", label: "Time Tower", focus: "read clock times", iconKey: "wheel" },

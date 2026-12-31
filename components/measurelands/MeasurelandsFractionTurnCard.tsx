@@ -7,7 +7,7 @@ import { useDialDrag } from "@/components/measurelands/useDialDrag";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
 import {
-  addSweep, angleStep, DIRECTION_ANGLES, partsPassed, snapToQuarter, TURN_QUARTERS, turnEndAngle, turnProgress, turnReachesFinish,
+  addSweep, angleStep, DIRECTION_ANGLES, partAngles, partsPassedSized, snapToQuarter, TURN_QUARTERS, turnEndAngle, turnProgress, turnReachesFinish,
 } from "@/lib/measurelands-level2-hands-on";
 import { useQuizPicks } from "@/lib/quiz-picks";
 
@@ -91,6 +91,19 @@ function arc(from: number, sweep: number, radius: number) {
   return `M ${a.x} ${a.y} A ${radius} ${radius} 0 ${Math.abs(sweep) > 180 ? 1 : 0} ${sweep > 0 ? 1 : 0} ${b.x} ${b.y}`;
 }
 
+/** Pizza colours (L2-ML-01): cheese slices, a crust rim, and pepperoni on the shaded slices. */
+const PIZZA = { crust: "#c2843a", rim: "#f6d38b", cheese: "#fef3c7", passed: "#fde68a", topped: "#fdba74", line: "#9a5b1f" };
+
+/** Three pepperoni rounds near the middle of a slice. */
+function Pepperoni({ from, sweep, radius }: { from: number; sweep: number; radius: number }) {
+  const mid = from + sweep / 2;
+  const spots = sweep < 60 ? [0.6] : [0.42, 0.72];
+  return <>{spots.flatMap((at, i) => {
+    const spread = spots.length > 1 && i === 1 ? [-sweep / 5, sweep / 5] : [0];
+    return spread.map((offset) => { const p = dialPoint(mid + offset, radius * at); return <circle key={`${at}-${offset}`} cx={p.x} cy={p.y} r={Math.max(7, radius * 0.11)} fill="#dc2626" stroke="#991b1b" strokeWidth={1.5} />; });
+  })}</>;
+}
+
 function Arm({ angle, colour, dashed, width = 9 }: { angle: number; colour: string; dashed?: boolean; width?: number }) {
   const tip = dialPoint(angle, DIAL_R * 0.86);
   return <line x1={DIAL_C} y1={DIAL_C} x2={tip.x} y2={tip.y} stroke={colour} strokeWidth={width} strokeLinecap="round" strokeDasharray={dashed ? "10 9" : undefined} />;
@@ -124,13 +137,16 @@ export function FractionDialScene({ task, onCorrect, onWrong }: { task: Task; on
     onRelease: () => setSweep((s) => (isTurn ? snapToQuarter(s) : s)),
   });
   const stepSize = isTurn ? 90 : 360 / parts;
+  // Equal parts share the turn; an unequal whole (sizes) is cut in proportion (L2-ML-01).
+  const angles = partAngles(parts, task.sizes);
+  const pizza = task.picture === "pizza";
   const onKey = (event: React.KeyboardEvent) => {
     const by = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 0;
     if (!by) return;
     event.preventDefault();
     setSweep((s) => clamp(addSweep(Math.round(s / stepSize) * stepSize, by * stepSize)));
   };
-  const passed = partsPassed(sweep, parts);
+  const passed = partsPassedSized(sweep, parts, task.sizes);
   // A lesson reads the dial out as the hand moves. A weekly quiz never does: quarters or a count of
   // parts would name the answer before the child chooses it. Once the dial is done neither names it,
   // so the child chooses the turn or fraction; the right-answer feedback names it.
@@ -147,12 +163,18 @@ export function FractionDialScene({ task, onCorrect, onWrong }: { task: Task; on
     <div className="grid items-center gap-5 rounded-[28px] border border-violet-200 bg-white p-5 md:grid-cols-[270px_1fr]">
       <div className="relative mx-auto touch-none select-none" style={{ width: DIAL_PX, height: DIAL_PX }} data-turn-dial={isTurn ? "turn" : "parts"} data-turn-sweep={Math.round(sweep)} {...dial}>
         <svg viewBox={`0 0 ${DIAL_PX} ${DIAL_PX}`} className="h-full w-full" aria-hidden="true">
-          <circle cx={DIAL_C} cy={DIAL_C} r={DIAL_PX * 0.47} fill="#d4a24c" />
-          <circle cx={DIAL_C} cy={DIAL_C} r={DIAL_PX * 0.43} fill="#fffdf7" />
-          {isTurn ? null : Array.from({ length: parts }, (_, index) => (
-            <path key={index} data-part={index} d={slice((index * 360) / parts, 360 / parts, DIAL_R)}
-              fill={index < (task.shadedParts ?? 1) ? "#f59e0b" : index < passed ? "#ddd6fe" : "#f5f3ff"} stroke="#5b21b6" strokeWidth={3} />
-          ))}
+          <circle cx={DIAL_C} cy={DIAL_C} r={DIAL_PX * 0.47} fill={pizza ? PIZZA.crust : "#d4a24c"} />
+          <circle cx={DIAL_C} cy={DIAL_C} r={DIAL_PX * 0.43} fill={pizza ? PIZZA.rim : "#fffdf7"} />
+          {isTurn ? null : angles.map(({ from, sweep: width }, index) => {
+            const shaded = index < (task.shadedParts ?? 1);
+            const fill = pizza ? (shaded ? PIZZA.topped : index < passed ? PIZZA.passed : PIZZA.cheese) : shaded ? "#f59e0b" : index < passed ? "#ddd6fe" : "#f5f3ff";
+            return (
+              <g key={index}>
+                <path data-part={index} d={slice(from, width, DIAL_R)} fill={fill} stroke={pizza ? PIZZA.line : "#5b21b6"} strokeWidth={3} />
+                {pizza && shaded ? <Pepperoni from={from} sweep={width} radius={DIAL_R} /> : null}
+              </g>
+            );
+          })}
           {isTurn && sweep ? <path d={slice(start, sweep, DIAL_R)} fill="rgba(124,58,237,0.18)" /> : null}
           {/* The turn shown in the question: a dotted path from the start, round to the finish. */}
           {isTurn ? <path data-turn-path d={arc(start, TURN_QUARTERS[task.turnFraction ?? "quarter"] * 90 * (clockwise ? 1 : -1), DIAL_R * 0.96)} fill="none" stroke="#a78bfa" strokeWidth={4} strokeDasharray="3 9" strokeLinecap="round" /> : null}
@@ -193,8 +215,67 @@ export function FractionDialScene({ task, onCorrect, onWrong }: { task: Task; on
   );
 }
 
+/**
+ * Shade a fraction (Level 2 W5 L3, L2-ML-01): tap pizza slices to put pepperoni on them, then Check.
+ * A lesson counts the slices topped so far; a weekly quiz does not, so the child counts them.
+ */
+export function FractionShadeScene({ task, onCorrect, onWrong }: { task: Task; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const quiz = useQuizPicks();
+  const parts = task.parts ?? 4;
+  const [topped, setTopped] = useState<number[]>([]);
+  const [checked, setChecked] = useState(false);
+  const angles = partAngles(parts);
+  const toggle = (index: number) => { if (!checked) setTopped((now) => (now.includes(index) ? now.filter((i) => i !== index) : [...now, index])); };
+  const check = () => {
+    if (checked || !topped.length) return;
+    setChecked(true);
+    if (topped.length === task.shadeTarget) onCorrect();
+    else onWrong(`${topped.length} of ${parts} slices`);
+  };
+  const status = quiz || !topped.length ? "Tap a slice to put pepperoni on it. Tap it again to take it off." : `${topped.length} of ${parts} slices have pepperoni.`;
+  return (
+    <div className="grid items-center gap-5 rounded-[28px] border border-violet-200 bg-white p-5 md:grid-cols-[270px_1fr]">
+      <div className="relative mx-auto select-none" style={{ width: DIAL_PX, height: DIAL_PX }} data-shade-dial>
+        <svg viewBox={`0 0 ${DIAL_PX} ${DIAL_PX}`} className="h-full w-full">
+          <circle cx={DIAL_C} cy={DIAL_C} r={DIAL_PX * 0.47} fill={PIZZA.crust} />
+          <circle cx={DIAL_C} cy={DIAL_C} r={DIAL_PX * 0.43} fill={PIZZA.rim} />
+          {angles.map(({ from, sweep }, index) => {
+            const on = topped.includes(index);
+            return (
+              <g key={index} role="button" tabIndex={0} aria-pressed={on} aria-label={`Slice ${index + 1}${on ? ", has pepperoni" : ""}`} data-shade-part={index}
+                onClick={() => toggle(index)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(index); } }} className="cursor-pointer outline-none">
+                <path d={slice(from, sweep, DIAL_R)} fill={on ? PIZZA.topped : PIZZA.cheese} stroke={PIZZA.line} strokeWidth={3} />
+                {on ? <Pepperoni from={from} sweep={sweep} radius={DIAL_R} /> : null}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <span data-shade-status className="text-xl font-black text-slate-900">{status}</span>
+          <OptionReadAloudButton text={status} />
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => setTopped([])} disabled={checked || !topped.length} className="min-h-14 rounded-2xl border-2 border-violet-200 bg-white px-5 text-lg font-black text-slate-900 disabled:opacity-45">Start again</button>
+          <button type="button" onClick={check} disabled={checked || !topped.length} data-shade-check className="min-h-14 flex-1 rounded-2xl bg-violet-700 px-5 text-lg font-black text-white disabled:opacity-45">Check</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function MeasurelandsFractionTurnCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const dial = useLessonLevel() === 2;
+  if (task.scene === "shade") return (
+    <div className="measurelands-shell space-y-4">
+      <div className="rounded-[28px] border border-amber-200 bg-[#fffaf0] p-5 shadow-sm">
+        <div className="mb-3 text-xs font-black uppercase text-violet-800">{task.badgeLabel ?? "Fraction Mission"}</div>
+        <div className="flex items-start gap-3"><h2 className="flex-1 text-2xl font-black text-slate-900">{task.prompt}</h2><ReadAloudBtn text={task.speakText ?? task.prompt} size="md" /></div>
+      </div>
+      <FractionShadeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />
+    </div>
+  );
   return (
     <div className="measurelands-shell space-y-4">
       <div className="rounded-[28px] border border-amber-200 bg-[#fffaf0] p-5 shadow-sm">

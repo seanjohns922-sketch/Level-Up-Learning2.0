@@ -77,7 +77,7 @@ function buildIntroTask(): ToolTask {
     prompt: "Different units, different counts.",
     speakText:
       "Professor Gauge says: we can measure the same object with lots of different units — paper clips, cubes, dominoes. The object stays the same length, but the count changes. Smaller units make a bigger count.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     introTools: ESTIMATE_UNITS.map((u) => ({ id: u.id, label: u.label, focus: `${u.size === 1 ? "smallest" : u.size === 3 ? "biggest" : "middle"} unit`, iconKey: u.iconKey, imageSrc: u.imageSrc })),
     feedback: { correct: "Let's measure the same object different ways!", wrong: "Let's get ready." },
   };

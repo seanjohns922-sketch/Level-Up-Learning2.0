@@ -76,7 +76,7 @@ function buildIntroTask(): CapacityTask {
     prompt: "We can order measured capacities.",
     speakText:
       "Professor Gauge says: once we have measured containers, we can compare lots of them. Order the containers by their cup counts. The container with the greatest number of cups has the greatest capacity.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     teachingItems: [
       { imageSrc: BY_ID.bottle!.image, label: "Bottle", cups: 4, caption: "The bottle holds 4 cups." },
       { imageSrc: BY_ID.jug!.image, label: "Jug", cups: 8, caption: "The jug holds 8 cups." },

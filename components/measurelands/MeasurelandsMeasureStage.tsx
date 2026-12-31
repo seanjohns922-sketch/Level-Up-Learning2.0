@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Rabbit, RotateCcw, Turtle } from "lucide-react";
 import DragPiece from "@/components/drag/DragPiece";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
+import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { MEASURE_ANSWER_HINT, balanceTilt, measurePlaceHint, type MeasureAxis } from "@/lib/measurelands-ground-scenes";
@@ -319,13 +320,15 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bu
         <ReadAloudBtn text={hint} />
       </div>
     </div>
-    {done ? (answers.length ? <div className="grid grid-cols-3 gap-3">
+    {done ? (answers.length ? <Level2TypedCount label={`How many ${unitName}s?`} unit={`${unitName}s`} answer={correctAnswer ?? target} onCorrect={onCorrect} onWrong={(response) => onWrong(response ?? "")}>
+      <div className="grid grid-cols-3 gap-3">
       {answers.map((value) => <button key={value} type="button" data-add-units-answer={value} onClick={() => pick(value)}
         className={`relative flex min-h-[88px] items-center justify-center rounded-[24px] border-[3px] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${picked?.value === value ? PICK_LOOK[picked.look] : "border-[#7c3aed] bg-[#fffaf0]"}`}>
         <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
         {value}
       </button>)}
-    </div> : null) : <div className="flex items-center justify-center gap-4 rounded-[22px] border-[3px] border-[#ead6a8] bg-white px-4 py-3">
+      </div>
+    </Level2TypedCount> : null) : <div className="flex items-center justify-center gap-4 rounded-[22px] border-[3px] border-[#ead6a8] bg-white px-4 py-3">
       <span className="text-base font-black uppercase tracking-[0.12em] text-[#5f4725]">{unitName} box</span>
       <DragPiece label={`Drag a ${unitName}`} accepts={(spot) => spot === ADD_UNIT_TARGET} onPlace={add(1)}
         className="flex h-[84px] w-[84px] items-center justify-center rounded-2xl border-[3px] border-dashed border-[#d6b86c] bg-[#fffaf0] shadow-[0_8px_18px_rgba(180,120,20,0.15)]">

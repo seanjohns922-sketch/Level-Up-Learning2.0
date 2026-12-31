@@ -111,7 +111,7 @@ function buildIntroTask(): CapacityTask {
     prompt: "Read the cups, then compare.",
     speakText:
       "Professor Gauge says: Level Two measurers count larger cup measurements, compare them, and find how many more cups one container holds. The cups tell us the capacity, not just the container picture.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     teachingItems: [
       { imageSrc: BY_ID.bottle!.image, label: "Bottle", cups: 4, caption: "The bottle holds 4 cups." },
       { imageSrc: BY_ID.pot!.image, label: "Pot", cups: 12, caption: "The pot holds 12 cups — that is 8 more cups." },

@@ -1360,7 +1360,7 @@ export type PracticeTask = (
       // "eventCompare"/"eventPlan" (count forward to familiar calendar events),
       // "dateLabel" (read the date number under a month title), and
       // "missingDate" (solve before/after calendar clues by tapping a date).
-      scene: "intro" | "next" | "before" | "explore" | "between" | "whichCount" | "months" | "until" | "eventCompare" | "eventPlan" | "dateLabel" | "missingDate";
+      scene: "intro" | "next" | "before" | "explore" | "between" | "whichCount" | "months" | "until" | "eventCompare" | "eventPlan" | "dateLabel" | "missingDate" | "weekday";
       /** Month grid: number of days, and which weekday (0=Mon..6=Sun) day 1 sits on. */
       days: number;
       startWeekday: number;
@@ -2027,9 +2027,16 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
-      scene: "fraction" | "turn";
+      /** "shade": the child taps parts to shade the asked fraction (Level 2 W5 L3, L2-ML-01). */
+      scene: "fraction" | "turn" | "shade";
       parts?: 2 | 4 | 8;
       shadedParts?: number;
+      /** Relative part sizes for a whole that is NOT split equally, so "not equal parts" can be right. */
+      sizes?: number[];
+      /** The whole drawn as an everyday thing: a pizza cut into slices. */
+      picture?: "pizza";
+      /** "shade": how many of the parts make the asked fraction (1 of 4, or 2 of 8, for one quarter). */
+      shadeTarget?: number;
       turnFraction?: "quarter" | "half" | "three-quarter" | "full";
       clockwise?: boolean;
       startDirection?: "up" | "right" | "down" | "left";

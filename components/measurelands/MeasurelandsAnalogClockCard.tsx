@@ -424,9 +424,9 @@ function BuildScene({ task, onCorrect, onWrong }: { task: AnalogClockTask; onCor
 
 /* ── Level 2 build: drag the clock hands ──
  * The child drags the long hand (it settles on 12, 3, 6 or 9) and the short hand (it settles on an
- * hour, then sits a little past it as the minutes go by). A live label reads the clock as it moves.
- * Lessons show the three steps beside the clock and a ring where the minute hand belongs; weekly
- * quizzes show the clock and its reading only. Arrow keys move the hand in focus; a tap on the face
+ * hour, then sits a little past it as the minutes go by). In a lesson a live label reads the clock as
+ * it moves, with the three steps beside the clock and a ring where the minute hand belongs; a weekly
+ * quiz shows the clock only, so the hands are placed, not turned until the words match (L2-ML-J01). Arrow keys move the hand in focus; a tap on the face
  * moves the hand pointed at (or the long hand, near the rim) there. Marking is as before. */
 const CLOCK_PX = 340;
 const HAND = { minute: CLOCK_PX * 0.33, hour: CLOCK_PX * 0.22 } as const;
@@ -501,7 +501,7 @@ function DragClockScene({ task, onCorrect, onWrong }: { task: AnalogClockTask; o
             const tip = handTip(angles[hand], HAND[hand]);
             return <button key={hand} type="button" role="slider" aria-label={hand === "minute" ? "Minute hand, the long hand" : "Hour hand, the short hand"}
               aria-valuenow={hand === "minute" ? minute : hour} aria-valuemin={hand === "minute" ? 0 : 1} aria-valuemax={hand === "minute" ? 59 : 12}
-              aria-valuetext={reading} data-clock-hand={hand} onKeyDown={keys(hand)}
+              aria-valuetext={quiz ? (hand === "minute" ? "the long hand" : "the short hand") : reading} data-clock-hand={hand} onKeyDown={keys(hand)}
               className="absolute h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-[#a78bfa]"
               style={{ left: tip.x, top: tip.y }} />;
           })}
@@ -509,8 +509,10 @@ function DragClockScene({ task, onCorrect, onWrong }: { task: AnalogClockTask; o
 
         <div className={`flex flex-col gap-3 ${quiz ? "justify-center" : ""}`}>
           <div className="flex flex-wrap items-baseline gap-3 rounded-[18px] bg-[#fbf1dc] px-4 py-3">
-            <div data-clock-reading className="text-3xl font-black text-[#2c1c07]">{reading.charAt(0).toUpperCase() + reading.slice(1)}</div>
-            <OptionReadAloudButton text={reading} />
+            {quiz ? null : <>
+              <div data-clock-reading className="text-3xl font-black text-[#2c1c07]">{reading.charAt(0).toUpperCase() + reading.slice(1)}</div>
+              <OptionReadAloudButton text={reading} />
+            </>}
             <div className="text-base font-bold text-[#6b4f2a]">{`Drag the hands. The long hand stops at ${minuteStopNames(granularity)}.`}</div>
           </div>
           {quiz ? null : steps.map((step, index) => (

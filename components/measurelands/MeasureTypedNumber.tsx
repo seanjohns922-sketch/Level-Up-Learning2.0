@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { useLessonLevel } from "@/lib/level1-look";
 import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 
 /**
@@ -23,6 +25,22 @@ export function MeasureTypedNumber({ label, unit, answer, ready = true, waitingN
     <SlimTypedAnswer tone="measure" label={label} units={[unit]} ready={ready} waitingNote={waitingNote}
       onSubmit={([typed]) => { if (!ready) return; const text = typed ?? ""; if (typedQuantityMatches(text, answer, unit)) onCorrect(text); else onWrong(typedQuantityWords(text, unit)); }} />
   );
+}
+
+/**
+ * A Level 2 count or difference ("How many more cubes?") is typed, not picked from three (L2-ML-J03).
+ * Every other level keeps its number choices, passed in as children.
+ */
+export function Level2TypedCount({ label, unit, answer, onCorrect, onWrong, children }: {
+  label: string;
+  unit: string;
+  answer: number;
+  onCorrect: () => void;
+  onWrong: (response?: string) => void;
+  children: ReactNode;
+}) {
+  if (useLessonLevel() !== 2) return <>{children}</>;
+  return <div className="mx-auto w-full max-w-[420px]" data-level2-typed-count><MeasureTypedNumber label={label} unit={unit} answer={answer} onCorrect={() => onCorrect()} onWrong={onWrong} /></div>;
 }
 
 /**

@@ -455,7 +455,10 @@ const calendarHop: Builder = (t, ctx) => {
   const to = t.correctAnswer ?? t.targetDate;
   if (typeof to !== "number") return null;
   const step = to >= t.fromDate ? 1 : -1;
-  return show({ kind: "hop", from: t.fromDate, to, step: step * (Math.abs(to - t.fromDate) === 7 ? 7 : 1), picked: numberIn(ctx.picked) }, `Start on the ${t.fromDate}${ordinalSuffix(t.fromDate)}. ${Math.abs(to - t.fromDate) === 7 ? "One week" : plural(Math.abs(to - t.fromDate), "days")} ${step > 0 ? "later" : "before"} is the ${to}${ordinalSuffix(to)}.`);
+  // Whole weeks hop a week at a time: "One week" or "2 weeks" (Level 2's "2 weeks after the 10th").
+  const gap = Math.abs(to - t.fromDate);
+  const weeks = gap > 0 && gap % 7 === 0 ? gap / 7 : 0;
+  return show({ kind: "hop", from: t.fromDate, to, step: step * (weeks ? 7 : 1), picked: numberIn(ctx.picked) }, `Start on the ${t.fromDate}${ordinalSuffix(t.fromDate)}. ${weeks === 1 ? "One week" : weeks ? `${weeks} weeks` : plural(gap, "days")} ${step > 0 ? "later" : "before"} is the ${to}${ordinalSuffix(to)}.`);
 };
 const ordinalSuffix = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 

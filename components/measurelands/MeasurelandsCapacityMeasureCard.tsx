@@ -6,6 +6,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
+import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
 import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
 import { addUnitsKind, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { ContainerWater } from "@/components/measurelands/ContainerWater";
@@ -455,7 +456,7 @@ function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
   );
 }
 
-function DifferenceScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+function DifferenceScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "How Many More Cups?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -466,6 +467,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: CapacityTask; onC
           </div>
         ))}
       </div>
+      <Level2TypedCount label="How many more cups?" unit="cups" answer={task.correctAnswer ?? 0} onCorrect={onCorrect} onWrong={onWrong}>
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
           <button
@@ -481,6 +483,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: CapacityTask; onC
           </button>
         ))}
       </div>
+      </Level2TypedCount>
     </Shell>
   );
 }

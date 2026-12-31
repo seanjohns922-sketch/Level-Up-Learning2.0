@@ -51,6 +51,11 @@ function randInt(maxExclusive: number) {
   return Math.floor(Math.random() * maxExclusive);
 }
 
+/** A month can start on any day (L2-ML-02), but never so late that the grid needs a sixth row. */
+function startDay(days: number) {
+  return randInt(Math.min(7, 36 - days));
+}
+
 function shuffle<T>(items: T[]): T[] {
   const next = [...items];
   for (let i = next.length - 1; i > 0; i -= 1) {
@@ -91,7 +96,7 @@ function buildIntroTask(): NavTask {
     prompt: "How many days until an event?",
     speakText:
       "Professor Gauge says: start at today. Then count forward one day at a time until you reach the event. Do not count today as day one.",
-    badgeLabel: "Calendar Keep",
+    badgeLabel: "Professor Gauge",
     days: GRID.days,
     startWeekday: GRID.startWeekday,
     monthLabel: GRID.monthLabel,
@@ -115,7 +120,7 @@ function buildUntilTask(memory: LessonMemory): NavTask {
     speakText: `Today is the ${nth(today)}. ${event.label} is on the ${nth(targetDate)}. Count forward to find how many days until ${event.label}.`,
     badgeLabel: "Count the Days Until",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     fromDate: today,
     toDate: targetDate,
@@ -141,7 +146,7 @@ function buildEventCompareTask(memory: LessonMemory): NavTask {
     speakText: `Today is the ${nth(today)}. Look at the event dates. Which event happens first?`,
     badgeLabel: "Which Happens First?",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     fromDate: today,
     events,
@@ -179,7 +184,7 @@ function buildEventPlanTask(memory: LessonMemory): NavTask {
     speakText,
     badgeLabel: "Plan My Week",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     fromDate: today,
     events,

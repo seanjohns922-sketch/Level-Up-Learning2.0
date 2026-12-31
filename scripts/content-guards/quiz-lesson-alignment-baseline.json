@@ -624,22 +624,6 @@
     "reason": "help in quiz: running count · MeasurelandsFractionTurnCard dial"
   },
   {
-    "key": "L2|measurement|w6|l1|help|running count · MeasurelandsAnalogClockCard build",
-    "level": 2,
-    "realm": "measurement",
-    "week": 6,
-    "lesson": 1,
-    "reason": "help in quiz: running count · MeasurelandsAnalogClockCard build"
-  },
-  {
-    "key": "L2|measurement|w6|l2|help|running count · MeasurelandsAnalogClockCard build",
-    "level": 2,
-    "realm": "measurement",
-    "week": 6,
-    "lesson": 2,
-    "reason": "help in quiz: running count · MeasurelandsAnalogClockCard build"
-  },
-  {
     "key": "L2|measurement|w6|l3|help|running count · MeasurelandsFractionTurnCard dial",
     "level": 2,
     "realm": "measurement",

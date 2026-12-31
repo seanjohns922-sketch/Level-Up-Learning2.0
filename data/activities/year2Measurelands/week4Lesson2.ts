@@ -166,7 +166,7 @@ function buildIntroTask(): MeasurePathTask {
     prompt: "Can you guess before you measure?",
     speakText:
       "Professor Gauge says: a good measurer can estimate. That means having a smart guess about how long something is, just by looking, before you measure it.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     betweenItem: { imageSrc: undefined, label: "Rope", wholeBlocks: 5, overhang: 0 },
     feedback: { correct: "Let's estimate!", wrong: "Let's get ready." },
   };

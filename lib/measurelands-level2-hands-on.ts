@@ -124,6 +124,27 @@ export function partsPassed(sweep: number, parts: number): number {
   return Math.max(0, Math.min(parts, Math.floor((sweep + 0.5) / (360 / parts))));
 }
 
+/**
+ * Where each part of a whole starts and how wide it is, in degrees clockwise from 12. Equal parts
+ * share the turn; `sizes` splits it unequally (L2-ML-01), in proportion.
+ */
+export function partAngles(parts: number, sizes?: readonly number[]): Array<{ from: number; sweep: number }> {
+  const weights = sizes && sizes.length === parts ? sizes : Array<number>(parts).fill(1);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let from = 0;
+  return weights.map((weight) => {
+    const sweep = (weight / total) * 360;
+    const part = { from, sweep };
+    from += sweep;
+    return part;
+  });
+}
+
+/** How many parts (equal or not) a hand has passed, sweeping clockwise from 12. */
+export function partsPassedSized(sweep: number, parts: number, sizes?: readonly number[]): number {
+  return partAngles(parts, sizes).filter((part) => part.from + part.sweep <= sweep + 0.5).length;
+}
+
 /** A sweep with each drag step added on, kept from running back past the start or on past one turn. */
 export function addSweep(sweep: number, step: number, limit = 360): number {
   return Math.max(-limit, Math.min(limit, sweep + step));

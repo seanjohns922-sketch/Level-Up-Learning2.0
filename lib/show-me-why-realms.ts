@@ -74,8 +74,12 @@ const fractionTurn: Builder = (t) => {
     return quarters ? show({ kind: "turn", quarters, clockwise: t.clockwise !== false, start: DIRECTION[t.startDirection] ?? "up" }, `Count the quarter turns: ${quarters} ${quarters === 1 ? "quarter" : "quarters"} is a ${["", "quarter", "half", "three-quarter", "full"][quarters]} turn.`) : null;
   }
   if (t.scene === "fraction" && t.parts) {
-    const equal = !/not equal/.test(norm(t.correctOption));
-    return show({ kind: "fraction", strips: [{ parts: t.parts, shaded: t.shadedParts ?? 1, label: t.correctOption, tone: "right" }] }, equal ? `Count the equal parts: ${t.parts}. ${t.shadedParts ?? 1} of ${t.parts} equal parts is ${t.correctOption}.` : "The parts are not the same size, so they are not equal parts.");
+    // An unequal whole has no equal strip to replay: the line says why (L2-ML-01).
+    if (/not equal/.test(norm(t.correctOption))) return show(null, "The parts are not the same size, so they are not equal parts. Halves, quarters and eighths are always equal parts.");
+    return show({ kind: "fraction", strips: [{ parts: t.parts, shaded: t.shadedParts ?? 1, label: t.correctOption, tone: "right" }] }, `Count the equal parts: ${t.parts}. ${t.shadedParts ?? 1} of ${t.parts} equal parts is ${t.correctOption}.`);
+  }
+  if (t.scene === "shade" && t.parts && t.shadeTarget) {
+    return show({ kind: "fraction", strips: [{ parts: t.parts, shaded: t.shadeTarget, label: t.correctOption, tone: "right" }] }, t.feedback?.wrong ?? `Shade ${t.shadeTarget} of the ${t.parts} equal parts.`);
   }
   return null;
 };
@@ -110,6 +114,7 @@ const calendarNavigate: Builder = (t, ctx) => {
     const dates = listAnd([...events].sort((a, b) => a.date - b.date).map((e) => `${e.label} the ${calendarDate(e.date)}`));
     return show({ ...base, events: marked }, `Read the dates in order: ${dates}.`);
   }
+  if (t.scene === "weekday" && typeof t.targetDate === "number") return show({ ...base, events: [{ date: t.targetDate, label: t.correctTextOption, tone: "right" }] }, `Find the ${calendarDate(t.targetDate)}, then look at the top of its column: it is a ${t.correctTextOption}.`);
   if (t.scene === "dateLabel" && typeof t.correctAnswer === "number") return show({ ...base, events: [{ date: t.correctAnswer, label: "Answer", tone: "right" }] }, `Find the date on the calendar: the ${calendarDate(t.correctAnswer)}.`);
   return null;
 };

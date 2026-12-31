@@ -7,6 +7,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { useEarlyHandsOn, useLessonLevel, useLevel1Look } from "@/lib/level1-look";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
+import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
 import { balanceTilt } from "@/lib/measurelands-ground-scenes";
 import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
@@ -574,7 +575,7 @@ function ReasonScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: 
 }
 
 /* ── Year 2: how many MORE cubes? (two measured masses + number MCQ) ── */
-function DifferenceScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
+function DifferenceScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "How Many More?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -585,6 +586,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: MassTask; onCorre
           </div>
         ))}
       </div>
+      <Level2TypedCount label="How many more cubes?" unit="cubes" answer={task.correctAnswer ?? 0} onCorrect={onCorrect} onWrong={onWrong}>
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
           <button
@@ -598,6 +600,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: MassTask; onCorre
           </button>
         ))}
       </div>
+      </Level2TypedCount>
     </Shell>
   );
 }

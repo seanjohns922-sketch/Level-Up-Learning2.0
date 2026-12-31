@@ -41,6 +41,11 @@ function getMemory(lessonId: string): LessonMemory {
 function randInt(maxExclusive: number) {
   return Math.floor(Math.random() * maxExclusive);
 }
+
+/** A month can start on any day (L2-ML-02), but never so late that the grid needs a sixth row. */
+function startDay(days: number) {
+  return randInt(Math.min(7, 36 - days));
+}
 function choose<T>(items: T[]): T {
   return items[randInt(items.length)]!;
 }
@@ -76,7 +81,7 @@ function buildIntroTask(): NavTask {
     prompt: "Counting the days from one date to another.",
     speakText:
       "Professor Gauge says: to count the days from one date to another, start on the first date and count each jump forward. Count the jumps, not the start day. From the 3rd to the 7th is 4 days.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     days: GRID.days,
     startWeekday: GRID.startWeekday,
     monthLabel: GRID.monthLabel,
@@ -94,7 +99,7 @@ function buildBetweenTask(memory: LessonMemory): NavTask {
     speakText: `Count the jumps from the ${nth(from)} to the ${nth(to)}. Tap each day after the ${nth(from)}.`,
     badgeLabel: "Count the Days",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     fromDate: from,
     toDate: to,
@@ -119,7 +124,7 @@ function buildWhichCountTask(memory: LessonMemory): NavTask {
     speakText: `Mia counted ${mia}. Sam counted ${sam}. How many days is it really from the ${nth(from)} to the ${nth(to)}?`,
     badgeLabel: "Which Count Is Correct?",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     fromDate: from,
     toDate: to,
@@ -152,7 +157,7 @@ function buildMonthsTask(_memory: LessonMemory): NavTask {
       speakText: `Look at the months in order. Which month fills the gap straight after ${month.name}?`,
       badgeLabel: "Months of the Year",
       days: GRID.days,
-      startWeekday: GRID.startWeekday,
+      startWeekday: startDay(GRID.days),
       monthName: month.name,
       monthStrip,
       textOptions: shuffle([next.name, ...distractors.map((m) => m.name)]),
@@ -169,7 +174,7 @@ function buildMonthsTask(_memory: LessonMemory): NavTask {
     speakText: `How many days are in ${month.name}?`,
     badgeLabel: "Days in the Month",
     days: month.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(month.days),
     monthName: month.name,
     options: shuffle([month.days, ...distractors].slice(0, 3)),
     correctAnswer: month.days,

@@ -1,7 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { MASS_OBJECTS, type MassObject } from "@/data/activities/year1Measurelands/week2Lesson1";
 
-// ── Measurelands · Level 2 (Year 2) · Week 2 · Lesson 3 — "Predict & Prove" ──
+// ── Measurelands · Level 2 (Year 2) · Week 2 · Lesson 3 — "Predict and Prove" ──
 // AC9M2M01. Year 2 thinking: Level 1's mass week ended on FAIR measurement
 // (same-size cubes); Level 2's capstone is REASONING — proving which object has
 // greater mass with the cubes, not the picture, and quantifying the gap.
@@ -103,9 +103,11 @@ function buildReasonTask(memory: LessonMemory): MassTask {
     speakText: `The ${heavier.label.toLowerCase()} has greater mass than the ${lighter.label.toLowerCase()}. How do you know?`,
     badgeLabel: "Prove It",
     items: [toItem(heavier), toItem(lighter)],
-    textOptions: shuffle(["It measures more balance cubes", "It looks bigger", "I just guessed"]),
+    // Every reason is about as long and as believable as the right one (X-ALL-01): "fewer cubes" is the
+    // mix-up to catch, "looks bigger" the picture trap.
+    textOptions: shuffle(["It measures more balance cubes", "It measures fewer balance cubes", "It looks bigger than the other"]),
     correctTextOption: "It measures more balance cubes",
-    feedback: { correct: "Yes — the cubes prove it!", wrong: "We know from the cubes, not the picture or a guess." },
+    feedback: { correct: "Yes — the cubes prove it!", wrong: "More balance cubes means more mass. We know from the cubes, not from how big it looks." },
   };
 }
 

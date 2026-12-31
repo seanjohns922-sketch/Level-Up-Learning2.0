@@ -84,7 +84,7 @@ function buildIntroTask(): MeasurePathTask {
     prompt: "What if the blocks don't fit?",
     speakText:
       "Professor Gauge says: sometimes the big blocks don't fit exactly — there's a little bit left over. When that happens, we measure again with smaller blocks to get a closer, exact answer.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     betweenItem: { imageSrc: undefined, label: "Rope", wholeBlocks: 4, overhang: 0.5 },
     feedback: { correct: "Let's measure more accurately!", wrong: "Let's get ready." },
   };

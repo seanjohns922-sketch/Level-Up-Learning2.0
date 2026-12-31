@@ -158,7 +158,6 @@ const MEASURELANDS: Rule[] = [
   { realm: "measurement", levels: [2], kind: "toolChoice", scenes: ["measureIt"], tag: "running count", where: "MeasurelandsToolChoiceCard measureIt", text: "exactly `target` dashed slots and \"0 / {target}\"; succeeds by itself" },
   { realm: "measurement", levels: [2], kind: "toolChoice", scenes: ["estimateReveal"], tag: "walked to the answer", where: "MeasurelandsToolChoiceCard estimateReveal", text: "Reveal shows the counts and Continue always marks it correct" },
   { realm: "measurement", levels: ALL, kind: "toolChoice", scenes: ["best"], tag: "strategy note", where: "tool focus caption", text: "each tool is captioned with what it measures", when: (t) => Array.isArray(t.tools) && t.tools.some((tool) => isItem(tool) && text(tool.focus)) },
-  { realm: "measurement", levels: [2], kind: "analogClock", scenes: ["build"], tag: "running count", where: "MeasurelandsAnalogClockCard build", text: "a live reading (\"Quarter past 5\") as the hands move" },
   { realm: "measurement", levels: ALL, kind: "analogClock", scenes: ["read"], tag: "answer shown", where: "digital time under the clock", text: "showDigital", when: (t) => t.showDigital === true },
   { realm: "measurement", levels: [2], kind: "fractionTurn", tag: "running count", where: "MeasurelandsFractionTurnCard dial", text: "parts light up as the hand sweeps past them" },
   { realm: "measurement", levels: [3, 4], kind: "rulerMeasure", scenes: ["startZero"], tag: "answer shown", where: "MeasurelandsRulerCard zero mark", text: "every ruler marks its 0 in red" },

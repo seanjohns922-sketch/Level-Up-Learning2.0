@@ -504,6 +504,8 @@ function CompleteMeasureScene({ task, onCorrect, onWrong }: { task: ToolTask; on
 
 /* ── Text-reason questions (whyBad: object + a wrong tool) ── */
 function ReasonScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: () => void }) {
+  // Level 2: the speaker sits in the top-right corner, like the other cards, so a tap in the middle answers (L2-ML-J02).
+  const speakerInCorner = useLessonLevel() === 2;
   return (
     <Shell badge={task.badgeLabel ?? "Why Is This Tool Bad?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.object ? (
@@ -536,10 +538,10 @@ function ReasonScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: 
             key={value}
             type="button"
             onClick={() => (value === task.correctReason ? onCorrect() : onWrong())}
-            className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 py-3 text-center text-base font-black leading-tight text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+            className={`${speakerInCorner ? "relative px-12" : "px-4"} flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] py-3 text-center text-base font-black leading-tight text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]`}
           >
             <span>{value}</span>
-            <OptionReadAloudButton text={value} />
+            {speakerInCorner ? <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span> : <OptionReadAloudButton text={value} />}
           </button>
         ))}
       </div>

@@ -76,7 +76,7 @@ function buildIntroTask(): ToolTask {
     prompt: "Master Measurer Mission",
     speakText:
       "Professor Gauge says: you've travelled all across Measurelands. Today every challenge is different. First decide what you are measuring. Then choose the best strategy.",
-    badgeLabel: "Master Measurer",
+    badgeLabel: "Professor Gauge",
     introTools: [
       { id: "length", label: "Length", focus: "blocks and tools", iconKey: "ruler", imageSrc: `${TOOLS_BASE}/tool-ruler.png` },
       { id: "mass", label: "Mass", focus: "balance cubes", iconKey: "cubes", imageSrc: `${TOOLS_BASE}/tool-cubes.png` },

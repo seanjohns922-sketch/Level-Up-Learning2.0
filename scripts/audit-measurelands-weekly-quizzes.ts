@@ -31,7 +31,7 @@ import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurel
 import { resolveY2MeasurelandsLessonTask } from "@/data/activities/year2Measurelands/registry";
 import { timeLabel } from "@/data/activities/year2Measurelands/week5ClockCore";
 import {
-  clockHandAngles, clockMinuteStops, clockReading, DIRECTION_ANGLES, hourFromHandAngle, partsPassed, snapMinute, TURN_QUARTERS, turnEndAngle,
+  clockHandAngles, clockMinuteStops, clockReading, DIRECTION_ANGLES, hourFromHandAngle, partsPassedSized, snapMinute, TURN_QUARTERS, turnEndAngle,
   turnProgress, turnReachesFinish,
 } from "@/lib/measurelands-level2-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -129,9 +129,16 @@ function checkHandsOn(task: PracticeTask, where: string, level: 1 | 2) {
     seeHandsOn("turn");
   }
   if (level === 2 && task.kind === "fractionTurn" && task.scene === "fraction") {
-    assert.equal(partsPassed(360, task.parts ?? 4), task.parts ?? 4, `${where}: one turn does not pass every part.`);
+    assert.equal(partsPassedSized(360, task.parts ?? 4, task.sizes), task.parts ?? 4, `${where}: one turn does not pass every part.`);
+    // An unequal whole is answered "not equal parts", and an equal one never is (L2-ML-01).
+    assert.equal(task.correctOption === "not equal parts", Boolean(task.sizes && new Set(task.sizes).size > 1), `${where}: "not equal parts" does not match the picture.`);
     assert.ok(task.options.includes(task.correctOption), `${where}: the answer is not a choice.`);
     seeHandsOn("parts");
+  }
+  // Shading: the slices to shade are a whole number of the parts, and fewer than all of them.
+  if (level === 2 && task.kind === "fractionTurn" && task.scene === "shade") {
+    assert.ok(Number.isInteger(task.shadeTarget) && task.shadeTarget! >= 1 && task.shadeTarget! < (task.parts ?? 0), `${where}: cannot shade ${task.shadeTarget} of ${task.parts}.`);
+    seeHandsOn("shade");
   }
   // Podium ordering: the steps are named from the question, and the expected order runs that way.
   if (task.kind === "massMeasure" && task.scene === "order") {

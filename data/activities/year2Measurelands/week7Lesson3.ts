@@ -2,7 +2,7 @@ import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-
 
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
-// ── Measurelands · Level 2 (Year 2) · Week 7 · Lesson 3 — "Calendar Challenge" ──
+// ── Measurelands · Level 2 (Year 2) · Week 7 · Lesson 3 — "Calendar Problem Solving" ──
 // AC9M2M03: apply calendar knowledge to real-world date problems.
 
 type NavTask = Extract<PracticeTask, { kind: "calendarNavigate" }>;
@@ -27,16 +27,21 @@ type CalendarEvent = { date: number; label: string; icon: string };
 type LessonMemory = { introShown: boolean; cursor: number; lastKey: string | null };
 
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"mystery" | "dateLabel" | "missingDate" | "busyWeek"> = [
+const ROTATION: Array<"mystery" | "dateLabel" | "missingDate" | "busyWeek" | "weekday" | "twoWeeks"> = [
   "mystery",
   "dateLabel",
+  "weekday",
   "missingDate",
   "busyWeek",
+  "twoWeeks",
   "mystery",
   "busyWeek",
   "dateLabel",
+  "weekday",
   "missingDate",
+  "twoWeeks",
 ];
+const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -48,6 +53,11 @@ function getMemory(lessonId: string): LessonMemory {
 
 function randInt(maxExclusive: number) {
   return Math.floor(Math.random() * maxExclusive);
+}
+
+/** A month can start on any day (L2-ML-02), but never so late that the grid needs a sixth row. */
+function startDay(days: number) {
+  return randInt(Math.min(7, 36 - days));
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -90,7 +100,7 @@ function buildIntroTask(): NavTask {
     prompt: "Calendar Detective!",
     speakText:
       "Professor Gauge says: look for clues. Use the calendar. Read the dates carefully, then solve the mystery.",
-    badgeLabel: "Calendar Challenge",
+    badgeLabel: "Professor Gauge",
     days: GRID.days,
     startWeekday: GRID.startWeekday,
     monthLabel: GRID.monthLabel,
@@ -127,7 +137,7 @@ function buildCalendarMysteryTask(memory: LessonMemory): NavTask {
     speakText: `${prompt} Read the dates on the calendar before choosing.`,
     badgeLabel: "Calendar Mystery",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     events,
     textOptions: shuffle(events.map((event) => event.label)),
@@ -151,7 +161,7 @@ function buildDateLabelTask(memory: LessonMemory): NavTask {
     speakText: `${event.label} is on ${GRID.monthLabel} blank. Look at the event marker and choose the date number.`,
     badgeLabel: "Label the Date",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     events: [{ date, label: event.label, icon: event.icon }],
     options,
@@ -177,7 +187,7 @@ function buildMissingDateTask(memory: LessonMemory): NavTask {
     speakText: `${target} is ${Math.abs(offset)} days ${afterMode ? "after" : "before"} ${known}. ${known} is on the ${nth(libraryDate)}. Tap ${target}'s date.`,
     badgeLabel: "Missing Date",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     fromDate: libraryDate,
     targetDate,
@@ -185,6 +195,53 @@ function buildMissingDateTask(memory: LessonMemory): NavTask {
     feedback: {
       correct: `${target} is on the ${nth(targetDate)}.`,
       wrong: `${target} is on the ${nth(targetDate)}. Count ${afterMode ? "forward" : "back"} from the ${nth(libraryDate)}.`,
+    },
+  };
+}
+
+/** "What day of the week is the 15th?" (L2-ML-02): find the date, read the top of its column. */
+function buildWeekdayTask(memory: LessonMemory): NavTask {
+  const date = uniqueStart(memory, 9, 27);
+  const startWeekday = startDay(GRID.days);
+  const day = DAY_NAMES[(startWeekday + date - 1) % 7]!;
+  const others = shuffle(DAY_NAMES.filter((name) => name !== day)).slice(0, 3);
+  return {
+    kind: "calendarNavigate",
+    scene: "weekday",
+    prompt: `What day of the week is the ${nth(date)}?`,
+    speakText: `What day of the week is the ${nth(date)} of ${GRID.monthLabel}? Find the ${nth(date)}, then look at the top of its column.`,
+    badgeLabel: "Day of the Week",
+    days: GRID.days,
+    startWeekday,
+    monthLabel: GRID.monthLabel,
+    targetDate: date,
+    textOptions: shuffle([day, ...others]),
+    correctTextOption: day,
+    feedback: {
+      correct: `Yes. The ${nth(date)} is a ${day}.`,
+      wrong: `The ${nth(date)} is a ${day}. Find the ${nth(date)}, then read the day at the top of its column.`,
+    },
+  };
+}
+
+/** "What date is 2 weeks after the 10th?" (L2-ML-02): a week is 7 days, so 2 weeks is 14. */
+function buildTwoWeeksTask(memory: LessonMemory): NavTask {
+  const from = uniqueStart(memory, 2, 15);
+  const targetDate = from + 14;
+  return {
+    kind: "calendarNavigate",
+    scene: "missingDate",
+    prompt: `What date is 2 weeks after the ${nth(from)}? Tap it.`,
+    speakText: `What date is 2 weeks after the ${nth(from)}? One week is 7 days. Tap the date on the calendar.`,
+    badgeLabel: "Weeks Later",
+    days: GRID.days,
+    startWeekday: startDay(GRID.days),
+    monthLabel: GRID.monthLabel,
+    fromDate: from,
+    targetDate,
+    feedback: {
+      correct: `Yes. 2 weeks after the ${nth(from)} is the ${nth(targetDate)}.`,
+      wrong: `2 weeks is 14 days. From the ${nth(from)}, go down 2 rows to the ${nth(targetDate)}.`,
     },
   };
 }
@@ -208,7 +265,7 @@ function buildBusyWeekTask(memory: LessonMemory, mode: BusyWeekMode = BUSY_WEEK_
       speakText: `${prompt} Count the jumps from one event date to the other.`,
       badgeLabel: "My Busy Week",
       days: GRID.days,
-      startWeekday: GRID.startWeekday,
+      startWeekday: startDay(GRID.days),
       monthLabel: GRID.monthLabel,
       fromDate: events[0]!.date,
       toDate: events[1]!.date,
@@ -232,7 +289,7 @@ function buildBusyWeekTask(memory: LessonMemory, mode: BusyWeekMode = BUSY_WEEK_
     speakText: `${prompt} Read the event dates on the calendar.`,
     badgeLabel: "My Busy Week",
     days: GRID.days,
-    startWeekday: GRID.startWeekday,
+    startWeekday: startDay(GRID.days),
     monthLabel: GRID.monthLabel,
     events,
     textOptions: shuffle(events.map((event) => event.label)),
@@ -258,6 +315,8 @@ export function generateY2MeasurelandsWeek7Lesson3Task(
   if (activity === "dateLabel") return buildDateLabelTask(memory);
   if (activity === "missingDate") return buildMissingDateTask(memory);
   if (activity === "busyWeek") return buildBusyWeekTask(memory);
+  if (activity === "weekday") return buildWeekdayTask(memory);
+  if (activity === "twoWeeks") return buildTwoWeeksTask(memory);
   return buildCalendarMysteryTask(memory);
 }
 
@@ -267,13 +326,12 @@ export function resetY2MeasurelandsWeek7Lesson3TaskSessionState() {
 
 export function buildY2MeasurelandsWeek7Lesson3QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, lastKey: null };
-  // The two busy-week slots always ask different questions.
-  const [firstMode, secondMode] = shuffle(BUSY_WEEK_MODES);
+  // Every attempt asks "what day of the week?" and "2 weeks after" (L2-ML-02), with one busy-week question.
   return [
     buildCalendarMysteryTask(seed),
     buildDateLabelTask(seed),
-    buildMissingDateTask(seed),
-    buildBusyWeekTask(seed, firstMode),
-    buildBusyWeekTask(seed, secondMode),
+    buildWeekdayTask(seed),
+    buildTwoWeeksTask(seed),
+    buildBusyWeekTask(seed, shuffle(BUSY_WEEK_MODES)[0]),
   ];
 }

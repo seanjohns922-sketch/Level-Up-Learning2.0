@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import DragPiece from "@/components/drag/DragPiece";
 import { Compass, Undo2 } from "lucide-react";
+import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -872,6 +873,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; 
           </div>
         ))}
       </div>
+      <Level2TypedCount label={/fewer/i.test(task.prompt) ? "How many fewer blocks?" : "How many more blocks?"} unit="blocks" answer={task.correctAnswer ?? 0} onCorrect={onCorrect} onWrong={onWrong}>
       <div className="measurelands-number-options grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
           <button
@@ -885,6 +887,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; 
           </button>
         ))}
       </div>
+      </Level2TypedCount>
     </PathShell>
   );
 }
@@ -930,6 +933,7 @@ function ReMeasureScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; o
           Try smaller blocks →
         </button>
       ) : (
+        <Level2TypedCount label="How many small blocks?" unit="blocks" answer={smallCount} onCorrect={onCorrect} onWrong={onWrong}>
         <div className="grid grid-cols-3 gap-3">
           {(task.options ?? [smallCount - 1, smallCount, smallCount + 1]).map((value) => (
             <button
@@ -943,6 +947,7 @@ function ReMeasureScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; o
             </button>
           ))}
         </div>
+        </Level2TypedCount>
       )}
     </PathShell>
   );

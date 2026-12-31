@@ -10,7 +10,7 @@ Build lessons **in order** (W1 → W8). The analog clock (W5) is built **after**
 
 Number Nexus and the existing Measurelands builds are the reference implementation. **Do not redesign** the lesson engine, flow, navigation, progression, XP, streaks, chains, reflections, save/resume, brain breaks, quizzes, post-tests, legends, tower, fog, live tracking, or teacher analytics. Only change **curriculum content, lesson design, visuals, and activity data.**
 
-No weekly quiz in Level 2. A **post-test is coded last**, once all levels are done. Registry entries therefore omit `quizContributionBuilder` (same as Level 1 Week 8). Keep `practisedSkills` tags accurate so the later post-test maps 1:1.
+**Updated 31 Dec 2026 (L2-ML-J04):** Level 2 now has a 15-question weekly quiz for Weeks 1–7 (5 from each lesson, built by each lesson's `quizContributionBuilder`) and a pre-test and post-test. Keep `practisedSkills` tags accurate so the tests map 1:1. The section "Lessons as built" below is the current source of truth for lesson names and codes; the 8-week plan further down is the original design.
 
 ---
 
@@ -22,13 +22,33 @@ No weekly quiz in Level 2. A **post-test is coded last**, once all levels are do
 
 ---
 
-## Year 2 curriculum (AC v9 — only three content descriptions)
+## Year 2 curriculum (AC v9 — five content descriptions)
 
 | Code | Focus |
 |---|---|
 | **AC9M2M01** | measure and compare objects based on **length, mass and capacity** using appropriate **uniform informal units**, *and smaller units for accuracy when necessary* |
-| **AC9M2M02** | **recognise and read the time** on an **analog clock** to the **hour, half-hour and quarter-hour** |
+| **AC9M2M02** | identify common uses and represent **halves, quarters and eighths** in relation to shapes, objects and events |
 | **AC9M2M03** | **identify the date and determine the number of days between events** using calendars |
+| **AC9M2M04** | **recognise and read the time** on an **analog clock** to the **hour, half-hour and quarter-hour** |
+| **AC9M2M05** | identify, describe and demonstrate **quarter, half, three-quarter and full measures of turn** in everyday situations |
+
+## Lessons as built (31 Dec 2026)
+
+| Week | Lesson 1 | Lesson 2 | Lesson 3 | Codes |
+|---|---|---|---|---|
+| W1 Unit Count Canyon | How Many More? | Order by Count | Measuring Detective | M01 |
+| W2 Balance Basin | Count the Weights | By How Many? | Predict and Prove | M01 |
+| W3 Capacity Springs | Count the Cups | Order by Capacity | Better Measuring Units | M01 |
+| W4 Closer Count | Measure It Your Way | Estimate It | Different Units, Different Counts | M01 |
+| W5 Clock Tower I | O'Clock Time | Half Past Time | Equal Parts | M04, M02 |
+| W6 Clock Tower II | Quarter Past Time | Quarter To Time | Fractional Turns | M04, M05 |
+| W7 Calendar Keep | Count the Days | How Many Days Until? | Calendar Problem Solving | M03 |
+| W8 Master Measurer's Quest | Measurement Mission | Real-World Missions | Master Measurer Trial | all |
+
+- Counts and differences ("How many more cubes?") are typed at Level 2; taps stay for interpretation (which tool, which event, estimates).
+- W5 L3 Equal Parts mixes equal wholes, wholes cut into parts that are not equal ("not equal parts" can be right), pizza slices, and a "put pepperoni on one quarter" shading step; the W5 quiz draws from all four.
+- W7 months start on different days of the week; W7 L3 adds "What day of the week is the 15th?" and "What date is 2 weeks after the 10th?", and the W7 quiz asks both.
+- Intro badges name the character who speaks (Professor Gauge), as at Level 1.
 
 Year 2 measurement does **not** include area, volume or temperature (Year 3+).
 

@@ -12,6 +12,8 @@ const ordinalDate = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" 
 type NavTask = Extract<PracticeTask, { kind: "calendarNavigate" }>;
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+/** Day names a child can read off the top of a column ("What day of the week is the 15th?"). */
+const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const EVENT_ICON: Record<string, string> = {
   birthday: "🎂",
   library: "📚",
@@ -75,6 +77,8 @@ function CalendarGrid({
   tappedOrder,
   events,
   onTapDate,
+  markDate,
+  dayNames = false,
 }: {
   days: number;
   startWeekday: number;
@@ -90,6 +94,10 @@ function CalendarGrid({
   /** Familiar events shown on the calendar. */
   events?: Array<{ date: number; label: string; icon: string }>;
   onTapDate?: (date: number) => void;
+  /** A date ringed so the child can find it ("What day of the week is the 15th?"). */
+  markDate?: number;
+  /** Write each column's day name in full enough to read (Mon, Tue), not one letter. */
+  dayNames?: boolean;
 }) {
   const cells: Array<number | null> = [
     ...Array.from({ length: startWeekday }, () => null),
@@ -103,14 +111,15 @@ function CalendarGrid({
         {monthLabel ?? "Measurelands Month"}
       </div>
       <div className="mb-1 grid grid-cols-7 gap-1.5">
-        {WEEKDAYS.map((w, i) => (
-          <div key={i} className="text-center text-[11px] font-black uppercase text-[#a98b52]">{w}</div>
+        {(dayNames ? WEEKDAY_NAMES : WEEKDAYS).map((w, i) => (
+          <div key={i} className={dayNames ? "text-center text-[14px] font-black text-[#5b21b6]" : "text-center text-[11px] font-black uppercase text-[#a98b52]"}>{w}</div>
         ))}
       </div>
       <div className="grid grid-cols-7 gap-1.5">
         {cells.map((date, i) => {
           if (date === null) return <div key={`blank-${i}`} />;
           const isStart = start === date;
+          const isMarked = markDate === date;
           const isEnd = endDate === date;
           const inPath = pathSet.has(date);
           const event = eventByDate.get(date);
@@ -119,7 +128,9 @@ function CalendarGrid({
           // If pathDates is given we're in "count the jumps" mode: only path
           // cells are tappable. Otherwise (explore) every cell is tappable.
           const tappable = !!onTapDate && (pathDates ? inPath && !isTapped : true);
-          const border = isStart
+          const border = isMarked
+            ? "rgba(234,88,12,0.95)"
+            : isStart
             ? "rgba(180,120,20,0.85)"
             : isEnd
             ? "rgba(124,58,237,0.8)"
@@ -128,7 +139,9 @@ function CalendarGrid({
             : inPath
             ? "rgba(124,58,237,0.55)"
             : "rgba(214,184,108,0.5)";
-          const background = isStart
+          const background = isMarked
+            ? "rgba(251,146,60,0.22)"
+            : isStart
             ? "rgba(214,184,108,0.34)"
             : isEnd
             ? "rgba(124,58,237,0.12)"
@@ -549,6 +562,29 @@ function DateLabelScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect
   );
 }
 
+/* ── W7 L3: "What day of the week is the 15th?" (L2-ML-02). The date is ringed; the child reads
+ * the name at the top of its column and chooses the day. ── */
+function WeekdayScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  return (
+    <Shell badge={task.badgeLabel ?? "Day of the Week"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} markDate={task.targetDate} dayNames />
+      <div className="grid grid-cols-2 gap-3">
+        {(task.textOptions ?? []).map((day) => (
+          <button
+            key={day}
+            type="button"
+            onClick={() => (day === task.correctTextOption ? onCorrect() : onWrong(day))}
+            className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+          >
+            <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={day} /></span>
+            {day}
+          </button>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
 /* ── W7 L3-B: missing date clues. Students tap the target date on the calendar
  * after reasoning about before/after. ── */
 function MissingDateScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: () => void }) {
@@ -697,6 +733,7 @@ export function MeasurelandsCalendarNavigateCard({
   if (task.scene === "until") return <UntilScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "eventCompare" || task.scene === "eventPlan") return <EventChoiceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "dateLabel") return <DateLabelScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "weekday") return <WeekdayScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "missingDate") return <MissingDateScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "months") return <MonthsScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <StepScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
