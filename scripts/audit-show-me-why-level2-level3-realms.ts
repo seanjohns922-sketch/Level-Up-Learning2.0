@@ -5,7 +5,9 @@
  * Run: npm run qa:show-me-why-level2-level3-realms
  */
 import { getQuestionCorrectAnswer } from "@/lib/lesson-answer";
-import { patternWrongLine, realmWrongSheetText, showMeWhyPattern, showMeWhyRealmTask } from "@/lib/show-me-why-realms";
+import { patternWrongLine, realmWrongSheetText, showMeWhyPattern, showMeWhyRealmReview, showMeWhyRealmTask } from "@/lib/show-me-why-realms";
+import { authoredTip, joinLines } from "@/lib/show-me-why";
+import { ALL_ACTIVITIES } from "@/data/activities/year3Measurelands/durationActivities";
 import type { ReplayPlan } from "@/lib/show-me-why";
 import { RETRY, saysCyan } from "./show-me-why-audit-rules";
 
@@ -120,6 +122,20 @@ for (const it of items) {
   if (saysCyan(`${line} ${JSON.stringify(plan)}`)) fail(`${key}: says cyan`);
   // MSR3-21: one of a time unit is singular ("1 minute"), in the line and in the replay's chips.
   if (/(?:^|[^\d.])1 (?:seconds|minutes|hours)\b/.test(`${line} ${JSON.stringify(plan)}`)) fail(`${key}: says "1 minutes"`);
+  // Level 3 Measurelands quiz reviews say the method once (app/session "realm-say-once"): that one line must read
+  // as a whole sentence, with no gap left in it, no doubled stop, no "the brush your teeth", and no method lost.
+  if (it.realm === "measurement" && it.level === 3 && it.quiz && !t.__question) {
+    const once = showMeWhyRealmReview(t, {}, true).line?.trim() ?? "";
+    const why = showMeWhyRealmTask(t, {});
+    const tip = authoredTip(t);
+    if (!once) fail(`${key}: say-once review has no line`);
+    if (/…|___|\.\.\.?/.test(once) || /\.\s+\./.test(once)) fail(`${key}: say-once review has a gap or a doubled stop: "${once}"`);
+    if (once && !/[.!?]["”]?$/.test(once)) fail(`${key}: say-once review does not end as a sentence: "${once}"`);
+    const verbLabel = ALL_ACTIVITIES.find((a) => a.label !== a.event && new RegExp(`\\bthe ${a.label}\\b`, "i").test(once));
+    if (verbLabel) fail(`${key}: say-once review says "the ${verbLabel.label}": "${once}"`);
+    // When the task's tip already says all the replay says, the review keeps the tip, so the method is not cut short.
+    if (why.say && tip && joinLines([why.say, tip]) === tip && once !== tip) fail(`${key}: say-once review drops the fuller method line: "${once}"`);
+  }
 }
 // Interactive experiments (chance tallies) and free building (star map creator, rocket build) have no single right picture.
 if (replays < checked * 0.85) fail(`only ${replays} of ${checked} realm questions replay`);

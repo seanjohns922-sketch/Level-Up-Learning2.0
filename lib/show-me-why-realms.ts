@@ -1,13 +1,14 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { clockReading } from "@/lib/measurelands-level2-hands-on";
-import { durationAmount, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
+import { ALL_ACTIVITIES, durationAmount, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 import { ALL_CAP_OBJECTS } from "@/data/activities/year3Measurelands/capacityObjects";
 import { benchResult, benchSentence, rampTestTask } from "@/lib/starpath-level3-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { getQuestionExplanation } from "@/lib/lesson-answer";
 import { massScaleConfig, readsToMinorMarks } from "@/lib/measuring-scales";
 import {
+  authoredTip,
   joinLines,
   listAnd,
   numberIn,
@@ -266,12 +267,27 @@ const capacityL3: Builder = (t, ctx) => {
   return null;
 };
 
+/** "Does that make sense?" about a time: one sentence with how long the activity really takes, then the claim judged. */
+function durationClaimLine(t: T): string {
+  const statement: string = t.statement.trim();
+  const real = ALL_ACTIVITIES.find((a) => a.label === t.activity?.label);
+  const claimed = /takes (?:about )?(.+?)\.?$/.exec(statement)?.[1];
+  if (!real || !claimed) return `${statement} Picture how long it really takes: ${lower(t.correctOption)}.`;
+  const really = `Picture how long it really takes: ${real.event} takes about ${durationAmount(real.value, real.unit)}`;
+  return /^yes/i.test(t.correctOption ?? "") ? `${really}, so that makes sense.` : `${really}, so ${claimed} is not sensible.`;
+}
+
 // Durations read "1 minute", never "1 minutes".
 const timeAmount = (value: number, unit: string) => durationAmount(value, unit as DurUnit);
 const durationL3: Builder = (t, ctx) => {
   if (t.scene === "sort" && t.items) return show({ kind: "sort", bins: ["s", "min", "hr"].map((u) => ({ label: UNIT_WORD[u], items: t.items.filter((i: { unit: string }) => i.unit === u).map((i: { label: string }) => i.label) })) }, "Think how long each one takes: a blink is seconds, a lesson is minutes, a night's sleep is hours.");
-  const items: { label: string; emoji?: string; value: number; unit: string }[] = t.compareItems ?? [];
-  if (t.scene === "compareLonger" && items.length) return pick({ label: "Which takes longer?" }, items.map((i) => `${i.emoji ?? ""} ${i.label}: about ${timeAmount(i.value, i.unit)}`.trim()), (() => { const r = items.find((i) => i.label === t.correctLabel)!; return `${r.emoji ?? ""} ${r.label}: about ${timeAmount(r.value, r.unit)}`.trim(); })(), ctx, `Compare in the same unit (1 minute is 60 seconds, 1 hour is 60 minutes): the ${t.correctLabel} takes longer.`);
+  const items: { label: string; event?: string; emoji?: string; value: number; unit: string }[] = t.compareItems ?? [];
+  if (t.scene === "compareLonger" && items.length) {
+    // Each activity named as it is said ("brushing your teeth"), with its own time, so the line reads as one sentence.
+    const right = items.find((i) => i.label === t.correctLabel)!;
+    const named = (i: (typeof items)[number]) => i.event ?? i.label;
+    return pick({ label: "Which takes longer?" }, items.map((i) => `${i.emoji ?? ""} ${i.label}: about ${timeAmount(i.value, i.unit)}`.trim()), `${right.emoji ?? ""} ${right.label}: about ${timeAmount(right.value, right.unit)}`.trim(), ctx, `Compare in the same unit (1 minute is 60 seconds, 1 hour is 60 minutes): ${listAnd(items.map((i) => `${named(i)} takes about ${timeAmount(i.value, i.unit)}`))}, so ${named(right)} takes longer.`);
+  }
   if (t.scene === "order" && items.length) { const ordered = [...items].sort((a, b) => base(a.value, a.unit) - base(b.value, b.unit)); return show({ kind: "train", cars: ordered.map((i) => ({ label: `${i.emoji ?? ""} ${i.label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) })) }, `Compare the times in the same unit: ${then(ordered.map((i) => i.label))}.`); }
   if (t.scene === "howMuchLonger" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.value, stops: [a.value], answer: "gap", unit: a.unit }, `Count up from ${timeAmount(b.value, b.unit)} to ${timeAmount(a.value, a.unit)}: ${a.value} − ${b.value} = ${timeAmount(t.answerValue, t.answerUnit)}.`); }
   if (t.scene === "unitFact") return sensible(t, ctx, "1 minute is 60 seconds. 1 hour is 60 minutes. 1 day is 24 hours.");
@@ -280,7 +296,10 @@ const durationL3: Builder = (t, ctx) => {
     return show({ kind: "jumps", start: 0, stops: Array.from({ length: count }, (_, i) => per * (i + 1)), unit: t.answerUnit }, `1 ${from} is ${timeAmount(per, t.answerUnit)}. Jump ${per} for each ${from}: ${Array.from({ length: count }, (_, i) => per * (i + 1)).join(", ")}. ${count} ${from}s is ${timeAmount(t.answerValue, t.answerUnit)}.`);
   }
   if (t.scene === "estimate" && t.activity && t.estimateValue) return pick(t.activity, (t.estimateOptions ?? []).map((n: number) => timeAmount(n, t.estimateUnit)), timeAmount(t.estimateValue, t.estimateUnit), ctx, `Picture doing it and count: about ${timeAmount(t.estimateValue, t.estimateUnit)}.`);
-  if (["contextEstimate", "spotMistake"].includes(t.scene)) return sensible(t, ctx, `${t.statement ?? (t.sentence ? t.sentence.replace("___", "…") : "")} Picture how long it really takes: ${lower(t.correctOption)}.`.trim());
+  // A gap sentence is said whole, with the right time in the gap; a claim is said, then judged.
+  if (t.scene === "contextEstimate" && !t.statement && t.sentence) return sensible(t, ctx, `Picture how long it really takes: ${lower(t.sentence.replace("___", t.correctOption).trim().replace(/\.*$/, ""))}.`);
+  if (t.scene === "spotMistake" && t.statement) return sensible(t, ctx, durationClaimLine(t));
+  if (["contextEstimate", "spotMistake"].includes(t.scene)) return sensible(t, ctx, `${t.statement ?? ""} Picture how long it really takes: ${lower(t.correctOption)}.`.trim());
   return null;
 };
 
@@ -694,7 +713,10 @@ export const realmWrongSheetText = (task: PracticeTask, why: ShowMeWhy) => wrong
 /** A review card's replay and line for a realm quiz question; with `sayOnce`, the replay's own line alone when it has one. */
 export function showMeWhyRealmReview(task: PracticeTask, ctx: ShowMeWhyContext = {}, sayOnce = false): { plan: ReplayPlan | null; line: string | null } {
   const why = showMeWhyRealmTask(task, ctx);
-  return { plan: why.plan, line: (sayOnce ? why.say?.trim() : null) || realmWrongSheetText(task, why) };
+  const full = realmWrongSheetText(task, why);
+  // When the task's own tip already says all the replay says (and more), the sheet's line is that one tip.
+  const once = full && full === authoredTip(task) ? full : why.say?.trim();
+  return { plan: why.plan, line: (sayOnce ? once : null) || full };
 }
 
 /** Pattern Peaks Level 3 lesson questions (they run in the Year 2 lesson engine). */
