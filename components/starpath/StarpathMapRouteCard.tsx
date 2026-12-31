@@ -48,24 +48,30 @@ function MapCompass() {
 
 const cellKey = (c: { r: number; c: number }) => `${c.r}:${c.c}`;
 
-/** Level 2 map labels are big enough to read on an iPad and wrap onto two lines rather than cut off (L2-SP-J02). */
+/** Levels 2 and 3 draw the wide map: the controls sit beside it, so the whole task fits an iPad screen. */
+function useWideMap() {
+  const level = useLessonLevel();
+  return level === 2 || level === 3;
+}
+
+/** Level 2 and 3 map labels are big enough to read on an iPad and wrap onto two lines rather than cut off (L2-SP-J02). */
 function useMapLabel() {
-  const levelTwo = useLessonLevel() === 2;
+  const wideMap = useWideMap();
   return {
     // About 14 px on screen once the page is zoomed to fit (19 px at 0.75), on a map drawn wider to make room.
-    labelClass: levelTwo ? "max-w-full px-0.5 text-center text-[19px] font-black leading-[1.05] tracking-tight [text-shadow:0_1px_2px_rgba(15,23,42,0.9)]" : "max-w-full truncate px-0.5 text-[6px] font-black leading-none sm:text-[7px]",
-    levelTwo,
+    labelClass: wideMap ? "max-w-full px-0.5 text-center text-[19px] font-black leading-[1.05] tracking-tight [text-shadow:0_1px_2px_rgba(15,23,42,0.9)]" : "max-w-full truncate px-0.5 text-[6px] font-black leading-none sm:text-[7px]",
+    wideMap,
     // The goal and checkpoint boxes give the two-line name room by drawing the picture a little smaller.
-    boxClass: levelTwo ? "h-full w-full" : "h-4/5 w-4/5",
-    iconClass: levelTwo ? "h-2/5 w-2/5" : "h-1/2 w-1/2",
+    boxClass: wideMap ? "h-full w-full" : "h-4/5 w-4/5",
+    iconClass: wideMap ? "h-2/5 w-2/5" : "h-1/2 w-1/2",
   };
 }
 
 function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; reached: boolean }) {
   const blockedKeys = new Set((task.blocked ?? []).map(cellKey));
-  const { labelClass, boxClass, iconClass, levelTwo } = useMapLabel();
+  const { labelClass, boxClass, iconClass, wideMap } = useMapLabel();
   return (
-    <DirectionGrid cols={task.cols} rows={task.rows} wide={levelTwo}>
+    <DirectionGrid cols={task.cols} rows={task.rows} wide={wideMap}>
       <MapCompass />
       {/* Blocked hazard cells (mission mode) */}
       {task.blocked?.map((b) => (
@@ -91,8 +97,8 @@ function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; re
         .filter((l) => !blockedKeys.has(cellKey(l)))
         .map((l) => (
           <GridMarker key={l.id} cell={l} cols={task.cols} rows={task.rows} z={3}>
-            <div className={`flex flex-col items-center justify-center ${levelTwo ? "opacity-60" : "opacity-45"}`}>
-              <PositionObjectVisual objectId={l.object} className={levelTwo ? iconClass : "h-1/2 w-1/2"} />
+            <div className={`flex flex-col items-center justify-center ${wideMap ? "opacity-60" : "opacity-45"}`}>
+              <PositionObjectVisual objectId={l.object} className={wideMap ? iconClass : "h-1/2 w-1/2"} />
               <span className={`${labelClass} text-cyan-100`}>{l.label}</span>
             </div>
           </GridMarker>
@@ -119,8 +125,8 @@ function MapBase({ task, rover, reached }: { task: MapRouteTask; rover: Cell; re
 
 function ArrowPad({ onPick, wrong, disabled }: { onPick: (d: Direction) => void; wrong?: Direction | null; disabled?: boolean }) {
   const cellFor: Record<Direction, string> = { up: "col-start-2 row-start-1", left: "col-start-1 row-start-2", right: "col-start-3 row-start-2", down: "col-start-2 row-start-3" };
-  // Level 2: finger-sized arrows (64px, about 48px on an iPad screen once the page is zoomed to fit).
-  const big = useLessonLevel() === 2;
+  // Levels 2 and 3: finger-sized arrows (64px, about 48px on an iPad screen once the page is zoomed to fit).
+  const big = useWideMap();
   return (
     <div className={`mx-auto mt-5 grid grid-cols-3 grid-rows-3 gap-2 ${big ? "w-52" : "w-44"}`}>
       {(Object.keys(DIRECTION_WORD) as Direction[]).map((direction) => {
@@ -145,9 +151,9 @@ function ArrowPad({ onPick, wrong, disabled }: { onPick: (d: Direction) => void;
 
 // ── Test & Fix: find the broken step in a route drawn across the map ──────────
 function DebugRoute({ task, onCorrect, onWrong, editableAssessmentMode = false, assessmentAnswer, onAssessmentAnswer }: { task: MapRouteTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; editableAssessmentMode?: boolean; assessmentAnswer?: string; onAssessmentAnswer?: (correct: boolean, response: string) => void }) {
-  // Level 2: the steps sit beside a wider map, so a long place name fits its goal box, and the step
+  // Levels 2 and 3: the steps sit beside a wider map, so a long place name fits its goal box, and the step
   // buttons are finger-sized (64px, about 48px on an iPad screen once the page is zoomed to fit).
-  const levelTwo = useLessonLevel() === 2;
+  const wideMap = useWideMap();
   const [wrongTap, setWrongTap] = useState<string | null>(null);
   const steps = task.debugSteps ?? [];
 
@@ -163,20 +169,22 @@ function DebugRoute({ task, onCorrect, onWrong, editableAssessmentMode = false, 
         setWrongTap(id);
         setTimeout(() => setWrongTap((v) => (v === id ? null : v)), 440);
       }
-      onWrong();
+      // The sheet shows the tapped step in the same words as the correct answer ("Step 4, down").
+      const index = steps.findIndex((step) => step.id === id);
+      onWrong(index >= 0 ? `Step ${index + 1}, ${steps[index]!.direction}` : undefined);
     }
   }
 
   return (
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <div className={levelTwo ? "flex items-center justify-center gap-6" : undefined}>
-      <div className={levelTwo ? "min-w-0 max-w-[880px] flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={task.start} reached={false} /></div>
-      <div className={levelTwo ? "w-[15rem] shrink-0" : undefined}>
-      <p className={`${levelTwo ? "" : "mt-4 "}mb-2 text-center text-xs font-black uppercase tracking-[0.16em] text-violet-700`}>
+      <div className={wideMap ? "flex items-center justify-center gap-6" : undefined}>
+      <div className={wideMap ? "min-w-0 max-w-[880px] flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={task.start} reached={false} /></div>
+      <div className={wideMap ? "w-[15rem] shrink-0" : undefined}>
+      <p className={`${wideMap ? "" : "mt-4 "}mb-2 text-center text-xs font-black uppercase tracking-[0.16em] text-violet-700`}>
         Tap the step that breaks the route
       </p>
-      <div className={levelTwo ? "grid grid-cols-2 gap-2" : "mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-2"}>
+      <div className={wideMap ? "grid grid-cols-2 gap-2" : "mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-2"}>
         {steps.map((step, index) => {
           const Icon = ARROW_ICON[step.direction];
           return (
@@ -186,7 +194,7 @@ function DebugRoute({ task, onCorrect, onWrong, editableAssessmentMode = false, 
               aria-label={`Step ${index + 1}: ${DIRECTION_WORD[step.direction]}`}
               aria-pressed={editableAssessmentMode ? assessmentAnswer === step.id : undefined}
               onClick={() => tap(step.id)}
-              className={[levelTwo ? "min-h-16" : "min-h-14", "flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 font-black text-indigo-950 transition active:scale-95", wrongTap === step.id ? "sp-mroute-shake border-rose-400 bg-rose-100" : editableAssessmentMode && assessmentAnswer === step.id ? "border-cyan-600 bg-cyan-50 ring-4 ring-cyan-200" : "border-violet-200 bg-white hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md"].join(" ")}
+              className={[wideMap ? "min-h-16" : "min-h-14", "flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 font-black text-indigo-950 transition active:scale-95", wrongTap === step.id ? "sp-mroute-shake border-rose-400 bg-rose-100" : editableAssessmentMode && assessmentAnswer === step.id ? "border-cyan-600 bg-cyan-50 ring-4 ring-cyan-200" : "border-violet-200 bg-white hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md"].join(" ")}
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-100 text-xs">{index + 1}</span>
               <Icon className="h-5 w-5" strokeWidth={2.75} />
@@ -212,7 +220,7 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
   const [status, setStatus] = useState<"editing" | "running" | "fail" | "done">("editing");
   const [settled, setSettled] = useState(false);
   const doneRef = useRef(false);
-  const sideBySide = useLessonLevel() === 2;
+  const sideBySide = useWideMap();
   // The first wrong arrow on a route to follow: the task is then answered wrong, in a lesson and a quiz (L2-SP-J01).
   const firstWrong = useRef<string | null>(null);
 
@@ -329,7 +337,7 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
     return (
       <div>
         <TaskHeading prompt={task.prompt} speech={task.speakText} />
-        {/* Level 2: the moves and Run sit beside the map, so they stay on an iPad screen. */}
+        {/* Levels 2 and 3: the moves and Run sit beside the map, so they stay on an iPad screen. */}
         <div className={sideBySide ? "flex items-center justify-center gap-5" : undefined}>
         <div className={sideBySide ? "min-w-0 max-w-[760px] flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={rover} reached={reached} /></div>
         <div className={sideBySide ? "w-[24rem] shrink-0" : "mx-auto mt-4 max-w-xl"}>
@@ -375,7 +383,7 @@ export function StarpathMapRouteCard(props: { task: MapRouteTask; onCorrect: (re
         </div>
         {step && !reached ? <ReadAloudBtn text={step.speakText} size="md" label="Read" className="shrink-0" /> : null}
       </div>
-      {/* Level 2: the arrows sit beside the map, so every arrow stays on an iPad screen (L2-SP-J02). */}
+      {/* Levels 2 and 3: the arrows sit beside the map, so every arrow stays on an iPad screen (L2-SP-J02). */}
       <div className={sideBySide ? "flex items-center justify-center gap-6" : undefined}>
         <div className={sideBySide ? "min-w-0 max-w-[880px] flex-1" : "mx-auto max-w-3xl"}><MapBase task={task} rover={rover} reached={reached} /></div>
         <div className={sideBySide ? "shrink-0" : undefined}>
