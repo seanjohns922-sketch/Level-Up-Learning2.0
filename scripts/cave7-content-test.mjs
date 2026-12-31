@@ -143,7 +143,7 @@ function verify(q){
    case 11:if(F)expected=mean([...D,P[0]])-mean(D);else if(R)expected=(P[0]*P[1]-P[2])/P[3];else expected=(P[0]-P[1])/D.length;break;
    case 12:if(F){if(q.prompt.includes('replaced')){const s=[...D].sort((a,b)=>a-b);s[s.length-1]=P[0];expected=med(s);}else expected=med([...D,P[0]]);}else if(R)listIs([mean([...D,P[0]])-mean(D),med([...D,P[0]])-med(D)]);else expected=med([...D,P[0]]);break;
    case 13:if(R)assert.equal(q.answer,mean(D)>med(D)?'Mean':'Median');if(A)assert.equal(q.answer.split(':')[0],Math.max(...D)-med(D)>20?'Median':'Mean');break;
-   case 14:if(F)listIs([mean(group(0)),mean(group(1))]);else if(R){const known=rows[1][1].split(',').filter(x=>x.trim()!=='?').map(Number);expected=5*mean(group(0))-known.reduce((t,x)=>t+x,0);}else assert.equal(q.answer,rng(group(0))<rng(group(1))?'A':'B');break;
+   case 14:if(A&&/^Build a data set/.test(q.prompt)){const xs=q.answer.split(',').map(Number);assert.equal(xs.length,P[0]);assert.ok(close(mean(xs),P[1])&&close(rng(xs),P[2]),JSON.stringify(q));}else if(F)listIs([mean(group(0)),mean(group(1))]);else if(R){const known=rows[1][1].split(',').filter(x=>x.trim()!=='?').map(Number);expected=5*mean(group(0))-known.reduce((t,x)=>t+x,0);}else assert.equal(q.answer,rng(group(0))<rng(group(1))?'A':'B');break;
    case 15:if(F)expected=Math.abs(med(group(0))-med(group(1)));else if(R){const [[,mA,rA],[,mB,rB]]=rows.map(r=>r.map(Number));assert.ok(q.answer.includes(Number(mB)<Number(mA)?'lower mean':'higher mean')&&q.answer.includes(Number(rB)>Number(rA)?'larger range':'smaller range'));}else expected=(P[0]*P[1]+P[2]*P[3])/(P[0]+P[2]);break;
    case 16:if(A)expected=D.filter(x=>x>P[0]).length;else expected=v.decimal?P[0]+P[1]/10:P[0]*10+P[1];break;
    case 17:{const S=stem(),dec=D.some(x=>!Number.isInteger(x));listIs(D.filter(x=>Math.floor(dec?x+1e-9:x/10)===S).map(x=>dec?Math.round(x*10)%10:x%10).sort((a,b)=>a-b));break;}
@@ -159,7 +159,8 @@ function verify(q){
    case 27:if(F)listIs([mean(group(0)),mean(group(1))]);else if(R)assert.ok(q.answer.includes(`${Math.round((mean(group(1))-mean(group(0)))*1e4)/1e4} cm greater`)&&q.answer.includes(rng(group(1))<rng(group(0))?'smaller':'larger'));else expected=(mean(group(1))-mean(group(0)))/mean(group(0))*100;break;
    case 28:if(F)expected=mean(D);else if(R)listIs([med(D),rng(D)]);else expected=mean(group(1))-mean(group(0));break;
    case 29:if(A)expected=P[0]-med(D);break;
-   case 30:if(A)expected=P[0]/P[1]*100;break;
+   // Limits: count the conclusions about other people, every individual or causes (beyond one class on one night).
+   case 30:if(A)expected=rows.filter(r=>/All Year 7|Every student|every school|makes students/.test(r[1])).length;break;
   }
   // Word answers are typed without a unit beside the box.
   if(/^[A-Za-z]+$/.test(q.answer))assert.ok(!q.answerUnit);

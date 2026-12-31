@@ -1,6 +1,8 @@
 import {ungroupDigits} from './display-text';
 /** Input and marking contract shared by Level 7 practice and weekly quizzes. */
-export type Level7Answer = {kind:'number'|'fraction'|'ratio'|'coordinates'|'list'|'expression'|'text'|'points'|'set'|'build'|'place'|'sorter';expected:string;prompt:string;unit?:string;/** Set on Level 7 lesson and weekly-quiz answers: their marking accepts a right answer written in a sensible form (see level7Loose). */lessonLevel?:7;format?:'decimal'|'fraction'|'simplest'|'integer'|'expanded'|'factorised';labels?:string[];build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
+export type Level7Answer = {kind:'number'|'fraction'|'ratio'|'coordinates'|'list'|'expression'|'text'|'points'|'set'|'build'|'place'|'sorter';expected:string;prompt:string;unit?:string;/** A build task: any values that fit the rule are right (Statistica: 5 scores with a given mean and range). */rule?:Level7AnswerRule;/** Set on Level 7 lesson and weekly-quiz answers: their marking accepts a right answer written in a sensible form (see level7Loose). */lessonLevel?:7;format?:'decimal'|'fraction'|'simplest'|'integer'|'expanded'|'factorised';labels?:string[];build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
+/** A rule a typed list must meet instead of matching one answer: how many values, and their mean and range. */
+export type Level7AnswerRule={count:number;mean?:number;range?:number};
 type P={x:number;y:number};
 /** A lettered shape on the −6 to 6 coordinate grid, with an optional mirror, centre and worked image. */
 /** `plot` names points to place on an empty grid (Pattern Peaks: plot an ordered pair); otherwise the student places the image of `shape`. */
@@ -26,7 +28,7 @@ export function buildMeets(b:Level7Build,h:number[]){
  return b.mode==='views'||(b.mode==='fewest'?total===fewestCubes(b.front!,b.side!):total===b.cubes);
 }
 // answerUnit lets a generator state the answer's unit instead of relying on prompt wording.
-type Question={answerSpec?:Level7Answer;prompt:string;answer:string;lessonId?:string;options?:string[];answerUnit?:string;answerLabels?:string[];build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
+type Question={answerSpec?:Level7Answer;prompt:string;answer:string;lessonId?:string;options?:string[];answerUnit?:string;answerLabels?:string[];answerRule?:Level7AnswerRule;build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
 // Spaced thousands (40 706) read as one number, like 40,706 and 40706.
 const clean=(s:string)=>ungroupDigits(s.trim()).replaceAll('−','-').replaceAll('–','-').replaceAll('×','*').replaceAll('÷','/');
 export function scalarAnswer(s:string):number|null{
@@ -87,7 +89,7 @@ export function level7Answer(q:Question):Level7Answer|null{
  // A written division such as "168 ÷ 24" is a calculation to type, not a fraction to box.
  if(q.answer.includes('÷')&&/calculation/i.test(p))return {...base,unit:undefined,kind:'expression'};
  if(scalarAnswer(expected)!==null){const format=/simplest/.test(p)?'simplest':/decimal/.test(p)?'decimal':/fraction/.test(p)?'fraction':undefined;return {...base,kind:format==='fraction'||format==='simplest'||expected.includes('/')?'fraction':'number',format};}
- if(/^-?[\d./]+(?:,\s*-?[\d./]+){1,5}$/.test(expected))return {...base,kind:'list',labels:q.answerLabels??expected.split(',').map((_,i)=>`Value ${i+1}`)};
+ if(/^-?[\d./]+(?:,\s*-?[\d./]+){1,5}$/.test(expected))return {...base,kind:'list',labels:q.answerLabels??expected.split(',').map((_,i)=>`Value ${i+1}`),...(q.answerRule?{rule:q.answerRule}:{})};
  if(/^[\d\s.nxpyThVClw+*/()=−²³⁴⁵⁶⁷⁸⁹⁰¹-]+$/.test(expected)&&/[a-zA-Z+*()/=²³⁴⁵⁶⁷⁸⁹-]/.test(expected)&&!expected.includes(';'))return {...base,unit:undefined,kind:'expression'}; // A calculation or expression box shows no unit beside it ("cm²" read as part of the answer).
  // Short shape names are recalled; explanatory and yes/no judgements remain choices.
  if(q.lessonId.startsWith('y7-space-')&&/^(Acute|Obtuse|Right-angled|Equilateral|Isosceles|Scalene|Square|Rectangle|Rhombus|Parallelogram|Trapezium|Kite|Concave|Convex|Regular convex|Irregular convex|Non-square rectangle|Non-square rhombus|Other quadrilateral|Cube|Square pyramid|Triangular pyramid|Triangular prism|Rectangular prism|Pentagonal prism|Net|Height plan|Isometric drawing)$/i.test(expected))return {...base,kind:'text'};
@@ -163,6 +165,7 @@ export function markLevel7Answer(spec:Level7Answer,response:string):boolean{
   if(b.split(',').some(t=>scalarAnswer(t)===null)){const tok=(t:string)=>t.split(',').map(w=>w.trim().toLowerCase()).filter(Boolean),x=tok(a),y=tok(b);return new Set(x).size===x.length&&x.length===y.length&&x.every(v=>y.includes(v));}
   const x=a.split(',').map(scalarAnswer),y=b.split(',').map(scalarAnswer);return x.every(v=>v!==null)&&new Set(x).size===x.length&&x.length===y.length&&x.every(v=>y.includes(v));}
  if(spec.kind==='points'||spec.kind==='place'){const x=a.replace(/[()]/g,'').split(/[;,]/).map(scalarAnswer),y=b.replace(/[()]/g,'').split(/[;,]/).map(scalarAnswer);return x.length===y.length&&x.every((v,i)=>near(v,y[i]));}
+ if(spec.kind==='list'&&spec.rule){const x=a.split(',').map(scalarAnswer);if(x.length!==spec.rule.count||x.some(v=>v===null))return false;const v=x as number[];return (spec.rule.mean===undefined||near(v.reduce((t,n)=>t+n,0)/v.length,spec.rule.mean))&&(spec.rule.range===undefined||near(Math.max(...v)-Math.min(...v),spec.rule.range));}
  if(spec.kind==='coordinates'||spec.kind==='list'){const parts=(s:string)=>s.replace(/[()]/g,'').split(',').map(scalarAnswer),x=parts(a),y=parts(b);return x.length===y.length&&x.every((v,i)=>near(v,y[i]));}
  if(spec.kind==='expression'){
   if(/model|expression|calculation/i.test(spec.prompt)&&!/[a-zA-Z+*/()^=-]/.test(a))return false;
