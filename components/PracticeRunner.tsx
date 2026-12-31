@@ -1238,6 +1238,25 @@ export function PracticeRunner({
       : status === "wrong"
         ? hint ?? "✗ Not quite — keep going!"
         : null;
+  // Ground and Level 1 (levelNumber 0-1) show the answer message in the lesson bar, so it does not
+  // push the question, its answers and Next below an iPad's landscape screen.
+  const statusInBar = (levelNumber ?? Infinity) <= 1;
+  // Ground and Level 1: Next Question stays pinned to the bottom of the screen when a tall question runs
+  // past an iPad's landscape screen, so the child never has to scroll to move on.
+  const nextRowClass = statusInBar ? "sticky bottom-3 z-30 mt-3 flex justify-end" : "mt-5 flex justify-end";
+  const statusPill = status !== "idle" && !awaitingWrongNext ? (
+    <div
+      className={`rounded-xl px-4 py-2.5 text-center text-sm font-extrabold shadow-sm transition-all ${
+        status === "correct"
+          ? isMeasurement
+            ? "bg-[#fff7e5] text-[#7c5a20] border border-[#d6b86c]"
+            : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+          : "bg-red-50 text-red-700 border border-red-200"
+      }`}
+    >
+      {statusMessage}
+    </div>
+  ) : null;
 
   useEffect(() => {
     if (!finished || !liveContext) return;
@@ -1483,7 +1502,7 @@ export function PracticeRunner({
         {groundGuide && !lessonHelp ? <GroundLessonGuide guide={groundGuide} title={lessonTitle ?? "Learn the skill"} realm={realmId ?? "number"} review onContinue={closeHelp} /> : lessonHelp || (nativeGuide && !lowerGuide) ? <div className="bg-white p-5 text-slate-900">
           <NarratedLessonGuide title={lessonTitle}>{lessonHelp ?? (nativeGuide && <TaskRenderer task={nativeGuide} taskNonce={-1} callbacks={{markCorrect: closeHelp, markCorrectSoft: () => {}, markWrong: () => {}, advanceIntro: closeHelp}} />)}</NarratedLessonGuide>
           <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={closeHelp} className={`rounded-xl px-5 py-3 font-bold text-white ${primaryActionClass}`}>Back to practice</button><ReadAloudBtn text="Your practice timer is paused. Choose Back to practice when ready." label="Read instructions" /></div>
-        </div> : lowerGuide ? <LowerLessonGuide guide={lowerGuide} title={lessonTitle ?? "Learn the skill"} realm={realmId ?? "number"} review onContinue={closeHelp} /> : null}
+        </div> : lowerGuide ? <LowerLessonGuide guide={lowerGuide} title={lessonTitle ?? "Learn the skill"} realm={realmId ?? "number"} review compact={statusInBar} onContinue={closeHelp} /> : null}
       </LessonHelpDialog>}
       {showLessonResume && (
         <LessonResumeGate
@@ -1543,24 +1562,12 @@ export function PracticeRunner({
             comboCount={comboCount}
             realmId={realmId}
             onLearnSkill={groundGuide || lowerGuide || nativeGuide || lessonHelp ? () => { helpOpenRef.current = true; setHelpOpen(true); } : undefined}
+            status={statusInBar ? statusPill : undefined}
           />
         </aside>
 
         <div data-premium-task style={getWeeklyQuizTheme(realmId ?? "number") as CSSProperties} className="min-w-0 space-y-3">
-          {/* Status feedback pill */}
-          {status !== "idle" && !awaitingWrongNext && (
-            <div
-              className={`rounded-xl px-4 py-2.5 text-center text-sm font-extrabold shadow-sm transition-all ${
-                status === "correct"
-                  ? isMeasurement
-                    ? "bg-[#fff7e5] text-[#7c5a20] border border-[#d6b86c]"
-                    : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-red-50 text-red-700 border border-red-200"
-              }`}
-            >
-              {statusMessage}
-            </div>
-          )}
+          {statusPill && !statusInBar ? statusPill : null}
 
           {(isGroundLesson || /^ground-space-/.test(liveContext?.lessonId ?? "")) && status === "correct" ? <GroundCheer key={questionsAnswered} kind={task.kind} seed={questionsAnswered} /> : null}
 
@@ -1583,8 +1590,8 @@ export function PracticeRunner({
             className={`rounded-lg border p-4 shadow-sm transition-all duration-300 sm:p-6 ${statusBorder} ${statusMotion}`}
             style={taskSurfaceStyle}
           >
-        {/* Activity type label. Ground and Level 1 Measurelands cards carry their own badge, so they skip this one. */}
-        {isMeasurement && (showMeWhyLevel === "ground" || showMeWhyLevel === "level1") && "badgeLabel" in task && typeof task.badgeLabel === "string" ? null : <div className="mb-3">
+        {/* Activity type label. Ground Number and Measurelands cards, and Level 1 Measurelands cards, carry their own badge, so they skip this one. */}
+        {isGroundLesson || (isMeasurement && showMeWhyLevel === "level1" && "badgeLabel" in task && typeof task.badgeLabel === "string") ? null : <div className="mb-3">
           <span
             className="inline-block rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em]"
             style={isMeasurement ? {
@@ -1761,7 +1768,7 @@ export function PracticeRunner({
             showMeWhy={notQuiteSheet ? { heading: "Not quite.", subheading: "Keep going!", replay: why?.plan ?? null, speechLabel: "Read feedback" } : undefined}
           />
         ) : awaitingWrongNext ? (
-          <div className="mt-5 flex justify-end">
+          <div className={nextRowClass}>
             <button
               type="button"
               onClick={continueAfterWrong}
@@ -1772,7 +1779,7 @@ export function PracticeRunner({
           </div>
         ) : null}
         {status === "correct" && !softCorrect && !transitionError ? (
-          <div className="mt-5 flex justify-end">
+          <div className={nextRowClass}>
             <button
               type="button"
               onClick={continueAfterCorrect}

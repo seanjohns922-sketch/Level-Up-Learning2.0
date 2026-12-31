@@ -149,11 +149,12 @@ function GroundMiniShell({
 }) {
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-cyan-200/70 bg-slate-50 p-5 shadow-[0_6px_18px_rgba(13,148,136,0.08)]">
-        <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-teal-800">
-          {badge}
-        </div>
-        <div className="flex items-start gap-3">
+      {/* Badge beside the prompt: one line, so the game below stays on an iPad screen. */}
+      <div className="rounded-lg border border-cyan-200/70 bg-slate-50 px-5 py-3 shadow-[0_6px_18px_rgba(13,148,136,0.08)]">
+        <div className="flex items-center gap-3">
+          <div className="inline-flex shrink-0 items-center gap-2 rounded-full bg-teal-100 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-teal-800">
+            {badge}
+          </div>
           <div className="flex-1 text-2xl font-black leading-tight text-slate-900 sm:text-3xl">
             {prompt}
           </div>
@@ -430,28 +431,31 @@ export function GroundBuildTaskCard({
     return (
       <GroundMiniShell badge="Build Game" prompt={task.prompt} speakText={task.speakText}>
         <div className="rounded-lg border border-cyan-200 bg-slate-50 p-4 shadow-sm">
-          <div className="space-y-4">
-            <div data-ground-reference className="flex flex-wrap items-center justify-center gap-6 rounded-lg border border-cyan-200 bg-white px-4 py-2">
-              <div className="flex items-baseline gap-3">
-                <div className="text-sm font-black uppercase tracking-[0.16em] text-teal-700">Make</div>
-                <div className={`text-5xl font-black transition ${splitValid ? "scale-105 text-emerald-700" : "text-teal-900"}`}>{task.targetNumber}</div>
+          {/* The number to make beside the frame, so the frame and Done stay on an iPad screen. */}
+          <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="space-y-4">
+              <div data-ground-reference className="flex flex-wrap items-center justify-center gap-6 rounded-lg border border-cyan-200 bg-white px-4 py-2">
+                <div className="flex items-baseline gap-3">
+                  <div className="text-sm font-black uppercase tracking-[0.16em] text-teal-700">Make</div>
+                  <div className={`text-5xl font-black transition ${splitValid ? "scale-105 text-emerald-700" : "text-teal-900"}`}>{task.targetNumber}</div>
+                </div>
+                <div className={`rounded-lg border-2 px-3 py-2 transition ${splitValid ? "border-emerald-300 bg-emerald-50 shadow-[0_0_20px_rgba(16,185,129,0.18)]" : "border-teal-300 bg-white shadow-[0_0_16px_rgba(45,212,191,0.12)]"}`}>
+                  <StructuredReveal
+                    quantity={task.targetNumber}
+                    objectType={task.referenceGroup?.objectType ?? task.objectType}
+                    patternLayout={task.targetNumber > 10 ? "ten_frame" : task.referenceGroup?.patternLayout ?? "ten_frame"}
+                  />
+                </div>
               </div>
-              <div className={`rounded-lg border-2 px-3 py-2 transition ${splitValid ? "border-emerald-300 bg-emerald-50 shadow-[0_0_20px_rgba(16,185,129,0.18)]" : "border-teal-300 bg-white shadow-[0_0_16px_rgba(45,212,191,0.12)]"}`}>
-                <StructuredReveal
-                  quantity={task.targetNumber}
-                  objectType={task.referenceGroup?.objectType ?? task.objectType}
-                  patternLayout={task.targetNumber > 10 ? "ten_frame" : task.referenceGroup?.patternLayout ?? "ten_frame"}
-                />
-              </div>
+
+              {task.showExample !== false && task.exampleParts && task.exampleParts.length === 2 ? (
+                <div className="rounded-lg border border-cyan-200 bg-white px-3 py-2 shadow-sm">
+                  <ExampleBuildRow parts={task.exampleParts} />
+                </div>
+              ) : null}
             </div>
 
-            {task.showExample !== false && task.exampleParts && task.exampleParts.length === 2 ? (
-              <div className="rounded-lg border border-cyan-200 bg-white px-3 py-2 shadow-sm">
-                <ExampleBuildRow parts={task.exampleParts} />
-              </div>
-            ) : null}
-
-            {controls}
+            <div className="space-y-4">{controls}</div>
           </div>
         </div>
       </GroundMiniShell>
@@ -460,7 +464,8 @@ export function GroundBuildTaskCard({
 
   return (
     <GroundMiniShell badge="Build Game" prompt={task.prompt} speakText={task.speakText}>
-      <div className="space-y-4 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
+      {/* The group to match beside the frame, so the frame and Done stay on an iPad screen. */}
+      <div className={`grid items-center gap-4 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm ${task.referenceGroup ? "md:grid-cols-[minmax(0,1fr)_auto]" : ""}`}>
         {task.referenceGroup ? (
           <div data-ground-reference className={`rounded-lg border-2 border-cyan-200 bg-cyan-50 p-2 ${task.referenceRole === "givenPart" ? "mx-auto w-full max-w-sm" : "w-full"}`}>
             <div className="mb-1 text-center text-sm font-black text-teal-800">{task.referenceRole === "givenPart" ? "Already here" : "Match this group"}</div>
@@ -472,12 +477,14 @@ export function GroundBuildTaskCard({
             />
           </div>
         ) : null}
-        {compareMode !== "exact" ? (
-          <div className="text-center text-sm font-black uppercase tracking-[0.16em] text-teal-800">
-            {compareMode === "more_than" ? `Make more than ${compareBase}` : `Make less than ${compareBase}`}
-          </div>
-        ) : null}
-        {controls}
+        <div className="space-y-4">
+          {compareMode !== "exact" ? (
+            <div className="text-center text-sm font-black uppercase tracking-[0.16em] text-teal-800">
+              {compareMode === "more_than" ? `Make more than ${compareBase}` : `Make less than ${compareBase}`}
+            </div>
+          ) : null}
+          {controls}
+        </div>
       </div>
     </GroundMiniShell>
   );

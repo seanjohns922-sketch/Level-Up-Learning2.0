@@ -51,6 +51,9 @@ export function RealmActiveLessonShell({
   children: ReactNode;
 }) {
   const isCoreHunt = levelNumber >= 7;
+  // Ground and Level 1 (levelNumber 0-1): a shorter banner, so the question, its answers and Next
+  // stay on an old iPad's landscape screen (1180x820) without scrolling.
+  const compact = levelNumber <= 1;
   const theme = REALM_LESSON_THEMES[realm];
   const artworkSrc = artworkOverride ?? getRealmLessonArtwork(realm, levelNumber, year);
   const experienceNoun = realm === "measurement" ? "Quest" : realm === "statistics" ? "Investigation" : realm === "pattern" ? "Challenge" : realm === "chance" ? "Trial" : "Mission";
@@ -83,7 +86,7 @@ export function RealmActiveLessonShell({
 
       {/* Level 2 Number keeps one zoom through the lesson, so the header does not jump size between questions. */}
       <FitToScreen holdSmallest={realm === "number" && levelNumber === 2}>
-      <header className={`mb-3 flex flex-wrap items-center justify-between gap-3 ${isCoreHunt ? "sticky top-0 z-40" : ""}`}>
+      <header className={`${compact ? "mb-2" : "mb-3"} flex flex-wrap items-center justify-between gap-3 ${isCoreHunt ? "sticky top-0 z-40" : ""}`}>
         <button
           type="button"
           onClick={onBack}
@@ -105,21 +108,21 @@ export function RealmActiveLessonShell({
       </header>
 
       {/* A slim banner: the realm's art fades into the page behind the title. */}
-      <section className="relative mb-3 overflow-hidden rounded-[26px] px-5 pb-5 pt-5 sm:px-8">
+      <section className={`relative overflow-hidden rounded-[26px] px-5 sm:px-8 ${compact ? "mb-2 pb-3 pt-3" : "mb-3 pb-5 pt-5"}`}>
         <div className="absolute inset-0" style={{ maskImage: BANNER_FADE, WebkitMaskImage: BANNER_FADE }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={artworkSrc} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
           <div className="absolute inset-0" style={{ background: theme.heroOverlay }} />
         </div>
-        <div className="relative max-w-4xl">
+        <div className={`relative max-w-4xl ${compact ? "flex flex-wrap items-center gap-x-3 gap-y-1" : ""}`}>
           <span
             className="inline-flex rounded-full border bg-black/35 px-3 py-1 font-[family-name:var(--font-display)] text-[11px] font-black uppercase tracking-[0.12em]"
             style={{ borderColor: theme.panelBorder, color: theme.accentSoft }}
           >
             {levelLabel} · Week {week} · {experienceNoun} {lessonNumber}
           </span>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="font-[family-name:var(--font-display)] text-3xl font-black tracking-normal text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)] sm:text-4xl">{lessonTitle}</h1>
+          <div className={`flex flex-wrap items-center gap-3 ${compact ? "" : "mt-2"}`}>
+            <h1 className={`font-[family-name:var(--font-display)] font-black tracking-normal text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)] ${compact ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"}`}>{lessonTitle}</h1>
             <ReadAloudBtn
               text={readText}
               label="Read"
@@ -127,7 +130,7 @@ export function RealmActiveLessonShell({
             />
           </div>
           {focus ? (
-            <p className="mt-1.5 max-w-3xl text-base font-semibold leading-6" style={{ color: theme.accentSoft }}>
+            <p className={`max-w-3xl font-semibold ${compact ? "basis-full text-sm leading-5" : "mt-1.5 text-base leading-6"}`} style={{ color: theme.accentSoft }}>
               {learningStatement}
             </p>
           ) : null}

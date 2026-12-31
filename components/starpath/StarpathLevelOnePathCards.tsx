@@ -15,6 +15,7 @@ import {
   type Direction,
 } from "@/components/starpath/StarpathDirectionCards";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type TurnMoveTask = Extract<PracticeTask, { kind: "starpathTurnMove" }>;
 type RouteDebugTask = Extract<PracticeTask, { kind: "starpathRouteDebug" }>;
@@ -110,6 +111,9 @@ export function StarpathRouteDebugCard({
   onWrong: (response?: string) => void;
 }) {
   const [wrongTap, setWrongTap] = useState<string | null>(null);
+  // Level 1 lessons and quizzes: the steps sit beside the map, so the last step and Next stay on an
+  // iPad screen. Tests set no level, so they keep the steps under the map.
+  const beside = useLessonLevel() === 1;
 
   function tap(stepId: string) {
     if (stepId === task.wrongStepId) {
@@ -124,41 +128,45 @@ export function StarpathRouteDebugCard({
   return (
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <DirectionGrid cols={task.cols} rows={task.rows}>
-        <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
-          <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
-            <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
+      <div className={beside ? "grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_240px]" : undefined}>
+        <DirectionGrid cols={task.cols} rows={task.rows}>
+          <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
+            <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
+              <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
+            </div>
+          </GridMarker>
+          <GridMarker cell={task.start} cols={task.cols} rows={task.rows} z={20}>
+            <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
+          </GridMarker>
+        </DirectionGrid>
+        <div>
+          <p className={`${beside ? "" : "mt-4 "}mb-2 text-center text-xs font-black uppercase tracking-[0.16em] text-violet-700`}>
+            Tap the step that breaks the route
+          </p>
+          <div className={beside ? "grid gap-2" : "mx-auto flex max-w-xl flex-wrap items-center justify-center gap-2"}>
+            {task.steps.map((step, index) => {
+              const Icon = ARROW_ICON[step.direction];
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  aria-label={`Step ${index + 1}: ${DIRECTION_WORD[step.direction]}`}
+                  onClick={() => tap(step.id)}
+                  className={[
+                    "flex min-h-14 items-center gap-1.5 rounded-2xl border-2 px-3 py-2 font-black text-indigo-950 transition active:scale-95",
+                    wrongTap === step.id
+                      ? "sp-path-shake border-rose-400 bg-rose-100"
+                      : "border-violet-200 bg-white hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md",
+                  ].join(" ")}
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-100 text-xs">{index + 1}</span>
+                  <Icon className="h-5 w-5" strokeWidth={2.75} />
+                  <span className="text-sm">{DIRECTION_WORD[step.direction]}</span>
+                </button>
+              );
+            })}
           </div>
-        </GridMarker>
-        <GridMarker cell={task.start} cols={task.cols} rows={task.rows} z={20}>
-          <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
-        </GridMarker>
-      </DirectionGrid>
-      <p className="mt-4 mb-2 text-center text-xs font-black uppercase tracking-[0.16em] text-violet-700">
-        Tap the step that breaks the route
-      </p>
-      <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-2">
-        {task.steps.map((step, index) => {
-          const Icon = ARROW_ICON[step.direction];
-          return (
-            <button
-              key={step.id}
-              type="button"
-              aria-label={`Step ${index + 1}: ${DIRECTION_WORD[step.direction]}`}
-              onClick={() => tap(step.id)}
-              className={[
-                "flex min-h-14 items-center gap-1.5 rounded-2xl border-2 px-3 py-2 font-black text-indigo-950 transition active:scale-95",
-                wrongTap === step.id
-                  ? "sp-path-shake border-rose-400 bg-rose-100"
-                  : "border-violet-200 bg-white hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md",
-              ].join(" ")}
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-100 text-xs">{index + 1}</span>
-              <Icon className="h-5 w-5" strokeWidth={2.75} />
-              <span className="text-sm">{DIRECTION_WORD[step.direction]}</span>
-            </button>
-          );
-        })}
+        </div>
       </div>
       {PATH_STYLE}
     </div>

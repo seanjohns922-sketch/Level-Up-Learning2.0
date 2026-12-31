@@ -139,6 +139,9 @@ export function RealmWeeklyQuizChrome({
 }) {
   const theme = REALM_QUIZ_THEMES[realm];
   const artworkSrc = getQuizArtwork(realm, levelNumber, year);
+  // Ground and Level 1 questions: the slimmest header (one title line), so each question, its answers
+  // and Next stay on an old iPad's landscape screen.
+  const slim = compact && levelNumber <= 1;
   const readText = `${theme.quizName}. ${levelLabel}, week ${week}. ${questionCount} questions. ${focus ?? "Show what you know from this week."}`;
 
   return (
@@ -172,7 +175,7 @@ export function RealmWeeklyQuizChrome({
         )}
       </div>
 
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <header className={`${slim ? "mb-2" : "mb-4"} flex flex-wrap items-center justify-between gap-3`}>
         <button
           type="button"
           onClick={onBack}
@@ -190,28 +193,28 @@ export function RealmWeeklyQuizChrome({
       </header>
 
       {/* The realm's art fades into the page behind the title, rather than sitting in a box. */}
-      <section className={`relative overflow-hidden rounded-[30px] ${compact ? "mb-3 px-5 pb-4 pt-4 sm:px-8" : "mb-6 px-5 pb-8 pt-10 sm:px-10 sm:pt-14"}`}>
+      <section className={`relative overflow-hidden rounded-[30px] ${slim ? "mb-2 px-5 pb-3 pt-3 sm:px-8" : compact ? "mb-3 px-5 pb-4 pt-4 sm:px-8" : "mb-6 px-5 pb-8 pt-10 sm:px-10 sm:pt-14"}`}>
         <div className="absolute inset-0" style={{ maskImage: HERO_FADE, WebkitMaskImage: HERO_FADE }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={artworkSrc} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
           <div className="absolute inset-0" style={{ background: theme.heroOverlay }} />
         </div>
-        <div className="relative max-w-4xl">
+        <div className={`relative max-w-4xl ${slim ? "flex flex-wrap items-center gap-x-3 gap-y-1" : ""}`}>
           <span
             className="inline-flex rounded-full border bg-black/35 px-3.5 py-1.5 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.12em]"
             style={{ borderColor: theme.panelBorder, color: theme.accentSoft }}
           >
             {levelLabel} · Week {week} · {theme.eyebrow}
           </span>
-          <div className={`flex flex-wrap items-center gap-3 ${compact ? "mt-1.5" : "mt-3"}`}>
-            <h1 className={`font-[family-name:var(--font-display)] font-black tracking-normal text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)] ${compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl"}`}>{theme.quizName}</h1>
+          <div className={`flex flex-wrap items-center gap-3 ${slim ? "" : compact ? "mt-1.5" : "mt-3"}`}>
+            <h1 className={`font-[family-name:var(--font-display)] font-black tracking-normal text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)] ${slim ? "text-2xl sm:text-3xl" : compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl"}`}>{theme.quizName}</h1>
             <ReadAloudBtn
               text={readText}
               label="Read"
               className="!border-white/20 !bg-black/25 !text-white hover:!border-white/35 hover:!bg-black/40 hover:!text-white"
             />
           </div>
-          <p className={`max-w-3xl font-semibold ${compact ? "mt-1 text-sm leading-6 sm:text-base" : "mt-2 text-base leading-7 sm:text-lg"}`} style={{ color: theme.accentSoft }}>
+          <p className={`max-w-3xl font-semibold ${slim ? "basis-full text-sm leading-5" : compact ? "mt-1 text-sm leading-6 sm:text-base" : "mt-2 text-base leading-7 sm:text-lg"}`} style={{ color: theme.accentSoft }}>
             {questionCount} questions · {focus ?? "Show what you know from this week"}
           </p>
         </div>

@@ -148,6 +148,41 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
     if ((task.correctOptionIds ?? []).includes(chosen)) onCorrect(chosen); else onWrong(chosen);
   }
 
+  const plot = (
+    <StatisticaPlot
+      categories={task.categories}
+      display={task.display}
+      title={task.title}
+      values={isBuild ? built : undefined}
+      footer={isBuild ? (cat, i) => (
+        <>
+          {!task.hideBuildTargets ? <div className={`mt-1 text-[11px] font-black ${built[i] === cat.count ? "text-emerald-300" : "text-amber-300"}`}>aim {cat.count}</div> : null}
+          <div className="mt-1 flex gap-1">
+            <button type="button" onClick={() => add(i, -buildStep)} disabled={settled} aria-label={`remove ${buildStep} from ${cat.label}`} className="grid h-7 w-7 place-items-center rounded-md border border-white/15 bg-white/5 text-white/70 transition hover:bg-white/10 disabled:opacity-40"><Minus className="h-3.5 w-3.5" /></button>
+            <button type="button" onClick={() => add(i, buildStep)} disabled={settled} aria-label={`add ${buildStep} to ${cat.label}`} className="grid h-7 w-10 place-items-center rounded-md border border-[#f2bc45]/55 bg-[#f2bc45]/15 text-base font-black text-[#fff0c7] transition hover:bg-[#f2bc45]/25 disabled:opacity-40">{buildStep > 1 ? `+${buildStep}` : "+"}</button>
+          </div>
+        </>
+      ) : undefined}
+    />
+  );
+  // Level 1 picture graphs: the answers and Check sit beside the graph, so they stay on an iPad screen.
+  const beside = level === 1 && !dragBars && !typed;
+  const answers = isBuild ? (
+    <div className="flex justify-center"><SubmitButton disabled={settled} onClick={submitBuild} /></div>
+  ) : typed ? null : (
+    <>
+      <div className={beside ? "grid gap-3" : "mx-auto grid max-w-lg gap-2"} style={beside ? undefined : { gridTemplateColumns: `repeat(${task.options?.length ?? 2}, minmax(0,1fr))` }}>
+        {task.options?.map((option) => (
+          <div key={option.id} className="relative">
+            <button type="button" onClick={() => !settled && setChosen(option.id)} className={["w-full rounded-lg border-2 px-2 py-2 pr-8 text-center font-black transition", beside ? "min-h-14 text-base" : "min-h-11 text-sm", chosen === option.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{option.label}</button>
+            <OptionReadAloudButton text={option.label} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-center"><SubmitButton disabled={settled || !chosen} onClick={submitOption} /></div>
+    </>
+  );
+
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
@@ -196,37 +231,14 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
           <StatisticaPlot categories={task.categories} display={task.display} title={task.title} dense={level === STATISTICA_L4_HANDS_ON_LEVEL} />
           <SlimTypedAnswer tone="statistica" label="Type your answer" units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
         </div>
-      ) : <StatisticaPlot
-        categories={task.categories}
-        display={task.display}
-        title={task.title}
-        values={isBuild ? built : undefined}
-        footer={isBuild ? (cat, i) => (
-          <>
-            {!task.hideBuildTargets ? <div className={`mt-1 text-[11px] font-black ${built[i] === cat.count ? "text-emerald-300" : "text-amber-300"}`}>aim {cat.count}</div> : null}
-            <div className="mt-1 flex gap-1">
-              <button type="button" onClick={() => add(i, -buildStep)} disabled={settled} aria-label={`remove ${buildStep} from ${cat.label}`} className="grid h-7 w-7 place-items-center rounded-md border border-white/15 bg-white/5 text-white/70 transition hover:bg-white/10 disabled:opacity-40"><Minus className="h-3.5 w-3.5" /></button>
-              <button type="button" onClick={() => add(i, buildStep)} disabled={settled} aria-label={`add ${buildStep} to ${cat.label}`} className="grid h-7 w-10 place-items-center rounded-md border border-[#f2bc45]/55 bg-[#f2bc45]/15 text-base font-black text-[#fff0c7] transition hover:bg-[#f2bc45]/25 disabled:opacity-40">{buildStep > 1 ? `+${buildStep}` : "+"}</button>
-            </div>
-          </>
-        ) : undefined}
-      />}
+      ) : beside ? (
+        <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          {plot}
+          <div className="space-y-4">{answers}</div>
+        </div>
+      ) : plot}
 
-      {isBuild ? (
-        <div className="flex justify-center"><SubmitButton disabled={settled} onClick={submitBuild} /></div>
-      ) : typed ? null : (
-        <>
-          <div className="mx-auto grid max-w-lg gap-2" style={{ gridTemplateColumns: `repeat(${task.options?.length ?? 2}, minmax(0,1fr))` }}>
-            {task.options?.map((option) => (
-              <div key={option.id} className="relative">
-                <button type="button" onClick={() => !settled && setChosen(option.id)} className={["min-h-11 w-full rounded-lg border-2 px-2 py-2 pr-8 text-center text-sm font-black transition", chosen === option.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{option.label}</button>
-                <OptionReadAloudButton text={option.label} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-center"><SubmitButton disabled={settled || !chosen} onClick={submitOption} /></div>
-        </>
-      )}
+      {beside ? null : answers}
     </div>
   );
 }

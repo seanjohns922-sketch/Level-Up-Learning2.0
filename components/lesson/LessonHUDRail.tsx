@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BookOpen, ChevronDown, Dices, Lightbulb } from "lucide-react";
 import { LessonXPBar } from "@/components/lesson/LessonXPBar";
 import { LessonTimer } from "@/components/lesson/LessonTimer";
@@ -45,6 +45,7 @@ export function LessonHUDRail({
   comboCount = 0,
   realmId,
   onLearnSkill,
+  status,
 }: {
   levelNumber?: number;
   correctAnswers: number;
@@ -63,6 +64,9 @@ export function LessonHUDRail({
   realmId?: string;
   /** Opens the lesson's guide; the button only shows when there is one. */
   onLearnSkill?: () => void;
+  /** A short answer message ("Correct! Keep going!") shown in the bar's free middle, so it does
+   *  not push the question down. */
+  status?: ReactNode;
 }) {
   const [hintOpen, setHintOpen] = useState(false);
   const theme = lessonBarTheme(realmId);
@@ -87,9 +91,12 @@ export function LessonHUDRail({
         <div className={comboCount > 0 ? "" : "hidden sm:block"}>
           <ComboCounter count={comboCount} cave={levelNumber === 7} chainLabel={streakName(realmId, levelNumber)} realmId={realmId} />
         </div>
-        <div data-lesson-stats className="hidden sm:block">
+        {/* While an answer message shows, it takes the accuracy tile's place, so the bar stays one row. */}
+        <div data-lesson-stats className={status ? "hidden" : "hidden sm:block"}>
           <LessonMasteryTile accuracy={accuracy} realmId={realmId} />
         </div>
+
+        {status ? <div className="min-w-0 flex-1">{status}</div> : null}
 
         {/* The buttons wrap rather than clip when the bar is narrow, such as the Level 7 side panel. */}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2.5">
