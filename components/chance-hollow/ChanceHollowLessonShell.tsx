@@ -333,6 +333,9 @@ export default function ChanceHollowLessonShell({
           <RealmActiveLessonShell
             realm="chance"
             levelNumber={levelNumber}
+            // Level 5: short screens (a typed answer beside a 2- or 3-bar chart) grew the page until the
+            // lesson bar wrapped to two rows; at 0.9 the bar stays one row on every step (L5 round 5).
+            {...(levelNumber === 5 ? { maxZoom: 0.9 } : {})}
             levelLabel={`Level ${levelNumber}`}
             year={level}
             week={week}

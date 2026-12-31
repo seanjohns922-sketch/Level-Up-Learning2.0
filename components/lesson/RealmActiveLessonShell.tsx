@@ -33,6 +33,7 @@ export function RealmActiveLessonShell({
   focus,
   demoMode = false,
   artworkSrc: artworkOverride,
+  maxZoom,
   onBack,
   children,
 }: {
@@ -47,6 +48,8 @@ export function RealmActiveLessonShell({
   demoMode?: boolean;
   /** Replaces the realm's standard artwork (Starpath missions have their own). */
   artworkSrc?: string;
+  /** The most the page grows to fit the window (FitToScreen); unset keeps the default, 1. */
+  maxZoom?: number;
   onBack: () => void;
   children: ReactNode;
 }) {
@@ -85,7 +88,7 @@ export function RealmActiveLessonShell({
       </div>
 
       {/* Level 2 Number keeps one zoom through the lesson, so the header does not jump size between questions. */}
-      <FitToScreen holdSmallest={realm === "number" && levelNumber === 2}>
+      <FitToScreen holdSmallest={realm === "number" && levelNumber === 2} maxZoom={maxZoom}>
       <header className={`${compact ? "mb-2" : "mb-3"} flex flex-wrap items-center justify-between gap-3 ${isCoreHunt ? "sticky top-0 z-40" : ""}`}>
         <button
           type="button"

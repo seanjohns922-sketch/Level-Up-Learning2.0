@@ -25,7 +25,7 @@ function paddingBelow(element: HTMLElement) {
  * sees the whole question without scrolling on an iPad or laptop. Uses CSS zoom
  * (not a transform) so full-screen overlays and tap positions keep working.
  */
-export function FitToScreen({ children, className = "", holdSmallest = false }: {
+export function FitToScreen({ children, className = "", holdSmallest = false, maxZoom = 1 }: {
   children: ReactNode;
   className?: string;
   /**
@@ -34,16 +34,22 @@ export function FitToScreen({ children, className = "", holdSmallest = false }: 
    * scrolls, as at any zoom.
    */
   holdSmallest?: boolean;
+  /**
+   * Never grow past this. Level 5 Chance Hollow lessons stop at 0.9: above about 0.93 the lesson bar
+   * wraps to two rows, which makes the page taller, so the zoom shrank, the bar unwrapped and the zoom
+   * grew again, flickering between the two (L5 round 5). Every other page keeps the default, 1.
+   */
+  maxZoom?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(holdSmallest ? FIT_MIN_ZOOM : 1);
+  const [zoom, setZoom] = useState(holdSmallest ? FIT_MIN_ZOOM : maxZoom);
 
   useEffect(() => {
     const element = ref.current;
     // Server-side and test renders have no layout to measure; leave the page at full size.
     if (!element || typeof ResizeObserver === "undefined" || typeof requestAnimationFrame === "undefined") return;
     let frame = 0;
-    const start = holdSmallest ? { ...INITIAL_FIT_ZOOM, zoom: FIT_MIN_ZOOM } : INITIAL_FIT_ZOOM;
+    const start = { ...INITIAL_FIT_ZOOM, zoom: holdSmallest ? FIT_MIN_ZOOM : maxZoom };
     let state = start;
     const measure = () => {
       cancelAnimationFrame(frame);
@@ -55,7 +61,8 @@ export function FitToScreen({ children, className = "", holdSmallest = false }: 
         const available = window.innerHeight - top - paddingBelow(element) - BOTTOM_GAP;
         if (natural <= 0 || available <= 0) return;
         // Shrink straight away, grow back only for a real change, and settle if the zoom keeps bouncing (lib/fit-zoom).
-        state = nextFitZoom(state, { fit: fitZoomFor(available, natural), natural, current, now: performance.now(), holdSmallest });
+        // The settled zoom is never above maxZoom, because every fit is capped by it first.
+        state = nextFitZoom(state, { fit: Math.min(maxZoom, fitZoomFor(available, natural)), natural, current, now: performance.now(), holdSmallest });
         setZoom(state.zoom);
       });
     };
@@ -73,7 +80,7 @@ export function FitToScreen({ children, className = "", holdSmallest = false }: 
       observer.disconnect();
       window.removeEventListener("resize", resize);
     };
-  }, [holdSmallest]);
+  }, [holdSmallest, maxZoom]);
 
   return (
     <div ref={ref} data-fit-to-screen className={className} style={zoom < 1 ? { zoom } : undefined}>
