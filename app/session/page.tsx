@@ -9098,6 +9098,9 @@ function SessionPage({
   }
 
   const currentQuiz = quizQuestions[quizIndex];
+  // Level 1 choice questions: three choices in a row, four in two rows (none for other levels).
+  const level1ChoiceCount = quizLevelNumber === 1 && currentQuiz?.kind === "mcq" ? currentQuiz.options?.length ?? 0 : 0;
+  const level1ChoiceColumns = level1ChoiceCount === 3 ? "sm:grid-cols-3" : level1ChoiceCount === 4 ? "sm:grid-cols-2" : "";
   // Ground Number quiz questions with a hands-on way to answer (see lib/ground-hands-on).
   const groundQuiz = isGroundNumberQuiz && currentQuiz ? (currentQuiz as unknown as PrepNumberNexusQuizQuestion) : null;
   const groundHandsOn = groundQuiz ? groundQuizHandsOn(groundQuiz) : null;
@@ -9572,7 +9575,8 @@ function SessionPage({
             {quizQuestions.length ? (
               <div
                 className={[
-                  "-mx-3 -mt-5 mb-6 border-t px-3 pt-3 pb-4 sm:-mx-6 sm:-mt-7 sm:px-6",
+                  // Ground and Level 1: progress and badges share one row, so the question gets the room.
+                  quizLevelNumber <= 1 ? "-mx-3 -mt-5 mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t px-3 pt-3 pb-3 sm:-mx-6 sm:-mt-7 sm:px-6" : "-mx-3 -mt-5 mb-6 border-t px-3 pt-3 pb-4 sm:-mx-6 sm:-mt-7 sm:px-6",
                   isMeasurementRealm ? "border-yellow-900/20" : "border-teal-300/15",
                 ].join(" ")}
                 style={isMeasurementRealm ? {
@@ -9594,7 +9598,7 @@ function SessionPage({
                   // Only answered questions (or the current one) can be revisited; no skipping ahead.
                   onJump={(index) => { if (index === quizIndex || isQuestionAnswered(quizQuestions[index])) setQuizIndex(index); }}
                 />
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className={`flex items-center gap-2 ${quizLevelNumber <= 1 ? "ml-auto shrink-0" : "mt-3 flex-wrap"}`}>
                   {currentQuiz?.lessonTag ? (
                     <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.1em] text-white">
                       Lesson {currentQuiz.lessonTag}
@@ -10328,7 +10332,8 @@ function SessionPage({
                     />
                   ) : (currentQuiz?.kind === "audio" ||
                     currentQuiz?.kind === "mcq") && !(groundQuiz && groundQuizOwnsAnswer(groundQuiz)) ? (
-                    <div className={isModernNumberQuiz ? "grid gap-3 sm:grid-cols-2" : "grid gap-2"}>
+                    // Level 1: choices side by side (three in a row, four in two rows), so a picture question's choices and Next stay on an iPad screen.
+                    <div className={isModernNumberQuiz ? "grid gap-3 sm:grid-cols-2" : level1ChoiceColumns ? `grid gap-2 ${level1ChoiceColumns}` : "grid gap-2"}>
                       {currentQuiz.kind === "audio" ? (
                         <button
                           type="button"
@@ -10408,7 +10413,7 @@ function SessionPage({
                               return next;
                             })
                           }
-                          className="justify-self-start rounded-xl border border-border bg-card px-3 py-2 text-sm font-bold text-muted-foreground transition hover:border-trust-blue/40 hover:text-foreground"
+                          className={`justify-self-start rounded-xl border border-border bg-card px-3 py-2 text-sm font-bold text-muted-foreground transition hover:border-trust-blue/40 hover:text-foreground ${level1ChoiceColumns ? "col-span-full" : ""}`}
                         >
                           Clear Answer
                         </button>
