@@ -19,7 +19,7 @@ const year6Rows: ProgramRow[] = [
     activity: "Decimals are precise numbers. Read, build, and compare decimals to thousandths.",
     curriculum: ["AC9M6N04"],
     activities: [
-      makeActivity("multiple_choice", 1, {
+      makeActivity("typed_response", 1, {
         mode: "y6_decimal_place_value_fluency",
         rotationRole: "fast_thinking",
       }),
@@ -227,9 +227,9 @@ const year6Rows: ProgramRow[] = [
   },
   {
     week: 4,
-    focus: "Add and subtract integers by reasoning about movement on the number line",
+    focus: "Move along the number line across zero, right to increase and left to decrease",
     lesson: 2,
-    topic: "Operations with Integers",
+    topic: "Moving Along the Number Line",
     activity: "Start at the first number, move right to increase, and move left to decrease.",
     curriculum: ["AC9M6N01"],
     activities: [
@@ -413,10 +413,10 @@ const year6Rows: ProgramRow[] = [
   },
   {
     week: 9,
-    weekTopic: "Rational Number Connections",
+    weekTopic: "Review: Fractions, Decimals & Percentages",
     focus: "Compare fractions and decimals using equivalent representations",
     lesson: 1,
-    topic: "Compare Fractions and Decimals",
+    topic: "Review: Compare Fractions and Decimals",
     activity: "Use place value and equivalence to compare rational numbers accurately.",
     curriculum: ["AC9M6N03", "AC9M6N04"],
     activities: [
@@ -427,10 +427,10 @@ const year6Rows: ProgramRow[] = [
   },
   {
     week: 9,
-    focus: "Find fractions, decimals and percentages of quantities",
+    focus: "Review finding percentages of quantities",
     lesson: 2,
-    topic: "Find Parts of Quantities",
-    activity: "Choose an efficient fraction, decimal or percentage form and calculate the required part.",
+    topic: "Review: Percentages of Quantities",
+    activity: "Review Week 7: use benchmark percentages to find a percentage of a quantity.",
     curriculum: ["AC9M6N07"],
     activities: [
       makeActivity("typed_response", 1, { mode: "y6_percent_benchmark", rotationRole: "fast_thinking" }),
@@ -442,7 +442,7 @@ const year6Rows: ProgramRow[] = [
     week: 9,
     focus: "Approximate rational-number results and judge reasonableness",
     lesson: 3,
-    topic: "Approximate and Check",
+    topic: "Review: Estimate and Check",
     activity: "Select useful benchmarks, estimate results, and identify unreasonable answers.",
     curriculum: ["AC9M6N08"],
     activities: [
@@ -453,10 +453,10 @@ const year6Rows: ProgramRow[] = [
   },
   {
     week: 10,
-    weekTopic: "Integers & Coordinates",
+    weekTopic: "Review: Integers, then Coordinates",
     focus: "Order and compare positive and negative integers",
     lesson: 1,
-    topic: "Order Integers",
+    topic: "Review: Order Integers",
     activity: "Locate, compare, and order integers using distance and direction from zero.",
     curriculum: ["AC9M6N01"],
     activities: [
@@ -469,7 +469,7 @@ const year6Rows: ProgramRow[] = [
     week: 10,
     focus: "Interpret integers in practical contexts",
     lesson: 2,
-    topic: "Integers in Context",
+    topic: "Review: Integers in Context",
     activity: "Interpret signed values and changes in temperature, elevation and financial contexts.",
     curriculum: ["AC9M6N01"],
     activities: [
@@ -493,10 +493,10 @@ const year6Rows: ProgramRow[] = [
   },
   {
     week: 11,
-    weekTopic: "Financial Decisions",
+    weekTopic: "Review: Financial Decisions",
     focus: "Calculate and compare percentage discounts",
     lesson: 1,
-    topic: "Discount Decisions",
+    topic: "Review: Discount Decisions",
     activity: "Calculate sale prices and compare single and successive discounts accurately.",
     curriculum: ["AC9M6N07", "AC9M6N08", "AC9M6N09"],
     activities: [
@@ -509,7 +509,7 @@ const year6Rows: ProgramRow[] = [
     week: 11,
     focus: "Compare unit rates and best-buy options",
     lesson: 2,
-    topic: "Unit Rates & Best Buys",
+    topic: "Review: Unit Rates & Best Buys",
     activity: "Build equivalent unit rates and use them to justify the best-value decision.",
     curriculum: ["AC9M6N08", "AC9M6N09"],
     activities: [
@@ -522,7 +522,7 @@ const year6Rows: ProgramRow[] = [
     week: 11,
     focus: "Interpret and communicate a financial model",
     lesson: 3,
-    topic: "Justify a Financial Decision",
+    topic: "Review: Justify a Financial Decision",
     activity: "Interpret constraints, compare options, and communicate a defensible financial conclusion.",
     curriculum: ["AC9M6N09"],
     activities: [

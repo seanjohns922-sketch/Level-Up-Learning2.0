@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { CartesianGridVisualData } from "@/data/activities/year2/lessonEngine";
 import { integerTicks } from "@/lib/number-line-scale";
 
@@ -35,6 +36,8 @@ export default function CartesianGridVisual({
   selectedPoint?: { x: number; y: number } | null;
   onPointSelect?: (point: { x: number; y: number }) => void;
 }) {
+  // Keyboard plotting: the arrow keys move a ring from point to point, Enter or Space places it.
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const xTicks = integerTicks(visual.xMin, visual.xMax);
   const yTicks = integerTicks(visual.yMin, visual.yMax);
   const zeroX = toSvgX(0, visual.xMin, visual.xMax);
@@ -81,6 +84,29 @@ export default function CartesianGridVisual({
     onPointSelect({ x: snappedX, y: snappedY });
   }
 
+  function handleGridKeyDown(event: React.KeyboardEvent<SVGSVGElement>) {
+    if (!interactive || !onPointSelect) return;
+    const from = cursor ?? selectedPoint ?? { x: 0, y: 0 };
+    const step: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    const move = step[event.key];
+    if (move) {
+      event.preventDefault();
+      setCursor({
+        x: Math.max(visual.xMin, Math.min(visual.xMax, from.x + move[0])),
+        y: Math.max(visual.yMin, Math.min(visual.yMax, from.y + move[1])),
+      });
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onPointSelect(from);
+      setCursor(from);
+    }
+  }
+  const cursorPosition = interactive && cursor
+    ? { px: toSvgX(cursor.x, visual.xMin, visual.xMax), py: toSvgY(cursor.y, visual.yMin, visual.yMax) }
+    : null;
+  // Lettered points are named by their letters only, so a numbered badge does not label them twice.
+  const lettered = visual.points.some((point) => Boolean(point.label));
+
   return (
     <div className="mt-5 rounded-2xl border border-cyan-100 bg-cyan-50 px-4 py-5 sm:px-5 sm:py-6">
       <div className="flex min-h-[3.75rem] flex-wrap items-start justify-between gap-3">
@@ -102,13 +128,22 @@ export default function CartesianGridVisual({
       </div>
 
       <div className="mt-5 flex justify-center">
-        <div className="w-full max-w-[25rem] min-w-0">
+        <div className={`w-full min-w-0 ${interactive ? "max-w-[30rem]" : "max-w-[25rem]"}`}>
           <div className="rounded-[28px] border border-cyan-300 bg-slate-950 p-3 sm:p-4 shadow-[0_0_30px_rgba(34,211,238,0.12)]">
             <div className="aspect-square w-full">
               <svg
                 viewBox={`0 0 ${SIZE} ${SIZE}`}
-                className="block h-auto w-full overflow-visible"
+                className="block h-auto w-full overflow-visible rounded-[18px] focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300"
                 preserveAspectRatio="xMidYMid meet"
+                {...(interactive
+                  ? {
+                      tabIndex: 0,
+                      role: "application",
+                      "aria-label": "Coordinate grid. Use the arrow keys to move, then press Enter to place the point.",
+                      onKeyDown: handleGridKeyDown,
+                      onFocus: () => setCursor((current) => current ?? selectedPoint ?? { x: 0, y: 0 }),
+                    }
+                  : {})}
               >
             <defs>
               <pattern
@@ -282,9 +317,11 @@ export default function CartesianGridVisual({
               <g key={`${point.x}-${point.y}-${index}`}>
                 <circle cx={point.px} cy={point.py} r="8" fill="rgba(6,182,212,0.95)" />
                 <circle cx={point.px} cy={point.py} r="16" fill="rgba(34,211,238,0.18)" />
-                <text x={point.px} y={point.py + 3} textAnchor="middle" className="fill-slate-950 text-[10px] font-black">
-                  {index + 1}
-                </text>
+                {lettered ? null : (
+                  <text x={point.px} y={point.py + 3} textAnchor="middle" className="fill-slate-950 text-[10px] font-black">
+                    {index + 1}
+                  </text>
+                )}
                 {point.label ? (
                   <text x={point.px + 10} y={point.py - 10} className="fill-cyan-100 text-[10px] font-black">
                     {point.label}
@@ -337,6 +374,19 @@ export default function CartesianGridVisual({
                   strokeWidth="2"
                 />
               </g>
+            ) : null}
+
+            {cursorPosition ? (
+              <circle
+                cx={cursorPosition.px}
+                cy={cursorPosition.py}
+                r="13"
+                fill="none"
+                stroke="rgba(250,204,21,0.95)"
+                strokeWidth="2.5"
+                strokeDasharray="4 3"
+                pointerEvents="none"
+              />
             ) : null}
 
                 <text
