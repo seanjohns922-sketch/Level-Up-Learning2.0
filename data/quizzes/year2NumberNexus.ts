@@ -306,13 +306,16 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const a = [8, 11, 13, 15, 17][index]!;
       const b = [6, 7, 9, 8, 5][index]!;
       const total = a + b;
-      // Every set has four facts; each wrong set has exactly one false fact, so the child checks them all.
-      const family = (facts: string[]) => facts.join("; ");
-      return choice(questionId, lesson, `Which set is the complete fact family for ${a}, ${b} and ${total}?`, family([`${a} + ${b} = ${total}`, `${b} + ${a} = ${total}`, `${total} - ${a} = ${b}`, `${total} - ${b} = ${a}`]), [
-        family([`${a} + ${b} = ${total}`, `${b} + ${a} = ${total}`, `${total} - ${a} = ${b}`, `${total} - ${b} = ${b}`]),
-        family([`${a} + ${b} = ${total}`, `${b} - ${a} = ${total}`, `${total} - ${a} = ${b}`, `${total} - ${b} = ${a}`]),
-        family([`${a} + ${b} = ${total}`, `${b} + ${a} = ${total}`, `${a} - ${b} = ${total}`, `${total} - ${b} = ${a}`]),
-      ]);
+      // Typed, like the lesson: one fact is given, and the child finishes another fact from the same family.
+      const items = [
+        { known: `${a} + ${b} = ${total}`, missing: `${total} - ${a} = __`, answer: b },
+        { known: `${a} + ${b} = ${total}`, missing: `${b} + __ = ${total}`, answer: a },
+        { known: `${total} - ${b} = ${a}`, missing: `__ + ${b} = ${total}`, answer: a },
+        { known: `${b} + ${a} = ${total}`, missing: `${total} - __ = ${a}`, answer: b },
+        { known: `${total} - ${a} = ${b}`, missing: `__ - ${b} = ${a}`, answer: total },
+      ];
+      const item = items[index]!;
+      return typed(questionId, lesson, `${item.known} is in a fact family. Enter the missing number: ${item.missing}`, item.answer);
     }
     if (week === 7 && lesson === 3) {
       const total = [24, 31, 38, 42, 49][index]!;
@@ -384,7 +387,10 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     if (week === 9 && lesson === 2) {
       const groupCount = [6, 3, 4, 5, 2][index]!;
       const groupSize = [2, 5, 10, 2, 10][index]!;
-      return choice(questionId, lesson, "Which multiplication sentence matches the array?", `${groupCount} × ${groupSize} = ${groupCount * groupSize}`, [`${groupCount} + ${groupSize} = ${groupCount * groupSize}`, `${groupCount * groupSize} ÷ ${groupSize} = ${groupSize}`, `${groupCount} × ${groupCount} = ${groupCount * groupSize}`], rows(groupCount, groupSize));
+      // Typed, like the lesson: the child reads rows and columns from the array to finish the sentence.
+      return index % 2 === 0
+        ? typed(questionId, lesson, `Enter the missing number to match the array: ${groupCount} × ${groupSize} = __`, groupCount * groupSize, rows(groupCount, groupSize))
+        : typed(questionId, lesson, `Enter the missing number to match the array: __ × ${groupSize} = ${groupCount * groupSize}`, groupCount, rows(groupCount, groupSize));
     }
     if (week === 9 && lesson === 3) {
       const groups = [3, 4, 5, 7, 3][index]!;

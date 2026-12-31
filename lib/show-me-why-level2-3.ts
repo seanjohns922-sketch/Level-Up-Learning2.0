@@ -480,7 +480,11 @@ const QUIZ: [RegExp, (m: RegExpExecArray, q: NumberQuizQuestion, answer: string)
     return back ? show(jumps(a, [a - round, a - b]), `${b} is ${back} less than ${round}. ${a} − ${round} = ${a - round}, then add ${back} back: ${a - b}.`) : splitSum(a, b, "-");
   }],
   [/^Which subtraction fact belongs to (\d+) \+ (\d+) = (\d+)\?$/, (m) => show({ kind: "factFamily", whole: Number(m[3]), parts: [Number(m[1]), Number(m[2])], op: "+", sentences: [`${m[1]} + ${m[2]} = ${m[3]}`, `${m[3]} - ${m[1]} = ${m[2]}`, `${m[3]} - ${m[2]} = ${m[1]}`] }, `Start with the whole, ${m[3]}, and take away one part: the other part is left.`)],
-  [/^Which set is the complete fact family for (\d+), (\d+) and (\d+)\?$/, (m, _q, answer) => show({ kind: "factFamily", whole: Number(m[3]), parts: [Number(m[1]), Number(m[2])], op: "+", sentences: answer.split(";").map((x) => x.trim()) }, `Two addition facts and two subtraction facts, all with ${m[1]}, ${m[2]} and ${m[3]}.`)],
+  [/^(\d+) ([+-]) (\d+) = (\d+) is in a fact family\. Enter the missing number:/, (m) => {
+    const [x, y, z] = [Number(m[1]), Number(m[3]), Number(m[4])];
+    const [whole, a, b] = m[2] === "+" ? [z, x, y] : [x, z, y];
+    return show({ kind: "factFamily", whole, parts: [a, b], op: "+", sentences: [`${a} + ${b} = ${whole}`, `${b} + ${a} = ${whole}`, `${whole} - ${a} = ${b}`, `${whole} - ${b} = ${a}`] }, `${a}, ${b} and ${whole} are one family: the two parts add to ${whole}, and ${whole} take away one part leaves the other.`);
+  }],
   [/^(\d+) game pieces include (\d+) blue pieces(?: and (\d+) another colour)?\./, (m) => { const whole = Number(m[1]), blue = Number(m[2]); return show(bar(blue, whole - blue, "b").plan, `The whole is ${whole}. ${whole} − ${blue} = ${whole - blue}, and ${blue} + ${whole - blue} = ${whole} checks it.`); }],
   [/^Count (forward|back) (\d+) steps by (\d+) from (\d+)\.$/, (m) => { const dir = m[1] === "forward" ? 1 : -1, steps = Number(m[2]), by = Number(m[3]), from = Number(m[4]); const stops = Array.from({ length: steps }, (_, i) => from + dir * by * (i + 1)); return show(jumps(from, stops), `Start at ${from} and jump ${m[1] === "forward" ? "on" : "back"} ${by} each time: ${then(stops)}.`); }],
   [/^Enter the missing number: ([\d, _]+)\.$/, (m, _q, answer) => { const seq = m[1].split(",").map((x) => (x.trim() === "__" ? Number(answer) : Number(x))); return show(jumps(seq[0], seq.slice(1), { land: Number(answer) }), `It changes by ${Math.abs(seq[1] - seq[0])} each time: ${then(seq)}.`); }],
@@ -529,7 +533,7 @@ function quizRows(q: NumberQuizQuestion, answer: string): ShowMeWhy | null {
   const rows: number[] = q.visual?.rows ?? [];
   if (!rows.length || rows.some((r) => r !== rows[0])) return null;
   const each = /in each (row|group)|in 1\/\d+ of|reverses the double|division fact checks/.test(q.prompt);
-  const groups = /How many groups/.test(q.prompt);
+  const groups = /How many groups|: __ ×/.test(q.prompt);
   const why = rowsOf(rows.length, rows[0], each ? "each" : groups ? "groups" : "total", /row|array/.test(q.prompt) ? "row" : "group", /matches \d+( \+ \d+)+\?$/.test(q.prompt) ? { sentence: true } : {});
   return why && /× \d+ = \d+|÷ \d+ = \d+/.test(answer) ? show(why.plan, `${why.say} ${answer}.`) : why;
 }
