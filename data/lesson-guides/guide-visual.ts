@@ -8,6 +8,8 @@ export type GuideVisual =
   | { kind: "ruler"; length: number; end: number; start?: number; label?: string }
   | { kind: "gauge"; tool: "scale" | "jug"; max: number; step: number; value: number; unit: string }
   | { kind: "angle"; degrees: number; protractor?: boolean; label?: string; /** The label's size in drawing units (14 when not set), for an angle drawn small. */ labelSize?: number }
+  /** Two straight lines crossing: `degrees` is one angle; its opposite equals it and the two beside it are 180° − degrees. `labels` go round from it. */
+  | { kind: "crossAngles"; degrees: number; labels: [string, string, string, string] }
   /** plain: no axes or numbers, a bare dot grid like the Level 1 shape workshop. */
   | { kind: "grid"; min: number; max: number; points?: { x: number; y: number; label?: string }[]; shapes?: { points: [number, number][]; dashed?: boolean; label?: string }[]; mirror?: { axis: "x" | "y"; at: number }; plain?: boolean }
   /** plain: no column letters or row numbers, like the unlabelled Level 1 route boards; `say` is a mark's spoken name. */
@@ -124,6 +126,7 @@ export function guideVisualSpeech(v: GuideVisual): string {
     case "clock": return `A clock showing ${timeSaid(v.hour, v.minute)}.`;
     case "ruler": return `A ruler in centimetres. ${v.label ?? "The object"} starts at ${v.start ?? 0} and ends at ${v.end}.`;
     case "gauge": return v.tool === "scale" ? `A scale up to ${v.max} ${v.unit}, marked every ${v.step}. The needle points to ${v.value} ${v.unit}.` : `A measuring jug up to ${v.max} ${v.unit}, marked every ${v.step}. The water reaches ${v.value} ${v.unit}.`;
+    case "crossAngles": return `Two straight lines crossing, with angles labelled ${v.labels.join(", ")}.`;
     case "angle": return `${v.protractor ? "A protractor measuring an angle" : "An angle"} of ${v.degrees} degrees${v.label ? `, labelled ${v.label}` : ""}.`;
     case "grid": if (v.plain) return v.shapes?.length ? `A drawing on a dot grid: ${v.shapes.map((s) => s.label ?? "a shape").join(", ")}.` : `A dot grid with ${plural(v.points?.length ?? 0, "corner")} marked.`;
       return `A coordinate grid from ${said(v.min)} to ${said(v.max)}. ${(v.points ?? []).map((p) => `${p.label ?? "A point"} at ${said(p.x)}, ${said(p.y)}`).join(". ")}${v.shapes?.length ? `. ${v.shapes.map((s) => `${s.label ?? (s.dashed ? "The image" : "A shape")} with corners ${s.points.map(([x, y]) => `${said(x)}, ${said(y)}`).join("; ")}`).join(". ")}` : ""}${v.mirror ? `. A mirror line on ${v.mirror.axis} = ${v.mirror.at}` : ""}.`;

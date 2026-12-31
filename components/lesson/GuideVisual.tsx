@@ -76,6 +76,18 @@ function Angle({ v }: { v: Extract<Visual, { kind: "angle" }> }) {
   </Svg>;
 }
 
+/** Two straight lines crossing (vertically opposite angles): the given angle and its opposite in one colour, the pair beside them in another. */
+function CrossAngles({ v }: { v: Extract<Visual, { kind: "crossAngles" }> }) {
+  const c = { x: 150, y: 110 }, len = 120, tilt = 15, P = (deg: number, r: number) => ({ x: c.x + r * Math.cos((-deg * Math.PI) / 180), y: c.y + r * Math.sin((-deg * Math.PI) / 180) });
+  const bounds = [tilt, tilt + v.degrees, tilt + 180, tilt + 180 + v.degrees, tilt + 360];
+  const end = (deg: number) => P(deg, len);
+  return <Svg w={300} h={220} v={v}>
+    {[0, 1].map((i) => { const a = end(bounds[i]!), b = end(bounds[i]! + 180); return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={INK} strokeWidth={4} strokeLinecap="round" />; })}
+    {v.labels.map((label, i) => { const a1 = bounds[i]!, a2 = bounds[i + 1]!, r = 30, s1 = P(a1, r), s2 = P(a2, r), mid = P((a1 + a2) / 2, 56), tone = i % 2 === 0 ? WARM : ACCENT; return <g key={i}><path d={`M${s1.x} ${s1.y} A${r} ${r} 0 0 0 ${s2.x} ${s2.y}`} fill="none" stroke={tone} strokeWidth={2.5} /><T x={mid.x} y={mid.y + 5} fill={tone} fontWeight={700} fontSize={15}>{label}</T></g>; })}
+    <circle cx={c.x} cy={c.y} r={5} fill={INK} />
+  </Svg>;
+}
+
 function Grid({ v }: { v: Extract<Visual, { kind: "grid" }> }) {
   const n = v.max - v.min, S = Math.min(28, 260 / n), P = 26, W = P * 2 + n * S, X = (x: number) => P + (x - v.min) * S, Y = (y: number) => P + (v.max - y) * S;
   return <Svg w={W} h={W} v={v}>
@@ -230,6 +242,7 @@ export default function GuideVisual({ visual, step = null }: { visual: Visual; s
     case "ruler": return <Ruler v={visual} />;
     case "gauge": return <Gauge v={visual} />;
     case "angle": return <Angle v={visual} />;
+    case "crossAngles": return <CrossAngles v={visual} />;
     case "grid": return <Grid v={visual} />;
     case "gridRef": return <GridRef v={visual} />;
     case "shapes": return <Shapes v={visual} />;

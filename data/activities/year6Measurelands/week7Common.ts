@@ -69,9 +69,8 @@ export function convertThenSolve(): InvestigationTask {
 }
 
 /** Lesson 1: Professor Gauge used the wrong maths; name the mistake. */
-export function gaugeStrategy(): ToolTask {
+export function gaugeStrategy(fence = randInt(2) === 0): ToolTask {
   const L = choose([8, 9, 12]), W = choose([4, 5, 6]), area = L * W, per = 2 * (L + W);
-  const fence = randInt(2) === 0;
   const label = fence ? `${area} m of fence` : `${per} m² of turf`;
   const right = fence ? "He found the area, not the perimeter" : "He found the perimeter, not the area";
   return {
@@ -87,18 +86,22 @@ export function gaugeStrategy(): ToolTask {
 }
 
 /** Lesson 1 (and its quiz): Professor Gauge forgot to change to one unit first. */
-export function gaugeConvert(): ToolTask {
-  const job = choose([
-    { total: 2, big: "m", small: "cm", f: 100, piece: 25, thing: "bows from a 2 m ribbon, each 25 cm" },
-    { total: 3, big: "L", small: "mL", f: 1000, piece: 250, thing: "cups from a 3 L jug, each 250 mL" },
-    { total: 4, big: "kg", small: "g", f: 1000, piece: 500, thing: "bags from a 4 kg sack, each 500 g" },
-    { total: 1.5, big: "m", small: "cm", f: 100, piece: 30, thing: "pieces from a 1.5 m plank, each 30 cm" },
-  ]);
+// Each Gauge's-division job has its own picture of what is measured: a length, a liquid or a mass.
+const GAUGE_CONVERT_JOBS = [
+  { total: 2, big: "m", small: "cm", f: 100, piece: 25, thing: "bows from a 2 m ribbon, each 25 cm", icon: "m-tape" },
+  { total: 3, big: "L", small: "mL", f: 1000, piece: 250, thing: "cups from a 3 L jug, each 250 mL", icon: "m-capacity" },
+  { total: 4, big: "kg", small: "g", f: 1000, piece: 500, thing: "bags from a 4 kg sack, each 500 g", icon: "m-mass" },
+  { total: 1.5, big: "m", small: "cm", f: 100, piece: 30, thing: "pieces from a 1.5 m plank, each 30 cm", icon: "m-tape" },
+] as const;
+export const GAUGE_CONVERT_COUNT = GAUGE_CONVERT_JOBS.length;
+
+export function gaugeConvert(jobIndex = randInt(GAUGE_CONVERT_JOBS.length)): ToolTask {
+  const job = GAUGE_CONVERT_JOBS[jobIndex % GAUGE_CONVERT_JOBS.length]!;
   const count = (job.total * job.f) / job.piece;
   const right = "He forgot to change to one unit first";
   return {
     // Gauge divides the right way round (total ÷ piece) but with mixed units, so forgetting to convert is his only slip.
-    kind: "toolChoice", scene: "whyBad", wrongTool: { label: `${job.total} ÷ ${job.piece}`, iconKey: "m-convert" },
+    kind: "toolChoice", scene: "whyBad", wrongTool: { label: `${job.total} ÷ ${job.piece}`, iconKey: job.icon },
     reasonOptions: shuffle([right, "He should have added the two numbers", "He divided the wrong way round"]),
     correctReason: right,
     prompt: `How many ${job.thing}? Professor Gauge worked out ${job.total} ÷ ${job.piece}. What went wrong?`,
@@ -108,16 +111,26 @@ export function gaugeConvert(): ToolTask {
   };
 }
 
-/** Lesson 2 (and its quiz): Professor Gauge's number is right but its unit is wrong. */
-export function gaugeUnit(): ToolTask {
-  const a = choose([6, 8, 9, 12]), b = choose([3, 4, 5]);
-  const job = choose([
-    { label: `${a * b} m`, story: `A rug is ${a} m long and ${b} m wide. Professor Gauge says it covers ${a * b} m of floor.`, right: "Floor covered is an area, so it is in m²", wrongs: ["He should have added the two sides", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} m², an area.` },
-    { label: `${2 * (a + b)} m²`, story: `A track is ${a} m long and ${b} m wide. Professor Gauge says one lap is ${2 * (a + b)} m².`, right: "A distance around is in m, not m²", wrongs: ["He should have multiplied the sides", "He forgot to change to one unit first"], fix: `${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m, a distance.` },
-    { label: `${a * b} kg`, story: `${a} buckets each pour ${b} L into a tank. Professor Gauge says the tank holds ${a * b} kg.`, right: "Water poured in is a capacity, in L", wrongs: ["He should have added the two numbers", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} L of water.` },
-  ]);
+/**
+ * Professor Gauge's number is right but its unit is wrong (Lesson 2 and its quiz). Each job is its own
+ * scenario, and its picture shows the unit Gauge wrote, so it matches the card without naming the fix.
+ */
+const GAUGE_UNIT_JOBS: ReadonlyArray<(a: number, b: number) => { label: string; icon: string; story: string; right: string; wrongs: [string, string]; fix: string }> = [
+  (a, b) => ({ label: `${a * b} m`, icon: "m-tape", story: `A rug is ${a} m long and ${b} m wide. Professor Gauge says it covers ${a * b} m of floor.`, right: "Floor covered is an area, so it is in m²", wrongs: ["He should have added the two sides", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} m², an area.` }),
+  (a, b) => ({ label: `${2 * (a + b)} m²`, icon: "m-area", story: `A track is ${a} m long and ${b} m wide. Professor Gauge says one lap is ${2 * (a + b)} m².`, right: "A distance around is in m, not m²", wrongs: ["He should have multiplied the sides", "He forgot to change to one unit first"], fix: `${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m, a distance.` }),
+  (a, b) => ({ label: `${a * b} m`, icon: "m-tape", story: `${a} buckets each pour ${b} L into a tank. Professor Gauge says the tank holds ${a * b} m of water.`, right: "Water poured in is a capacity, in L", wrongs: ["He should have added the two numbers", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} L of water.` }),
+  (a, b) => ({ label: `${a * b} L`, icon: "m-capacity", story: `${a} boxes each weigh ${b} kg. Professor Gauge says the boxes weigh ${a * b} L altogether.`, right: "Weight is a mass, so it is in kg", wrongs: ["He should have added the two numbers", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} kg altogether.` }),
+  (a, b) => ({ label: `${a * b} km`, icon: "m-tape", story: `A bus trip has ${a} stops, ${b} minutes apart. Professor Gauge says the trip takes ${a * b} km.`, right: "How long a trip takes is a time, in minutes", wrongs: ["He should have added the two numbers", "He forgot to change to one unit first"], fix: `${a} × ${b} = ${a * b} minutes.` }),
+];
+export const GAUGE_UNIT_COUNT = GAUGE_UNIT_JOBS.length;
+
+export function gaugeUnit(jobIndex = randInt(GAUGE_UNIT_JOBS.length)): ToolTask {
+  let a = choose([6, 8, 9, 12]), b = choose([3, 4, 5]);
+  // A 6 m × 3 m track has an area and a perimeter of 18, which would blur what went wrong.
+  while (a * b === 2 * (a + b)) { a = choose([6, 8, 9, 12]); b = choose([3, 4, 5]); }
+  const job = GAUGE_UNIT_JOBS[jobIndex % GAUGE_UNIT_JOBS.length]!(a, b);
   return {
-    kind: "toolChoice", scene: "whyBad", wrongTool: { label: job.label, iconKey: "m-convert" },
+    kind: "toolChoice", scene: "whyBad", wrongTool: { label: job.label, iconKey: job.icon },
     reasonOptions: shuffle([job.right, ...job.wrongs]),
     correctReason: job.right,
     prompt: `${job.story} What went wrong?`,
@@ -134,7 +147,8 @@ export function unitThenSolve(): InvestigationTask {
     { title: "The Running Track", emoji: "🏃", fact: (a: number, b: number) => `A track is ${a} m long and ${b} m wide. You run once around the edge.`, ask: "How far do you run?", unit: "m", units: ["m", "m²", "L"], calc: (a: number, b: number) => 2 * (a + b), wrong: (a: number, b: number) => a * b, why: (a: number, b: number) => `A distance is in metres: ${a} + ${b} + ${a} + ${b} = ${2 * (a + b)} m.` },
     { title: "The Fish Tank", emoji: "🐠", fact: (a: number, b: number) => `${a} buckets each pour ${b} L into a tank.`, ask: "How much water is in the tank?", unit: "L", units: ["L", "kg", "m²"], calc: (a: number, b: number) => a * b, wrong: (a: number, b: number) => a + b, why: (a: number, b: number) => `Water is a capacity, in litres: ${a} × ${b} = ${a * b} L.` },
   ]);
-  const a = choose([6, 8, 9, 12]), b = choose([3, 4, 5]);
+  let a = choose([6, 8, 9, 12]), b = choose([3, 4, 5]);
+  while (a * b === 2 * (a + b)) { a = choose([6, 8, 9, 12]); b = choose([3, 4, 5]); }
   const answer = job.calc(a, b), other = job.wrong(a, b);
   return two(job.title, job.emoji, "Right Unit, Right Answer", [job.fact(a, b)],
     { q: "Which unit should the answer be in?", strategy: "Plan", options: job.units, answer: job.unit },
@@ -202,5 +216,38 @@ export function towerInvestigation(): InvestigationTask {
       { q: "How much border goes around the square base?", strategy: "Perimeter", options: shuffle([`${base * 4} m`, `${barea} m`, `${base * 2} m`]), answer: `${base * 4} m` },
     ],
     feedback: { correct: "Tower complete — you're a Master of Measurelands!", wrong: "Choose the right maths for each part." },
+  };
+}
+// The School Garden and Sports Day also mix strands, so Lesson 3 and its quiz have five different
+// investigations and the quiz never repeats one.
+export function gardenInvestigation(): InvestigationTask {
+  const [L, W] = choose([[4, 2], [4, 3], [5, 2], [5, 3], [7, 2], [7, 3]] as const), area = L * W, per = 2 * (L + W);
+  const can = choose([8, 9, 10]), fills = choose([3, 4]), litres = can * fills, hose = choose([12, 15, 20]);
+  return {
+    kind: "investigation", title: "Plan the School Garden", emoji: "🌿", badgeLabel: "Master Engineer Challenge",
+    prompt: "Plan the school garden.",
+    facts: [`Garden bed: ${L} m × ${W} m rectangle`, `Watering can: ${can} L, filled ${fills} times a week`, `Hose: ${hose} m long`],
+    parts: [
+      { q: "How much mulch covers the garden bed?", strategy: "Area", options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
+      { q: "How many litres of water does the bed get each week?", strategy: "Capacity", options: shuffle([`${litres} L`, `${can + fills} L`, `${litres + can} L`]), answer: `${litres} L` },
+      { q: `The hose is ${hose} m long. How many centimetres is that?`, strategy: "Convert", options: shuffle([`${hose * 100} cm`, `${hose * 10} cm`, `${hose * 1000} cm`]), answer: `${hose * 100} cm` },
+    ],
+    feedback: { correct: "Garden planned!", wrong: "Choose the right maths for each part." },
+  };
+}
+export function sportsInvestigation(): InvestigationTask {
+  const start = 9 * 60 + choose([0, 30]), dur = choose([150, 180, 210]), end = start + dur;
+  const laps = choose([5, 10]), km = (laps * 400) / 1000;
+  const bottles = choose([4, 6]), ml = 500, litres = (bottles * ml) / 1000;
+  return {
+    kind: "investigation", title: "Run the Sports Day", emoji: "🏅", badgeLabel: "Master Engineer Challenge",
+    prompt: "Run the sports day.",
+    facts: [`Races start at ${fmt12(start)} and run for ${fmtDur(dur)}`, `The track is 400 m around; the long run is ${laps} laps`, `Each team gets ${bottles} drink bottles of ${ml} mL`],
+    parts: [
+      { q: "What time do the races finish?", strategy: "Time", options: shuffle([fmt12(end), fmt12(end + 30), fmt12(start + 60)]), answer: fmt12(end) },
+      { q: "How many kilometres is the long run?", strategy: "Convert", options: shuffle([`${km} km`, `${km * 10} km`, `${laps} km`]), answer: `${km} km` },
+      { q: "How many litres of drink does each team get?", strategy: "Capacity", options: shuffle([`${litres} L`, `${litres * 10} L`, `${bottles} L`]), answer: `${litres} L` },
+    ],
+    feedback: { correct: "Sports day ready!", wrong: "Choose the right maths for each part." },
   };
 }

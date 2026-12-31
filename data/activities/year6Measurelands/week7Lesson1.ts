@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { areaOrPerimeterSolve, convertThenSolve, gaugeStrategy, gaugeConvert } from "@/data/activities/year6Measurelands/week7Common";
+import { areaOrPerimeterSolve, convertThenSolve, gaugeStrategy, gaugeConvert, GAUGE_CONVERT_COUNT, shuffle } from "@/data/activities/year6Measurelands/week7Common";
 import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 1 — "Choose the Strategy" ─────────
@@ -33,12 +33,14 @@ export function resetY6MeasurelandsWeek7Lesson1TaskSessionState() {
 }
 
 // The quiz shows Professor Gauge's finished answer with no strategy chips, and the child names what went wrong.
+// No scenario repeats: the fence and the turf once each, then three different division jobs.
 export function buildY6MeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
+  const [j1, j2, j3] = shuffle(Array.from({ length: GAUGE_CONVERT_COUNT }, (_, i) => i));
   return distinctQuizTasks([
-    () => gaugeStrategy(),
-    () => gaugeConvert(),
-    () => gaugeStrategy(),
-    () => gaugeConvert(),
-    () => gaugeStrategy(),
+    () => gaugeStrategy(true),
+    () => gaugeConvert(j1),
+    () => gaugeStrategy(false),
+    () => gaugeConvert(j2),
+    () => gaugeConvert(j3),
   ]);
 }

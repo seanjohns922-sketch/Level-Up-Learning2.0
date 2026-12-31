@@ -760,14 +760,14 @@
   }
  },
  "6:3": {
-  "idea": "Use angle rules to find missing angles in real structures.",
-  "example": "Straight line: 65° + x = 180° → x = 115°",
+  "idea": "When two straight lines cross, the angles opposite each other are equal, and the angles beside each other make 180°.",
+  "example": "Two lines cross and one angle is 70° → the opposite angle is 70°, and each angle beside it is 180° − 70° = 110°",
   "steps": [
-   "Decide which rule applies: straight line (180°) or around a point (360°).",
-   "Add the known angles.",
-   "Subtract from the total."
+   "Find the angle you know: 70°.",
+   "The angle opposite it (vertically opposite) is equal: 70°.",
+   "Each angle beside it sits with it on a straight line: 180° − 70° = 110°."
   ],
-  "tip": "Check: the angles must add to the right total.",
+  "tip": "Straight line: 180°. Around a point: 360°. Opposite angles where two lines cross: equal.",
   "visual": {
    "kind": "scene",
    "rows": [
@@ -775,12 +775,28 @@
      {
       "type": "visual",
       "visual": {
-       "kind": "angle",
-       "degrees": 65,
-       "label": "65°"
+       "kind": "crossAngles",
+       "degrees": 70,
+       "labels": [
+        "70°",
+        "110°",
+        "70°",
+        "110°"
+       ]
       },
       "focus": [
        1,
+       2,
+       3
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "Opposite angles are equal: 70° and 70°",
+      "step": 2,
+      "focus": [
        2
       ]
      }
@@ -788,16 +804,7 @@
     [
      {
       "type": "text",
-      "text": "Straight line: 180°",
-      "focus": [
-       1
-      ]
-     }
-    ],
-    [
-     {
-      "type": "text",
-      "text": "x = 180 − 65 = 115°",
+      "text": "Beside it: 180° − 70° = 110°",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -810,14 +817,14 @@
   }
  },
  "7:1": {
-  "idea": "Choose the measurement and tool that suit the problem.",
-  "example": "Fence around a garden → perimeter; weigh a parcel → mass",
+  "idea": "Read the problem, choose the maths it needs, make the units match, then solve.",
+  "example": "Fence around a 9 m × 4 m yard → perimeter: 9 + 4 + 9 + 4 = 26 m",
   "steps": [
-   "Read what the problem needs to find.",
-   "Match it to a measurement: length, area, mass, capacity, time or angle.",
-   "Choose the matching tool or calculation."
+   "Choose: going around the edge is perimeter; covering a surface is area. A fence goes around, so it is perimeter.",
+   "Check the units: both sides are in metres. If they were not, change to one unit first, like 2 m = 200 cm.",
+   "Solve and give the right unit: 9 + 4 + 9 + 4 = 26 m."
   ],
-  "tip": "The slope of a roof is an angle, not a length.",
+  "tip": "The unit shows what you found: m for a distance around, m² for a surface, L or mL for a liquid.",
   "visual": {
    "kind": "scene",
    "rows": [
@@ -827,38 +834,37 @@
       "visual": {
        "kind": "perimeter",
        "sides": [
-        8,
-        5,
-        8,
-        5
+        9,
+        4,
+        9,
+        4
        ],
        "unit": "m"
       },
       "focus": [
-       2
+       1,
+       3
       ],
       "label": "Fence: perimeter"
-     },
+     }
+    ],
+    [
      {
-      "type": "visual",
-      "visual": {
-       "kind": "gauge",
-       "tool": "scale",
-       "max": 2000,
-       "step": 500,
-       "value": 1500,
-       "unit": "g"
-      },
+      "type": "chips",
+      "items": [
+       "9 m",
+       "4 m",
+       "Same unit ✓"
+      ],
       "focus": [
        2
-      ],
-      "label": "Parcel: mass"
+      ]
      }
     ],
     [
      {
       "type": "text",
-      "text": "Match the need to the measure",
+      "text": "26 m of fence",
       "big": true,
       "tone": "answer",
       "step": 3,

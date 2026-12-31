@@ -142,8 +142,8 @@ function findTask(type: "line" | "point", context?: { label: string; emoji: stri
 export function lineFind(): AngleTask { return findTask("line"); }
 export function pointFind(): AngleTask { return findTask("point"); }
 const CROSS_CTX = [{ label: "scissors", emoji: "✂️" }, { label: "crossing roads", emoji: "🛣️" }, { label: "kite frame", emoji: "🪁" }];
-export function investigateTask(): AngleTask {
-  const type = choose(["line", "point", "cross"] as const);
+export type AngleDiagramType = "line" | "point" | "cross";
+export function investigateTask(type: AngleDiagramType = choose(["line", "point", "cross"] as const)): AngleTask {
   return type === "cross" ? crossFind(choose(CROSS_CTX)) : findTask(type, choose(type === "line" ? LINE_CTX : POINT_CTX));
 }
 
@@ -167,7 +167,7 @@ function whichTask(type: "line" | "point"): AngleTask {
 }
 export function lineWhich(): AngleTask { return whichTask("line"); }
 export function pointWhich(): AngleTask { return whichTask("point"); }
-export function anyWhich(): AngleTask { const type = choose(["line", "point", "cross"] as const); return type === "cross" ? crossWhich() : whichTask(type); }
+export function anyWhich(type: AngleDiagramType = choose(["line", "point", "cross"] as const)): AngleTask { return type === "cross" ? crossWhich() : whichTask(type); }
 
 // ── Spot the mistake ──────────────────────────────────────────────────────────
 function mistakeTask(type: "line" | "point"): AngleTask {
@@ -188,4 +188,4 @@ function mistakeTask(type: "line" | "point"): AngleTask {
 }
 export function lineMistake(): AngleTask { return mistakeTask("line"); }
 export function pointMistake(): AngleTask { return mistakeTask("point"); }
-export function anyMistake(): AngleTask { const type = choose(["line", "point", "cross"] as const); return type === "cross" ? crossMistake() : mistakeTask(type); }
+export function anyMistake(type: AngleDiagramType = choose(["line", "point", "cross"] as const)): AngleTask { return type === "cross" ? crossMistake() : mistakeTask(type); }

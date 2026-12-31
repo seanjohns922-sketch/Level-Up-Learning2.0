@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { unitThenSolve, efficientSolve, gaugeUnit } from "@/data/activities/year6Measurelands/week7Common";
+import { unitThenSolve, efficientSolve, gaugeUnit, GAUGE_UNIT_COUNT, shuffle } from "@/data/activities/year6Measurelands/week7Common";
 import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 2 — "Optimise the Solution" ───────
@@ -32,12 +32,7 @@ export function resetY6MeasurelandsWeek7Lesson2TaskSessionState() {
 }
 
 // The quiz shows Professor Gauge's finished answer with no strategy chips, and the child names what went wrong.
+// Five different scenarios (rug, track, buckets, boxes, bus trip), so none repeats.
 export function buildY6MeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
-  return distinctQuizTasks([
-    () => gaugeUnit(),
-    () => gaugeUnit(),
-    () => gaugeUnit(),
-    () => gaugeUnit(),
-    () => gaugeUnit(),
-  ]);
+  return distinctQuizTasks(shuffle(Array.from({ length: GAUGE_UNIT_COUNT }, (_, i) => i)).slice(0, 5).map((job) => () => gaugeUnit(job)));
 }
