@@ -957,23 +957,16 @@ export function compareGroupsTask(round: number, target: number): PracticeTask {
   const modeOf = (v: number[]) => SCALE_LABELS[v.indexOf(Math.max(...v))]!;
   const [hi, lo] = top(item.a) > top(item.b) ? [item.labelA, item.labelB] : [item.labelB, item.labelA];
   const asks = Math.floor(round / GROUP_PAIRS.length) % 2;
+  // Two short choices and a one-line question, so they sit under both graphs on an iPad screen.
   const options = asks === 0
-    ? order([
-        { id: "right", label: `More of ${hi} chose "A lot" or "Completely" than ${lo}` },
-        { id: "flip", label: `More of ${lo} chose "A lot" or "Completely" than ${hi}` },
-        { id: "same", label: `${hi} and ${lo} chose "A lot" or "Completely" equally` },
-      ], round)
-    : order([
-        { id: "right", label: `${item.labelA}'s most common answer was "${modeOf(item.a)}"` },
-        { id: "flip", label: `${item.labelA}'s most common answer was "${modeOf(item.b)}"` },
-        { id: "same", label: `${item.labelA}'s most common answer was "${SCALE_LABELS.find((label) => label !== modeOf(item.a) && label !== modeOf(item.b))}"` },
-      ], round);
+    ? order([{ id: "right", label: hi }, { id: "flip", label: lo }], round)
+    : order([{ id: "right", label: modeOf(item.a) }, { id: "flip", label: modeOf(item.b) }], round);
   return {
     kind: "statisticaShape", mode: "compare", target, display: "columns",
     categories: rangeCats(SCALE_LABELS, item.a, C.teal), categoriesB: rangeCats(SCALE_LABELS, item.b, C.pink),
     setLabelA: item.labelA, setLabelB: item.labelB,
-    prompt: `${item.q} Which statement compares the groups correctly?`,
-    speakText: "Read both groups' columns for the same answers before you compare them.",
+    prompt: asks === 0 ? `Which group gave more "A lot" or "Completely" answers?` : `What was ${item.labelA}'s most common answer?`,
+    speakText: `Both groups answered: ${item.q} Read both groups' columns for the same answers before you compare them.`,
     options, correctOptionIds: ["right"],
     feedback: asks === 0
       ? { correct: "Yes — add the top two answers for each group and compare.", wrong: `${item.labelA}: ${top(item.a)} chose the top two answers; ${item.labelB}: ${top(item.b)}. So more of ${hi} did.` }
@@ -992,12 +985,12 @@ export function findingsTask(round: number, target: number): PracticeTask {
     kind: "statisticaShape", mode: "compare", target, display: "columns",
     categories: rangeCats(ctx.labels, a, C.teal), categoriesB: rangeCats(ctx.labels, b, C.pink),
     setLabelA: "Group A", setLabelB: "Group B",
-    prompt: `${ctx.q}. Finish the finding: "Group A's results are ___."`,
-    speakText: "Compare how spread out the two groups are. Then choose the ending that states the finding and the evidence for it.",
+    // A one-line sentence to finish and two endings, so both fit under the graphs on an iPad screen.
+    prompt: `Finish the finding: "Group A's results are ___."`,
+    speakText: `${ctx.q}. Compare how spread out the two groups are. Then choose the ending that states the finding and the evidence for it.`,
     options: order([
       { id: "right", label: aMore ? "more spread out, because its range is bigger" : "less spread out, because its range is smaller" },
       { id: "flip", label: aMore ? "less spread out, because its range is smaller" : "more spread out, because its range is bigger" },
-      { id: "total", label: "the same spread, because both have five results" },
     ], round),
     correctOptionIds: ["right"],
     feedback: {
