@@ -60,7 +60,7 @@ export type ReplayPlan =
   /** Picture-graph columns count up, or tally marks bundle in fives. */
   | { kind: "columns"; things: ReplayThing[]; tally?: boolean }
   /** The rover walks the route on the grid. */
-  | { kind: "route"; rows: number; cols: number; start: ReplayCell; moves: ReplayDirection[]; goal: ReplayCell; blocked: ReplayCell[] }
+  | { kind: "route"; rows: number; cols: number; start: ReplayCell; moves: ReplayDirection[]; goal: ReplayCell; blocked: ReplayCell[]; places?: Array<ReplayCell & { label: string }> }
   // ── Levels 2 and 3 Number (planned in lib/show-me-why-level2-3.ts) ──
   /**
    * An open number line: jumps from the start through each stop. The answer is where the last
@@ -565,6 +565,10 @@ const starpathRoute: Builder = (t) => {
   if (!from) return null;
   let moves: ReplayDirection[] = [];
   let goal: ReplayCell = t.goal ?? t.to;
+  // A star map's named places are drawn on the replay grid, so the route reads as it did on screen.
+  const places: Array<ReplayCell & { label: string }> | undefined = Array.isArray(t.landmarks) && t.landmarks.every((l: { r?: number }) => typeof l.r === "number")
+    ? t.landmarks.map((l: { r: number; c: number; label: string }) => ({ r: l.r, c: l.c, label: l.label })) : undefined;
+  const route = (path: ReplayDirection[]) => ({ kind: "route" as const, rows: t.rows, cols: t.cols, start: from, moves: path, goal, blocked, ...(places ? { places } : {}) });
   if (t.kind === "starpathDirectionChoice") moves = [t.options.find((o: { id: string }) => o.id === t.correctOptionId)?.direction].filter(Boolean);
   else if (t.kind === "starpathDirectionPath" || (t.kind === "starpathMapRoute" && t.mode === "follow")) moves = t.steps.map((s: { direction: ReplayDirection }) => s.direction);
   else if (t.kind === "starpathRouteCompare") {
@@ -572,16 +576,17 @@ const starpathRoute: Builder = (t) => {
     const counts = t.routes.map((route: string[]) => route.length);
     return show({ kind: "route", rows: t.rows, cols: t.cols, start: from, moves, goal, blocked }, `Route A has ${counts[0]} moves and Route B has ${counts[1]}. Route ${t.shorter ? "B" : "A"} is shorter.`);
   }
-  else if (t.kind === "starpathRouteDebug") {
-    // Replay the given route with the broken step put right, and name that step.
+  else if (t.kind === "starpathRouteDebug" || (t.kind === "starpathMapRoute" && t.mode === "debug")) {
+    // Replay the child's own route with the broken step put right, and name that step. A star-map
+    // "Test and Fix" route keeps its steps in debugSteps.
     goal = t.goal;
-    const steps: Array<{ id: string; direction: ReplayDirection }> = t.steps ?? [];
+    const steps: Array<{ id: string; direction: ReplayDirection }> = t.steps ?? t.debugSteps ?? [];
     const broken = steps.findIndex((step) => step.id === t.wrongStepId);
     const reaches = (route: ReplayDirection[]) => { const end = route.reduce((at, word) => ({ r: at.r + STEP[word][0], c: at.c + STEP[word][1] }), from); return end.r === goal.r && end.c === goal.c; };
     const fix = (["up", "down", "left", "right"] as ReplayDirection[]).find((word) => reaches(steps.map((step, i) => (i === broken ? word : step.direction))));
     if (broken >= 0 && fix) {
       moves = steps.map((step, i) => (i === broken ? fix : step.direction));
-      return show({ kind: "route", rows: t.rows, cols: t.cols, start: from, moves, goal, blocked }, `Step ${broken + 1} went ${steps[broken]!.direction}. Change it to ${fix} and the ${t.object ?? "rover"} reaches the goal.`);
+      return show(route(moves), `Step ${broken + 1} went ${steps[broken]!.direction}. Change it to ${fix} and the ${t.object ?? "rover"} reaches the goal.`);
     }
     moves = routeBetween(from, goal, t.rows, t.cols, blocked);
   } else if (t.kind === "starpathRouteBuild" || t.kind === "starpathMapRoute") {
@@ -592,7 +597,7 @@ const starpathRoute: Builder = (t) => {
   }
   if (!moves.length || !goal) return null;
   const object = t.object ?? "rover";
-  return show({ kind: "route", rows: t.rows, cols: t.cols, start: from, moves, goal, blocked }, `The ${object} goes ${moves.join(", ")}.`);
+  return show(route(moves), `The ${object} goes ${moves.join(", ")}.`);
 };
 
 // ── Statistica ─────────────────────────────────────────────────────────────

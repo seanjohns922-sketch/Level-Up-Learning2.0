@@ -453,7 +453,8 @@ function ColumnsReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "columns" }
 
 const MOVE: Record<string, [number, number]> = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
 function RouteReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "route" }> }) {
-  const cell = Math.min(44, Math.floor(300 / Math.max(plan.cols, plan.rows)));
+  // A grid with named places is drawn larger, so each name reads at about 14 px.
+  const cell = plan.places?.length ? Math.min(58, Math.floor(470 / Math.max(plan.cols, plan.rows))) : Math.min(44, Math.floor(300 / Math.max(plan.cols, plan.rows)));
   const centre = (c: { r: number; c: number }) => [c.c * cell + cell / 2, c.r * cell + cell / 2];
   const cells = plan.moves.reduce<{ r: number; c: number }[]>((path, move) => { const last = path.at(-1)!; return [...path, { r: last.r + MOVE[move][0], c: last.c + MOVE[move][1] }]; }, [plan.start]);
   const step = Math.max(160, Math.min(420, 3200 / Math.max(1, plan.moves.length)));
@@ -469,6 +470,15 @@ function RouteReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "route" }> })
         {cells.slice(1).map((c, i) => { const [x, y] = centre(c); return <circle key={i} className={styles.pop} style={at(300 + (i + 1) * step)} cx={x} cy={y} r={5} fill={YELLOW} />; })}
         {(() => { const [x, y] = centre(plan.goal); return <g><circle cx={x} cy={y} r={cell / 3} fill="none" stroke={TONE.right} strokeWidth="4" /><text x={x} y={y + 5} textAnchor="middle" fontSize={14} fontWeight={900} fill={TONE.right}>★</text></g>; })()}
         {(() => { const [x, y] = centre(plan.start); return <circle cx={x} cy={y} r={cell / 3.2} fill={TEAL} stroke="#0f766e" strokeWidth="3" />; })()}
+        {plan.places?.map((place) => {
+          const [x, y] = centre(place);
+          const words = place.label.split(" ");
+          return (
+            <text key={`${place.r},${place.c}`} x={x} y={y - ((words.length - 1) * 15) / 2 + 5} textAnchor="middle" fontSize={14} fontWeight={800} fill="#fff" stroke="rgba(15,23,42,0.85)" strokeWidth={3} paintOrder="stroke">
+              {words.map((word, i) => <tspan key={i} x={x} dy={i ? 15 : 0}>{word}</tspan>)}
+            </text>
+          );
+        })}
       </svg>
       <div className="flex max-w-56 flex-wrap gap-1">
         {plan.moves.map((move, i) => <span key={i} className={`${styles.pop} rounded-lg bg-white/90 px-2 py-0.5 text-sm font-black text-slate-900`} style={at(300 + (i + 1) * step)}>{{ up: "↑", down: "↓", left: "←", right: "→" }[move]} {move}</span>)}
