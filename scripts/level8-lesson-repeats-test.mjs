@@ -54,9 +54,28 @@ for (const weeks of Object.values(LEVEL8_PROGRAMS))
         if (new Set(prompts).size < prompts.length) repeats.push(lesson.id);
       }
     }
+// Long practice (decision L8-SP-01): after eight questions a wording may come back with new numbers, so Starpath
+// Week 7 Lesson 3's fixed-wording rotation and box questions keep coming instead of only street-map questions.
+{
+  const lesson = LEVEL8_PROGRAMS.space[6].lessons[2];
+  const form = (prompt) => (/street map/.test(prompt) ? "street" : /box/.test(prompt) ? "box" : "rotate");
+  for (let run = 0; run < RUNS; run++) {
+    let bag = [], last = null, history = [];
+    const late = [];
+    for (let order = 0; order < 30; order++) {
+      const turn = chooseNextLessonTurn(getLevelForLesson(lesson), lesson, lesson.activities, bag, last, history, order, generateLevel8Question);
+      ({ bag, lastIndex: last } = turn);
+      history = [...history, { ...turn.fingerprint, order }];
+      if (order >= 8) late.push(form(turn.question.prompt));
+    }
+    const count = (f) => late.filter((x) => x === f).length;
+    assert(count("street") <= late.length * 0.6, `${lesson.id}: long practice is mostly street-map questions (${late.join(",")})`);
+    assert(count("rotate") >= 4 && count("box") >= 1, `${lesson.id}: rotation and box questions stop after the first eight (${late.join(",")})`);
+  }
+}
 Math.random = realRandom;
 assert.deepEqual(repeats, [], "a Level 8 lesson repeated a prompt while unused wordings remained");
 
 await h.close();
-console.log(`PASS: ${lessons} simulated Level 8 lessons of ${QUESTIONS} questions; ${checked} with enough wordings never repeat a prompt.`);
+console.log(`PASS: ${lessons} simulated Level 8 lessons of ${QUESTIONS} questions; ${checked} with enough wordings never repeat a prompt; long Week 7 Lesson 3 practice keeps its rotation and box questions.`);
 process.exit(0);

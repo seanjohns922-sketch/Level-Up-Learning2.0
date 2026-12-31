@@ -276,6 +276,10 @@ const QUESTION_COOLDOWN = 6;
 const CANDIDATES_PER_ACTIVITY = 4;
 // A Level 8 lesson is one activity whose wordings come up at random, so it needs more draws to find an unused prompt.
 const LEVEL8_CANDIDATES_PER_ACTIVITY = 24;
+/** Level 8 practice: questions asked before a wording may return with new numbers, and the costs of a reused wording and of each earlier use of a form. */
+const LEVEL8_REUSE_AFTER = 8;
+const LEVEL8_REUSED_WORDING = 600;
+const LEVEL8_FORM_USE = 400;
 
 type QuestionHistoryEntry = {
   fingerprint: string;
@@ -448,11 +452,18 @@ function scoreQuestionCandidate(
   history: QuestionHistoryEntry[],
   order: number
 ) {
+  // Level 8, once a lesson has run through its forms (LEVEL8_REUSE_AFTER questions): a wording already seen may come
+  // back with new numbers, every earlier use of a form counts against it, and shared numbers count only within one
+  // form. Otherwise a form whose wording never changes is used up after one showing, and long practice is all of
+  // the one form that has fresh wordings.
+  const level8Late = fingerprint.mode === LEVEL8_LESSON_MODE && order >= LEVEL8_REUSE_AFTER;
+  const sameNumbers = (entry: QuestionHistoryEntry) =>
+    entry.numberSetFingerprint !== "" &&
+    entry.numberSetFingerprint === fingerprint.numberSetFingerprint &&
+    (!level8Late || entry.templateFingerprint === fingerprint.templateFingerprint);
   const exactSeen = history.find((entry) => entry.fingerprint === fingerprint.fingerprint);
   const templateSeen = history.find((entry) => entry.templateFingerprint === fingerprint.templateFingerprint);
-  const numberSetSeen = history.find(
-    (entry) => entry.numberSetFingerprint !== "" && entry.numberSetFingerprint === fingerprint.numberSetFingerprint
-  );
+  const numberSetSeen = history.find(sameNumbers);
   const contextSeen = history.find(
     (entry) => entry.contextType !== "none" && entry.contextType === fingerprint.contextType
   );
@@ -462,12 +473,7 @@ function scoreQuestionCandidate(
   const recentTemplate = history.find(
     (entry) => entry.templateFingerprint === fingerprint.templateFingerprint && order - entry.order <= QUESTION_COOLDOWN
   );
-  const recentNumberSet = history.find(
-    (entry) =>
-      entry.numberSetFingerprint !== "" &&
-      entry.numberSetFingerprint === fingerprint.numberSetFingerprint &&
-      order - entry.order <= QUESTION_COOLDOWN
-  );
+  const recentNumberSet = history.find((entry) => sameNumbers(entry) && order - entry.order <= QUESTION_COOLDOWN);
   const recentContext = history.find(
     (entry) => entry.contextType !== "none" && entry.contextType === fingerprint.contextType && order - entry.order <= 3
   );
@@ -481,10 +487,15 @@ function scoreQuestionCandidate(
   let fallbackReason = "";
 
   if (exactSeen) {
+    const sameQuestion = history.some(
+      (entry) => entry.fingerprint === fingerprint.fingerprint && entry.numberSetFingerprint === fingerprint.numberSetFingerprint
+    );
+    const newNumbers = level8Late && !sameQuestion;
     reused = true;
-    score += 100000;
-    fallbackReason = "exact_fingerprint_seen";
+    score += newNumbers ? LEVEL8_REUSED_WORDING : 100000;
+    fallbackReason = newNumbers ? "level8_wording_with_new_numbers" : "exact_fingerprint_seen";
   }
+  if (level8Late) score += LEVEL8_FORM_USE * history.filter((entry) => entry.templateFingerprint === fingerprint.templateFingerprint).length;
   if (recentExact) score += 50000;
   if (numberSetSeen) score += 2000;
   if (recentNumberSet) {
