@@ -198,7 +198,8 @@ function instrumentScales(task: Item, intent: Intent): ScreenFinding[] {
   if (task.kind === "massScale" && task.scene === "read" && isItem(task.object)) {
     const item = task.object as { mass: number; unit: "g" | "kg" };
     const precision = task.precision === true;
-    const config = massScaleConfig(item.unit, item.mass, precision);
+    // The dial the card draws: Level 3 reads every kilogram on the 0-20 kg dial (task.dialMass).
+    const config = massScaleConfig(item.unit, typeof task.dialMass === "number" ? task.dialMass : item.mass, precision);
     if (massScaleDisplay(item.unit, precision, task.scaleType as "dial" | "digital" | undefined) === "digital") found.push(...readOut("MeasurelandsScale", item.mass, item.unit));
     else {
       const labels = dialLabels(config.max, config.majorStep);
