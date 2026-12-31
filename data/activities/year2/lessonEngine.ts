@@ -1168,6 +1168,233 @@ const FRACTION_JUMP_STORIES = [
   { forward: true, text: (start: string, jump: string) => `A recipe uses ${start} cups of flour, then ${jump} cup more. How much flour is that?` },
 ] as const;
 
+// ── Level 5 fresh draws (L5N-27) ─────────────────────────────────────────────
+// These lesson parts once drew from 6 to 14 written questions, so one could come back inside a
+// 9-minute lesson. Each now builds its numbers fresh; every choice is checked against the maths.
+const isYear5Lesson = (lesson: Lesson) => /^y5-/i.test(lesson.id);
+const sameFractionValue = (a: [number, number], b: [number, number]) => a[0] * b[1] === b[0] * a[1];
+
+/** A proper fraction in simplest form, with a denominator from the list. */
+function year5SimplestFraction(denominators: readonly number[]): [number, number] {
+  const denominator = pickOne(denominators);
+  const numerator = randIntWhere(1, denominator - 1, (value) => greatestCommonFactor(value, denominator) === 1);
+  return [numerator, denominator];
+}
+
+const RELATED_DENOMINATOR_PAIRS = [[2, 4], [2, 6], [2, 8], [2, 10], [3, 6], [3, 9], [3, 12], [4, 8], [4, 12], [5, 10], [6, 12]] as const;
+/** A related-denominator sum or difference whose answer is more than 0 and at most one whole. */
+function year5RelatedDenominatorDraw(): RelatedDenominatorTemplate {
+  for (;;) {
+    const [small, big] = pickOne(RELATED_DENOMINATOR_PAIRS);
+    const bigFirst = Math.random() < 0.5;
+    const [denominatorA, denominatorB] = bigFirst ? [big, small] : [small, big];
+    const template: RelatedDenominatorTemplate = {
+      numeratorA: randInt(1, denominatorA - 1),
+      denominatorA,
+      numeratorB: randInt(1, denominatorB - 1),
+      denominatorB,
+      operation: Math.random() < 0.5 ? "+" : "-",
+    };
+    // The fraction in the larger parts is in simplest form, so converting it is a real step.
+    const [smallNumerator] = bigFirst ? [template.numeratorB] : [template.numeratorA];
+    if (greatestCommonFactor(smallNumerator, small) !== 1) continue;
+    const result = relatedDenominatorResult(template);
+    if (result.resultNumerator > 0 && result.resultNumerator <= result.denominator) return template;
+  }
+}
+
+type RemainderStory = { ask: (total: number, size: number) => string; unit: string };
+const ROUND_UP_STORIES: RemainderStory[] = [
+  { ask: (total, size) => `How many buses are needed for ${total} students if each bus holds ${size}?`, unit: "buses" },
+  { ask: (total, size) => `How many teams are needed if ${total} players are put into teams of ${size}?`, unit: "teams" },
+  { ask: (total, size) => `How many rows are needed for ${total} students if each row seats ${size}?`, unit: "rows" },
+  { ask: (total, size) => `How many boxes are needed for ${total} books if each box holds ${size} books?`, unit: "boxes" },
+  { ask: (total, size) => `How many cars are needed for ${total} people if each car takes ${size}?`, unit: "cars" },
+];
+const FULL_GROUP_STORIES: RemainderStory[] = [
+  { ask: (total, size) => `${total} apples are packed into bags of ${size}. How many full bags, and how many are left over?`, unit: "bags" },
+  { ask: (total, size) => `${total} cupcakes are packed into boxes of ${size}. How many full boxes, and how many are left over?`, unit: "boxes" },
+  { ask: (total, size) => `${total} oranges are packed into crates of ${size}. How many full crates, and how many are left over?`, unit: "crates" },
+  { ask: (total, size) => `${total} pencils are packed into packs of ${size}. How many full packs, and how many are left over?`, unit: "packs" },
+];
+const SHARE_STORIES = ["lollies", "stickers", "marbles", "cards"] as const;
+
+/** A division with a remainder: total = size × groups + left. */
+function year5RemainderDraw(maxSize: number, maxGroups: number) {
+  const size = randInt(3, maxSize);
+  const groups = randInt(4, maxGroups);
+  const left = randInt(1, size - 1);
+  return { size, groups, left, total: size * groups + left };
+}
+
+/** A story where the remainder decides the answer: round up, full groups and what is left, or share. */
+function year5RemainderStory(draw: ReturnType<typeof year5RemainderDraw>, withArray: boolean): MultipleChoiceQuestion {
+  const { size, groups, left, total } = draw;
+  const kind = randInt(0, 2);
+  if (kind === 0) {
+    const story = pickOne(ROUND_UP_STORIES);
+    const answer = `${groups + 1} ${story.unit}`;
+    return {
+      kind: "multiple_choice",
+      prompt: story.ask(total, size),
+      answer,
+      options: shuffle([answer, `${groups} ${story.unit}`, `${groups} r${left} ${story.unit}`, `${groups - 1} ${story.unit}`]),
+      helper: "Use the wording to decide what to do with the remainder.",
+      explanation: `${total} ÷ ${size} = ${groups} r${left}. The ${left} left over still need a place, so ${groups + 1} ${story.unit}.`,
+      ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left } }),
+    };
+  }
+  if (kind === 1) {
+    const story = pickOne(FULL_GROUP_STORIES);
+    const answer = `${groups} ${story.unit}, ${left} left over`;
+    const otherLeft = left + 1 < size ? left + 1 : left - 1;
+    return {
+      kind: "multiple_choice",
+      prompt: story.ask(total, size),
+      answer,
+      // The swapped reading would repeat the answer when the two numbers are the same.
+      options: shuffle([answer, `${groups} ${story.unit}, ${otherLeft} left over`, `${groups + 1} ${story.unit}, 0 left over`, left === groups ? `${groups - 1} ${story.unit}, ${left + size} left over` : `${left} ${story.unit}, ${groups} left over`]),
+      helper: "Use the wording to decide what to do with the remainder.",
+      explanation: `${total} ÷ ${size} = ${groups} r${left}: ${groups} full ${story.unit} and ${left} left over.`,
+      ...(withArray && { visual: { type: "array" as const, rows: groups, columns: size, leftOver: left } }),
+    };
+  }
+  const things = pickOne(SHARE_STORIES);
+  const answer = `${groups} each`;
+  return {
+    kind: "multiple_choice",
+    prompt: `${total} ${things} are shared equally between ${size} children. How many does each child get?`,
+    answer,
+    options: shuffle([answer, `${groups} r${left} each`, `${groups + 1} each`, `${groups - 1} each`]),
+    helper: "Use the wording to decide what to do with the remainder.",
+    explanation: `${total} ÷ ${size} = ${groups} r${left}. Each child gets ${groups}; the ${left} left over cannot be shared out whole.`,
+    ...(withArray && { visual: { type: "array" as const, rows: size, columns: groups, leftOver: left } }),
+  };
+}
+
+/** "26 ÷ 4 = 6 r2. What does this mean?" with fresh numbers; about one in six divides exactly. */
+function year5RemainderMeaning(): MultipleChoiceQuestion {
+  const size = randInt(3, 9);
+  const groups = randInt(4, 25);
+  const left = randInt(0, 5) === 0 ? 0 : randInt(1, size - 1);
+  const total = size * groups + left;
+  if (left === 0) {
+    const answer = `${groups} groups exactly`;
+    return {
+      kind: "multiple_choice",
+      prompt: `${total} ÷ ${size} = ${groups}. What does this mean?`,
+      answer,
+      options: shuffle([answer, `${groups} groups, 1 left over`, `${groups + 1} groups`, `${groups - 1} groups, ${size} left over`]),
+      helper: "The quotient tells how many full groups there are. The remainder tells what is left over.",
+    };
+  }
+  const answer = `${groups} groups, ${left} left over`;
+  const swapped = left === groups ? `${groups - 1} groups, ${left + size} left over` : `${left} groups, ${groups} left over`;
+  return {
+    kind: "multiple_choice",
+    prompt: `${total} ÷ ${size} = ${groups} r${left}. What does this mean?`,
+    answer,
+    options: shuffle([answer, `${groups + 1} groups`, `${groups} groups exactly`, swapped]),
+    helper: "The quotient tells how many full groups there are. The remainder tells what is left over.",
+  };
+}
+
+/** Which benchmark (0, 1/2 or 1) is a fraction, decimal or percentage closest to? Never a tie. */
+function year5BenchmarkClosest(): MultipleChoiceQuestion {
+  const form = randInt(0, 2);
+  let label: string;
+  let value: number;
+  if (form === 0) {
+    const [numerator, denominator] = pickOne([[1, 5], [2, 5], [3, 5], [4, 5], [1, 8], [3, 8], [5, 8], [7, 8], [1, 10], [3, 10], [7, 10], [9, 10], [1, 3], [2, 3], [1, 6], [5, 6]] as const);
+    label = `${numerator}/${denominator}`;
+    value = numerator / denominator;
+  } else {
+    const percent = randIntWhere(2, 98, (p) => Math.abs(p - 25) > 4 && Math.abs(p - 75) > 4 && p !== 50);
+    value = percent / 100;
+    label = form === 1 ? `${percent}%` : String(value);
+  }
+  const answer = value < 0.25 ? "0" : value > 0.75 ? "1" : "1/2";
+  return {
+    kind: "multiple_choice",
+    prompt: `Which benchmark is ${label} closest to?`,
+    answer,
+    options: shuffle(["0", "1/2", "1"]),
+    helper: "Estimate the position. You do not need exact conversion.",
+  };
+}
+
+/** Equivalent fractions: pick the equivalent one, the pair that is not equivalent, or the pair that is. */
+function year5EquivalentFractionReasoning(): MultipleChoiceQuestion {
+  const base = year5SimplestFraction([2, 3, 4, 5, 6, 8]);
+  const [n, d] = base;
+  const scales = shuffle([2, 3, 4]);
+  const equivalent = (k: number): [number, number] => [n * k, d * k];
+  const show = ([top, bottom]: [number, number]) => `${top}/${bottom}`;
+  // Near misses: one part off, or the same numbers in the wrong place.
+  const nearMisses = shuffle([[n * scales[0]! + 1, d * scales[0]!], [n, d * scales[1]!], [n + scales[2]!, d + scales[2]!], [n * scales[1]!, d * scales[1]! + 1]] as Array<[number, number]>)
+    .filter((fraction) => fraction[0] < fraction[1] && !sameFractionValue(fraction, base));
+  const kind = randInt(0, 2);
+  if (kind === 0) {
+    const answer = show(equivalent(scales[0]!));
+    return {
+      kind: "multiple_choice",
+      prompt: `Which fraction is equivalent to ${show(base)}?`,
+      answer,
+      options: shuffle([answer, ...[...new Set(nearMisses.map(show))].filter((option) => option !== answer).slice(0, 3)]),
+      helper: "Look for the same value, not just matching numbers.",
+    };
+  }
+  const pair = (fraction: [number, number]) => `${show(base)} and ${show(fraction)}`;
+  if (kind === 1) {
+    const answer = pair(nearMisses[0]!);
+    return {
+      kind: "multiple_choice",
+      prompt: "Which pair is NOT equivalent?",
+      answer,
+      options: shuffle([answer, ...scales.map((k) => pair(equivalent(k)))]),
+      helper: "Look for the same value, not just matching numbers.",
+    };
+  }
+  const answer = pair(equivalent(scales[0]!));
+  return {
+    kind: "multiple_choice",
+    prompt: "Which pair is equivalent?",
+    answer,
+    options: shuffle([answer, ...[...new Set(nearMisses.map(pair))].slice(0, 3)]),
+    helper: "Look for the same value, not just matching numbers.",
+  };
+}
+
+/**
+ * Two proper fractions to compare (Week 7 Lesson 2), denominators up to 12: the same denominator, the
+ * same numerator, or related denominators; with allowEqual, about one pair in four has the same value.
+ */
+function year5ComparePair(allowEqual: boolean): [string, string] {
+  const show = (numerator: number, denominator: number) => `${numerator}/${denominator}`;
+  if (allowEqual && randInt(0, 3) === 0) {
+    const [n, d] = year5SimplestFraction([2, 3, 4, 5, 6]);
+    const k = randIntWhere(2, 4, (value) => d * value <= 12);
+    return shuffle([show(n, d), show(n * k, d * k)]) as [string, string];
+  }
+  for (;;) {
+    const kind = randInt(0, 2);
+    let pair: [[number, number], [number, number]];
+    if (kind === 0) {
+      const d = randInt(5, 12);
+      const [a, b] = shuffle(Array.from({ length: d - 1 }, (_, index) => index + 1)).slice(0, 2) as [number, number];
+      pair = [[a, d], [b, d]];
+    } else if (kind === 1) {
+      const n = randInt(1, 5);
+      const [a, b] = shuffle(Array.from({ length: 12 - n }, (_, index) => n + 1 + index)).slice(0, 2) as [number, number];
+      pair = [[n, a], [n, b]];
+    } else {
+      const [small, big] = pickOne(RELATED_DENOMINATOR_PAIRS);
+      pair = [[randInt(1, small - 1), small], [randInt(1, big - 1), big]];
+    }
+    if (!sameFractionValue(pair[0], pair[1])) return shuffle([show(...pair[0]), show(...pair[1])]) as [string, string];
+  }
+}
+
 function year5FractionJump(mode: FractionJumpMode): NumberLinePlaceQuestion {
   let denominator: number;
   let startParts: number;
@@ -8880,7 +9107,10 @@ function generateInteractiveQuestion(
         mode === "greater_less_visual"
           ? visualPairs.filter(([left, right]) => fractionNumericValue(left) !== fractionNumericValue(right))
           : visualPairs;
-      const chosen = eligiblePairs[randInt(0, eligiblePairs.length - 1)] ?? eligiblePairs[0] ?? visualPairs[0]!;
+      // Level 5 draws a fresh pair each time (L5N-27).
+      const chosen = isYear5Lesson(lesson)
+        ? year5ComparePair(mode === "equivalent_to_compare")
+        : eligiblePairs[randInt(0, eligiblePairs.length - 1)] ?? eligiblePairs[0] ?? visualPairs[0]!;
       const [leftFraction, rightFraction] = chosen;
       const leftValue = fractionNumericValue(leftFraction);
       const rightValue = fractionNumericValue(rightFraction);
@@ -10365,6 +10595,7 @@ function generateGenericQuestion(
     return buildYear4Week11DivisionInverseQuestion(asMultipleChoice);
   }
 
+  if (explicitMode === "equivalent_fraction_reasoning" && isYear5Lesson(lesson)) return year5EquivalentFractionReasoning();
   if (explicitMode === "equivalent_fraction_reasoning") {
     const templates = [
       {
@@ -11625,6 +11856,22 @@ function generateGenericQuestion(
     };
   }
 
+  if (explicitMode === "equivalent_fraction_build" && isYear5Lesson(lesson)) {
+    // Build up (1/3 = ?/12) or simplify (8/12 = 2/?), with fresh numbers.
+    const [n, d] = year5SimplestFraction([2, 3, 4, 5, 6, 8]);
+    const k = randInt(2, d <= 4 ? 5 : 3);
+    const buildUp = Math.random() < 0.6;
+    return {
+      kind: "typed_response",
+      prompt: buildUp ? "Fill in the missing numerator" : "Fill in the missing denominator",
+      answer: String(buildUp ? n * k : d),
+      helper: "Same value, different name.",
+      placeholder: buildUp ? "Type numerator" : "Type denominator",
+      visual: buildUp
+        ? { type: "equivalent_fraction_input", leftNumerator: n, leftDenominator: d, rightNumerator: undefined, rightDenominator: d * k, missing: "numerator" }
+        : { type: "equivalent_fraction_input", leftNumerator: n * k, leftDenominator: d * k, rightNumerator: n, rightDenominator: undefined, missing: "denominator" },
+    };
+  }
   if (explicitMode === "equivalent_fraction_build") {
     const templates = [
       { left: [1, 2], right: [undefined, 6], answer: "3", missing: "numerator", prompt: "Fill in the missing numerator" },
@@ -11733,7 +11980,7 @@ function generateGenericQuestion(
     explicitMode === "related_denominator_build"
   ) {
     const templates = year5RelatedDenominatorTemplates();
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = isYear5Lesson(lesson) ? year5RelatedDenominatorDraw() : templates[randInt(0, templates.length - 1)] ?? templates[0]!;
 
     const result = relatedDenominatorResult(chosen);
     const answer = relatedDenominatorAnswer(chosen);
@@ -16552,7 +16799,7 @@ function generateGenericQuestion(
         const onlyFirst = "Only A is true";
         const onlySecond = "Only B is true";
         return year5Choice(
-          `Multiples of ${step}\nA: ${first}\nB: ${second}\nWhich is true?`,
+          `Multiples of ${step}. A: ${first}. B: ${second}. Which is true?`,
           answer === "first" ? onlyFirst : answer === "second" ? onlySecond : both,
           [onlyFirst, onlySecond, both, "Neither is true"],
           { helper: "Test which statement always works and which works only sometimes." }
@@ -19429,6 +19676,11 @@ function generateGenericQuestion(
           placeholder: "Type the answer",
         };
   }
+
+  if (explicitMode === "interpreting_remainders_fast" && isYear5Lesson(lesson)) return year5RemainderMeaning();
+  if (explicitMode === "interpreting_remainders_reasoning" && isYear5Lesson(lesson)) return year5RemainderStory(year5RemainderDraw(9, 14), false);
+  // About a third of the apply draws are the written fraction, decimal and money shares (AC9M5N07).
+  if (explicitMode === "interpreting_remainders_apply" && isYear5Lesson(lesson) && Math.random() < 0.65) return year5RemainderStory(year5RemainderDraw(6, 8), true);
 
   if (explicitMode === "interpreting_remainders_fast") {
     const templates = [
@@ -22355,6 +22607,7 @@ function generateGenericQuestion(
   ) {
     if (explicitMode === "benchmark_compare_half") return year5CompareAgainstHalf();
     if (explicitMode === "benchmark_compare_larger") return year5CompareTwoValues();
+    if (explicitMode === "benchmark_closest" && isYear5Lesson(lesson)) return year5BenchmarkClosest();
     const templates = [
       { prompt: "Which benchmark is 7/10 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
       { prompt: "Which benchmark is 0.48 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
