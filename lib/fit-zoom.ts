@@ -5,14 +5,16 @@
  * Some screens reflow with the zoom itself (a row that wraps at full size fits on one line
  * when zoomed out), so growing back makes them too tall again and the zoom would flip
  * between two values forever. When the zoom bounces back to where it was twice in a row,
- * it settles on the smaller value until the content's own height changes.
+ * it settles on the smaller value until the content's own height changes. Some screens take
+ * two shrinks to get back (0.8688 -> 0.8410 -> 0.8405, Level 5 Defend the Verdict): a shrink
+ * part of the way back keeps the grow and the count, so those settle too.
  */
 
 /** Never shrink below this, so text stays comfortable for young readers; taller pages scroll. */
 export const FIT_MIN_ZOOM = 0.75;
 /** Only grow back for a change at least this big, so the page doesn't flicker as content reflows. */
 export const FIT_GROW_STEP = 0.02;
-/** A shrink this soon after a grow, back to the zoom before it, is a bounce. */
+/** A shrink this soon after a grow, back to (or below) the zoom before it, is a bounce. */
 export const FIT_BOUNCE_WINDOW_MS = 1500;
 /** Bounces in a row before the zoom settles on the smaller value. */
 export const FIT_BOUNCES_TO_SETTLE = 2;
@@ -21,8 +23,8 @@ export const FIT_NATURAL_TOLERANCE = 2;
 
 export type FitZoomState = {
   readonly zoom: number;
-  /** The last grow: the zoom it grew from and when. */
-  readonly lastGrow: { readonly from: number; readonly at: number } | null;
+  /** The last grow: the zoom it grew from, when, and whether the shrink back has been counted. */
+  readonly lastGrow: { readonly from: number; readonly at: number; readonly bounced?: boolean } | null;
   readonly bounces: number;
   /** While set, the zoom never grows above this. */
   readonly ceiling: number | null;
@@ -60,10 +62,17 @@ export function nextFitZoom(
   const next = ceiling === null ? fit : Math.min(fit, ceiling);
 
   if (next < previous) {
-    const bounced = state.lastGrow !== null && now - state.lastGrow.at <= FIT_BOUNCE_WINDOW_MS && Math.abs(next - state.lastGrow.from) < FIT_GROW_STEP;
-    const bounces = bounced ? state.bounces + 1 : 0;
-    if (bounces >= FIT_BOUNCES_TO_SETTLE) return { zoom: next, lastGrow: null, bounces, ceiling: next, ceilingNatural: null };
-    return { zoom: next, lastGrow: null, bounces, ceiling, ceilingNatural };
+    const { lastGrow } = state;
+    const recent = lastGrow !== null && now - lastGrow.at <= FIT_BOUNCE_WINDOW_MS;
+    // Back to (or below) where the last grow started, counted once per grow.
+    const bounced = recent && !lastGrow.bounced && next < lastGrow.from + FIT_GROW_STEP;
+    // A shrink soon after a grow that is not (or no longer) the bounce back keeps the count; a shrink
+    // with no recent grow is a real change and starts the count again.
+    const bounces = bounced ? state.bounces + 1 : recent ? state.bounces : 0;
+    // Once settled, a shrink (the same content, so it did not release above) settles lower, so the
+    // ceiling is always the zoom the page shows and its height is noted there.
+    if (ceiling !== null || bounces >= FIT_BOUNCES_TO_SETTLE) return { zoom: next, lastGrow: null, bounces, ceiling: next, ceilingNatural: null };
+    return { zoom: next, lastGrow: recent ? (bounced ? { ...lastGrow, bounced: true } : lastGrow) : null, bounces, ceiling, ceilingNatural };
   }
   if (!holdSmallest && (next - previous >= FIT_GROW_STEP || (next === 1 && previous !== 1))) {
     return { zoom: next, lastGrow: { from: previous, at: now }, bounces: state.bounces, ceiling, ceilingNatural };

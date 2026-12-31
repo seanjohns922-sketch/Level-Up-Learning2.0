@@ -134,4 +134,112 @@ for (const [name, layout] of Object.entries(STEADY)) {
   assert.equal(state.zoom, 0.75, "holdSmallest keeps the smallest zoom");
 }
 
-console.log(`fit-zoom settle: ${Object.keys(LOOPING).length} looping quiz screens settle within 2 s; ${Object.keys(STEADY).length} steady screens unchanged.`);
+/** Zoom writes (changes) in a run, as a MutationObserver on style.zoom would count them. */
+function changes(zooms: number[]) {
+  return zooms.filter((zoom, index) => index > 0 && zoom !== zooms[index - 1]).length;
+}
+
+/** A screen whose fit depends on the zoom it was laid out at: `fitAt(zoom)` (the browser's own reflow). */
+function reflowing(available: number, fitAt: (zoom: number) => number): Layout {
+  return { available, natural: (zoom) => available / fitAt(zoom) };
+}
+
+// Level 5 Defend the Verdict, die step 3 on a close chart (1 Jan 2027): the shrink comes in two steps,
+// 0.8688 -> 0.8410 -> 0.8405, then the page fits at 0.8688 again. The checker logged 309 zoom writes in
+// 9.5 s under the 31 Dec rule, because the second, tiny shrink reset the bounce count.
+const VERDICT_FITS = [0.8688, 0.841, 0.8405] as const;
+{
+  const verdict = reflowing(700, (zoom) => (zoom >= 0.855 ? VERDICT_FITS[1] : zoom >= 0.84075 ? VERDICT_FITS[2] : VERDICT_FITS[0]));
+  const { zooms } = run(verdict, 1000);
+  const after = run(verdict, 8000, run(verdict, 1000).state).zooms;
+  assert.equal(new Set(after).size, 1, `Defend the Verdict: zoom kept moving over 8 s: ${[...new Set(after)].join(", ")}`);
+  assert.ok(after[0]! <= VERDICT_FITS[2] + 1e-9, `Defend the Verdict: settles on the smaller zoom, got ${after[0]}`);
+  assert.ok(changes(zooms) <= 12, `Defend the Verdict: ${changes(zooms)} zoom writes in the first second`);
+  // The same three fits fed straight in, as the checker replayed them: the count reaches a settle.
+  let state: FitZoomState = INITIAL_FIT_ZOOM;
+  let settled = false;
+  for (let index = 0; index < 30; index += 1) {
+    const fit = VERDICT_FITS[index % 3]!;
+    state = nextFitZoom(state, { fit, natural: 700 / fit, current: state.zoom, now: index * 33 });
+    settled ||= state.ceiling !== null;
+  }
+  assert.ok(settled, "Defend the Verdict: [0.8688, 0.8410, 0.8405] repeated never settles");
+}
+
+/** A small seeded random number generator, so a failure can be replayed. */
+function seeded(seed: number) {
+  let value = seed >>> 0;
+  return () => {
+    value = (value + 0x6d2b79f5) >>> 0;
+    let t = value;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Fuzz: a screen whose fit cycles through 2 or 3 zooms (each layout's fit is the next zoom's) always
+// settles within 1 s, stays put, and the zoom it stays on fits its own layout.
+const FUZZ_SEED = Number(process.env.FIT_ZOOM_SEED ?? 20270101);
+const FUZZ_CASES = 3000;
+{
+  const random = seeded(FUZZ_SEED);
+  for (let index = 0; index < FUZZ_CASES; index += 1) {
+    const count = 2 + Math.floor(random() * 2);
+    const values = Array.from({ length: count }, () => (random() < 0.15 ? 1 : Math.round((0.75 + random() * 0.25) * 1e4) / 1e4));
+    const fitAt = (zoom: number) => {
+      let nearest = 0;
+      for (let value = 1; value < count; value += 1) if (Math.abs(values[value]! - zoom) < Math.abs(values[nearest]! - zoom)) nearest = value;
+      return values[(nearest + 1) % count]!;
+    };
+    const layout = reflowing(700, fitAt);
+    const label = `fuzz case ${index} (seed ${FUZZ_SEED}): fits ${values.join(" -> ")}`;
+    const first = run(layout, 1000);
+    const later = run(layout, 8000, first.state).zooms;
+    assert.equal(new Set(later).size, 1, `${label}: zoom kept moving after 1 s: ${[...new Set(later)].slice(0, 6).join(", ")}`);
+    assert.equal(later[0], first.state.zoom, `${label}: zoom moved after 1 s`);
+    assert.ok(fitZoomFor(700, layout.natural(later[0]!)) >= later[0]! - 1e-9, `${label}: settled at ${later[0]}, which does not fit its own layout`);
+  }
+}
+
+// Fuzz: screens that never reflow with the zoom (one height per question, questions changing every few
+// hundred ms) reach exactly the zoom the old rule gave, frame by frame.
+{
+  const random = seeded(FUZZ_SEED + 1);
+  for (let index = 0; index < 500; index += 1) {
+    const available = 500 + Math.floor(random() * 300);
+    const heights = Array.from({ length: 2 + Math.floor(random() * 6) }, () => Math.round(available * (0.6 + random() * 0.8)));
+    const span = 100 + Math.floor(random() * 900);
+    let state = INITIAL_FIT_ZOOM;
+    let old = 1;
+    for (let now = 0; now <= heights.length * span; now += FRAME_MS) {
+      const natural = heights[Math.min(heights.length - 1, Math.floor(now / span))]!;
+      const fit = fitZoomFor(available, natural);
+      state = nextFitZoom(state, { fit, natural, current: state.zoom, now });
+      old = oldRule(old, fit);
+      assert.equal(state.zoom, old, `steady fuzz case ${index} (seed ${FUZZ_SEED + 1}) at ${now} ms: ${state.zoom} vs ${old} before`);
+    }
+  }
+}
+
+// maxZoom (Level 5 Chance Hollow lessons stop at 0.9; FitToScreen caps every fit first): a lesson bar that
+// wraps above 0.93 stays one row at 0.9 and never moves, and a short page still sits at the cap.
+{
+  const capRun = (layout: Layout, maxZoom: number, ms: number) => {
+    let state: FitZoomState = { ...INITIAL_FIT_ZOOM, zoom: maxZoom };
+    const zooms: number[] = [];
+    for (let now = 0; now <= ms; now += FRAME_MS) {
+      const natural = layout.natural(state.zoom);
+      state = nextFitZoom(state, { fit: Math.min(maxZoom, fitZoomFor(layout.available, natural)), natural, current: state.zoom, now });
+      zooms.push(state.zoom);
+    }
+    return zooms;
+  };
+  const bar = wrapping(700, 760, 640, 0.93);
+  assert.deepEqual([...new Set(capRun(bar, 0.9, 8000))], [0.9], "maxZoom 0.9: the wrapping bar stays at 0.9");
+  assert.deepEqual([...new Set(capRun({ available: 800, natural: () => 500 }, 0.9, 2000))], [0.9], "maxZoom 0.9: a short page sits at the cap");
+  const tall = capRun({ available: 700, natural: () => 800 }, 0.9, 2000);
+  assert.equal(tall.at(-1), 0.875, "maxZoom 0.9: a tall page still shrinks to fit");
+}
+
+console.log(`fit-zoom settle: ${Object.keys(LOOPING).length} looping quiz screens settle within 2 s; ${Object.keys(STEADY).length} steady screens unchanged; Defend the Verdict's two-step shrink settles; ${FUZZ_CASES} fuzzed 2-3 zoom loops settle within 1 s; 500 fuzzed steady screens match the old rule frame by frame; maxZoom holds.`);
