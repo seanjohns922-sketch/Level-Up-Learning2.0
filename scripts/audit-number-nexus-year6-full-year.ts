@@ -86,6 +86,12 @@ for (const week of YEAR6_PROGRAM) {
         }
         assert((question.prompt.match(/\?/g) ?? []).length <= 1, `${lesson.id} generated more than one question in a prompt: ${question.prompt}`);
         assert(question.prompt.trim().split(/\s+/).length <= 34, `${lesson.id} generated an overly long prompt: ${question.prompt}`);
+        // A typed answer is never written on its own number line ("Write 9/4 as a mixed numeral" shows a "?").
+        if (question.kind === "typed_response" && question.visual?.type === "fraction_number_line") {
+          const answer = question.answer.replace(/\s+/g, " ").trim();
+          const labels = [question.visual.leftLabel, question.visual.rightLabel, ...(question.visual.markers ?? []).map((marker) => marker.label)];
+          assert(!labels.some((label) => label.replace(/\s+/g, " ").trim() === answer), `${lesson.id} labels the answer ${answer} on the number line: ${question.prompt}`);
+        }
         if (question.kind === "multiple_choice") {
           assert(question.options.length >= 2, `${lesson.id} generated too few answer options.`);
           assert.equal(new Set(question.options).size, question.options.length, `${lesson.id} generated duplicate answer options.`);

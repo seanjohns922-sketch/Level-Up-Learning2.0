@@ -837,6 +837,22 @@ function makeFractionNumberLineVisual(
   };
 }
 
+/**
+ * "Write 9/4 as a mixed numeral": the line shows where the number sits, but its point is a "?", so the
+ * answer is never written on it. The ticks count in the answer's own parts (thirds for 11/3), unlabelled,
+ * and only the whole numbers are labelled.
+ */
+function mixedNumeralPointLine(answer: string, title: string, maxValue: number): FractionNumberLineVisualData {
+  const line = makeFractionNumberLineVisual([answer], title, maxValue);
+  const denominator = Number(/\/(\d+)$/.exec(answer)?.[1]);
+  return {
+    ...line,
+    subdivisions: denominator > 1 ? denominator : line.subdivisions,
+    leftLabel: "?",
+    markers: line.markers?.map((marker) => ({ ...marker, label: "?" })),
+  };
+}
+
 type SameDenominatorTemplate = {
   numeratorA: number;
   numeratorB: number;
@@ -12649,21 +12665,21 @@ function generateGenericQuestion(
         answer: "1 3/4",
         helper: "Find the whole number first, then the fraction left over.",
         placeholder: "Type the mixed numeral",
-        visual: makeFractionNumberLineVisual(["1 3/4"], "Where 7/4 sits", 3),
+        visual: mixedNumeralPointLine("1 3/4", "Where 7/4 sits", 3),
       },
       {
         prompt: "Write 11/3 as a mixed numeral.",
         answer: "3 2/3",
         helper: "How many whole groups of 3 fit into 11?",
         placeholder: "Type the mixed numeral",
-        visual: makeFractionNumberLineVisual(["3 2/3"], "Improper fraction to mixed number", 4),
+        visual: mixedNumeralPointLine("3 2/3", "Improper fraction to mixed number", 4),
       },
       {
         prompt: "Write 13/5 as a mixed numeral.",
         answer: "2 3/5",
         helper: "Count whole groups first, then the remainder.",
         placeholder: "Type the mixed numeral",
-        visual: makeFractionNumberLineVisual(["2 3/5"], "Between 2 and 3", 3),
+        visual: mixedNumeralPointLine("2 3/5", "Between 2 and 3", 3),
       },
       {
         prompt: "Write 2 3/4 as an improper fraction.",
@@ -12688,7 +12704,7 @@ function generateGenericQuestion(
         answer: "1 1/4",
         helper: "This is only a little more than 1 whole.",
         placeholder: "Type the mixed numeral",
-        visual: makeFractionNumberLineVisual(["1 1/4"], "Just past 1", 3),
+        visual: mixedNumeralPointLine("1 1/4", "Just past 1", 3),
       },
       {
         prompt: "Write 8/5 as a mixed numeral.",
@@ -12701,7 +12717,7 @@ function generateGenericQuestion(
         answer: "2 1/4",
         helper: "Find the whole number, then the extra quarter.",
         placeholder: "Type the mixed numeral",
-        visual: makeFractionNumberLineVisual(["2 1/4"], "Past 2 on the line", 3),
+        visual: mixedNumeralPointLine("2 1/4", "Past 2 on the line", 3),
       },
       {
         prompt: "Write 7/3 as a mixed numeral.",
@@ -12756,7 +12772,7 @@ function generateGenericQuestion(
         answer: "2 1/6",
         helper: "How many groups of 6 fit into 13?",
         placeholder: "Type the mixed numeral",
-        visual: makeFractionNumberLineVisual(["2 1/6"], "Improper to mixed", 3),
+        visual: mixedNumeralPointLine("2 1/6", "Improper to mixed", 3),
       },
       {
         prompt: "Write 2 1/4 as an improper fraction.",
