@@ -387,7 +387,7 @@ function MultiStepMethodInput({
       <div className="mt-2 text-sm font-bold text-slate-600">
         {visual.contextLabel}
       </div>
-      <div className="mt-5 grid gap-3">
+      <div className={visual.stepsInRow ? "mt-4 grid gap-3 md:grid-cols-3" : "mt-5 grid gap-3"}>
         {visual.steps.map((step, index) => {
           const isUnlocked = index <= currentStep;
           const isActive = index === currentStep;
