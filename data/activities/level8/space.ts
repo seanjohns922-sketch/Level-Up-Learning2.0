@@ -329,9 +329,10 @@ const w7l1: Form[] = [
 
 const w7l2: Form[] = [
   (r) => {
-    // Q is not on an axis, neither marker sits on the other's dashed lines, and every label has a clear spot.
+    // Q is never at P (the caption gives P's coordinates), is not on an axis, neither marker sits on the other's
+    // dashed lines, and every label has a clear spot.
     const p = offZ(r, 1); let q = offZ(r, 0);
-    for (let t = 0; t < 60 && ((q.z === 0 && (q.x === 0 || q.y === 0)) || !frontViewClear({ point: p, pointLabel: "P", extraPoints: [{ point: q, label: "Q" }], caption: "", clearLabels: true })); t++) q = offZ(r, 0);
+    for (let t = 0; t < 60 && ((q.x === p.x && q.y === p.y && q.z === p.z) || (q.z === 0 && (q.x === 0 || q.y === 0)) || !frontViewClear({ point: p, pointLabel: "P", extraPoints: [{ point: q, label: "Q" }], caption: "", clearLabels: true })); t++) q = offZ(r, 0);
     return { prompt: "What are the coordinates of point Q? Enter x, then y, then z.", answer: triple(q), ...XYZ, steps: ["Q’s position is shown by the second marked point.", `Q = (${triple(q)}).`], ...space({ extraPoints: [{ point: q, label: "Q" }], point: p, pointLabel: "P", caption: `P is at (${triple(p)}). Find Q using the grid.` }) };
   },
   // At least 2 high: a 1-high box hides an axis between its top and bottom faces in two of the four views.
@@ -431,6 +432,24 @@ const w10l2: Form[] = [w6l2[3], w5l2[2], w7l1[0], axisRouteBetween, w6l2[0]];
 const w10l3: Form[] = [w9l1[0], w9l2[0], w9l3[1], w9l2[3], w8l1[0]];
 
 export const spaceLessons: LessonFactory[] = [w1l1, w1l2, w1l3, w2l1, w2l2, w2l3, w3l1, w3l2, w3l3, w4l1, w4l2, w4l3, w5l1, w5l2, w5l3, w6l1, w6l2, w6l3, w7l1, w7l2, w7l3, w8l1, w8l2, w8l3, w9l1, w9l2, w9l3, w10l1, w10l2, w10l3].map(pickForm);
+/** A move that keeps a measure, so the answer is the number in the question. A weekly quiz asks one of these at most. */
+const KEPT = "What a move keeps";
+const kept = (form: Form, when: (d: QuestionDraft) => boolean = () => true): Form => (r) => { const d = form(r); return when(d) ? { ...d, experiment: KEPT } : d; };
+/**
+ * In a quiz, "Which test?" can be any of the four tests, so the lesson it comes from does not give the answer.
+ * Each test is the answer once per quiz at most.
+ */
+const whichTest = (prompt: string): Form => (r) => { const d = anyCongruenceTest(r); return { ...d, prompt, experiment: `Which test: ${d.answer}` }; };
+const quizForms = (forms: Form[], swaps: Record<number, Form>) => pickForm(forms.map((form, i) => swaps[i] ?? form));
+/** Weekly-quiz versions of some lessons, by lesson index. A seed draws the same form and numbers as in the lesson. */
+export const spaceQuizLessons: Readonly<Record<number, LessonFactory>> = {
+  1: quizForms(w1l2, { 2: kept(w1l2[2]), 3: kept(w1l2[3]) }),
+  3: quizForms(w2l1, { 0: whichTest("Which test shows that these triangles are congruent?") }),
+  4: quizForms(w2l2, { 0: whichTest("Which congruence test do the marked measurements show?") }),
+  5: quizForms(w2l3, { 0: whichTest("Which test proves these two triangles congruent?"), 1: whichTest("Which test proves these two triangles congruent?") }),
+  6: quizForms(w3l1, { 3: kept(w3l1[3]) }),
+  11: quizForms(w4l3, { 0: kept(w4l3[0], (d) => !/enlarged/.test(d.prompt)), 1: kept(w4l3[1]) }),
+};
 
 // These helpers use only supplied labels; computed dimensions stay hidden.
 const rect = (w:number,h:number,caption:string,labels=[String(w),String(h),'','']): Polygon8 => quad([[0,0],[w,0],[w,h],[0,h]],caption,{sideLabels:labels});
