@@ -1,11 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { FIT_MIN_ZOOM, fitZoomFor, INITIAL_FIT_ZOOM, nextFitZoom } from "@/lib/fit-zoom";
 
-/** Never shrink below this, so text stays comfortable for young readers; taller pages scroll. */
-const MIN_ZOOM = 0.75;
-/** Only grow back for a change at least this big, so the page doesn't flicker as content reflows. */
-const STEP = 0.02;
 /** Breathing room kept below the content. */
 const BOTTOM_GAP = 4;
 
@@ -39,13 +36,15 @@ export function FitToScreen({ children, className = "", holdSmallest = false }: 
   holdSmallest?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(holdSmallest ? MIN_ZOOM : 1);
+  const [zoom, setZoom] = useState(holdSmallest ? FIT_MIN_ZOOM : 1);
 
   useEffect(() => {
     const element = ref.current;
     // Server-side and test renders have no layout to measure; leave the page at full size.
     if (!element || typeof ResizeObserver === "undefined" || typeof requestAnimationFrame === "undefined") return;
     let frame = 0;
+    const start = holdSmallest ? { ...INITIAL_FIT_ZOOM, zoom: FIT_MIN_ZOOM } : INITIAL_FIT_ZOOM;
+    let state = start;
     const measure = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -55,19 +54,24 @@ export function FitToScreen({ children, className = "", holdSmallest = false }: 
         const top = Math.max(0, rect.top + window.scrollY);
         const available = window.innerHeight - top - paddingBelow(element) - BOTTOM_GAP;
         if (natural <= 0 || available <= 0) return;
-        const next = Math.min(1, Math.max(MIN_ZOOM, available / natural));
-        // Shrink straight away; only grow back for a real change, so reflow can't make it flicker.
-        setZoom((previous) => (next < previous || (!holdSmallest && (next - previous >= STEP || (next === 1 && previous !== 1))) ? next : previous));
+        // Shrink straight away, grow back only for a real change, and settle if the zoom keeps bouncing (lib/fit-zoom).
+        state = nextFitZoom(state, { fit: fitZoomFor(available, natural), natural, current, now: performance.now(), holdSmallest });
+        setZoom(state.zoom);
       });
+    };
+    // A new window size starts fresh.
+    const resize = () => {
+      state = { ...INITIAL_FIT_ZOOM, zoom: state.zoom };
+      measure();
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", resize);
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", resize);
     };
   }, [holdSmallest]);
 
