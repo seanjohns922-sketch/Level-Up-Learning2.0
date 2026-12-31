@@ -108,8 +108,9 @@ function RulerDefs({ uid, rulerCm, rulerTop, children }: { uid: string; rulerCm:
 /**
  * The timber body, its engraved marks and the red zero: everything of the ruler but the object. Needs RulerDefs
  * in the same SVG. `numberScale` enlarges the engraved numbers, for a ruler drawn smaller than usual on screen.
+ * `plainZero` engraves the 0 like every other mark, with no red marker: for a weekly quiz that asks where to start.
  */
-function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow, numberScale = 1 }: { uid: string; rulerCm: number; rulerTop: number; precision?: boolean; zeroGlow?: boolean; numberScale?: number }) {
+function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow, numberScale = 1, plainZero = false }: { uid: string; rulerCm: number; rulerTop: number; precision?: boolean; zeroGlow?: boolean; numberScale?: number; plainZero?: boolean }) {
   const bodyX = BODY_X;
   const bodyW = bodyWidth(rulerCm);
   // Engraved centimetre marks. Majors (every 5) are longer/bolder; every cm is
@@ -128,7 +129,7 @@ function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow, numberScale = 
           stroke={MARK}
           strokeWidth={major ? 1.8 : 1.1}
           strokeLinecap="round"
-          opacity={i === 0 ? 0 : 0.92}
+          opacity={i === 0 && !plainZero ? 0 : 0.92}
         />
         <text
           x={x}
@@ -137,7 +138,7 @@ function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow, numberScale = 
           fontSize={(major ? 13 : 11) * numberScale}
           fontWeight={major ? 800 : 600}
           fill={MARK}
-          opacity={i === 0 ? 0 : 0.95}
+          opacity={i === 0 && !plainZero ? 0 : 0.95}
         >
           {i}
         </text>
@@ -214,7 +215,7 @@ function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow, numberScale = 
       {marks}
 
       {/* ── ZERO marker — red so the "start at 0" hero stands out ── */}
-      <g>
+      {plainZero ? null : <g>
         <rect x={x0 - 2} y={rulerTop} width={4} height={24} rx={2} fill={ZERO_RED} stroke="#8E1111" strokeWidth={0.5} />
         <path d={`M ${x0 - 5} ${rulerTop - 1} L ${x0 + 5} ${rulerTop - 1} L ${x0} ${rulerTop + 6} Z`} fill={ZERO_RED} />
         <text x={x0} y={rulerTop + 40} textAnchor="middle" fontSize={13 * numberScale} fontWeight={900} fill={ZERO_RED}>
@@ -222,7 +223,7 @@ function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow, numberScale = 
         </text>
         {/* zero glows gold when its tap target is hovered */}
         {zeroGlow ? <rect x={x0 - 4} y={rulerTop - 3} width={8} height={28} rx={4} fill={GOLD} filter={`url(#soft-${uid})`} /> : null}
-      </g>
+      </g>}
     </>
   );
 }
@@ -309,6 +310,7 @@ export function RulerWithObject({
   objectShape,
   flat,
   fit,
+  plainZero,
 }: {
   rulerCm: number;
   objectShape?: "pencil";
@@ -324,6 +326,8 @@ export function RulerWithObject({
    * the numbers enlarged to stay readable. Rulers given the same fit and rulerCm share one scale.
    */
   fit?: { scale: number; maxPictureH: number };
+  /** Engrave the 0 like the other marks, with no red marker or glow (a weekly quiz asking where to start). */
+  plainZero?: boolean;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const [hover, setHover] = useState<number | "edge" | null>(null);
@@ -350,7 +354,7 @@ export function RulerWithObject({
           ) : null}
         </RulerDefs>
 
-        <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={hover === 0} numberScale={fit ? fitNumberScale(fit.scale) : 1} />
+        <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={!plainZero && hover === 0} numberScale={fit ? fitNumberScale(fit.scale) : 1} plainZero={plainZero} />
 
         {/* ── Object resting on the ruler, left edge on the selected start mark ── */}
         {object ? (
@@ -664,8 +668,10 @@ function IntroScene({ task, onCorrect }: { task: RulerTask; onCorrect: () => voi
   );
 }
 
-/* ── Activity A — Start at Zero: tap the mark we start measuring from ── */
-function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+/* ── Activity A — Start at Zero: tap the mark we start measuring from ──
+ * In a weekly quiz the question is the skill itself, so the card gives no help: no "Start at Zero" badge and
+ * no red 0 on the ruler. Lessons and the pre-test and post-test keep both. */
+function StartZeroScene({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; weeklyQuiz?: boolean }) {
   const [wrongValue, setWrongValue] = useState<number | "edge" | null>(null);
   const marks = task.tickOptions ?? [0, 1, 2];
   const handle = (value: number | "edge") => {
@@ -677,12 +683,13 @@ function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
     }
   };
   return (
-    <Shell badge={task.badgeLabel ?? "Start at Zero"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+    <Shell badge={weeklyQuiz ? "Ruler Check" : task.badgeLabel ?? "Start at Zero"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
         <RulerWithObject
           rulerCm={task.rulerCm}
           object={task.object}
           taps={{ marks, includeEdge: task.includeEdgeOption, wrongValue, onPick: handle }}
+          plainZero={weeklyQuiz}
         />
         <p className="mt-2 text-center text-[12px] font-bold uppercase tracking-[0.14em] text-[#a98b52]">Tap where we start measuring</p>
       </div>
@@ -1045,9 +1052,9 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
   );
 }
 
-export function MeasurelandsRulerCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean }) {
+export function MeasurelandsRulerCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
-  if (task.scene === "startZero") return <StartZeroScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "startZero") return <StartZeroScene task={task} onCorrect={onCorrect} onWrong={onWrong} weeklyQuiz={assessmentMode && weeklyQuiz} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "whichRuler") return <WhichRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

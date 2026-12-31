@@ -591,7 +591,7 @@ function TaskRendererInner({
     case "measureValidity":
       return wrapMeasurelands(<MeasurelandsValidityTaskCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "rulerMeasure":
-      return wrapMeasurelands(<MeasurelandsRulerCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
+      return wrapMeasurelands(<MeasurelandsRulerCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} weeklyQuiz={weeklyQuiz} />);
     case "unitChoice":
       return wrapMeasurelands(<MeasurelandsMetreCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "estimateMeasure":
