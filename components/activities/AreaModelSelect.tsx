@@ -46,6 +46,20 @@ function FractionGrid({
   );
 }
 
+/** A tenths bar (10 equal parts in a row) or a hundredths grid (10 by 10 squares), shaded from the start. */
+function DecimalModel({ denominator, shaded }: { denominator: number; shaded: number }) {
+  const cells = Array.from({ length: denominator }, (_, index) => index < shaded);
+  return (
+    <div
+      data-decimal-model={`${shaded}/${denominator}`}
+      className={`grid w-full gap-px overflow-hidden rounded-md border-2 border-slate-500 bg-slate-500 ${denominator === 100 ? "aspect-square" : "h-16"}`}
+      style={{ gridTemplateColumns: "repeat(10, minmax(0, 1fr))" }}
+    >
+      {cells.map((filled, index) => <div key={index} aria-hidden className={filled ? "bg-emerald-400" : "bg-slate-100"} />)}
+    </div>
+  );
+}
+
 function RepeatedHalvingWhole({ parts }: { parts: number }) {
   const columns = parts === 1 ? 1 : parts === 2 || parts === 4 ? 2 : 4;
   const rows = parts <= 2 ? 1 : 2;
@@ -188,6 +202,7 @@ export default function AreaModelSelect({
   }
 
   const needsModelPick = questionData.mode !== "shade_fraction";
+  const decimalModels = questionData.mode === "decimal_model";
 
   return (
     <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -196,7 +211,7 @@ export default function AreaModelSelect({
         <ReadAloudBtn text={questionData.prompt} />
       </div>
       <p className="mt-2 text-sm text-slate-600">
-        {needsModelPick ? "Choose the picture that matches the fraction." : "Tap the equal parts you want to shade."}
+        {decimalModels ? "Choose the picture that shows the decimal." : needsModelPick ? "Choose the picture that matches the fraction." : "Tap the equal parts you want to shade."}
       </p>
 
       {!needsModelPick ? (
@@ -217,7 +232,7 @@ export default function AreaModelSelect({
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${decimalModels ? "items-center lg:grid-cols-4" : ""}`}>
           {questionData.models?.map((model) => (
             <button
               key={model.id}
@@ -230,17 +245,21 @@ export default function AreaModelSelect({
                   : "border-gray-200 bg-slate-50 hover:bg-slate-100",
               ].join(" ")}
             >
-              <FractionGrid
-                denominator={model.denominator}
-                shadedParts={model.shadedParts ?? []}
-              />
+              {decimalModels ? (
+                <DecimalModel denominator={model.denominator} shaded={model.numerator} />
+              ) : (
+                <FractionGrid
+                  denominator={model.denominator}
+                  shadedParts={model.shadedParts ?? []}
+                />
+              )}
             </button>
           ))}
           <button
             type="button"
             onClick={checkModel}
             disabled={!pickedModelId}
-            className="sm:col-span-2 rounded-2xl bg-emerald-600 px-5 py-3 font-black text-white hover:bg-emerald-700 disabled:opacity-40"
+            className={`${decimalModels ? "sm:col-span-2 lg:col-span-4" : "sm:col-span-2"} rounded-2xl bg-emerald-600 px-5 py-3 font-black text-white hover:bg-emerald-700 disabled:opacity-40`}
           >
             Check choice
           </button>

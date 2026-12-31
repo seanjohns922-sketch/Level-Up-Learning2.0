@@ -119,14 +119,20 @@ for (let week = 1; week <= 12; week += 1) {
   }
 }
 
-// Number Week 12 Lesson 2: sticker stories stay at Level 4 sizes.
+// Number Week 12 Lesson 2: two-step stories with Year 4 numbers (a 4-digit start, 3-digit changes) and
+// different people and settings; the answer is one of the choices and is never the starting number.
 const modelLesson = YEAR4_PROGRAM[11]!.lessons[1]!;
+const twoStepStories = new Set<string>();
 for (let run = 0; run < RUNS; run += 1) {
-  const stickerActivity = (modelLesson.activities ?? []).find((activity) => activity.config?.mode === "two_step_add_sub")!;
-  const question = generateQuestion(4, modelLesson, stickerActivity) as { prompt?: string };
-  const start = Number(/had (\d+) stickers/.exec(question.prompt ?? "")?.[1]);
-  assert(start >= 100 && start <= 2000, `Week 12 sticker story starts at ${start}: ${question.prompt}`);
+  const twoStepActivity = (modelLesson.activities ?? []).find((activity) => activity.config?.mode === "two_step_add_sub")!;
+  const question = generateQuestion(4, modelLesson, twoStepActivity) as { prompt?: string; answer?: number; options?: number[] };
+  const numbers = (question.prompt ?? "").match(/\d+/g)?.map(Number) ?? [];
+  const [start = NaN, ...changes] = numbers;
+  assert(start >= 1000 && start <= 9999 && changes.length >= 2 && changes.every((value) => value >= 100 && value <= 999), `Week 12 two-step story is not Year 4 sized: ${question.prompt}`);
+  assert(question.options?.includes(question.answer!) && question.answer !== start, `Week 12 two-step story answer is wrong: ${question.prompt}`);
+  twoStepStories.add((question.prompt ?? "").replace(/\d+/g, "#"));
 }
+assert(twoStepStories.size >= 5, `Week 12 Lesson 2 tells only ${twoStepStories.size} stories.`);
 
 // Number Week 4 Lesson 1 "After multiplying by 10, 100 or 1000": every wrong choice is a
 // place-value slip (one place too far or too few, the wrong way, or the factor written on the

@@ -4,20 +4,12 @@ export const PATTERN_PEAKS_ALGEBRA_MIN_LEVEL = 3;
 export const NUMBER_NEXUS_CROSS_STRAND_CODES = ["AC9M3M06"] as const;
 
 export const PATTERN_PEAKS_RELOCATION_LESSON_IDS = {
-  3: [
-    "y3-w3-l1", "y3-w3-l2", "y3-w3-l3",
-    "y3-w4-l1", "y3-w4-l2", "y3-w4-l3",
-    "y3-w9-l1", "y3-w9-l2", "y3-w9-l3",
-    "y3-w10-l1", "y3-w10-l2", "y3-w10-l3",
-  ],
+  // Level 3 Number lessons carry no algebra codes now: its algebra is taught in Pattern Peaks itself.
+  3: [],
   4: [],
   5: [],
-  6: [
-    "y6-w9-l1", "y6-w9-l2", "y6-w9-l3",
-    "y6-w10-l1", "y6-w10-l2", "y6-w10-l3",
-    "y6-w11-l1", "y6-w11-l2",
-    "y6-w12-l1", "y6-w12-l2", "y6-w12-l3",
-  ],
+  // Level 6 Number lessons carry no algebra codes either (checked by qa:number-nexus-curriculum).
+  6: [],
 } as const;
 
 export function ownsAlgebraInNumberNexus(level: number): boolean {

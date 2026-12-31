@@ -173,7 +173,9 @@ export function drawsModelLevel4(question: Year2QuestionData | null) {
 export function fractionModelChoiceText(question: Year2QuestionData | null, answer: string) {
   if (question?.kind !== "area_model_select") return answer;
   const model = question.models?.find((entry) => entry.id === answer);
-  return model ? `${model.numerator}/${model.denominator}` : answer;
+  if (!model) return answer;
+  // A decimal model reads as its decimal (the hundredths grid of 0.35, not 35/100).
+  return question.mode === "decimal_model" ? String(model.numerator / model.denominator) : `${model.numerator}/${model.denominator}`;
 }
 
 const DECIMAL_PART_WORDS: Record<number, [string, string]> = { 0.1: ["tenth", "tenths"], 0.01: ["hundredth", "hundredths"], 0.001: ["thousandth", "thousandths"] };

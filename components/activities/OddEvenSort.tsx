@@ -150,7 +150,7 @@ function OddEvenSortInner({
         </div>
       </div>
 
-      {questionData.mode === "odd_even_sums" ? (
+      {questionData.rulesAfterAnswer && !submitted ? null : questionData.mode === "odd_even_sums" ? (
         <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
             Addition rules

@@ -53,7 +53,8 @@ for (const week of YEAR4_PROGRAM) {
         }
         if ("mode" in question && typeof question.mode === "string") generatedModes.add(question.mode);
         if (week.week === 11 && question.kind === "skip_count") {
-          assert(question.algorithmSteps?.length === 3, `${lesson.id} did not generate a complete algorithm.`);
+          // A decision algorithm (Lesson 3, AC9M4N09 "steps and decisions") has a test for odd and for even.
+          assert(question.algorithmSteps?.length === (question.mode === "algorithm_decision" ? 4 : 3), `${lesson.id} did not generate a complete algorithm.`);
           assert(question.algorithmPattern?.length === 4, `${lesson.id} did not generate four outputs.`);
           assert(question.algorithmSteps.every((step) => !/current number|repeat from step/i.test(step)), `${lesson.id} generated ambiguous algorithm wording.`);
           assert(question.algorithmSteps[0]?.toLowerCase().includes("output 1"), `${lesson.id} does not define output 1.`);
@@ -69,6 +70,7 @@ for (const week of YEAR4_PROGRAM) {
 
 assert(generatedModes.has("algorithm_follow"), "Week 11 does not generate algorithm-follow tasks.");
 assert(generatedModes.has("algorithm_create"), "Week 11 does not generate algorithm-creation tasks.");
+assert(generatedModes.has("algorithm_decision"), "Week 11 does not generate an algorithm with a decision step.");
 
 for (let week = 1; week <= 12; week += 1) {
   const quiz = buildYear4NumberNexusWeeklyQuiz(week);

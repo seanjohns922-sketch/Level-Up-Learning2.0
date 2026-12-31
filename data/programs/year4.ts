@@ -92,7 +92,7 @@ const year4Rows: ProgramRow[] = [
   row(5, 2, "Efficient Addition and Subtraction", "Partition and Compensate", "Use partitioning and compensation efficiently", "Select and apply a strategy that fits the numbers.", ["AC9M4N06"], [
     activity("addition_strategy", "friendly_numbers", { min: 100, max: 10000 }),
     activity("subtraction_strategy", "split", { min: 100, max: 10000 }),
-    activity("typed_response", "friendly_numbers", { min: 100, max: 10000, sourceActivityType: "addition_strategy" }),
+    activity("typed_response", "compensate", { min: 100, max: 10000, sourceActivityType: "addition_strategy" }),
   ]),
   row(5, 3, "Efficient Addition and Subtraction", "Choosing an Efficient Strategy", "Compare strategies and check additive calculations", "Choose, solve and justify an efficient method.", ["AC9M4N06"], [
     activity("multiple_choice", "strategy_selection"),
@@ -154,7 +154,7 @@ const year4Rows: ProgramRow[] = [
     activity("multiple_choice", "equivalent_fraction_reasoning"),
   ]),
   row(9, 2, "Equivalent Fractions and Decimals", "Fractions and Decimal Notation", "Connect familiar fractions with decimal notation", "Match and generate equivalent fraction and decimal representations.", ["AC9M4N03"], [
-    activity("area_model_select", "pick_model", { denominators: [2, 4, 5, 10] }),
+    activity("area_model_select", "decimal_model"),
     activity("multiple_choice", "fraction_decimal_match"),
     activity("typed_response", "fraction_decimal_match"),
   ]),

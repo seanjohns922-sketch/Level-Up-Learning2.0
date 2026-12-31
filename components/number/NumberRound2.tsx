@@ -338,7 +338,7 @@ export function MoneyScene({ plan, context, contextBeside = false, ...mark }: { 
     <>
       <div data-drop-target={done ? undefined : "money-counter"} data-money-counter={money(total)}
         className={`flex ${contextBeside ? "min-h-[100px]" : "min-h-[132px]"} flex-wrap items-center justify-center gap-3 rounded-xl border-[3px] border-dashed border-[#9fd9cf] bg-[#fbfefd] p-3 data-[drag-over]:border-solid data-[drag-over]:border-[#0f766e] data-[drag-over]:shadow-[0_0_0_6px_rgba(15,118,110,0.15)]`}>
-        <span className="basis-full text-center text-[13px] font-black uppercase tracking-[0.14em] text-[#0f766e]">{zone}{plan.mode === "change" && plan.paid ? ` · paid $${plan.paid}` : ""}</span>
+        <span className="basis-full text-center text-[13px] font-black uppercase tracking-[0.14em] text-[#0f766e]">{zone}{plan.mode === "change" && plan.paid && !plan.countPaid ? ` · paid $${plan.paid}` : ""}</span>
         {!pieces.length ? <span className="text-[16px] font-bold text-[#6b8f88]">Drag notes and coins here, or tap them.</span>
           : contextBeside ? groupMoney(pieces).map(({ value, count }) => (
             // Beside a price board the pay zone is half as wide: like notes and coins share one picture with

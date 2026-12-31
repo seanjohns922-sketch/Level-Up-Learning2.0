@@ -38,6 +38,8 @@ export type DecimalVisualData =
       model: "hundredths_grid";
       numerator: number;
       denominator: 100;
+      /** Level 4 Week 1 Lesson 2: drawn as a real square of 100 small squares, small enough that the answer stays on screen. */
+      square?: boolean;
     }
   | {
       type: "decimal_model";
@@ -411,7 +413,10 @@ export type AreaModelSelectQuestion = {
   fractionLabel: string;
   denominator: number;
   numerator: number;
-  mode: "shade_fraction" | "pick_model" | "match_model" | "match_equivalent" | "repeated_halving";
+  /** decimal_model (Level 4 Week 9 Lesson 2): pick the tenths bar or hundredths grid that shows a decimal. */
+  mode: "shade_fraction" | "pick_model" | "match_model" | "match_equivalent" | "repeated_halving" | "decimal_model";
+  /** decimal_model: the decimal asked for ("0.4", "0.35"). */
+  decimal?: string;
   models?: FractionModel[];
   correctModelId?: string;
   halvingTarget?: 4 | 8;
@@ -3689,6 +3694,8 @@ export type OddEvenSortQuestion = {
   patternAnswer?: string;
   /** The child sorts sums or products without working them out, so feedback names the sums, never their totals. */
   hideTotals?: boolean;
+  /** Level 4: the rules box stays hidden until the child has sorted and chosen a rule, so the rule cannot be copied. */
+  rulesAfterAnswer?: boolean;
 };
 
 export type SkipCountQuestion = {
@@ -4172,6 +4179,8 @@ export type WrittenMethodLayout = {
   carryRow?: string[];
   borrowRow?: string[];
   crossedTop?: boolean[];
+  /** Level 4 Week 5 Lesson 1: adding and taking away both say "regroup", and the two decision buttons look the same. */
+  regroupWords?: boolean;
 };
 
 export type TypedResponseQuestion = {
@@ -4186,6 +4195,8 @@ export type TypedResponseQuestion = {
    * leaves the spare ones empty, so the number of boxes never says how many numbers there are.
    */
   answerBoxes?: number;
+  /** Level 4 Week 3: the only words the box takes ("true" or "false"); anything else asks for them again, unmarked. */
+  wordChoices?: string[];
   helper?: string;
   // Shown only after a wrong answer (the helper stays as the always-visible
   // subtitle). Use it to reveal a rule that must not be given away up front.
@@ -4519,7 +4530,7 @@ const BASE_ACTIVITY_POLICY: Record<ActivityType, ActivityPolicy> = {
     requiresVisual: true,
   },
   area_model_select: {
-    allowedModes: ["shade_fraction", "pick_model", "match_model", "match_equivalent", "repeated_halving", "skip_count_fraction"],
+    allowedModes: ["shade_fraction", "pick_model", "match_model", "match_equivalent", "repeated_halving", "skip_count_fraction", "decimal_model"],
     requiresVisual: true,
   },
   set_model_select: {
@@ -4840,7 +4851,7 @@ function buildLargeNumberOptions(target: number, min: number, max: number): stri
   return shuffle(Array.from(options).map(formatNumeral));
 }
 
-type ParityRuleQuestion = { kind: "multiple_choice"; prompt: string; options: string[]; answer: string; helper: string } | { kind: "typed_response"; prompt: string; answer: string; helper: string; placeholder: string };
+type ParityRuleQuestion = { kind: "multiple_choice"; prompt: string; options: string[]; answer: string; helper: string } | { kind: "typed_response"; prompt: string; answer: string; helper: string; placeholder: string; wordChoices: string[] };
 
 /** Odd/even rule questions for sums ("+") or products ("×"), Level 4 Week 3. */
 function buildParityRuleQuestion(operation: "+" | "×", asMultipleChoice: boolean): ParityRuleQuestion {
@@ -4863,7 +4874,7 @@ function buildParityRuleQuestion(operation: "+" | "×", asMultipleChoice: boolea
     const answer = actual === claimed ? "true" : "false";
     return asMultipleChoice
       ? { kind: "multiple_choice", prompt, options: ["true", "false"], answer, helper: "Try the rule with two small numbers." }
-      : { kind: "typed_response", prompt: prompt.replace("True or false", "Type true or false"), answer, helper: "Try the rule with two small numbers.", placeholder: "true or false" };
+      : { kind: "typed_response", prompt: prompt.replace("True or false", "Type true or false"), answer, helper: "Try the rule with two small numbers.", placeholder: "true or false", wordChoices: ["true", "false"] };
   }
 
   if (variant === 1) {
@@ -4873,7 +4884,7 @@ function buildParityRuleQuestion(operation: "+" | "×", asMultipleChoice: boolea
     const answer = parity(combine(a, b));
     return asMultipleChoice
       ? { kind: "multiple_choice", prompt, options: ["odd", "even"], answer, helper }
-      : { kind: "typed_response", prompt, answer, helper, placeholder: "odd or even" };
+      : { kind: "typed_response", prompt, answer, helper, placeholder: "odd or even", wordChoices: ["odd", "even"] };
   }
 
   // Choose the one even sum, or the one odd product, from four.
@@ -5489,6 +5500,154 @@ function buildYear4Week5AdditionQuestion(mode: "friendly_numbers" | "split"): Ad
   };
 }
 
+/**
+ * Level 4 Week 10 Lesson 3 "Fractions on Number Lines" (proper and mixed fractions): every other line runs
+ * 0 to 2 with a mixed numeral (1 3/4), its whole numbers labelled and the fraction marks blank. "Which
+ * point shows …?" marks three real points A, B and C (the target any of them) and the child picks one.
+ */
+function buildYear4FractionLineQuestion(mode: "place_fraction" | "pick_point"): NumberLinePlaceQuestion {
+  const mixed = randInt(0, 1) === 0;
+  // Three points need at least three fraction marks: no halves on a 0 to 2 pick, no thirds on a 0 to 1 pick.
+  const pick = mode === "pick_point";
+  const denominator = mixed ? pickOne(pick ? [3, 4, 5] : [2, 3, 4, 5]) : pickOne(pick ? [4, 5, 8, 10] : [3, 4, 5, 8, 10]);
+  const maxWhole = mixed ? 2 : 1;
+  // Every mark that is not a whole number; a mixed target sits past 1.
+  const marks = Array.from({ length: denominator * maxWhole - 1 }, (_, index) => index + 1).filter((step) => step % denominator !== 0);
+  const label = (step: number) => mixedNumeralLabel(Math.floor(step / denominator), step % denominator, denominator);
+  const line = { denominator, partitionDenominator: denominator, maxWhole, showPartitions: true, ...(mixed ? { labelWholeNumbers: true } : {}) };
+  if (mode === "place_fraction") {
+    const step = pickOne(mixed ? marks.filter((value) => value > denominator) : marks);
+    const target = label(step);
+    return { kind: "number_line_place", prompt: `Place ${target} on the number line.`, mode, ...line, targetFraction: target, answer: target };
+  }
+  const steps = shuffle(marks).slice(0, 3).sort((a, b) => a - b);
+  if (mixed && !steps.some((value) => value > denominator)) steps[2] = pickOne(marks.filter((value) => value > denominator && !steps.includes(value)));
+  steps.sort((a, b) => a - b);
+  const ids = ["A", "B", "C"] as const;
+  const points = steps.map((step, index) => ({ id: ids[index]!, fraction: label(step) }));
+  const target = mixed ? pickOne(points.filter((point) => point.fraction.includes(" "))) : pickOne(points);
+  return {
+    kind: "number_line_place",
+    prompt: `Which point shows ${target.fraction}?`,
+    mode,
+    ...line,
+    targetFraction: target.fraction,
+    pointOptions: points,
+    answer: target.id,
+    showSupportModel: false,
+  };
+}
+
+/**
+ * Level 4 Week 12 Lesson 2 "Model, Solve and Check": a two-step story with Year 4 numbers (a 4-digit start,
+ * 3-digit changes) and its own people and setting. Some add first, some take away first. The wrong
+ * choices are real slips: both changes added, both taken away, a step 100 out.
+ */
+const YEAR4_TWO_STEP_STORIES: Array<{ addFirst: boolean; text: (start: number, add: number, remove: number) => string }> = [
+  { addFirst: true, text: (s, a, r) => `The school library had ${s} books. It bought ${a} new books, then gave ${r} old ones to the op shop. How many books does the library have now?` },
+  { addFirst: false, text: (s, a, r) => `A farm had ${s} sheep. ${r} were sold at the market, then ${a} lambs were born. How many sheep are on the farm now?` },
+  { addFirst: true, text: (s, a, r) => `${s} people were at the footy at half time. ${a} more arrived, then ${r} left early. How many people were there at the final siren?` },
+  { addFirst: false, text: (s, a, r) => `Priya's water tank held ${s} litres. ${r} litres were used on the garden, then rain added ${a} litres. How many litres are in the tank now?` },
+  { addFirst: true, text: (s, a, r) => `Kai's school collected ${s} cans for recycling. They collected ${a} more on Friday, then took ${r} to the depot. How many cans are left at school?` },
+  { addFirst: false, text: (s, a, r) => `A bakery made ${s} bread rolls. It sold ${r} in the morning, then baked ${a} more at lunch. How many rolls does it have now?` },
+  { addFirst: true, text: (s, a, r) => `Ella had ${s} points in her game. She won ${a} points, then spent ${r} on a new map. How many points does she have now?` },
+  { addFirst: false, text: (s, a, r) => `A cinema had ${s} tickets to sell. It sold ${r} on Saturday, then added ${a} for an extra show. How many tickets are left to sell?` },
+];
+
+function buildYear4TwoStepQuestion(): MixedWordProblemQuestion {
+  const story = pickOne(YEAR4_TWO_STEP_STORIES);
+  const start = randInt(1_205, 4_890);
+  const add = randInt(126, 899);
+  let remove = randInt(118, 799);
+  while (remove === add) remove = randInt(118, 799);
+  const answer = start + add - remove;
+  const slips = [start + add + remove, start - add - remove, answer + 100, answer - 100, answer + 10].filter((value) => value > 0 && value !== answer);
+  return {
+    kind: "mixed_word_problem",
+    prompt: story.text(start, add, remove),
+    answer,
+    options: shuffle([answer, ...shuffle(slips).slice(0, 3)]),
+    operationLabel: "Two-step add/subtract",
+    helper: story.addFirst ? "Work through the story in order: add first, then subtract." : "Work through the story in order: subtract first, then add.",
+    mode: "two_step_add_sub",
+    showStrategyClue: true,
+  };
+}
+
+/** Level 4 "Which model is equivalent to …?": [target, the equivalent one, two that are not]. */
+const MATCH_EQUIVALENT_SETS: Array<Array<[number, number]>> = [
+  [[1, 2], [2, 4], [3, 4], [2, 5]],
+  [[1, 2], [5, 10], [4, 10], [1, 4]],
+  [[1, 2], [4, 8], [3, 8], [2, 3]],
+  [[1, 4], [2, 8], [3, 8], [2, 4]],
+  [[3, 4], [6, 8], [5, 8], [4, 5]],
+  [[1, 5], [2, 10], [3, 10], [1, 10]],
+  [[2, 5], [4, 10], [3, 10], [1, 2]],
+  [[3, 5], [6, 10], [5, 10], [3, 10]],
+  [[4, 5], [8, 10], [4, 10], [3, 4]],
+  [[1, 3], [2, 6], [3, 6], [1, 4]],
+  [[2, 3], [4, 6], [3, 6], [3, 4]],
+];
+
+/**
+ * Level 4 Week 9 Lesson 2 "Fractions and Decimal Notation": which tenths bar or hundredths grid shows a
+ * decimal? The wrong models are real mistakes: tenths read as hundredths (0.4 shaded as 4 squares), another
+ * number of tenths, an extra hundredths digit (0.43); or the digits swapped (0.35 as 53 squares), tenths
+ * only (0.35 as 3 tenths), hundredths only (5 squares).
+ */
+function buildYear4DecimalModelQuestion(): AreaModelSelectQuestion {
+  const model = (id: string, numerator: number, denominator: 10 | 100) => ({ id, numerator, denominator, shadedParts: buildShadedParts(numerator) });
+  const tenthsTarget = randInt(0, 1) === 0;
+  let decimal: string, models: FractionModel[], numerator: number, denominator: number;
+  if (tenthsTarget) {
+    const tenths = randInt(2, 9);
+    const other = randIntExcept(1, 9, tenths);
+    decimal = `0.${tenths}`;
+    [numerator, denominator] = [tenths, 10];
+    models = [model("a", tenths, 10), model("b", tenths, 100), model("c", other, 10), model("d", tenths * 10 + other, 100)];
+  } else {
+    const t = randInt(1, 8);
+    const h = randIntWhere(1, 9, (value) => value !== t);
+    decimal = `0.${t}${h}`;
+    [numerator, denominator] = [t * 10 + h, 100];
+    models = [model("a", t * 10 + h, 100), model("b", h * 10 + t, 100), model("c", t, 10), model("d", h, 100)];
+  }
+  return {
+    kind: "area_model_select",
+    prompt: `Which model shows ${decimal}?`,
+    fractionLabel: fractionLabel(numerator, denominator),
+    numerator,
+    denominator,
+    mode: "decimal_model",
+    decimal,
+    models: shuffle(models),
+    correctModelId: "a",
+  };
+}
+
+/**
+ * Year 4 Week 5 Lesson 2 "Partition and Compensate": a number just below a hundred is added or taken
+ * away by rounding it to the hundred, then adjusting (1,346 + 299 = 1,346 + 300 − 1). Typed; the helper
+ * names the round number and the adjustment, never the answer.
+ */
+function buildYear4CompensationQuestion(): TypedResponseQuestion {
+  const hundreds = randInt(1, 5);
+  const under = randInt(1, 3);
+  const near = hundreds * 100 - under;
+  const round = hundreds * 100;
+  const adding = randInt(0, 1) === 0;
+  const other = year4RoundableNumber(adding ? 1_204 : near + 1_204, adding ? 6_879 : 8_979);
+  const answer = adding ? other + near : other - near;
+  const less = `${near} is ${under} less than ${round}.`;
+  return {
+    kind: "typed_response",
+    prompt: `Round, then adjust: ${formatMathNumber(other)} ${adding ? "+" : "−"} ${near} = ?`,
+    answer: String(answer),
+    helper: adding ? `${less} Add ${round}, then take away the ${under} extra.` : `${less} Take away ${round}, then add the ${under} back.`,
+    placeholder: adding ? "Type the sum" : "Type the answer",
+  };
+}
+
 // Year 4 differences for the strategies: splitting a 2-digit number that needs regrouping
 // (432 − 57), or taking a number just below a hundred, where counting up works (425 − 198).
 function buildYear4Week5SubtractionQuestion(mode: "split" | "fact_strategy"): SubtractionStrategyQuestion {
@@ -5919,9 +6078,13 @@ function buildYear4AlgorithmQuestion(
       : configuredOperation;
   const createMode = lesson.lesson === 3 || config.mode === "algorithm_create";
 
+  // Week 11 Lesson 3's mixed slot is an algorithm with a decision at every step (AC9M4N09 "steps and decisions").
+  if (lesson.week === 11 && lesson.lesson === 3 && config.operation === "mixed") return buildYear4DecisionAlgorithmQuestion();
+
   if (operation === "multiplication") {
-    const factor = [2, 3][randInt(0, 1)] ?? 2;
-    const start = randInt(1, 5);
+    // Week 12 Lesson 3 joins algorithms to powers of 10: the rule multiplies by 10.
+    const factor = lesson.week === 12 ? 10 : [2, 3][randInt(0, 1)] ?? 2;
+    const start = lesson.week === 12 ? randInt(2, 9) : randInt(1, 5);
     const pattern = [start, start * factor, start * factor ** 2, start * factor ** 3];
     const expectedInstructions = [
       "Record the starting number as output 1.",
@@ -5945,12 +6108,16 @@ function buildYear4AlgorithmQuestion(
       instructionOptions: createMode
         ? shuffle([...expectedInstructions, `Add ${factor} to make the next output.`, "Stop after output 1."])
         : undefined,
-      patternDescription: `Each output is ${factor} times the previous output.`,
-      patternOptions: shuffle([
-        `Each output is ${factor} times the previous output.`,
-        `Each output is ${factor} more than the previous output.`,
-        "The outputs have no consistent rule.",
-      ]),
+      ...(createMode
+        ? {
+            patternDescription: `Each output is ${factor} times the previous output.`,
+            patternOptions: shuffle([
+              `Each output is ${factor} times the previous output.`,
+              `Each output is ${factor} more than the previous output.`,
+              "The outputs have no consistent rule.",
+            ]),
+          }
+        : year4EmergingPattern(pattern)),
     };
   }
 
@@ -5979,12 +6146,74 @@ function buildYear4AlgorithmQuestion(
     instructionOptions: createMode
       ? shuffle([...expectedInstructions, `Subtract ${addend} to make the next output.`, "Stop after output 1."])
       : undefined,
-    patternDescription: `Each output is ${addend} more than the previous output.`,
-    patternOptions: shuffle([
-      `Each output is ${addend} more than the previous output.`,
-      `Each output is ${addend} times the previous output.`,
-      "The outputs have no consistent rule.",
-    ]),
+    ...(createMode
+      ? {
+          patternDescription: `Each output is ${addend} more than the previous output.`,
+          patternOptions: shuffle([
+            `Each output is ${addend} more than the previous output.`,
+            `Each output is ${addend} times the previous output.`,
+            "The outputs have no consistent rule.",
+          ]),
+        }
+      : year4EmergingPattern(pattern)),
+  };
+}
+
+/**
+ * Level 4 Week 11: "Which statement describes the pattern?" asks what emerges in the outputs (their last
+ * digits, odd or even), never the rule the steps already state. Each statement is tested against the
+ * outputs: the most exact true one is the answer, and only false ones are offered beside it.
+ */
+function year4EmergingPattern(outputs: number[]): { patternDescription: string; patternOptions: string[] } {
+  const last = outputs.map((value) => value % 10);
+  const odd = outputs.map((value) => value % 2 === 1);
+  const word = (isOdd: boolean) => (isOdd ? "odd" : "even");
+  const [d, e] = [last[0]!, last[1]!];
+  const statements: Array<{ text: string; holds: boolean }> = [
+    { text: `Every output ends in ${d}.`, holds: last.every((digit) => digit === d) },
+    { text: `The outputs end in ${d} and ${d === e ? (d + 5) % 10 : e}, taking turns.`, holds: d !== e && last.every((digit, index) => digit === (index % 2 === 0 ? d : e)) },
+    { text: `After output 1, every output is ${word(!odd[0])}.`, holds: odd.slice(1).every((value) => value !== odd[0]) },
+    { text: "The outputs take turns between odd and even.", holds: odd.every((value, index) => value === (index % 2 === 0 ? odd[0] : !odd[0])) },
+    { text: `Every output is ${word(odd[0]!)}.`, holds: odd.every((value) => value === odd[0]) },
+    { text: `Every output is ${word(!odd[0])}.`, holds: false },
+  ];
+  // "After output 1 …" is only exact when output 2 onwards share a parity that output 1 does not.
+  const answer = statements.find((statement) => statement.holds)!;
+  const wrong = shuffle(statements.filter((statement) => !statement.holds)).slice(0, 2);
+  return { patternDescription: answer.text, patternOptions: shuffle([answer.text, ...wrong.map((statement) => statement.text)]) };
+}
+
+/**
+ * Level 4 Week 11 Lesson 3: an algorithm with a decision at each step. Output 1 is the input; then each
+ * output is tested (odd or even?) to choose the step that makes the next one. The child runs it to
+ * output 4 (typed), then says what emerges (an odd step then an even step keeps every later output odd).
+ */
+function buildYear4DecisionAlgorithmQuestion(): SkipCountQuestion {
+  const evenStep = pickOne([3, 5, 7]);
+  const oddStep = pickOne([2, 4, 5, 10]);
+  const start = randInt(6, 40);
+  const pattern = [start];
+  while (pattern.length < 4) {
+    const current = pattern[pattern.length - 1]!;
+    pattern.push(current + (current % 2 === 0 ? evenStep : oddStep));
+  }
+  return {
+    kind: "skip_count",
+    prompt: "Use the rules in order. What is output 4?",
+    sequence: pattern.slice(0, 1),
+    answer: pattern[3]!,
+    options: uniqueNumberOptions(pattern[3]!, 6).map(Number),
+    step: evenStep,
+    mode: "algorithm_decision",
+    algorithmStart: start,
+    algorithmSteps: [
+      "Record the input number as output 1.",
+      `Is the output even? Then add ${evenStep} to make the next output.`,
+      `Is the output odd? Then add ${oddStep} to make the next output.`,
+      "Repeat steps 2 and 3 until you have 4 outputs.",
+    ],
+    algorithmPattern: pattern,
+    ...year4EmergingPattern(pattern),
   };
 }
 
@@ -8631,7 +8860,8 @@ function generateInteractiveQuestion(
       config.mode === "pick_model" ||
       config.mode === "match_model" ||
       config.mode === "match_equivalent" ||
-      config.mode === "repeated_halving"
+      config.mode === "repeated_halving" ||
+      config.mode === "decimal_model"
         ? config.mode
         : "shade_fraction";
 
@@ -8690,38 +8920,19 @@ function generateInteractiveQuestion(
       };
     }
 
+    if (mode === "decimal_model") {
+      return buildYear4DecimalModelQuestion();
+    }
+
     if (mode === "match_equivalent") {
-      const equivalentSets = [
-        {
-          target: [1, 2],
-          options: [
-            { id: "a", numerator: 2, denominator: 4 },
-            { id: "b", numerator: 3, denominator: 4 },
-            { id: "c", numerator: 3, denominator: 5 },
-          ],
-          correctId: "a",
-        },
-        {
-          target: [1, 5],
-          options: [
-            { id: "a", numerator: 2, denominator: 10 },
-            { id: "b", numerator: 3, denominator: 10 },
-            { id: "c", numerator: 4, denominator: 10 },
-          ],
-          correctId: "a",
-        },
-        {
-          target: [2, 5],
-          options: [
-            { id: "a", numerator: 4, denominator: 10 },
-            { id: "b", numerator: 3, denominator: 10 },
-            { id: "c", numerator: 1, denominator: 2 },
-          ],
-          correctId: "a",
-        },
-      ];
-      const chosen = equivalentSets[randInt(0, equivalentSets.length - 1)] ?? equivalentSets[0];
-      const [numerator, denominator] = chosen.target;
+      // Level 4 (the only user): each target has one equivalent model and two that are not, from real
+      // mistakes (the same top number, one more part). Up to tenths, so every model fits the card; the
+      // models are shuffled, so the right one is not always first.
+      const allowed = allowedDenominators ?? [2, 3, 4, 5, 6, 8, 10];
+      const pool = MATCH_EQUIVALENT_SETS.filter((set) => set.every(([, d]) => allowed.includes(d)));
+      const chosen = pool[randInt(0, pool.length - 1)] ?? MATCH_EQUIVALENT_SETS[0]!;
+      const [[numerator, denominator], right, ...wrong] = chosen;
+      const models = shuffle([right, ...wrong].map(([n, d], index) => ({ id: ["a", "b", "c"][index]!, numerator: n, denominator: d, shadedParts: buildShadedParts(n) })));
       return {
         kind: "area_model_select",
         prompt: `Which model is equivalent to ${fractionLabel(numerator, denominator)}?`,
@@ -8729,11 +8940,8 @@ function generateInteractiveQuestion(
         numerator,
         denominator,
         mode,
-        models: chosen.options.map((option) => ({
-          ...option,
-          shadedParts: buildShadedParts(option.numerator),
-        })),
-        correctModelId: chosen.correctId,
+        models,
+        correctModelId: "a",
       };
     }
 
@@ -9100,6 +9308,10 @@ function generateInteractiveQuestion(
         // Level 5 orders by reasoning about the fractions, so no bar is drawn under each one (L5-1).
         ...(year5Order ? { showSupportModel: false } : {}),
       };
+    }
+
+    if (lesson.id === "y4-w10-l3" && (mode === "place_fraction" || mode === "pick_point")) {
+      return buildYear4FractionLineQuestion(mode);
     }
 
     const availableFractions = fractionPartsForNumberLine(allowedDenominators);
@@ -9695,6 +9907,10 @@ function generateInteractiveQuestion(
             value === "+" || value === "-" || value === "x" || value === "/"
         )
       : [];
+
+    if (mode === "two_step_add_sub" && lesson.id === "y4-w12-l2") {
+      return buildYear4TwoStepQuestion();
+    }
 
     if (mode === "two_step_add_sub") {
       const start = randInt(Math.max(10, min), Math.max(20, max));
@@ -10310,7 +10526,7 @@ function generateInteractiveQuestion(
           : mode === "odd_even_products"
           ? "Even × any number = even, and odd × odd = odd."
           : undefined,
-      ...(year4Sets && (mode === "odd_even_sums" || mode === "odd_even_products") ? { hideTotals: true } : {}),
+      ...(year4Sets && (mode === "odd_even_sums" || mode === "odd_even_products") ? { hideTotals: true, rulesAfterAnswer: true } : {}),
     };
   }
 
@@ -12720,6 +12936,7 @@ function generateGenericQuestion(
       model: "hundredths_grid",
       numerator,
       denominator: 100,
+      square: true,
     };
 
     return asMultipleChoice
@@ -25036,7 +25253,7 @@ function generateGenericQuestion(
         prompt: `${formatMathNumber(a)} + ${formatMathNumber(b)} = ?`,
         answer: formatMathNumber(answer),
         placeholder: "Type the answer",
-        writtenMethod: buildWrittenMethodLayout("Column Addition", "+", a, b, answer),
+        writtenMethod: { ...buildWrittenMethodLayout("Column Addition", "+", a, b, answer), regroupWords: true },
       };
     }
 
@@ -25064,7 +25281,7 @@ function generateGenericQuestion(
       prompt: `${formatMathNumber(total)} - ${formatMathNumber(remove)} = ?`,
       answer: formatMathNumber(answer),
       placeholder: "Type the answer",
-      writtenMethod: buildWrittenMethodLayout("Column Subtraction", "-", total, remove, answer),
+      writtenMethod: { ...buildWrittenMethodLayout("Column Subtraction", "-", total, remove, answer), regroupWords: true },
     };
   }
 
@@ -25753,6 +25970,10 @@ function generateGenericQuestion(
           answer: formatMathNumber(halfway),
           placeholder: "Type the number",
         };
+  }
+
+  if (sourceActivityType === "addition_strategy" && config.mode === "compensate" && isYear4Week5StrategyLesson(level, lesson)) {
+    return buildYear4CompensationQuestion();
   }
 
   if (sourceActivityType === "addition_strategy") {

@@ -12,7 +12,8 @@ export type NumberHandsOn =
   /** Every number line: the flag (or fraction card) is dragged onto the line; tapping still works. */
   | { kind: "flag" }
   /** × or ÷ by 10, 100 or 1000: the digits slide across a place-value chart, then the answer is typed. */
-  | { kind: "slide"; start: string; operation: "×" | "÷"; factor: 10 | 100 | 1000; answer: string; places: [PlacePower, PlacePower]; headsAsWritten?: true }
+  /** `matchSlide` (Level 4): the answer box opens only once the slide matches the question's × or ÷, so it cannot be skipped. */
+  | { kind: "slide"; start: string; operation: "×" | "÷"; factor: 10 | 100 | 1000; answer: string; places: [PlacePower, PlacePower]; headsAsWritten?: true; matchSlide?: true }
   /** A fraction (or a benchmark percentage) of a quantity: split the bar, shade the parts, then type. */
   | { kind: "bar"; whole: number; numerator: number; denominator: number; answer: number; percent?: number }
   /** A computation with number choices: typed instead of picked. */
@@ -25,7 +26,8 @@ export type NumberHandsOn =
   /** The area model for a 2-digit × 2-digit product: split both sides into tens and ones, then type. */
   | { kind: "area"; left: number; top: number; answer: string; ask: { row: number; col: number } | null }
   /** Real Australian money: pay the total, or give the change (or the money left), by dragging notes and coins. */
-  | { kind: "money"; mode: "pay" | "change"; paid: number; cents: boolean; answer: number; options: string[]; left: boolean }
+  /** `countPaid` (Level 4): the money paid is shown only as notes and coins, so the till never prints its total. */
+  | { kind: "money"; mode: "pay" | "change"; paid: number; cents: boolean; answer: number; options: string[]; left: boolean; countPaid?: boolean }
   /** Prime or composite: arrange the number as tiles in equal rows before choosing. */
   | { kind: "tiles"; n: number }
   /** A temperature change on a draggable thermometer, then typed (or the change chosen). */
@@ -73,8 +75,8 @@ const SHIFT_MC = /^After (multiplying|dividing) by (10|100|1000), ([\d,]+(?:\.\d
 const SHIFT_EQUATION = /^(?:If )?([\d,]*\.?\d+) ([×÷]) (10|100|1000) = (?:\?|___)(?:, type the answer\.)?$/;
 
 /** × or ÷ by 10, 100, 1000 worked on the place-value chart, when the question's answer is that shift exactly. */
-/** [headsAsWritten]: Level 6 shows the column heads as written (t, h, th), so tenths do not read as tens. */
-function slidePlan(question: Year2QuestionData, headsAsWritten = false): NumberHandsOn | null {
+/** [headsAsWritten]: Level 6 shows the column heads as written (t, h, th), so tenths do not read as tens. [matchSlide]: Level 4 opens the box only on the matching slide. */
+function slidePlan(question: Year2QuestionData, headsAsWritten = false, matchSlide = false): NumberHandsOn | null {
   if (question.kind !== "multiple_choice" && question.kind !== "typed_response") return null;
   const answer = String(question.answer ?? "");
   const mc = SHIFT_MC.exec(question.prompt);
@@ -87,7 +89,7 @@ function slidePlan(question: Year2QuestionData, headsAsWritten = false): NumberH
   const expected = num(answer);
   if (expected === null || !close(shiftedValue(start, shift), expected)) return null;
   if (question.kind === "multiple_choice" && !(question.options ?? []).includes(answer)) return null;
-  return { kind: "slide", start: start.replace(/,/g, ""), operation, factor: factor as 10 | 100 | 1000, answer, places: chartPlaces(start, shift), ...(headsAsWritten ? { headsAsWritten: true as const } : {}) };
+  return { kind: "slide", start: start.replace(/,/g, ""), operation, factor: factor as 10 | 100 | 1000, answer, places: chartPlaces(start, shift), ...(headsAsWritten ? { headsAsWritten: true as const } : {}), ...(matchSlide ? { matchSlide: true as const } : {}) };
 }
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
@@ -209,7 +211,7 @@ function moneyPlan(lesson: { level: number; week: number; lesson: number }, q: L
   if (!level4 && !level5) return null;
   if (visual?.type === "australian_money" && /How much change/.test(q.prompt)) {
     const paid = ((visual.pieces as Array<{ value: number }> | undefined) ?? []).reduce((sum, piece) => sum + piece.value, 0);
-    return paid > 0 && paid >= answer ? { kind: "money", mode: "change", paid, cents, answer, options, left: false } : null;
+    return paid > 0 && paid >= answer ? { kind: "money", mode: "change", paid, cents, answer, options, left: false, ...(level4 ? { countPaid: true } : {}) } : null;
   }
   if ((visual?.type === "australian_money" || visual?.type === "shopping_list") && /What is the total cost/.test(q.prompt)) return { kind: "money", mode: "pay", paid: 0, cents: cents || level5, answer, options, left: false };
   if (visual?.type === "shopping_list" && typeof visual.budget === "number" && /How much money is left\?$/.test(q.prompt)) return { kind: "money", mode: "change", paid: visual.budget, cents, answer, options, left: true };
@@ -291,7 +293,7 @@ export function numberLevel46HandsOn(lessonId: string, question: Year2QuestionDa
   if (!lesson) return null;
   if (question.kind === "number_line") return { kind: "flag" };
   if (question.kind === "number_line_place" && (question.mode === "place_fraction" || (question.mode === "pick_point" && !question.pointOptions?.length))) return { kind: "flag" };
-  if ((lesson.level === 4 && lesson.week === 4 && lesson.lesson <= 2) || (lesson.level === 6 && lesson.week === 3)) return slidePlan(question, lesson.level === 6);
+  if ((lesson.level === 4 && lesson.week === 4 && lesson.lesson <= 2) || (lesson.level === 6 && lesson.week === 3)) return slidePlan(question, lesson.level === 6, lesson.level === 4);
   if ((lesson.level === 6 && lesson.week === 7 && lesson.lesson === 1) || (lesson.level === 6 && lesson.week === 9 && lesson.lesson === 2)) return barPlan(question);
   if (lesson.level === 5 && lesson.week === 5 && lesson.lesson === 1) return typedPlan(question);
   const q = question as Loose;
@@ -303,7 +305,7 @@ export function numberLevel46HandsOn(lessonId: string, question: Year2QuestionDa
   if (at(6, 2, [1])) { const plan = tilesPlan(q); if (plan) return plan; }
   if (at(6, 4, [2, 3])) { const plan = thermoPlan(q); if (plan) return plan; }
   if (at(6, 10, [3])) { const plan = planePlan(q); if (plan) return plan; }
-  if ((at(4, 11, [1, 2])) && question.kind === "skip_count" && question.mode === "algorithm_follow") return { kind: "algorithm" };
+  if (at(4, 11, [1, 2, 3]) && question.kind === "skip_count" && (question.mode === "algorithm_follow" || question.mode === "algorithm_decision")) return { kind: "algorithm" };
   return typedListPlan(lesson, q);
 }
 

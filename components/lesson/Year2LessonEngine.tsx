@@ -621,7 +621,7 @@ export function Year2LessonEngine({
   const [showLessonMistakeReview, setShowLessonMistakeReview] = useState(false);
   const [lessonMistakes, setLessonMistakes] = useState<MistakeReviewItem[]>([]);
   const [wrongFeedback, setWrongFeedback] = useState<GuidedWrongFeedback | null>(null);
-  // Level 3 fraction lines show their shaded support bar only after a wrong placement, until the next right one.
+  // Level 3 and Level 4 fraction lines show their shaded support bar only after a wrong placement, until the next right one.
   const [fractionSupport, setFractionSupport] = useState(false);
   const [reflectionDone, setReflectionDone] = useState(false);
   // ── Lesson save & resume ──
@@ -1162,7 +1162,7 @@ export function Year2LessonEngine({
   function handleCorrect(studentAnswer?: string) {
     if (finished || turnState !== "answering" || scoredThisTurnRef.current) return;
     scoredThisTurnRef.current = true;
-    if (level3Plan?.kind === "flag" && currentQuestion?.kind === "number_line_place") setFractionSupport(false);
+    if ((level3Plan?.kind === "flag" || (isLevelFourNumber && number46Plan?.kind === "flag")) && currentQuestion?.kind === "number_line_place") setFractionSupport(false);
     feedbackLockRef.current = "correct";
     const mode =
       questionHistoryRef.current[questionHistoryRef.current.length - 1]?.mode ??
@@ -1214,7 +1214,7 @@ export function Year2LessonEngine({
   function handleWrong(studentAnswer?: string, step?: WrongStep) {
     if (finished || turnState !== "answering" || scoredThisTurnRef.current) return;
     scoredThisTurnRef.current = true;
-    if (level3Plan?.kind === "flag" && currentQuestion?.kind === "number_line_place") setFractionSupport(true);
+    if ((level3Plan?.kind === "flag" || (isLevelFourNumber && number46Plan?.kind === "flag")) && currentQuestion?.kind === "number_line_place") setFractionSupport(true);
     const mode =
       questionHistoryRef.current[questionHistoryRef.current.length - 1]?.mode ??
       ((currentActivity?.config ?? {}) as { mode?: string }).mode ??
@@ -1814,7 +1814,7 @@ export function Year2LessonEngine({
                     </QuestionReadAloudBoundary>
                   ) : number46Plan && currentQuestion ? (
                     <QuestionReadAloudBoundary key={questionKey} text={numberPlanPrompt(currentQuestion.prompt, number46Plan)} speechKey={`lesson-question-${currentActivity.activityType}`}>
-                      <NumberLevel46Task plan={number46Plan} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
+                      <NumberLevel46Task plan={number46Plan} question={currentQuestion} fractionSupport={isLevelFourNumber ? fractionSupport : undefined} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
                   ) : patternPlan && currentQuestion ? (
                     <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>

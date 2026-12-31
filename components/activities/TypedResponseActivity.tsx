@@ -1836,6 +1836,7 @@ export default function TypedResponseActivity({
     "typed_response",
   );
   const [typed, setTyped] = useState("");
+  const [wordChoiceNote, setWordChoiceNote] = useState<string | null>(null);
   const [fractionWholeInput, setFractionWholeInput] = useState("");
   const [fractionNumeratorInput, setFractionNumeratorInput] = useState("");
   const [fractionDenominatorInput, setFractionDenominatorInput] = useState("");
@@ -2238,8 +2239,8 @@ export default function TypedResponseActivity({
         : `${topDigits[currentColumn]} + ${bottomDigits[currentColumn]}`;
       setGuidedFeedback(
         needsCarry
-          ? `${leftExpression} makes ${columnSum}, so you need to carry.`
-          : `${leftExpression} makes ${columnSum}, so no carry is needed.`
+          ? `${leftExpression} makes ${columnSum}, so you need to ${writtenMethod?.regroupWords ? "regroup" : "carry"}.`
+          : `${leftExpression} makes ${columnSum}, so no ${writtenMethod?.regroupWords ? "regrouping" : "carry"} is needed.`
       );
       onWrong?.(enteredAnswer());
       return;
@@ -2255,7 +2256,7 @@ export default function TypedResponseActivity({
       }
       setCarryDisplay(nextCarryDisplay);
       setCarryValues(nextCarryValues);
-      setGuidedFeedback("Good. The carry now appears above the next column.");
+      setGuidedFeedback(writtenMethod?.regroupWords ? "Good. The regrouped ten now appears above the next column." : "Good. The carry now appears above the next column.");
     } else {
       setGuidedFeedback("Good. No carry is needed for this column.");
     }
@@ -2388,6 +2389,11 @@ export default function TypedResponseActivity({
   }
 
   function check() {
+    // A word answer box (Level 4 "true or false"): anything but those words is asked for again, not marked.
+    if (questionData.wordChoices?.length && !questionData.wordChoices.includes(normalize(typed))) {
+      setWordChoiceNote(`Type ${questionData.wordChoices.join(" or ")}.`);
+      return;
+    }
     if (isFractionDecimalPercentConversion && fractionDecimalPercentConversionVisual) {
       const normalizedPercent = conversionPercentInput.trim().replace(/\s+/g, "");
       const submittedConversion = `${conversionDecimalInput.trim()}; ${normalizedPercent.replace(/%$/, "")}%`;
@@ -3732,7 +3738,7 @@ export default function TypedResponseActivity({
                 <>
                   <p className="mt-2 text-sm text-slate-600">
                     {isGuidedAddition
-                      ? `Do you need to carry for ${
+                      ? `Do you need to ${writtenMethod?.regroupWords ? "regroup" : "carry"} for ${
                           (carryValues[currentColumn] ?? 0)
                             ? `${carryValues[currentColumn]} + ${numericWrittenMethodDigits(writtenMethod.top)[currentColumn]} + ${numericWrittenMethodDigits(writtenMethod.bottom)[currentColumn]}`
                             : `${numericWrittenMethodDigits(writtenMethod.top)[currentColumn]} + ${numericWrittenMethodDigits(writtenMethod.bottom)[currentColumn]}`
@@ -3747,14 +3753,14 @@ export default function TypedResponseActivity({
                           onClick={() => handleCarryChoice("no_carry")}
                           className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-black text-slate-900 hover:bg-slate-50"
                         >
-                          No carry needed
+                          {writtenMethod?.regroupWords ? "No regroup needed" : "No carry needed"}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleCarryChoice("carry")}
-                          className="rounded-xl bg-amber-500 px-4 py-2 font-black text-white hover:bg-amber-600"
+                          className={writtenMethod?.regroupWords ? "rounded-xl border border-slate-300 bg-white px-4 py-2 font-black text-slate-900 hover:bg-slate-50" : "rounded-xl bg-amber-500 px-4 py-2 font-black text-white hover:bg-amber-600"}
                         >
-                          Carry
+                          {writtenMethod?.regroupWords ? "Regroup" : "Carry"}
                         </button>
                       </>
                     ) : (
@@ -3769,7 +3775,7 @@ export default function TypedResponseActivity({
                         <button
                           type="button"
                           onClick={() => handleRegroupChoice("regroup")}
-                          className="rounded-xl bg-amber-500 px-4 py-2 font-black text-white hover:bg-amber-600"
+                          className={writtenMethod?.regroupWords ? "rounded-xl border border-slate-300 bg-white px-4 py-2 font-black text-slate-900 hover:bg-slate-50" : "rounded-xl bg-amber-500 px-4 py-2 font-black text-white hover:bg-amber-600"}
                         >
                           Regroup
                         </button>
@@ -4095,13 +4101,14 @@ export default function TypedResponseActivity({
           ) : questionData.visual?.type === "box_method" || hasInlineVisualInput || isColumnMultiplication || isStrategyMultiplication || isEstimateStrategyMultiplication || isDivisionRemainderCheck || isDivisionBuildGroups ? null : (
             <input
               value={typed}
-              onChange={(event) =>
+              onChange={(event) => {
+                setWordChoiceNote(null);
                 setTyped(
                   isIntegerInput || isNumericInputOnly
                     ? event.target.value.replace(/[^\d.,-]/g, "")
                     : event.target.value
-                )
-              }
+                );
+              }}
               inputMode={isIntegerInput ? "numeric" : isNumericInputOnly ? "decimal" : undefined}
               placeholder={
                 isColumnMultiplication
@@ -4130,6 +4137,7 @@ export default function TypedResponseActivity({
               {typedResponseButtonLabel}
             </button>
           )}
+          {wordChoiceNote ? <p role="status" className="basis-full text-base font-bold text-amber-700">{wordChoiceNote}</p> : null}
         </div>
       )}
 

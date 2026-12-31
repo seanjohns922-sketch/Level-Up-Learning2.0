@@ -41,6 +41,8 @@ function PlaceValueSlide({ plan, ...mark }: { plan: Plan<"slide"> } & Mark) {
   const columns = Array.from({ length: top - bottom + 1 }, (_, i) => top - i);
   const row = chartRow(plan.start, shift, [top, bottom]);
   const settle = (next: number) => setShift(Math.max(minShift, Math.min(maxShift, next)));
+  // Level 4 opens the box only when the chart shows the question's shift; Level 6 opens it after any slide.
+  const ready = plan.matchSlide ? shift === target : shift !== 0;
   const words = shift === 0 ? "Not moved yet." : `${Math.abs(shift)} place${Math.abs(shift) === 1 ? "" : "s"} ${shift > 0 ? "left" : "right"}: ${shift > 0 ? "×" : "÷"} ${10 ** Math.abs(shift)}.`;
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -136,9 +138,9 @@ function PlaceValueSlide({ plan, ...mark }: { plan: Plan<"slide"> } & Mark) {
           tone="number"
           label={`${plan.start} ${plan.operation} ${plan.factor.toLocaleString("en-AU")} =`}
           units={[""]}
-          ready={shift !== 0}
-          waitingNote="Slide the digits first. One column is one × 10."
-          onSubmit={(typed) => (shift !== 0 ? markTyped(plan.answer, mark)(typed) : undefined)}
+          ready={ready}
+          waitingNote={shift === 0 ? "Slide the digits first. One column is one × 10." : `Your chart shows ${shift > 0 ? "×" : "÷"} ${(10 ** Math.abs(shift)).toLocaleString("en-AU")}. Slide to match the question.`}
+          onSubmit={(typed) => (ready ? markTyped(plan.answer, mark)(typed) : undefined)}
         />
       </div>
     </div>
@@ -198,11 +200,19 @@ function FractionBar({ plan, ...mark }: { plan: Plan<"bar"> } & Mark) {
 
 
 /** A Levels 4-6 Number lesson task worked out by hand first (lib/number-level4-6-hands-on decides which). */
-export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }: { plan: NumberHandsOn; question: Year2QuestionData } & Mark) {
+export default function NumberLevel46Task({ plan, question, fractionSupport, onCorrect, onWrong }: {
+  plan: NumberHandsOn;
+  question: Year2QuestionData;
+  /** Level 4: a fraction line shows its shaded support bar only once the child has placed one wrongly (undefined: always, as the question says). */
+  fractionSupport?: boolean;
+} & Mark) {
   const mark = { onCorrect, onWrong };
   // The number line keeps its own card; only its flag is new.
   if (plan.kind === "flag" && question.kind === "number_line") return <NumberLineActivity questionData={question as NumberLineQuestion} dragFlag onCorrect={onCorrect} onWrong={onWrong} />;
-  if (plan.kind === "flag" && question.kind === "number_line_place") return <NumberLinePlace questionData={question as NumberLinePlaceQuestion} dragCard onCorrect={onCorrect} onWrong={onWrong} />;
+  if (plan.kind === "flag" && question.kind === "number_line_place") {
+    const line = question as NumberLinePlaceQuestion;
+    return <NumberLinePlace questionData={fractionSupport === false ? { ...line, showSupportModel: false } : line} dragCard onCorrect={onCorrect} onWrong={onWrong} />;
+  }
   // The algorithm card keeps its steps and its pattern question; only output 4 is typed.
   if (plan.kind === "algorithm") return <SkipCount questionData={question as SkipCountQuestion} typedOutput onCorrect={onCorrect} onWrong={onWrong} />;
   const options = ((question as { options?: Array<string | number> }).options ?? []).map(String);

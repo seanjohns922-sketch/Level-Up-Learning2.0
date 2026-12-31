@@ -38,7 +38,28 @@ export default function DecimalModelVisual({
         </div>
       ) : null}
 
-      {visual.model === "hundredths_grid" ? (
+      {visual.model === "hundredths_grid" && visual.square ? (
+        // A real square of 100 small squares, with its key beside it, so the answer stays on an iPad screen.
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          <div
+            data-hundredths-square
+            className="grid aspect-square w-[240px] shrink-0 gap-px overflow-hidden rounded-md border-2 border-slate-500 bg-slate-400"
+            style={{ gridTemplateColumns: "repeat(10, minmax(0, 1fr))" }}
+          >
+            {Array.from({ length: 100 }, (_, index) => {
+              const [row, column] = [index % 10, Math.floor(index / 10)];
+              const shaded = column < fullTenthsColumns || (column === fullTenthsColumns && row < extraHundredths);
+              return <div key={`${row}-${column}`} style={{ gridRow: row + 1, gridColumn: column + 1 }} className={shaded ? "bg-teal-500" : "bg-slate-100"} />;
+            })}
+          </div>
+          {/* No count caption: reading the model is the question, so it must not be answered here. */}
+          <div className="max-w-[240px] text-sm font-semibold text-teal-800">
+            Each full column shows 1 tenth. Each small square shows 1 hundredth.
+          </div>
+        </div>
+      ) : null}
+
+      {visual.model === "hundredths_grid" && !visual.square ? (
         <div className="mt-3">
           <div className="rounded-2xl bg-white p-3 shadow-sm">
             <div className="space-y-1.5">

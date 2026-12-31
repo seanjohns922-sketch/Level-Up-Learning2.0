@@ -1,6 +1,10 @@
 # Year 4 Week Map
 
-Use this as the source of truth for Year 4 lesson generation.
+> **Out of date (1 Jan 2027).** This file describes the September 2026 Year 4 plan and is no longer the
+> source of truth. The live Level 4 Number weeks, lessons and activities are in `data/programs/year4.ts`
+> (lessons) and `data/quizzes/year4NumberNexus.ts` (weekly quizzes). Keep this file for history only.
+
+Superseded: see the note above.
 
 Rules:
 - this is a schedule-to-engine map only
