@@ -126,14 +126,17 @@ function Cube({ x, base, edge, fill, label }: { x: number; base: number; edge: n
 
 function Cubes({ v }: { v: Extract<Number8Visual, { kind: "cubes" }> }) {
   // One scale for both cubes, so the small one shows how it compares without a grid to count.
-  const big = 150, small = (v.small / v.large) * big, base = 200, gap = 56;
-  const width = 20 + big * 1.42 + gap + small * 1.42 + 20;
+  const big = 150, small = (v.small / v.large) * big, depth = 0.42, gap = 56, base = 34 + big * (1 + depth);
+  const smallX = 20 + big * (1 + depth) + gap, width = smallX + small * (1 + depth) + 20;
+  const name = (x: number, edge: number, text: string) => (
+    <text x={x + (edge * (1 + depth)) / 2} y={base - edge * (1 + depth) - 12} textAnchor="middle" fontSize={14} fill={MUTED}>{text}</text>
+  );
   return (
-    <svg viewBox={`0 0 ${width} 236`} className="mx-auto max-h-72 w-full max-w-md" role="img" aria-label={number8VisualSpeech(v)}>
+    <svg viewBox={`0 0 ${width} ${base + 30}`} className="mx-auto max-h-72 w-full max-w-md" role="img" aria-label={number8VisualSpeech(v)}>
       <Cube x={20} base={base} edge={big} fill={["#d3c0f7", "#e9dffb", "#b9a1ec"]} label={`${v.large} ${v.unit}`} />
-      <Cube x={20 + big * 1.42 + gap} base={base} edge={small} fill={["#ffb12e", "#ffd08a", "#e8930f"]} label={`${v.small} ${v.unit}`} />
-      <text x={20 + big * 0.71} y={18} textAnchor="middle" fontSize={14} fill={MUTED}>Large cube</text>
-      <text x={20 + big * 1.42 + gap + small * 0.71} y={base - small - small * 0.42 - 12} textAnchor="middle" fontSize={14} fill={MUTED}>Small cube</text>
+      <Cube x={smallX} base={base} edge={small} fill={["#ffb12e", "#ffd08a", "#e8930f"]} label={`${v.small} ${v.unit}`} />
+      {name(20, big, "Large cube")}
+      {name(smallX, small, "Small cube")}
     </svg>
   );
 }
