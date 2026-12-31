@@ -14,7 +14,8 @@ import layout from './Space7LessonLayout.module.css';
 export default function Space7SkillGuide({week,lesson,onContinue,review=false}:{week:number;lesson:number;onContinue:()=>void;review?:boolean}){
  const guide=space7Guide(week,lesson);if(!guide)return null;
  const example=space7Question(week,lesson,7007);
- const further=(['reasoning','apply_create'] as const).map(role=>space7Question(week,lesson,7007,role));
+ // The reasoning example uses the second guide seed, so it does not repeat the worked example's question.
+ const further=(['reasoning','apply_create'] as const).map(role=>space7Question(week,lesson,role==='reasoning'?11027:7007,role));
  // Skip steps that only repeat the lesson's opening idea, which is already shown above.
  const all=solutionSteps(example.explanation),fresh=all.filter(x=>!guide.idea.includes(x.replace(/\.$/,''))),steps=level7WorkedSteps('space',week,lesson,fresh.length?fresh:all),answer=answerText(example);
  return <section className={`${layout.guide} rounded-2xl border border-violet-200 bg-[#faf8ff] p-5 text-[#25133f] shadow-xl sm:p-8`} aria-label="Learn the skill">

@@ -16,7 +16,8 @@ export default function Level7BuildInput({spec,onAnswer,realm='space',disabled=f
  const change=(i:number,step:number)=>{setHeights(xs=>xs.map((x,j)=>j===i?Math.max(0,Math.min(BUILD_MAX_HEIGHT,x+step)):x));setError('');onEditing?.();};
  function submit(e:React.FormEvent){e.preventDefault();if(!total){setError('Add some cubes before you check.');return;}const response=heights.join(',');setError('');onAnswer(markLevel7Answer(spec,response),response);}
  const place=(i:number)=>`${i<3?'back':'front'} row, column ${i%3+1}`;
- const stepButton='grid h-8 w-8 place-items-center rounded-lg border-2 text-xl font-black leading-none disabled:opacity-30';
+ // 44 px buttons: old school iPads need room for a finger.
+ const stepButton='grid h-11 w-11 place-items-center rounded-lg border-2 text-xl font-black leading-none disabled:opacity-30';
  return <form onSubmit={submit} className="mt-6 max-w-2xl rounded-2xl border-2 bg-white p-5 text-slate-900" style={{borderColor:t.borderRing}} data-build-input>
   <div className="flex items-start justify-between gap-3"><p className="font-semibold">{HELP}</p><ReadAloudBtn text={`${HELP} The grid has a back row and a front row, each with three stacks, left to right.`} label="Read answer instructions"/></div>
   <div className="mt-4 flex flex-wrap items-center gap-4">

@@ -129,11 +129,11 @@ function check(key,q){
   case 7:answer=String(A?6*Math.max(...h)-total:total);break;
   case 8:answer=String(F?v.footprint.occupied.length:R?n[0]*n[2]-n[0]+1:n[0]*n[2]);break;
   case 9:if(!R)answer=/stack heights|number of blocks|rebuild/.test(p)?'Height plan':/sheet|fold|cut/.test(p)?'Net':'Isometric drawing';break;
-  case 10:if(F){const d=new Set(n.slice(0,3)).size;answer=d===1?'Equilateral':d===2?'Isosceles':'Scalene';}else if(R)answer='Isosceles';else{answer=String(n[1]-2*n[0]);assert.notEqual(n[1]-2*n[0],n[0],'isosceles, not equilateral');}break;
+  case 10:if(F){const d=new Set(n.slice(0,3)).size;answer=d===1?'Equilateral':d===2?'Isosceles':'Scalene';}else if(R){const d=new Set(n.slice(0,3)).size;answer=d===1?'Equilateral':d===2?'Isosceles':'Scalene';}else{answer=String(n[1]-2*n[0]);assert.notEqual(n[1]-2*n[0],n[0],'isosceles, not equilateral');}break;
   case 11:{const ang=A?[n[0],n[1],180-n[0]-n[1]]:n.slice(0,3);answer=Math.max(...ang)>90?'Obtuse':ang.includes(90)?'Right-angled':'Acute';break;}
   case 12:if(/braces are needed/.test(p))answer=String(n[0]-3);else if(/diagonal brace/.test(p))answer='Triangle';else if(!R)answer=String(A?Math.abs(n[0]-n[1])+1:n[0]+n[1]-1);break;
-  case 15:if(/top angle of/.test(p))answer=String((360-n[0]-n[1])/2);else if(/bottom-left angle/.test(p))answer=String(180-n[0]);else if(/perimeter of/.test(p))answer=String((n[0]-2*n[1])/2);else if(/is a parallelogram because/.test(p))answer='Kite';else if(F)answer=p.includes('no parallel sides')?'Kite':p.includes('exactly one pair')&&!p.includes('two pairs')?'Trapezium':'Parallelogram';break;
-  case 13:if(A)answer=String(n[0]/(p.includes('triangle')?3:4));else if(R)answer='Rhombus';break;
+  case 15:if(/top angle of/.test(p))answer=String((360-n[0]-n[1])/2);else if(/bottom-left angle/.test(p))answer=String(180-n[0]);else if(/perimeter of/.test(p))answer=String((n[0]-2*n[1])/2);else if(/because it has parallel sides/.test(p))answer='Trapezium';else if(/is a kite because/.test(p))answer='Parallelogram';else if(/is a parallelogram because/.test(p))answer='Kite';else if(F)answer=p.includes('no parallel sides')?'Kite':p.includes('exactly one pair')&&!p.includes('two pairs')?'Trapezium':'Parallelogram';break;
+  case 13:if(A)answer=String(n[0]/(p.includes('triangle')?3:4));else if(R){const equal=/four equal sides/.test(p),right=/four right angles/.test(p);answer=equal&&right?'Square':equal?'Rhombus':'Rectangle';}break;
   case 16:if(A)answer=String(n[0]/({pentagon:5,hexagon:6,octagon:8}[p.match(/regular (\w+)/)[1]]));break;
   case 34:if(F)answer=String(n[0]);break;
  }

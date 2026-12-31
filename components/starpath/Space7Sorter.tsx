@@ -15,7 +15,7 @@ function groups(values: number[], tol: (a: number, b: number) => boolean) {
 export function ShapeCard({shape, size, caption}: {shape: Sorter7Shape; size?: number; caption?: React.ReactNode}) {
   const f = shapeFacts(shape.points), ps = shape.points, n = ps.length;
   const minX = Math.min(...ps.map(p => p.x)), maxX = Math.max(...ps.map(p => p.x)), minY = Math.min(...ps.map(p => p.y)), maxY = Math.max(...ps.map(p => p.y));
-  const W = 160, H = 130, pad = shape.show === 'angles' ? 26 : 18, k = Math.min((W - 2 * pad) / (maxX - minX || 1), (H - 2 * pad) / (maxY - minY || 1));
+  const W = 160, H = 130, pad = shape.show === 'angles' ? 30 : 18, k = Math.min((W - 2 * pad) / (maxX - minX || 1), (H - 2 * pad) / (maxY - minY || 1));
   const ox = (W - (maxX - minX) * k) / 2, oy = (H - (maxY - minY) * k) / 2;
   const pt = ps.map(p => ({x: ox + (p.x - minX) * k, y: oy + (maxY - p.y) * k}));
   const cx = pt.reduce((s, p) => s + p.x, 0) / n, cy = pt.reduce((s, p) => s + p.y, 0) / n;
@@ -37,7 +37,7 @@ export function ShapeCard({shape, size, caption}: {shape: Sorter7Shape; size?: n
         const a = unit(pt[(i + n - 1) % n].x - v.x, pt[(i + n - 1) % n].y - v.y), b = unit(pt[(i + 1) % n].x - v.x, pt[(i + 1) % n].y - v.y);
         let bis = unit(a.x + b.x, a.y + b.y); if (f.angles[i] > 180) bis = {x: -bis.x, y: -bis.y};
         if (Math.abs(bis.x) < 1e-9 && Math.abs(bis.y) < 1e-9) bis = unit(cx - v.x, cy - v.y);
-        if (shape.show === 'angles') { const dist = Math.min(30, 9 / Math.max(0.2, Math.sin((f.angles[i] * Math.PI) / 360))); return <text key={`a${i}`} x={v.x + bis.x * dist} y={v.y + bis.y * dist + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={MARK} paintOrder="stroke" stroke="white" strokeWidth="3">{Math.round(f.angles[i])}°</text>; }
+        if (shape.show === 'angles') { const dist = Math.min(34, 11 / Math.max(0.2, Math.sin((f.angles[i] * Math.PI) / 360))); return <text key={`a${i}`} x={v.x + bis.x * dist} y={v.y + bis.y * dist + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill={MARK} paintOrder="stroke" stroke="white" strokeWidth="3">{Math.round(f.angles[i])}°</text>; }
         if (Math.abs(f.angles[i] - 90) < 1e-4 && shape.show === 'all') return <path key={`a${i}`} d={`M${v.x + a.x * 9} ${v.y + a.y * 9}L${v.x + (a.x + b.x) * 9} ${v.y + (a.y + b.y) * 9}L${v.x + b.x * 9} ${v.y + b.y * 9}`} fill="none" stroke={MARK} strokeWidth="1.6" />;
         if (!angleMarks[i] || f.angles[i] > 180) return null;
         const sweep = a.x * b.y - a.y * b.x > 0 ? 1 : 0;

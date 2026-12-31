@@ -35,12 +35,17 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
    * used again only if the lesson has nothing else left. Without it, a repeat form is whichever turns up first.
    */
   formCap?: number,
+  /**
+   * Optional: what makes a question the same as a skill-guide worked example. Without it, the wording and answer;
+   * a lesson whose wording never changes passes its pictures too, so only the exact worked example is skipped.
+   */
+  exampleKey: (q: Q) => string = (q) => q.prompt + '|' + q.answer,
 ): Q[] {
   const picked: Q[] = [], seen = taken, forms = new Set<string>(), answers = new Set<string>();
   // Uses of a form are kept in `taken` as "form×1:…", "form×2:…", so the count spans every lesson of the quiz.
   const uses = (form: string) => { let n = 0; while (seen.has(`form×${n + 1}:${form}`)) n++; return n; };
   LEVEL7_QUIZ_ROLES.forEach((role, slot) => {
-    const shown = new Set(LEVEL7_GUIDE_SEEDS.map((seed) => { const g = make(role, seed); return g.prompt + '|' + g.answer; }));
+    const shown = new Set(LEVEL7_GUIDE_SEEDS.map((seed) => exampleKey(make(role, seed))));
     let fallback: Q | undefined, lastResort: Q | undefined;
     for (let attempt = 0; attempt < 300; attempt++) {
       const q = make(role, baseSeed + slot * 7919 + attempt * 104729), key = fingerprint(q);
@@ -49,7 +54,7 @@ export function pickLevel7LessonQuiz<Q extends { prompt: string; answer: string 
       if (seen.has(key)) continue;
       if (seen.has('prompt:' + q.prompt) && attempt < 280) continue;
       // A worked example is used only if the lesson has nothing else left for this slot.
-      if (shown.has(q.prompt + '|' + q.answer)) { lastResort ??= q; continue; }
+      if (shown.has(exampleKey(q))) { lastResort ??= q; continue; }
       fallback ??= q;
       // After 120 tries the lesson has no unused form for this role, so accept a repeat form;
       // a repeated answer is tolerated after 200 tries (some lessons have only a few answers).

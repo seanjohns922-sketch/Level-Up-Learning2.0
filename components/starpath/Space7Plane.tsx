@@ -50,7 +50,8 @@ export function LessonPlane({spec, reveal = false, placed, onPick, disabled = fa
     <text x={px(0) - 6} y={py(0) + 15} textAnchor="end" fontSize="11" fill="#4b3a5e">0</text>
     <text x={px(6) + 8} y={py(0) + 4} fontSize="14" fontStyle="italic" fill="#4b3a5e">x</text><text x={px(0) + 6} y={py(6) - 6} fontSize="14" fontStyle="italic" fill="#4b3a5e">y</text>
     {spec.mirror && <g><path d={spec.mirror === 'x' ? `M${px(-6)} ${py(0)}H${px(6)}` : `M${px(0)} ${py(6)}V${py(-6)}`} stroke={MIRROR} strokeWidth="4" opacity="0.8" /><text x={spec.mirror === 'x' ? px(-6) : px(0) + 8} y={spec.mirror === 'x' ? py(0) - 8 : py(-6) + 4} fontSize="13" fontWeight="700" fill={MIRROR}>mirror</text></g>}
-    {spec.mirrorX?.map(m => <g key={m}><path d={`M${px(m)} ${py(6)}V${py(-6)}`} stroke={MIRROR} strokeWidth="3" strokeDasharray="7 5" /><text x={px(m) + 4} y={py(6) - 6} fontSize="13" fontWeight="700" fill={MIRROR}>x = {m}</text></g>)}
+    {/* Mirror names sit below the grid, clear of the y-axis letter. */}
+    {spec.mirrorX?.map(m => <g key={m}><path d={`M${px(m)} ${py(6)}V${py(-6)}`} stroke={MIRROR} strokeWidth="3" strokeDasharray="7 5" /><text x={px(m)} y={py(-6) + 17} textAnchor="middle" fontSize="13" fontWeight="700" fill={MIRROR}>x = {m < 0 ? `−${-m}` : m}</text></g>)}
     {spec.centre && <g><circle cx={px(spec.centre.x)} cy={py(spec.centre.y)} r="5.5" fill={MIRROR} /><text x={px(spec.centre.x) + 9} y={py(spec.centre.y) + 16} fontSize="14" fontWeight="800" fill={MIRROR} paintOrder="stroke" stroke="white" strokeWidth="4">C</text></g>}
     {reveal && image && !t && spec.shape.map((p, i) => <path key={`g${i}`} d={`M${px(p.x)} ${py(p.y)}L${px(image[i].x)} ${py(image[i].y)}`} stroke="#8a7a9c" strokeWidth="1.5" strokeDasharray="2 4" />)}
     {arc}

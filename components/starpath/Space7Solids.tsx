@@ -21,6 +21,20 @@ export function PrismDrawing({ sides }: { sides: number }) {
   );
 }
 
+/** The net of a right prism with regular n-sided ends: n rectangles in a row, one end above and one below. */
+export function PrismNetDrawing({ sides }: { sides: number }) {
+  const w = Math.min(46, 300 / sides), h = 70, x0 = (340 - sides * w) / 2, top = 95, r = w / (2 * Math.sin(Math.PI / sides)), apothem = r * Math.cos(Math.PI / sides);
+  // The ends share an edge with the second rectangle: one sits on its top edge, the other hangs from its bottom edge.
+  const cx = x0 + w * 1.5, upper = regularPoints(sides, cx, top - apothem, r, Math.PI / 2 + Math.PI / sides), lower = regularPoints(sides, cx, top + h + apothem, r, -Math.PI / 2 + Math.PI / sides);
+  return (
+    <svg viewBox="0 0 340 260" role="img" aria-label={`A net: ${sides} rectangles in a row with a ${sides}-sided end above and below`}>
+      {Array.from({ length: sides }, (_, i) => <rect key={i} x={x0 + i * w} y={top} width={w} height={h} fill={FILL} stroke={STROKE} strokeWidth="2" />)}
+      <polygon points={poly(upper)} fill="#efe7fb" stroke={STROKE} strokeWidth="2" />
+      <polygon points={poly(lower)} fill="#efe7fb" stroke={STROKE} strokeWidth="2" />
+    </svg>
+  );
+}
+
 /** Flat nets for the pyramids and prisms named in Week 1. */
 export function SolidNetDrawing({ net }: { net: Space7SolidNet }) {
   const shapes: [number, number][][] = [];

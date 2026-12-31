@@ -301,7 +301,7 @@ export const SPACE7_SKILL_GROUPS = [
  [[28],[29],[30]], [[31],[32],[35]],
 ];
 // Bump whenever lesson content changes so saved resume snapshots are discarded.
-export const SPACE7_READABILITY_REVISION = 14;
+export const SPACE7_READABILITY_REVISION = 15;
 // Rotations preserving shape properties belong with transformations (SP03), not classifiers.
 // Week 9 classifies triangles, quadrilaterals and polygons with reasons: that is SP02 (shape properties);
 // the classification algorithms of SP04 are Week 10.
