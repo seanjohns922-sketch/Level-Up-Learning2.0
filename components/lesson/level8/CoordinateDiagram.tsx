@@ -1,7 +1,7 @@
 import ReadAloudBtn from '@/components/ReadAloudBtn';
 import {chipWidth,coordinateLayout,COORDINATE_VIEW as VIEW,type CoordinateScene as Scene} from '@/lib/level8-coordinate-layout';
 export default function CoordinateDiagram({scene}:{scene:Scene}) {
-  const {dims,min,max,step,ticks,pos,axisPoint,floorPoints,marks,axisNames,tickLabels,chips}=coordinateLayout(scene);
+  const {dims,min,max,step,ticks,pos,axisPoint,floorPoints,dropped,marks,axisNames,tickLabels,chips}=coordinateLayout(scene);
   const line=(a:number[],b:number[],colour='#ddd0f6',dash?:string)=>{const p=pos(a),q=pos(b);return <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={colour} strokeDasharray={dash}/>;};
   const speech=scene.caption+` Axes ${dims===2?'x and y':'x, y and z'} run from ${min} to ${max} in steps of ${step}. `+scene.points.map(p=>scene.showCoordinates===false?`Marker ${p.label}.`:p.label+': ('+p.values.join(', ')+').').join(' ');
   const ink='#3c2a63';
@@ -13,7 +13,7 @@ export default function CoordinateDiagram({scene}:{scene:Scene}) {
     {dims===2&&tickLabels.map(l=><circle key={`${l.axis}-${l.t}`} cx={l.p.x} cy={l.p.y} r="3" fill={ink}/>)}
     {axisNames.map(a=><text key={a.axis} x={a.x} y={a.y} fontSize="22" fill="#6d3bd1" fontWeight="800">{'xyz'[a.axis]}</text>)}
     {scene.edges?.map(([a,b],i)=><g key={`edge-${i}`}>{line(scene.points[a].values,scene.points[b].values,'#6d3bd1')}</g>)}
-    {dims===3&&scene.points.map((p,i)=><g key={i}>{line(p.values,[p.values[0],p.values[1],0],'#c76f00','6 5')}</g>)}
+    {dims===3&&dropped.map((p,i)=><g key={i}>{line(p.values,[p.values[0],p.values[1],0],'#c76f00','6 5')}</g>)}
     {/* In this view a floor point can sit in line with a tick of the other axis, so guides show which x and y it has. */}
     {floorPoints.map(({x,y},i)=><g key={i}>{line([x,y,0],[x,0,0],'#c76f00','6 5')}{line([x,y,0],[0,y,0],'#c76f00','6 5')}<circle cx={pos([x,y,0]).x} cy={pos([x,y,0]).y} r="6" fill="#fff" stroke="#c76f00" strokeWidth="3"/></g>)}
     {/* In 3D a drop line can pass a tick of another axis; the tick dot sits on top with a white ring, so the line reads as passing behind it. */}

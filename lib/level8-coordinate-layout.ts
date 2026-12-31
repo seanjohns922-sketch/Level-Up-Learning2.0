@@ -1,5 +1,5 @@
 import {coordinateView3D,type QuestionDraft} from '@/data/activities/level8/shared';
-import {BESIDE_FIXED,besidePoint,pointRect,pointSegment,rectGap,segmentRectGap,type Rect,type XY} from '@/lib/level8-space-labels';
+import {BESIDE_FIXED,acrossAxis,besidePoint,pointRect,pointSegment,rectGap,segmentRectGap,type Rect,type XY} from '@/lib/level8-space-labels';
 
 /**
  * Geometry and label layout for the Level 8 coordinate diagrams (flat grids and the fixed 3D view).
@@ -47,14 +47,15 @@ function coordinateGeometry(scene:CoordinateScene){
   const pos=(p:number[])=>{const q=project(p);return {x:65+(q.x-left)*scale,y:45+(q.y-top)*scale};};
   const origin=Array(dims).fill(0),axisPoint=(axis:number,n:number)=>origin.map((_,i)=>i===axis?n:0);
   const every=ticks.length>7?2:1;
-  // A point on the z-axis already stands on its own axis, so it needs no floor point.
+  // A point on the z-axis already stands on its own axis, so it needs no floor point, and no drop line (it would run down the axis).
   const floorPoints=dims===3&&scene.floorGuides?scene.points.filter(p=>(p.values[2]??0)!==0&&(p.values[0]!==0||p.values[1]!==0)).map(p=>({x:p.values[0],y:p.values[1]})):[];
+  const dropped=scene.points.filter(p=>p.values[0]!==0||p.values[1]!==0);
   const marks=scene.points.map(p=>({...pos(p.values),label:p.label}));
   const shown=(axis:number,t:number,i:number)=>t!==0&&(dims===2||t>0)&&(axis===2||dims===2||i%every===0);
   const lines:Line[]=dims===3?[
     ...[0,1,2].map(axis=>({a:pos(axisPoint(axis,min)),b:pos(axisPoint(axis,max)),kind:'axis' as const})),
     ...(scene.edges??[]).map(([a,b])=>({a:pos(scene.points[a].values),b:pos(scene.points[b].values),kind:'edge' as const})),
-    ...scene.points.map(p=>({a:pos(p.values),b:pos([p.values[0],p.values[1],0]),kind:'drop' as const})),
+    ...dropped.map(p=>({a:pos(p.values),b:pos([p.values[0],p.values[1],0]),kind:'drop' as const})),
     ...floorPoints.flatMap(({x,y})=>[{a:pos([x,y,0]),b:pos([x,0,0]),kind:'guide' as const},{a:pos([x,y,0]),b:pos([0,y,0]),kind:'guide' as const}]),
   ].filter(l=>Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)>.5):[];
   const tickDots=Array.from({length:dims},(_,axis)=>ticks.flatMap((t,i)=>shown(axis,t,i)?[{axis,t,p:pos(axisPoint(axis,t))}]:[])).flat();
@@ -63,7 +64,7 @@ function coordinateGeometry(scene:CoordinateScene){
   const nameBox=(a:{x:number;y:number})=>({x:a.x-2,y:a.y-20,w:18,h:24});
   const axisNames=Array.from({length:dims},(_,axis)=>{const p=pos(axisPoint(axis,max));return {axis,x:p.x+(dims===3&&axis===0?-24:dims===3&&axis===1?8:16),y:p.y-8};});
   const axisNameBoxes=axisNames.map(nameBox);
-  return {dims,min,max,step,ticks,pos,origin,axisPoint,floorPoints,marks,axisNames,axisNameBoxes,lines,tickDots,rings};
+  return {dims,min,max,step,ticks,pos,origin,axisPoint,floorPoints,dropped,marks,axisNames,axisNameBoxes,lines,tickDots,rings};
 }
 
 /** In 3D, the fixed offset of each axis's numbers from their ticks: straight out from the front of the floor for x and y, left for z. */
@@ -137,6 +138,8 @@ type Chip={x:number;y:number;box:Rect;crowded:string[]};
 function chipProblems(own:XY,box:Rect,c:XY,others:XY[],labels:Rect[],lines:{a:XY;b:XY}[],origin:XY){
   const found:string[]=[];
   if(lines.some(l=>segmentRectGap(l,box)<GAP.readable))found.push('line');
+  // A chip on the far side of an axis from its point reads as labelling whatever is over there (the first three lines are the axes).
+  if(acrossAxis(own,c,lines.slice(0,3)))found.push('across an axis');
   if([own,...others].some(m=>pointRect(m,box)-MARKER_R<GAP.label))found.push('marker');
   // A number or letter right beside a chip would read with it ("1 C"), so the gap is wider than between numbers.
   if(labels.some(b=>rectGap(b,box)<CHIP_LABEL_GAP))found.push('label');
@@ -169,10 +172,19 @@ function placeChips3D(points:{x:number;y:number;label:string}[],rings:XY[],label
 }
 
 /**
+ * True when an axis of a fixed 3D diagram keeps at least two numbers and is not numbered only at its far end: one number
+ * sits in the two thirds nearest the origin, so the scale can be read where the points are (never just "6" and "7" at the
+ * top of a z-axis whose low numbers a point crowded out).
+ */
+export function numberedNearOrigin(L:ReturnType<typeof coordinateLayout>,axis:number){
+  const numbered=L.tickLabels.filter(t=>t.axis===axis&&t.numbered);
+  return numbered.length>=2&&numbered.some(t=>t.t<=L.max*2/3);
+}
+/**
  * True when a fixed 3D diagram reads cleanly: no marker or floor point overlaps another, sits on a line that does not
  * end at it (a drop line through another marker, or a point drawn on an axis it is not on) or within a readable gap of
  * an axis, an axis end or an axis letter; no axis letter touches a line or sits beside a point or its drop line; every
- * axis keeps at least two numbers; and every chip found a clear place.
+ * axis keeps at least two numbers, not only at its far end; and every chip found a clear place on its own point's side of every axis.
  */
 export function coordinateClear(scene:CoordinateScene){
   if(scene.dimensions!==3)return true;
@@ -211,5 +223,5 @@ function measureClear(scene:CoordinateScene){
   // The markers are checked first: they need no labels, so most crowded draws are turned down without laying any out.
   if(markerProblems(scene).length)return false;
   const L=coordinateLayout(scene);
-  return [0,1,2].every(axis=>L.tickLabels.filter(t=>t.axis===axis&&t.numbered).length>=2)&&L.chips.every(c=>!c.crowded.length);
+  return [0,1,2].every(axis=>numberedNearOrigin(L,axis))&&L.chips.every(c=>!c.crowded.length);
 }

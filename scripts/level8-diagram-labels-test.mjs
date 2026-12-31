@@ -10,11 +10,13 @@
 // Fixed views also keep every number at its axis's one fixed offset from its tick, at least two numbers per axis, numbers a
 // readable gap apart, markers and floor points apart from each other and a readable gap from every axis (line, ends and
 // letter) they are not on, and each chip off every line, label, marker and the origin and clearly nearest its own point.
+//  4. every point's letter or chip sits on its own point's side of every axis (never across an axis from its dot), and every
+//     fixed-view axis has a number in the two thirds nearest the origin, not only at its far end.
 import assert from "node:assert/strict";
 import { level8Question } from "../data/activities/level8/questions.ts";
 import { LEVEL8_TEACHING } from "../data/activities/level8/teaching/guides.ts";
-import { spaceScene, layoutSpaceLabels, lessonViews, frontViewClear, segmentRectGap, rectGap, pointRect, BESIDE, BESIDE_FIXED, LETTER_GAP } from "../lib/level8-space-labels.ts";
-import { coordinateLayout } from "../lib/level8-coordinate-layout.ts";
+import { spaceScene, layoutSpaceLabels, lessonViews, frontViewClear, segmentRectGap, rectGap, pointRect, acrossAxis, BESIDE, BESIDE_FIXED, LETTER_GAP } from "../lib/level8-space-labels.ts";
+import { coordinateLayout, numberedNearOrigin } from "../lib/level8-coordinate-layout.ts";
 
 const DRAWS = Number(process.env.DRAWS ?? 4000), LESSONS = [[7, 1], [7, 2], [7, 3], [8, 1], [8, 2], [8, 3], [10, 1], [10, 2], [10, 3]];
 const failures = [];
@@ -62,6 +64,8 @@ function rotatable(spec, where) {
       dots: [at("x", 0), ...["x", "y", "z"].flatMap((axis) => [1, 2, 3, 4].map((n) => at(axis, n)))],
       drops: lines.filter((g) => g.kind === "dashed" && Math.abs(g.a.x - g.b.x) < 0.01 && Math.abs(g.a.y - g.b.y) > 0.5),
     });
+    // Rule 4: a point's letter sits on its own side of every axis, never across one from it.
+    for (const l of L.pointLabels) if (acrossAxis(l.anchor, centre(l.box), lines.filter((g) => g.kind === "axis"))) fail(`${where} view ${turn} ${JSON.stringify(spec.point ?? spec.box?.max)}`, `"${l.text}" sits across an axis from its point`);
   }
 }
 
@@ -81,6 +85,7 @@ function fixed(scene, where) {
   });
   for (const t of numbers) if (dist(centre(t.box), { x: t.p.x + L.offsets[t.axis].x, y: t.p.y + L.offsets[t.axis].y }) > 0.01) fail(here, `number ${t.t} has moved off its fixed place`);
   for (const axis of [0, 1, 2]) if (numbers.filter((t) => t.axis === axis).length < 2) fail(here, `the ${"xyz"[axis]}-axis has fewer than two numbers`);
+  for (const axis of [0, 1, 2]) if (!numberedNearOrigin(L, axis)) fail(here, `the ${"xyz"[axis]}-axis is numbered only at its far end`);
   for (const t of numbers) for (const u of numbers) if (t !== u && rectGap(t.box, u.box) < 6) fail(here, `numbers ${t.t} and ${u.t} are too close to read apart`);
   measure(here, {
     numbers: numbers.map((t) => ({ text: String(t.t), box: t.box, tick: t.p })),
@@ -109,6 +114,7 @@ function fixed(scene, where) {
     if ([...numbers.map((t) => t.box), ...L.axisNameBoxes, ...L.chips.filter((_, j) => j !== i).map((d) => d.box)].some((b) => rectGap(b, c.box) < 10)) fail(here, `${label} is beside a number, letter or chip`);
     if (points.some((m) => pointRect(m, c.box) < 10)) fail(here, `${label} touches a marker`);
     if (points.some((q) => dist(q, own) > 0.5 && dist(q, c) * 0.6 <= dist(own, c))) fail(here, `${label} is not clearly nearest its own point`);
+    if (acrossAxis(own, c, L.lines.slice(0, 3))) fail(here, `${label} sits across an axis from its point`);
   });
 }
 

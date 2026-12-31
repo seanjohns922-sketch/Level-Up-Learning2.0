@@ -336,6 +336,8 @@ function HowMuchMoreScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
   const items = task.compareItems ?? [];
   const [entry, setEntry] = useState("");
   const [shake, setShake] = useState(false);
+  // Half-litre readings (1.5 L − 1 L) need a decimal point; whole-number pairs keep the plain pad.
+  const decimal = [...items.map((it) => it.value), task.answerValue ?? 0].some((n) => !Number.isInteger(n));
   const submit = () => {
     if (entry === "") return;
     if (Number(entry) === task.answerValue) onCorrect();
@@ -346,32 +348,45 @@ function HowMuchMoreScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
       setEntry("");
     }
   };
+  const press = (k: string) => {
+    if (k === "clear") setEntry("");
+    else if (k === "ok") submit();
+    else if (k === ".") setEntry((e) => (e.includes(".") || e.length >= 4 ? e : `${e || "0"}.`));
+    else setEntry((e) => (e.length < 4 ? e + k : e));
+  };
+  const keys = decimal ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "clear", "ok"] : ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "ok"];
   return (
     <Shell badge={task.badgeLabel ?? "How Much More?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="grid grid-cols-2 gap-3">
-        {items.map((it) => (
-          <div key={it.label} className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(214,184,108,0.45)] bg-[rgba(255,252,245,0.96)] px-4 py-3">
-            <span className="text-[52px] leading-none">{it.emoji}</span>
-            <span className="text-base font-black text-[#2c1c07]">{it.label}</span>
-            <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-lg font-black text-[#5b21b6]">{it.value} {it.unit}</span>
+      {/* The pad sits beside the readings on a wide screen, so Next Question shows under the card without scrolling. */}
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            {items.map((it) => (
+              <div key={it.label} className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(214,184,108,0.45)] bg-[rgba(255,252,245,0.96)] px-4 py-3">
+                <span className="text-[52px] leading-none">{it.emoji}</span>
+                <span className="text-base font-black text-[#2c1c07]">{it.label}</span>
+                <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-lg font-black text-[#5b21b6]">{it.value} {it.unit}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className={`flex items-center justify-center gap-2 rounded-[22px] border-2 border-[rgba(180,120,20,0.5)] bg-[#fffaf0] px-5 py-3 ${shake ? "animate-pulse" : ""}`}>
-        <span className="min-w-[80px] text-center text-3xl font-black text-[#2c1c07]">{entry || "?"}</span>
-        <span className="text-2xl font-black text-[#a98b52]">{task.answerUnit}</span>
-      </div>
-      <div className="mx-auto grid max-w-[320px] grid-cols-3 gap-2">
-        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "ok"].map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => (k === "clear" ? setEntry("") : k === "ok" ? submit() : setEntry((e) => (e.length < 4 ? e + k : e)))}
-            className={`min-h-[52px] rounded-[16px] border-2 text-xl font-black transition active:scale-[0.96] ${k === "ok" ? "border-[#0f766e] bg-[rgba(15,118,110,0.14)] text-[#0f766e]" : k === "clear" ? "border-[rgba(192,86,78,0.5)] bg-[#fdeaea] text-[#b0453d]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-[#2c1c07]"}`}
-          >
-            {k === "clear" ? "⌫" : k === "ok" ? "✓" : k}
-          </button>
-        ))}
+          <div className={`flex items-center justify-center gap-2 rounded-[22px] border-2 border-[rgba(180,120,20,0.5)] bg-[#fffaf0] px-5 py-3 ${shake ? "animate-pulse" : ""}`}>
+            <span className="min-w-[80px] text-center text-3xl font-black text-[#2c1c07]">{entry || "?"}</span>
+            <span className="text-2xl font-black text-[#a98b52]">{task.answerUnit}</span>
+          </div>
+        </div>
+        <div className="mx-auto grid w-full max-w-[320px] grid-cols-3 gap-2">
+          {keys.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => press(k)}
+              aria-label={k === "." ? "Decimal point" : undefined}
+              className={`min-h-[52px] rounded-[16px] border-2 text-xl font-black transition active:scale-[0.96] ${k === "ok" ? `border-[#0f766e] bg-[rgba(15,118,110,0.14)] text-[#0f766e] ${decimal ? "col-span-3" : ""}` : k === "clear" ? "border-[rgba(192,86,78,0.5)] bg-[#fdeaea] text-[#b0453d]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-[#2c1c07]"}`}
+            >
+              {k === "clear" ? "⌫" : k === "ok" ? "✓" : k}
+            </button>
+          ))}
+        </div>
       </div>
     </Shell>
   );

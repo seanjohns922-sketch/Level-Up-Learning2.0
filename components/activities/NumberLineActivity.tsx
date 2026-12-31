@@ -361,7 +361,7 @@ export default function NumberLineActivity({
             </div>
             {typedCorrect === false ? (
               <p className="mt-3 text-center text-sm font-bold text-destructive">
-                {typedMisses >= 2 ? `Not quite. The answer is ${questionData.expected}. Type it to carry on.` : "Not quite. Try again."}
+                {typedMisses >= 2 ? `Not quite. The answer is ${fmt(questionData.expected, displayConfig.fractionDigits)}. Type it to carry on.` : "Not quite. Try again."}
               </p>
             ) : null}
             {typedCorrect === true ? (

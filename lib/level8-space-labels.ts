@@ -51,6 +51,8 @@ export const pointRect=(p:XY,r:Rect)=>Math.hypot(Math.max(r.x-p.x,0,p.x-(r.x+r.w
 export const pointSegment=(p:XY,a:XY,b:XY)=>{const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);};
 const cross=(a:XY,b:XY,c:XY)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
 const segmentsCross=(a:XY,b:XY,c:XY,d:XY)=>cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0;
+/** True when the straight path from a point to its label's centre crosses an axis: the label would read as the far side's. */
+export const acrossAxis=(own:XY,c:XY,axes:{a:XY;b:XY}[])=>axes.some(g=>segmentsCross(own,c,g.a,g.b));
 /** Distance between a segment and a rectangle (0 when they touch or cross). */
 export function segmentRectGap({a,b}:{a:XY;b:XY},r:Rect){
   const inside=(p:XY)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
@@ -120,7 +122,7 @@ export function layoutSpaceLabels(scene:SpaceScene){
   const neighbourSide=(axis:Axis)=>{const n=across(dir[axis]),[a,b]=(['x','y','z'] as const).filter(o=>o!==axis).map(o=>Math.sign(n.x*dir[o].x+n.y*dir[o].y));return a===b?a:0;};
   const tickDots=(['x','y','z'] as const).flatMap(axis=>[1,2,3,4].map(n=>project(at(axis,n))));
   const ticksAndOrigin=[o,...tickDots];
-  const lines=segments.filter(g=>g.kind!=='grid'),drops=segments.filter(g=>g.kind==='dashed'&&Math.abs(g.a.x-g.b.x)<.01&&g.a.y<g.b.y-.5);
+  const lines=segments.filter(g=>g.kind!=='grid'),axes=segments.filter(g=>g.kind==='axis'),drops=segments.filter(g=>g.kind==='dashed'&&Math.abs(g.a.x-g.b.x)<.01&&g.a.y<g.b.y-.5);
   const placed:PlacedLabel[]=[],letters:Rect[]=[];let crowdedLetters=0;
   /** What a label at `box` would touch or sit beside; `own` is the anchor it labels, `isNumber` for the axis numbers. */
   const problems=(box:Rect,c:XY,own:XY,isNumber:boolean,others:Rect[])=>{
@@ -135,6 +137,7 @@ export function layoutSpaceLabels(scene:SpaceScene){
     const anchors=isNumber?ticksAndOrigin:markers,ownGap=Math.hypot(c.x-own.x,c.y-own.y);
     if(anchors.some(p=>Math.hypot(p.x-own.x,p.y-own.y)>.5&&Math.hypot(c.x-p.x,c.y-p.y)*.8<=ownGap))found.push('another anchor');
     if(isNumber&&besidePoint(box,markers,drops,own))found.push('beside a point');
+    if(!isNumber&&acrossAxis(own,c,axes))found.push('across an axis');
     if(others.some(r=>sideBySide(r,box)))found.push('label beside it');
     return found;
   };

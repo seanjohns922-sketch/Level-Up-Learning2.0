@@ -88,8 +88,8 @@ function TypedReadScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrec
             )}
           </div>
           <div data-drop-target="thermometer" className="rounded-[18px] data-[drag-over]:bg-[rgba(214,184,108,0.18)]">
-            {/* Narrows to the screen's height so the bulb never falls off the bottom. */}
-            <MeasurelandsThermometer value={placed ? task.value : 0} size={150} maxHeight="min(460px, 100vh - 400px)" rise />
+            {/* Narrows to the screen's height so the bulb never falls off the bottom, and Next Question shows under the card at 1180x820. */}
+            <MeasurelandsThermometer value={placed ? task.value : 0} size={150} maxHeight="min(460px, 100vh - 440px)" rise />
           </div>
         </div>
         <div className="grid gap-3">

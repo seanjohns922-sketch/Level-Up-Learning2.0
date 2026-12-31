@@ -158,6 +158,9 @@ function ChoiceGrid({
   );
 }
 
+const digitKey = "rounded-[18px] border-2 border-[rgba(214,184,108,0.58)] bg-[#fff7df] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5";
+const wordKey = "rounded-[18px] border-2 border-[rgba(214,184,108,0.58)] bg-white text-sm font-black uppercase tracking-[0.08em] text-[#7c4a12] shadow-sm transition hover:-translate-y-0.5";
+
 function DifferenceNumberPad({
   task,
   onCorrect,
@@ -170,10 +173,18 @@ function DifferenceNumberPad({
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<"idle" | "wrong">("idle");
   const unit = task.answerUnit ?? task.items?.[0]?.unit ?? "kg";
+  // Half-kilogram readings (3.5 kg − 1 kg) need a decimal point; whole-number pairs keep the plain pad.
+  const decimal = [...(task.items ?? []).map((item) => item.mass), task.answerValue ?? 0].some((n) => !Number.isInteger(n));
+  // Level 4 tightens the pad so Next Question, shown under it after a right answer, fits a 1180x820 screen.
+  const compact = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL;
+  const gap = compact ? "mb-2" : "mb-3";
+  const digitClass = `${digitKey} ${compact ? "py-1.5" : "py-3"}`;
+  const wordClass = `${wordKey} ${compact ? "py-1.5" : "py-3"}`;
 
   const addDigit = (digit: string) => {
     setStatus("idle");
     setTyped((current) => {
+      if (digit === ".") return current.includes(".") || current.length >= 3 ? current : `${current || "0"}.`;
       if (current === "0") return digit;
       if (current.length >= 3) return current;
       return `${current}${digit}`;
@@ -208,12 +219,12 @@ function DifferenceNumberPad({
         ))}
       </div>
 
-      <div className="rounded-[28px] border-2 border-[rgba(214,184,108,0.52)] bg-white p-4 shadow-sm">
-        <div className="mb-3 text-center text-xs font-black uppercase tracking-[0.18em] text-[#7c4a12]">
+      <div className={`rounded-[28px] border-2 border-[rgba(214,184,108,0.52)] bg-white ${compact ? "p-3" : "p-4"} shadow-sm`}>
+        <div className={`${gap} text-center text-xs font-black uppercase tracking-[0.18em] text-[#7c4a12]`}>
           Type the difference
         </div>
         <div
-          className={`mb-3 flex items-center justify-center gap-3 rounded-[24px] border-2 px-4 py-3 ${
+          className={`${gap} flex items-center justify-center gap-3 rounded-[24px] border-2 px-4 ${compact ? "py-2" : "py-3"} ${
             status === "wrong"
               ? "border-[#C0564E] bg-[#FCE0E0]"
               : "border-[rgba(214,184,108,0.58)] bg-[#fffaf0]"
@@ -225,9 +236,9 @@ function DifferenceNumberPad({
           <div className="text-2xl font-black uppercase tracking-[0.12em] text-[#7c4a12]">{unit}</div>
         </div>
         {status === "wrong" ? (
-          <div className="mb-3 text-center text-sm font-black text-[#9f3128]">Try the subtraction again.</div>
+          <div className={`${gap} text-center text-sm font-black text-[#9f3128]`}>Try the subtraction again.</div>
         ) : (
-          <div className="mb-3 text-center text-sm font-bold text-[#6b4d23]">Subtract the smaller mass from the larger mass.</div>
+          <div className={`${gap} text-center text-sm font-bold text-[#6b4d23]`}>Subtract the smaller mass from the larger mass.</div>
         )}
 
         <div className="grid grid-cols-3 gap-2">
@@ -236,41 +247,50 @@ function DifferenceNumberPad({
               key={digit}
               type="button"
               onClick={() => addDigit(digit)}
-              className="rounded-[18px] border-2 border-[rgba(214,184,108,0.58)] bg-[#fff7df] py-3 text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5"
+              className={digitClass}
             >
               {digit}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={clear}
-            className="rounded-[18px] border-2 border-[rgba(214,184,108,0.58)] bg-white py-3 text-sm font-black uppercase tracking-[0.08em] text-[#7c4a12] shadow-sm transition hover:-translate-y-0.5"
-          >
-            Clear
-          </button>
+          {decimal ? (
+            <button type="button" onClick={() => addDigit(".")} aria-label="Decimal point" className={digitClass}>
+              .
+            </button>
+          ) : (
+            <button type="button" onClick={clear} className={wordClass}>
+              Clear
+            </button>
+          )}
           <button
             type="button"
             onClick={() => addDigit("0")}
-            className="rounded-[18px] border-2 border-[rgba(214,184,108,0.58)] bg-[#fff7df] py-3 text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5"
+            className={digitClass}
           >
             0
           </button>
           <button
             type="button"
             onClick={backspace}
-            className="rounded-[18px] border-2 border-[rgba(214,184,108,0.58)] bg-white py-3 text-sm font-black uppercase tracking-[0.08em] text-[#7c4a12] shadow-sm transition hover:-translate-y-0.5"
+            className={wordClass}
           >
             Delete
           </button>
         </div>
-        <button
-          type="button"
-          onClick={check}
-          disabled={!typed}
-          className="mt-3 w-full rounded-[20px] border-2 border-[#b4781e] bg-[#fff7df] px-4 py-3 text-lg font-black uppercase tracking-[0.12em] text-[#7c4a12] shadow-sm transition enabled:hover:-translate-y-0.5 disabled:opacity-45"
-        >
-          Check
-        </button>
+        <div className={`${compact ? "mt-2" : "mt-3"} grid gap-2 ${decimal ? "grid-cols-3" : ""}`}>
+          {decimal ? (
+            <button type="button" onClick={clear} className={wordClass}>
+              Clear
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={check}
+            disabled={!typed}
+            className={`w-full rounded-[20px] border-2 border-[#b4781e] bg-[#fff7df] px-4 ${compact ? "py-2" : "py-3"} text-lg font-black uppercase tracking-[0.12em] text-[#7c4a12] shadow-sm transition enabled:hover:-translate-y-0.5 disabled:opacity-45 ${decimal ? "col-span-2" : ""}`}
+          >
+            Check
+          </button>
+        </div>
       </div>
     </div>
   );
