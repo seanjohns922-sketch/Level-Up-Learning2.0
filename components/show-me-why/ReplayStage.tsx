@@ -306,12 +306,15 @@ function LineUpReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "lineUp" }> 
   const units = plan.unit && max <= 24;
   const step = 650;
   if (plan.axis === "height") {
+    // The tallest stack of units is never taller than ten units (16 px each, 160 px), so a 20-cup bucket keeps
+    // the "Not quite" sheet and its Next Question on an iPad screen; ten or fewer draw at full size.
+    const unitH = Math.min(14, Math.floor(160 / max) - 2);
     return (
       <div className="flex items-end gap-5 border-b-4 border-dashed border-white/50 px-2">
         {plan.things.map((thing, i) => (
           <div key={i} className="flex flex-col items-center gap-1">
             {units
-              ? <div className="flex flex-col-reverse gap-0.5">{Array.from({ length: thing.value }, (_, k) => <span key={k} className={`${styles.pop} block h-3.5 w-10 rounded-sm`} style={{ ...at(i * step + k * 90), background: thing.tone ? toneOf(thing.tone) : YELLOW }} />)}</div>
+              ? <div className="flex flex-col-reverse gap-0.5">{Array.from({ length: thing.value }, (_, k) => <span key={k} className={`${styles.pop} block w-10 rounded-sm`} style={{ ...at(i * step + k * 90), height: unitH, background: thing.tone ? toneOf(thing.tone) : YELLOW }} />)}</div>
               : <span className={`${styles.growY} block w-10 rounded-t-lg`} style={{ ...at(i * step), height: `${(thing.value / max) * 7}rem`, background: thing.tone ? toneOf(thing.tone) : YELLOW }} />}
             <span className="text-sm font-black text-white">{units ? thing.value : null}</span>
             <Thing thing={thing} size="h-10 w-10" />

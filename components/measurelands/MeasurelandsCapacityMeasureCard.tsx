@@ -105,15 +105,18 @@ function CapacityMeasure({
   cups,
   showCount = false,
   compact = false,
+  narrow = false,
 }: {
   imageSrc?: string;
   label: string;
   cups: number;
   showCount?: boolean;
   compact?: boolean;
+  /** A Level 2 lesson order card: a smaller picture and cups, so 40 cups still fit in a few rows. */
+  narrow?: boolean;
 }) {
-  const objH = compact ? 64 : 88;
-  const cupSize = compact ? 24 : 30;
+  const objH = narrow ? 48 : compact ? 64 : 88;
+  const cupSize = narrow ? 16 : compact ? 24 : 30;
   return (
     <div className="measurelands-capacity-measure flex flex-col items-center">
       {imageSrc ? (
@@ -368,6 +371,10 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
   const [locked, setLocked] = useState(() => keep && expected.length > 0 && picked.length === expected.length);
   const handsOn = useEarlyHandsOn();
   const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
+  // A Level 2 lesson draws its containers narrow (smaller pictures and cups), and four or five sit in one row,
+  // so a bathtub's 40 cups or the last container are not pushed below an iPad screen.
+  const narrow = useLessonLevel() === 2 && !assessmentMode;
+  const rowClass = !narrow ? "" : items.length === 4 ? "lg:grid-cols-4" : items.length === 5 ? "lg:grid-cols-5" : "";
   const orderHint = task.prompt.toLowerCase().includes("greatest to least")
     ? "Tap the containers from greatest to least capacity."
     : "Tap the containers from least to greatest capacity.";
@@ -406,7 +413,7 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
           })
         )}
       </div>}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={`grid gap-3 sm:grid-cols-3 ${rowClass}`}>
         {items.map((item) => {
           const step = picked.indexOf(item.id);
           const chosen = step >= 0;
@@ -423,7 +430,7 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
               {chosen ? (
                 <div className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{step + 1}</div>
               ) : null}
-              <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount={showCount} compact />
+              <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount={showCount} compact narrow={narrow} />
             </OrderPiece>
           );
         })}

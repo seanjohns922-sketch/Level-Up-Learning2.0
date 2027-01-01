@@ -1145,14 +1145,17 @@ export function PracticeRunner({
   // Level 4 Statistica graphs carry a title (L4-ST-03) and its two-group and "which statement" cards are
   // tall, as are Level 4 Measurelands rulers, thermometers and grids, so the answer message moves to the bar
   // there too and Next stays on an iPad screen after a right answer.
-  // Level 2 Measurelands "count the weights / cups" cards (balance scales, a row of cups, then the typed count)
-  // are as tall: there too the answer message moves to the bar and Next stays on screen after a right answer.
-  // Only the count cards: on the other mass and capacity cards a pinned Next would sit over the last choice.
-  const level2MeasureCount = isMeasurement && levelNumber === 2 && (task.kind === "massMeasure" || task.kind === "capacityMeasure") && task.scene === "count";
-  const statusInBar = groundOrLevel1 || ((isStatistics || isMeasurement) && levelNumber === 4) || level2MeasureCount;
+  // Level 2 Measurelands mass and capacity cards (rows of balance scales or cups) are as tall: there too the
+  // answer message moves to the bar, so it does not push Next below the screen after a right answer.
+  const level2MeasureCard = isMeasurement && levelNumber === 2 && (task.kind === "massMeasure" || task.kind === "capacityMeasure");
+  // The Level 2 count cards (scales or cups, then the typed count) can still run past the screen, so Next is pinned
+  // there too. Only the count cards: on the other mass and capacity cards a pinned Next would sit over the last choice.
+  const level2MeasureCount = level2MeasureCard && task.scene === "count";
   // Ground, Level 1, Level 4 Statistica and Measurelands and the Level 2 count cards: Next Question stays pinned to the bottom of the
   // screen when a tall question runs past an iPad's landscape screen, so the child never has to scroll to move on.
-  const nextRowClass = statusInBar ? "sticky bottom-3 z-30 mt-3 flex justify-end" : "mt-5 flex justify-end";
+  const pinNext = groundOrLevel1 || ((isStatistics || isMeasurement) && levelNumber === 4) || level2MeasureCount;
+  const statusInBar = pinNext || level2MeasureCard;
+  const nextRowClass = pinNext ? "sticky bottom-3 z-30 mt-3 flex justify-end" : "mt-5 flex justify-end";
   const statusPill = status !== "idle" && !awaitingWrongNext ? (
     <div
       className={`rounded-xl px-4 py-2.5 text-center text-sm font-extrabold shadow-sm transition-all ${
