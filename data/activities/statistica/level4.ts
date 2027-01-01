@@ -525,18 +525,20 @@ export function investigationTask(round: number, target: number): PracticeTask {
 // ── Which display shows this best? (AC9M4ST02, L4-ST-01) ─────────────────────
 // A data job and the four displays Level 4 knows. Each job needs one display's feature: a tally keeps count
 // as it happens, a key lets one picture stand for many, a scale reads exact numbers, a list keeps names.
+// No job names a display or its parts ("pictures", "marks", "columns"): a big count in equal groups points to
+// the key, things happening one at a time to a tally, an exact number to a scale, each person to a list.
 type DisplayJob = { job: string; data: string; best: "tally" | "picto" | "column" | "list" };
 const DISPLAY_JOBS: DisplayJob[] = [
   { job: "Keep count of birds as they land, one at a time", data: "magpie, galah, magpie, rosella, …", best: "tally" },
   { job: "Count each colour of car as it drives past the school", data: "red, white, white, blue, …", best: "tally" },
-  { job: "Show 120 students' favourite pets with pictures", data: "Dog 40, Cat 30, Fish 20, Bird 30", best: "picto" },
-  { job: "Show 300 votes for the school mascot with pictures", data: "Koala 120, Emu 90, Wombat 90", best: "picto" },
+  { job: "Show 120 students' favourite pets, counted in groups of 10", data: "Dog 40, Cat 30, Fish 20, Bird 30", best: "picto" },
+  { job: "Show 300 votes for the school mascot, counted in groups of 30", data: "Koala 120, Emu 90, Wombat 90", best: "picto" },
   { job: "Read the exact number of goals each team scored", data: "Hawks 23, Owls 17, Kites 31", best: "column" },
   { job: "Read the exact number of laps each house ran", data: "Red 45, Blue 38, Gold 52", best: "column" },
   { job: "Remember which fruit each friend chose", data: "Ava: apple, Ben: pear, Kai: apple", best: "list" },
   { job: "Remember who is bringing each thing to the picnic", data: "Mia: rug, Leo: drinks, Zoe: fruit", best: "list" },
   { job: "Keep count of each team's goals during the match", data: "Hawks, Owls, Hawks, Hawks, …", best: "tally" },
-  { job: "Show 200 library books borrowed by each class with pictures", data: "4A 60, 4B 80, 4C 60", best: "picto" },
+  { job: "Show 200 library books borrowed by each class, counted in groups of 20", data: "4A 60, 4B 80, 4C 60", best: "picto" },
   { job: "Read the exact number of tickets each class sold", data: "4A 36, 4B 29, 4C 44", best: "column" },
   { job: "Remember which sport each friend plays", data: "Noah: soccer, Isla: netball, Jack: cricket", best: "list" },
 ];

@@ -145,7 +145,10 @@ export default function StarpathVoyageQuiz({
   const showMeWhyCards = levelNumber <= 3;
   // Level 8 questions often carry a tall graph or tree, so "Answer recorded" sits between Back and Next instead of in a
   // row of its own above them: Next stays on screen at 1180 × 820 after an answer is checked.
-  const recordedInNavRow = levelNumber === 8;
+  // Level 4 Statistica graphs carry a title (L4-ST-03), so the same holds there, and the nav row sits closer
+  // to the graph: Next stays on screen at 1180 × 820 before and after an answer.
+  const level4StatisticaGraph = realm === "statistics" && levelNumber === 4;
+  const recordedInNavRow = levelNumber === 8 || level4StatisticaGraph;
   const answersAreEditable = true;
   const storageKey = `${realm}-weekly-quiz:${level8?"level8-v2":cave7?"v6":"v2"}:${level8&&demoMode?"demo":getActiveStudentIdentity().studentId ?? "demo"}:${quiz.level}:${quiz.week}`;
 
@@ -552,7 +555,7 @@ export default function StarpathVoyageQuiz({
                 </div>
               ) : null}
 
-              <div className="mt-8 flex items-center justify-between gap-3">
+              <div className={`${level4StatisticaGraph ? "mt-4" : "mt-8"} flex items-center justify-between gap-3`}>
                 <button
                   type="button"
                   disabled={index === 0}
