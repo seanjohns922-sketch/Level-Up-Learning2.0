@@ -14,6 +14,11 @@ import { buildLevelFourWeek1VoyageQuiz, buildLevelFourWeek3VoyageQuiz } from "@/
 import { L4_FIGURES, L4_QUIZ_FIGURES } from "@/data/activities/starpath/level4/composite-figures";
 import { LEVEL_FOUR_LESSON_CONTENT } from "@/data/activities/starpath/level4";
 import { buildLevelFourWeek6VoyageQuiz, buildLevelFourWeek7VoyageQuiz } from "@/data/activities/starpath/level4/symmetryQuizzes";
+import { buildLevelFourVoyageQuiz } from "@/data/activities/starpath/level4/attemptQuizzes";
+import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
+import { generateY4MeasurelandsWeek5Lesson1Task, resetY4MeasurelandsWeek5Lesson1TaskSessionState } from "@/data/activities/year4Measurelands/week5Lesson1";
+import { pickLessonTask, rememberLessonTask } from "@/lib/lesson-task-repeats";
+import { displayChoiceTask } from "@/data/activities/statistica/level4";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a Professor Gauge claim that equals the true reading
@@ -127,7 +132,9 @@ const twoStepStories = new Set<string>();
 for (let run = 0; run < RUNS; run += 1) {
   const twoStepActivity = (modelLesson.activities ?? []).find((activity) => activity.config?.mode === "two_step_add_sub")!;
   const question = generateQuestion(4, modelLesson, twoStepActivity) as { prompt?: string; answer?: number; options?: number[] };
-  const numbers = (question.prompt ?? "").match(/\d+/g)?.map(Number) ?? [];
+  // Numbers are written with a comma (4,781), as the rest of Level 4 writes them.
+  const numbers = (question.prompt ?? "").match(/\d{1,3}(?:,\d{3})*/g)?.map((value) => Number(value.replace(/,/g, ""))) ?? [];
+  assert(!/\d{4}/.test(question.prompt ?? ""), `Week 12 two-step story writes a number without its comma: ${question.prompt}`);
   const [start = NaN, ...changes] = numbers;
   assert(start >= 1000 && start <= 9999 && changes.length >= 2 && changes.every((value) => value >= 100 && value <= 999), `Week 12 two-step story is not Year 4 sized: ${question.prompt}`);
   assert(question.options?.includes(question.answer!) && question.answer !== start, `Week 12 two-step story answer is wrong: ${question.prompt}`);
@@ -445,4 +452,48 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath briefs are true of every part as drawn, "from the brief" always shows its brief, weekly quizzes never show a lesson picture or board (Weeks 1, 3, 6, 7); quiz builds are worked from the brief alone inside one outline with numbers that never touch, and "Which one is complete?" reasons vary and read naturally; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+// Starpath Weeks 1 and 3 (L4-ALL-J01): no quiz builds one picture twice, and the fixed quiz and retakes 1-3 are
+// each other's near strangers (retake 2 once repeated 14 of retake 1's 15 questions); the later retakes in the
+// turn (4 and 5) share at most 6. Real attempt numbers are random, up to 2,000,000,000.
+for (const week of [1, 3]) {
+  const attempts = [0, 1, 2, 3, 4, 5, 1_999_999_999].map((attempt) => buildLevelFourVoyageQuiz(week, attempt));
+  for (const [attempt, quiz] of attempts.entries()) {
+    const built = quiz.flatMap((task) => (task.kind === "starpathComposite" && task.figure ? [task.figure.id] : []));
+    assert.equal(new Set(built).size, built.length, `Starpath Level 4 Week ${week} attempt ${attempt} builds a picture twice: ${built.join(", ")}`);
+  }
+  const keys = attempts.map((quiz) => new Set(quiz.map(quizQuestionKey)));
+  for (const [i, first] of keys.entries()) for (const [j, second] of keys.entries()) {
+    if (j <= i) continue;
+    if (j > 5) continue;
+    const shared = [...first].filter((key) => second.has(key)).length;
+    assert(shared <= (j <= 3 ? 4 : 6), `Starpath Level 4 Week ${week}: attempts ${i} and ${j} share ${shared} of 15 questions`);
+  }
+}
+
+// Measurelands Week 5 Lesson 1 (L4-ML-01): "Part Units" reaches the child in the real lesson sequence (it was
+// always rerolled away as a repeat of "Count the Squares"), and its area is never a whole number.
+{
+  let partUnits = 0;
+  for (let run = 0; run < 100; run += 1) {
+    resetY4MeasurelandsWeek5Lesson1TaskSessionState();
+    let recent = { tasks: [] as string[], targets: [] as string[] };
+    for (let shownTask = 0; shownTask < 14; shownTask += 1) {
+      const task = pickLessonTask((ctx) => generateY4MeasurelandsWeek5Lesson1Task("y4-measurement-w5-l1", ctx.difficulty), { secondsLeft: 500, totalSeconds: 540, elapsedSeconds: 40, difficulty: "easy" }, recent);
+      assert(task, "Week 5 Lesson 1 gave no task");
+      recent = rememberLessonTask(recent, task);
+      if (task.kind !== "area" || !task.halfCells?.length) continue;
+      partUnits += 1;
+      assert(!Number.isInteger(task.correctNumber) && new Set(task.options).size === task.options?.length, `Part Units: whole-number area or repeated choices (${task.correctNumber}; ${task.options?.join(", ")})`);
+    }
+  }
+  assert(partUnits >= 200, `Part Units was shown only ${partUnits} times in 1,400 lesson tasks`);
+}
+
+// Statistica Weeks 4 and 5 (L4-ST-01): a "Which display?" job never names a display or its parts.
+for (let round = 0; round < 24; round += 1) {
+  const task = displayChoiceTask(round, 1);
+  const job = task.kind === "statisticaClassify" ? task.variable ?? "" : "";
+  assert(job && !/tally|picture|pictograph|symbol|\bkey\b|graph|column|\blist\b|\bmarks?\b/i.test(job), `"Which display?" job gives a display away: "${job}"`);
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: Starpath Weeks 1 and 3 never build a picture twice and their retakes are new; Part Units is shown; display jobs never name a display; jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath briefs are true of every part as drawn, "from the brief" always shows its brief, weekly quizzes never show a lesson picture or board (Weeks 1, 3, 6, 7); quiz builds are worked from the brief alone inside one outline with numbers that never touch, and "Which one is complete?" reasons vary and read naturally; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
