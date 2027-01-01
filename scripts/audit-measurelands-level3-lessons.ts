@@ -166,4 +166,20 @@ assert(!/\b(?:acute|obtuse|reflex)\b/i.test(guides), "Level 3 Measurelands guide
   assert.match(ruler, /weeklyQuiz=\{assessmentMode && weeklyQuiz\} lesson=\{!assessmentMode\} \/>/, "Start-at-zero must only cap pictures in lessons.");
 }
 
+// Week 1 two-ruler cards and Measurement Detective (must-fix 4a): a tall picture put the second choice at 879 and the
+// detective's choices at 912-960 on a 1180 x 820 screen. In lessons both rulers share 240 px and the detective's
+// tall picture is drawn shorter; the answer message sits in the lesson bar, so Next stays on screen. Quizzes are unchanged.
+{
+  const ruler = readFileSync(new URL("../components/measurelands/MeasurelandsRulerCard.tsx", import.meta.url), "utf8");
+  const runner = readFileSync(new URL("../components/PracticeRunner.tsx", import.meta.url), "utf8");
+  assert.match(ruler, /const LEVEL3_COMPARE_RULERS_PX = 240;/, "Level 3 lesson two-ruler cards must share 240 px.");
+  assert.match(ruler, /const level3Lesson = useLessonLevel\(\) === MEASURELANDS_HANDS_ON_LEVEL && lesson;\n  \/\/ Level 4 "Which is longer\?"/, "The two-ruler card must know a Level 3 lesson.");
+  assert.match(ruler, /return level3Lesson \? sharedFit\(LEVEL3_COMPARE_RULERS_PX\) : undefined;/, "Only a Level 3 lesson's two rulers may take the shared fit.");
+  assert.match(ruler, /<CompareScene task=\{task\} onCorrect=\{onCorrect\} onWrong=\{onWrong\} lesson=\{!assessmentMode\} \/>/, "Two-ruler cards must only fit in lessons.");
+  assert.match(ruler, /const level3Fit = level === MEASURELANDS_HANDS_ON_LEVEL && !lineUp && !assessmentMode \? level3TallPictureFit\(task\.rulerCm, task\.object, false\) : undefined;/, "A Level 3 lesson's detective ruler must cap a tall picture.");
+  assert.match(ruler, /fit=\{level4Fit \?\? level3Fit\}/, "The detective ruler must take the cap.");
+  assert.match(runner, /const level3Ruler = isMeasurement && levelNumber === 3 && task\.kind === "rulerMeasure";/, "Level 3 ruler cards must put the answer message in the lesson bar.");
+  assert.match(runner, /const statusInBar = pinNext \|\| level2MeasureCard \|\| level3Ruler;/, "Level 3 ruler cards must put the answer message in the lesson bar.");
+}
+
 console.log(`Level 3 Measurelands lessons audit passed: ${checked} lesson tasks and ${quizQuestions} weekly-quiz questions checked.`);

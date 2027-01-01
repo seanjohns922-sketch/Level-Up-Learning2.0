@@ -1154,7 +1154,9 @@ export function PracticeRunner({
   // Ground, Level 1, Level 4 Statistica and Measurelands and the Level 2 count cards: Next Question stays pinned to the bottom of the
   // screen when a tall question runs past an iPad's landscape screen, so the child never has to scroll to move on.
   const pinNext = groundOrLevel1 || ((isStatistics || isMeasurement) && levelNumber === 4) || level2MeasureCount;
-  const statusInBar = pinNext || level2MeasureCard;
+  // Level 3 Measurelands rulers (two rulers to compare, the detective's ruler and note) are as tall.
+  const level3Ruler = isMeasurement && levelNumber === 3 && task.kind === "rulerMeasure";
+  const statusInBar = pinNext || level2MeasureCard || level3Ruler;
   const nextRowClass = pinNext ? "sticky bottom-3 z-30 mt-3 flex justify-end" : "mt-5 flex justify-end";
   const statusPill = status !== "idle" && !awaitingWrongNext ? (
     <div

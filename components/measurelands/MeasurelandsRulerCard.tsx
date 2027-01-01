@@ -310,12 +310,12 @@ function fitToHeight(rulerCm: number, object: ObjModel | undefined, maxPx: numbe
 const LEVEL3_RULER_MAX_PX = 180;
 
 /**
- * Level 3 lessons, "Where do we start?": a picture that would draw the ruler taller than
- * LEVEL3_RULER_MAX_PX is drawn shorter (its length unchanged) at the ruler's usual scale. Any other
- * picture gets no fit, so it draws as it always did.
+ * Level 3 lessons, "Where do we start?" and Measurement Detective: a picture that would draw the ruler taller
+ * than LEVEL3_RULER_MAX_PX is drawn shorter (its length unchanged) at the ruler's usual scale. Any other
+ * picture gets no fit, so it draws as it always did. [withTaps]: the ruler has the start-mark taps above it.
  */
-function level3TallPictureFit(rulerCm: number, object: ObjModel | undefined): { scale: number; maxPictureH: number } | undefined {
-  const size = rulerDrawingSize(rulerCm, object, { withTaps: true });
+function level3TallPictureFit(rulerCm: number, object: ObjModel | undefined, withTaps = true): { scale: number; maxPictureH: number } | undefined {
+  const size = rulerDrawingSize(rulerCm, object, { withTaps });
   const scale = rulerDisplayWidth(size.w) / size.w;
   if (!size.art || size.svgH * scale <= LEVEL3_RULER_MAX_PX) return undefined;
   return { scale, maxPictureH: Math.max(OBJ_H, LEVEL3_RULER_MAX_PX / scale - (size.svgH - size.objH)) };
@@ -858,12 +858,14 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode, weeklyQuiz = f
   // Level 3 lessons: a tall picture on the line-up ruler is drawn shorter, as Level 4's is, so the answers
   // and Next stay on an iPad screen. A picture that already fits gets no cap and draws as it always did.
   const level3MaxPx = lineUp && !assessmentMode && lineUpTooTall(task.rulerCm, task.object, LEVEL3_RULER_MAX_PX) ? LEVEL3_RULER_MAX_PX : undefined;
+  // The same in a Level 3 lesson's ruler without lining up (Measurement Detective): a tall picture is drawn shorter.
+  const level3Fit = level === MEASURELANDS_HANDS_ON_LEVEL && !lineUp && !assessmentMode ? level3TallPictureFit(task.rulerCm, task.object, false) : undefined;
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
         {lineUp
           ? <RulerLineUp rulerCm={task.rulerCm} object={task.object} plain={weeklyQuiz} maxHeightPx={level3MaxPx} onSettle={setLinedUp} />
-          : <RulerWithObject rulerCm={task.rulerCm} object={task.object} showZeroHero precision={task.precision} fit={level4Fit} />}
+          : <RulerWithObject rulerCm={task.rulerCm} object={task.object} showZeroHero precision={task.precision} fit={level4Fit ?? level3Fit} />}
         {typeof task.displayedMeasurement === "number" ? (
           <div className="mt-3 rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
             Professor Gauge wrote: {task.displayedMeasurement} cm
@@ -911,25 +913,34 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode, weeklyQuiz = f
 const COMPARE_RULERS_PX = 290;
 /** The tallest a picture on those rulers is drawn (units); the objects asked are long and thin, so few reach it. */
 const COMPARE_PICTURE_MAX_H = 70;
+/** The height (CSS px) both Level 3 lesson rulers share ("Which is longer?", "How many centimetres longer?"). */
+const LEVEL3_COMPARE_RULERS_PX = 240;
 /** The Level 4 "How much longer?" bars' scale (the usual is 1.5, at most 800 px wide). */
 const DIFFERENCE_RULER_FIT = { scale: 1, maxPictureH: OBJ_H };
-function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+function CompareScene({ task, onCorrect, onWrong, lesson = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; lesson?: boolean }) {
   const objects = task.compareObjects ?? [];
   const differenceOptions = task.differenceOptions ?? [];
   const isDifferenceQuestion = differenceOptions.length > 0;
-  // Level 4 "Which is longer?" keeps the real pictures on two rulers. Both share one scale, as large as
-  // the usual 1.5× (at most 800 px wide) allows while the two drawings stay within COMPARE_RULERS_PX tall;
-  // the ruler numbers grow to stay readable when that scale is smaller.
-  const fit = (() => {
-    if (!task.precision || !objects.length) return undefined;
-    // "How much longer?" gives both lengths on slim bars; a smaller scale keeps its answers and Next on screen.
-    if (isDifferenceQuestion) return DIFFERENCE_RULER_FIT;
+  const level3Lesson = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL && lesson;
+  // Level 4 "Which is longer?", and both Level 3 lesson questions, keep the real pictures on two rulers. Both
+  // share one scale, as large as the usual 1.5× (at most 800 px wide) allows while the two drawings stay within
+  // [maxPx] tall; the ruler numbers grow to stay readable when that scale is smaller.
+  const sharedFit = (maxPx: number) => {
     const sizes = objects.map((obj) => rulerDrawingSize(task.rulerCm, obj, { maxPictureH: COMPARE_PICTURE_MAX_H }));
     const totalH = sizes.reduce((sum, size) => sum + size.svgH, 0);
-    const scale = Math.min(1.5, 800 / sizes[0]!.w, COMPARE_RULERS_PX / totalH);
+    const scale = Math.min(1.5, 800 / sizes[0]!.w, maxPx / totalH);
     return { scale, maxPictureH: COMPARE_PICTURE_MAX_H };
+  };
+  const fit = (() => {
+    if (!objects.length) return undefined;
+    if (task.precision) {
+      // "How much longer?" gives both lengths on slim bars; a smaller scale keeps its answers and Next on screen.
+      if (isDifferenceQuestion) return DIFFERENCE_RULER_FIT;
+      return sharedFit(COMPARE_RULERS_PX);
+    }
+    return level3Lesson ? sharedFit(LEVEL3_COMPARE_RULERS_PX) : undefined;
   })();
-  const nameInCorner = !!fit && !isDifferenceQuestion;
+  const nameInCorner = !!fit && !(isDifferenceQuestion && task.precision);
   return (
     <Shell badge={task.badgeLabel ?? "Which Is Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-1 gap-3">
@@ -956,7 +967,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
             }`}
           >
             {/* Beside fitted rulers the name sits in the card's corner, so the rulers keep the height. */}
-            <div className={nameInCorner ? "absolute left-4 top-3" : "mb-1 flex items-center justify-between px-2"}>
+            <div className={nameInCorner ? "absolute left-4 top-3 flex items-center gap-2" : "mb-1 flex items-center justify-between px-2"}>
               <span className="text-lg font-black text-[#2c1c07]">
                 {obj.icon} {obj.label}
               </span>
@@ -1191,7 +1202,7 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
 export function MeasurelandsRulerCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "startZero") return <StartZeroScene task={task} onCorrect={onCorrect} onWrong={onWrong} weeklyQuiz={assessmentMode && weeklyQuiz} lesson={!assessmentMode} />;
-  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} lesson={!assessmentMode} />;
   if (task.scene === "whichRuler") return <WhichRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "spotWrong") return <SpotWrongScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
