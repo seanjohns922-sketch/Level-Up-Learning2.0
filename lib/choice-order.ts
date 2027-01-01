@@ -64,6 +64,23 @@ export function placeAnswer(options: readonly string[], answer: string, slot: nu
   return [...others.slice(0, target), answer, ...others.slice(target), ...options.slice(movable)];
 }
 
+/**
+ * The longest run in a quiz's answer slots that follows a repeating cycle of 2, 3 or 4 slots
+ * (0, 2, 1, 3, 0, 2, …): a run of [length] questions, starting at question [start] (0-based).
+ * A long run lets a child learn the cycle instead of reading the questions.
+ */
+export function longestSlotCycleRun(slots: readonly number[], periods: readonly number[] = [2, 3, 4]): { length: number; period: number; start: number } {
+  let best = { length: 0, period: 0, start: 0 };
+  for (const period of periods) {
+    let repeats = 0;
+    for (let index = period; index < slots.length; index += 1) {
+      repeats = slots[index] === slots[index - period] ? repeats + 1 : 0;
+      if (repeats > 0 && repeats + period > best.length) best = { length: repeats + period, period, start: index - repeats - period + 1 };
+    }
+  }
+  return best;
+}
+
 /** A stable slot for a question, from its text, so the same question always looks the same. */
 export function choiceSlot(seed: string, count: number): number {
   let hash = 2166136261;

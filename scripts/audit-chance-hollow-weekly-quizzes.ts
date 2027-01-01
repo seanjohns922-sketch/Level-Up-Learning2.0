@@ -1,4 +1,5 @@
-import { CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS, getChanceHollowWeeklyQuizTasks } from "../data/activities/chanceHollow/weeklyQuizBank";
+import { CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS, MAX_SLOT_CYCLE_RUN, getChanceHollowWeeklyQuizTasks } from "../data/activities/chanceHollow/weeklyQuizBank";
+import { longestSlotCycleRun } from "../lib/choice-order";
 import { CHANCE_HOLLOW_PROGRAMS } from "../data/programs/chanceHollow";
 import { isPracticeTaskSafe } from "../lib/task-safety";
 import { isWeekCompleteForRealm, type WeekProgress } from "../lib/program-progress";
@@ -72,6 +73,22 @@ for (const form of CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS) {
       failures.push(`${label} lesson ${lesson + 1} does not contribute five questions.`);
     }
   }
+}
+
+// L4-CH-04: in Levels 3, 5 and 6 the answer slots never follow one cycle of 2, 3 or 4 slots for six
+// questions or more (Level 6 Week 2 once ran 3rd, 4th, 2nd, 1st for ten questions). A quiz form is the
+// same on every attempt, so checking each form covers every attempt.
+for (const form of CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS) {
+  if (form.level === 4) continue;
+  const slots = form.tasks.map((task) => (task.kind === "chanceQuizQuestion" ? task.options.indexOf(task.answer) : -1));
+  const run = longestSlotCycleRun(slots);
+  if (run.length >= MAX_SLOT_CYCLE_RUN) {
+    failures.push(`Level ${form.level} Week ${form.week} answers follow a ${run.period}-slot cycle for ${run.length} questions (Q${run.start + 1}-Q${run.start + run.length}): ${slots.map((slot) => slot + 1).join(",")}.`);
+  }
+}
+// The cycle rule itself: a 4-slot cycle of six is caught, five is allowed.
+if (longestSlotCycleRun([2, 3, 1, 0, 2, 3]).length !== 6 || longestSlotCycleRun([2, 3, 1, 0, 2, 1]).length !== 5) {
+  failures.push("longestSlotCycleRun does not measure a repeating slot cycle.");
 }
 
 const level5Week1 = getChanceHollowWeeklyQuizTasks(5, 1)!;

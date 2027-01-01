@@ -1,6 +1,6 @@
 import type { ChanceVisual, PracticeTask } from "@/data/activities/year1/practice-task";
 import { assertWeeklyQuizQuestionCount } from "@/lib/weekly-quiz-contract";
-import { choiceSlot, placeAnswer } from "@/lib/choice-order";
+import { choiceSlot, longestSlotCycleRun, placeAnswer } from "@/lib/choice-order";
 
 type ChanceLevel = 3 | 4 | 5 | 6;
 type QuizTask = Extract<PracticeTask, { kind: "chanceQuizQuestion" }>;
@@ -579,6 +579,9 @@ function buildTask(level: ChanceLevel, week: number, lesson: number, variant: nu
   return level6(week, lesson, variant);
 }
 
+/** The answer slots of a Level 3, 5 or 6 quiz never follow one cycle for this many questions in a row. */
+export const MAX_SLOT_CYCLE_RUN = 6;
+
 /**
  * Each answer starts in a slot picked from its seed, and moves only when that slot is already two
  * ahead of the least-used one. The slots stay even without following a cycle (1, 2, 3, 0, …) a child
@@ -588,17 +591,31 @@ function buildTask(level: ChanceLevel, week: number, lesson: number, variant: nu
  */
 function seededChoices(tasks: readonly QuizTask[], level: ChanceLevel, week: number): string[][] {
   const used = new Map<number, number[]>();
+  const placementsOf = tasks.map((task) => Array.from({ length: task.options.length }, (_, slot) => placeAnswer(task.options, task.answer, slot)));
+  const slotsOf = placementsOf.map((placements, index) => [...new Set(placements.map((options) => options.indexOf(tasks[index]!.answer)))]);
+  const shown: number[] = [];
   return tasks.map((task, index) => {
     const count = task.options.length;
     if (!used.has(count)) used.set(count, Array.from({ length: count }, () => 0));
     const tally = used.get(count)!;
-    const placements = Array.from({ length: count }, (_, slot) => placeAnswer(task.options, task.answer, slot));
-    const slots = [...new Set(placements.map((options) => options.indexOf(task.answer)))];
+    const placements = placementsOf[index]!;
+    const slots = slotsOf[index]!;
     const seed = level === 4 ? task.prompt : `${level}:${week}:${index}:${task.prompt}`;
     const start = slots[choiceSlot(seed, slots.length)]!;
     const least = Math.min(...slots.map((slot) => tally[slot]!));
-    const slot = tally[start]! - least < 2 ? start : slots.find((candidate) => tally[candidate] === least)!;
+    const even = (slot: number) => tally[slot]! - least < 2;
+    const balanced = even(start) ? start : slots.find((candidate) => tally[candidate] === least)!;
+    // Levels 3, 5 and 6: a slot that would make the answers follow a cycle of 2, 3 or 4 slots for six
+    // questions is passed over (Level 6 Week 2 ran 2, 3, 1, 0 for ten questions). The questions right
+    // after it whose choices cannot move (chance words) count too. An even slot is tried first.
+    let fixedAfter = index + 1;
+    while (fixedAfter < tasks.length && slotsOf[fixedAfter]!.length === 1) fixedAfter += 1;
+    const after = slotsOf.slice(index + 1, fixedAfter).map((only) => only[0]!);
+    const breaksNoCycle = (slot: number) => longestSlotCycleRun([...shown, slot, ...after]).length < MAX_SLOT_CYCLE_RUN;
+    const others = slots.filter((candidate) => candidate !== balanced).sort((a, b) => Number(even(b)) - Number(even(a)) || tally[a]! - tally[b]!);
+    const slot = level === 4 ? balanced : [balanced, ...others].find(breaksNoCycle) ?? balanced;
     tally[slot]! += 1;
+    shown.push(slot);
     return placements.find((options) => options.indexOf(task.answer) === slot)!;
   });
 }
