@@ -844,7 +844,7 @@ function TaskRendererInner({
     case "statisticaPictograph":
       return <StatisticaPictographCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "statisticaShape":
-      return <StatisticaShapeCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+      return <StatisticaShapeCard key={k} task={t} onCorrect={onC} onWrong={onW} weeklyQuiz={weeklyQuiz} />;
     case "statisticaInvestigation":
       return <StatisticaInvestigationCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} onAssessmentAnswer={recordAssessmentAnswer} />;
     case "statisticaLineGraph":

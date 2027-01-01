@@ -14,12 +14,13 @@ type Task = Extract<PracticeTask, { kind: "statisticaShape" }>;
 // Statistica Level 4 — describe a distribution (AC9M4ST02): where the data is
 // concentrated, its overall shape, and how spread out / variable it is. Two
 // data sets are shown side by side for compare / variation questions.
-export default function StatisticaShapeCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function StatisticaShapeCard({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void; weeklyQuiz?: boolean }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
   const twoSets = Boolean(task.categoriesB);
-  // Level 4 lays the choices and Check out so Check is on screen on an iPad without scrolling.
-  const level4 = useLessonLevel() === STATISTICA_L4_HANDS_ON_LEVEL;
+  // Level 4, and every weekly quiz (Level 6's voyages), lay the choices and Check out so the choices, Check and
+  // Next are on screen at 1180 × 820 without scrolling: beside one graph, or in one row under two.
+  const compact = useLessonLevel() === STATISTICA_L4_HANDS_ON_LEVEL || weeklyQuiz;
   // Both plots share one axis so a taller bar always means more (a compare /
   // variation judgement is meaningless if the two graphs use different scales).
   const sharedMax = twoSets
@@ -53,10 +54,10 @@ export default function StatisticaShapeCard({ task, onCorrect, onWrong }: { task
       </div>
     ) : pair
   ) : (
-    <StatisticaPlot categories={task.categories} display="columns" dense={level4} title={task.title} />
+    <StatisticaPlot categories={task.categories} display="columns" dense={compact} title={task.title} />
   );
   const options = (
-    <div className={`mx-auto grid max-w-lg gap-2 ${level4 && twoSets ? "w-full sm:grid-cols-2" : ""}`}>
+    <div className={`mx-auto grid max-w-lg gap-2 ${compact && twoSets ? "w-full sm:grid-cols-2" : ""}`}>
       {task.options.map((option) => (
         <div key={option.id} className="relative">
           <button type="button" onClick={() => !settled && setChosen(option.id)} className={["min-h-12 w-full rounded-lg border-2 px-3 py-2 pr-10 text-left text-sm font-bold transition", chosen === option.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{option.label}</button>
@@ -74,11 +75,11 @@ export default function StatisticaShapeCard({ task, onCorrect, onWrong }: { task
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
-      {!level4 ? <>{plots}{options}{check}</> : twoSets ? (
-        // Level 4, two graphs: they fill the width, so the two choices and Check sit in one row under them.
+      {!compact ? <>{plots}{options}{check}</> : twoSets ? (
+        // Two graphs: they fill the width, so the two choices and Check sit in one row under them.
         <>{plots}<div className="mx-auto flex max-w-2xl flex-col items-center gap-3 sm:flex-row">{options}{check}</div></>
       ) : (
-        // Level 4, one graph: the choices and Check sit beside it on wide screens.
+        // One graph: the choices and Check sit beside it on wide screens.
         <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">{plots}<div className="space-y-4">{options}{check}</div></div>
       )}
     </div>
