@@ -39,11 +39,17 @@ export function ExteriorAngle7({ values, labels }: { values: number[]; labels: s
   const L = labelFor(labels, 'L'), T = labelFor(labels, 'T'), R = labelFor(labels, 'R'), E = labelFor(labels, 'E');
   const topStart = (Math.atan2(p1[1] - p2[1], p1[0] - p2[0]) * 180 / Math.PI + 360) % 360, topEnd = (Math.atan2(p0[1] - p2[1], p0[0] - p2[0]) * 180 / Math.PI + 360) % 360;
   const ticks = labels.includes('iso') ? [[p0, p2], [p1, p2]].map(([a, b], i) => { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return <path key={i} d={`M${x - dy / l * 9} ${y + dx / l * 9}L${x + dy / l * 9} ${y - dx / l * 9}`} stroke={ink} strokeWidth="3" />; }) : null;
-  return <svg viewBox="0 80 640 270" aria-hidden="true" style={{ width: '100%', maxWidth: 700, maxHeight: 280, display: 'block', margin: 'auto' }}>
+  // A wide apex makes a flat triangle: its apex arc shrinks to fit inside, and its label moves above the apex, clear of the base.
+  const height = 320 - p2[1], flat = height < 110, topR = flat ? Math.max(18, height * 0.5) : 40;
+  const mid = ((toTop(p1) + 360) / 2) * Math.PI / 180, eLabelY = 320 + Math.sin(mid) * 82 - 18;
+  // The frame is cropped to the drawing and its labels, so a flat triangle is not a thin strip at the bottom of a tall card.
+  const top = Math.min(flat ? p2[1] - 44 : p2[1] - 20, eLabelY, 250), frame = `0 ${top} 640 ${350 - top}`;
+  return <svg viewBox={frame} aria-hidden="true" style={{ width: '100%', maxWidth: 700, maxHeight: 280, display: 'block', margin: 'auto' }}>
     <polygon points={[p0, p1, p2].map((p) => p.join(',')).join(' ')} fill={fill} stroke={purple} strokeWidth="4" />
     <path d={`M${p1[0]} 320H600`} stroke={purple} strokeWidth="4" strokeDasharray="12 8" />
     {L && <Arc x={p0[0]} y={p0[1]} start={toTop(p0)} end={360} label={L} />}
-    {T && <Arc x={p2[0]} y={p2[1]} start={topStart} end={topEnd < topStart ? topEnd + 360 : topEnd} label={T} labelR={64} />}
+    {T && <Arc x={p2[0]} y={p2[1]} start={topStart} end={topEnd < topStart ? topEnd + 360 : topEnd} r={topR} label={flat ? undefined : T} labelR={64} />}
+    {T && flat && <text x={p2[0]} y={p2[1] - 14} textAnchor="middle" fill={ink} fontSize="23" fontWeight="700">{T}</text>}
     {R && <Arc x={p1[0]} y={p1[1]} start={180} end={toTop(p1)} label={R} />}
     <Arc x={p1[0]} y={p1[1]} start={toTop(p1)} end={360} r={46} colour="#fed7aa" label={E} labelR={82} />
     {ticks}

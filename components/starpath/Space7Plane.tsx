@@ -11,6 +11,8 @@ const prime = (l: string) => `${l}′`;
 
 /** Places a vertex label outside the shape, away from its centroid. */
 function labelAt(ps: P[], i: number) {
+  // A single plotted point (Pattern Peaks: plot P) puts its name up and to the right, clear of its dot.
+  if (ps.length === 1) return {x: px(ps[0].x) + 12, y: py(ps[0].y) - 9};
   const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length, cy = ps.reduce((s, p) => s + p.y, 0) / ps.length;
   const dx = ps[i].x - cx, dy = ps[i].y - cy, l = Math.hypot(dx, dy) || 1;
   return {x: px(ps[i].x) + (dx / l) * 15, y: py(ps[i].y) - (dy / l) * 15 + 5};
@@ -41,8 +43,9 @@ export function LessonPlane({spec, reveal = false, placed, onPick, disabled = fa
     </g>;
   }
   const label = spec.plot ? 'Coordinate grid from minus 6 to 6.' : `Coordinate grid from minus 6 to 6. Triangle ${spec.labels.join('')}.`;
-  // A grid you tap fills its column (bigger, easier tap targets on an iPad); a picture stays compact.
-  return <svg viewBox="0 0 400 400" role={onPick ? 'group' : 'img'} aria-label={label} className={`mx-auto w-full select-none ${onPick ? 'max-w-[min(560px,calc(100vh-420px))] min-w-[300px]' : 'max-w-[380px]'}`}>
+  // A grid you tap fills its column (bigger, easier tap targets on an iPad): it is cropped to the grid and its labels, and
+  // sits beside the instructions (Level7PlaceInput), so only the page header limits its height. A picture stays compact.
+  return <svg viewBox={onPick ? '24 26 354 356' : '0 0 400 400'} role={onPick ? 'group' : 'img'} aria-label={label} className={`mx-auto w-full select-none ${onPick ? 'max-w-[min(600px,calc(100vh-330px))] min-w-[280px]' : 'max-w-[380px]'}`}>
     {Array.from({length: 13}, (_, i) => i - 6).map(n => <g key={n}>
       <path d={`M${px(n)} ${py(6)}V${py(-6)}M${px(-6)} ${py(n)}H${px(6)}`} stroke={n === 0 ? '#4b3a5e' : '#ddd5e7'} strokeWidth={n === 0 ? 2 : 1} />
       {n !== 0 && <><text x={px(n)} y={py(0) + 15} textAnchor="middle" fontSize="11" fill="#4b3a5e">{n}</text><text x={px(0) - 6} y={py(n) + 4} textAnchor="end" fontSize="11" fill="#4b3a5e">{n}</text></>}
@@ -50,8 +53,8 @@ export function LessonPlane({spec, reveal = false, placed, onPick, disabled = fa
     <text x={px(0) - 6} y={py(0) + 15} textAnchor="end" fontSize="11" fill="#4b3a5e">0</text>
     <text x={px(6) + 8} y={py(0) + 4} fontSize="14" fontStyle="italic" fill="#4b3a5e">x</text><text x={px(0) + 6} y={py(6) - 6} fontSize="14" fontStyle="italic" fill="#4b3a5e">y</text>
     {spec.mirror && <g><path d={spec.mirror === 'x' ? `M${px(-6)} ${py(0)}H${px(6)}` : `M${px(0)} ${py(6)}V${py(-6)}`} stroke={MIRROR} strokeWidth="4" opacity="0.8" /><text x={spec.mirror === 'x' ? px(-6) : px(0) + 8} y={spec.mirror === 'x' ? py(0) - 8 : py(-6) + 4} fontSize="13" fontWeight="700" fill={MIRROR}>mirror</text></g>}
-    {/* Mirror names sit below the grid, clear of the y-axis letter. */}
-    {spec.mirrorX?.map(m => <g key={m}><path d={`M${px(m)} ${py(6)}V${py(-6)}`} stroke={MIRROR} strokeWidth="3" strokeDasharray="7 5" /><text x={px(m)} y={py(-6) + 17} textAnchor="middle" fontSize="13" fontWeight="700" fill={MIRROR}>x = {m < 0 ? `−${-m}` : m}</text></g>)}
+    {/* Mirror names sit below the grid, clear of the y-axis letter; two close mirrors name theirs outward (left one to the left). */}
+    {spec.mirrorX?.map((m, i, all) => { const close = all.length === 2 && Math.abs(all[0] - all[1]) <= 3, outward = !close ? 'middle' : m === Math.min(...all) ? 'end' : 'start'; return <g key={m}><path d={`M${px(m)} ${py(6)}V${py(-6)}`} stroke={MIRROR} strokeWidth="3" strokeDasharray="7 5" /><text x={px(m) + (outward === 'end' ? 3 : outward === 'start' ? -3 : 0)} y={py(-6) + 17} textAnchor={outward} fontSize="13" fontWeight="700" fill={MIRROR}>x = {m < 0 ? `−${-m}` : m}</text></g>; })}
     {spec.centre && <g><circle cx={px(spec.centre.x)} cy={py(spec.centre.y)} r="5.5" fill={MIRROR} /><text x={px(spec.centre.x) + 9} y={py(spec.centre.y) + 16} fontSize="14" fontWeight="800" fill={MIRROR} paintOrder="stroke" stroke="white" strokeWidth="4">C</text></g>}
     {reveal && image && !t && spec.shape.map((p, i) => <path key={`g${i}`} d={`M${px(p.x)} ${py(p.y)}L${px(image[i].x)} ${py(image[i].y)}`} stroke="#8a7a9c" strokeWidth="1.5" strokeDasharray="2 4" />)}
     {arc}
