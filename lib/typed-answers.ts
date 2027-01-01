@@ -62,13 +62,13 @@ function unitKey(unit: string): string {
   return unitOf(u) ?? u;
 }
 
-/** True when the typed text is `value`, written bare or with the task's own unit ("2400", "2400 g", "2,400 grams"). */
 /** A half typed as a mixed number, "12 1/2" (or "12 1/2 cm2"), as the decimal "12.5". Anything else comes back as typed. */
 export function halvesAsDecimal(text: string): string {
   const mixed = /^(\d+)\s+1\/2(\s*[a-zA-Z²]*2?)$/.exec(text.trim());
   return mixed ? `${mixed[1]}.5${mixed[2]}` : text;
 }
 
+/** True when the typed text is `value`, written bare or with the task's own unit ("2400", "2400 g", "2,400 grams"). */
 export function typedQuantityMatches(text: string, value: number, unit?: string): boolean {
   const { number, unit: word } = splitQuantity(text);
   const typed = parseTypedNumber(number);
