@@ -580,19 +580,22 @@ function buildTask(level: ChanceLevel, week: number, lesson: number, variant: nu
 }
 
 /**
- * Level 4: each answer starts in a slot picked from its question's wording, and moves only when
- * that slot is already two ahead of the least-used one. The slots stay even without following a
- * cycle (1, 2, 3, 0, …) a child could learn instead of reading the question.
+ * Each answer starts in a slot picked from its seed, and moves only when that slot is already two
+ * ahead of the least-used one. The slots stay even without following a cycle (1, 2, 3, 0, …) a child
+ * could learn instead of reading the question. Level 4 seeds from the wording alone. Levels 3, 5 and 6
+ * add the question's place in the quiz: Level 5 asks its questions in a repeating run of four
+ * wordings, so a seed from the wording alone put the answers in a repeating run of four slots too.
  */
-function seededChoices(tasks: readonly QuizTask[]): string[][] {
+function seededChoices(tasks: readonly QuizTask[], level: ChanceLevel, week: number): string[][] {
   const used = new Map<number, number[]>();
-  return tasks.map((task) => {
+  return tasks.map((task, index) => {
     const count = task.options.length;
     if (!used.has(count)) used.set(count, Array.from({ length: count }, () => 0));
     const tally = used.get(count)!;
     const placements = Array.from({ length: count }, (_, slot) => placeAnswer(task.options, task.answer, slot));
     const slots = [...new Set(placements.map((options) => options.indexOf(task.answer)))];
-    const start = slots[choiceSlot(task.prompt, slots.length)]!;
+    const seed = level === 4 ? task.prompt : `${level}:${week}:${index}:${task.prompt}`;
+    const start = slots[choiceSlot(seed, slots.length)]!;
     const least = Math.min(...slots.map((slot) => tally[slot]!));
     const slot = tally[start]! - least < 2 ? start : slots.find((candidate) => tally[candidate] === least)!;
     tally[slot]! += 1;
@@ -607,8 +610,8 @@ export function getChanceHollowWeeklyQuizTasks(level: number, week: number): Pra
   );
   // Choices are written with the answer first; rotating them by the variant still left it first
   // in two of every five questions, so the quiz's answers are spread across the positions.
-  // Every level (L4-CH-04, copied from Level 4): answer slots follow the question's wording, never a cycle.
-  const choices = seededChoices(tasks);
+  // Every level (L4-CH-04, copied from Level 4): answer slots follow a seed from the question, never a cycle.
+  const choices = seededChoices(tasks, level as ChanceLevel, week);
   // The read-aloud lists the choices in the order they are shown.
   return assertWeeklyQuizQuestionCount(
     tasks.map((task, index) => ({ ...task, options: choices[index]!, speakText: `${task.prompt} Options: ${choices[index]!.join(", ")}.` })),
