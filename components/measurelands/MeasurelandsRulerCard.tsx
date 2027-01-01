@@ -718,7 +718,7 @@ function CurvedEdge({ shape, name }: { shape: "leaf" | "pond"; name: string }) {
     : "M60 30 C 120 5, 210 20, 225 60 C 238 100, 170 112, 120 100 C 70 112, 18 92, 30 60 C 36 44, 44 36, 60 30 Z";
   return (
     <div className="mb-2 flex items-center justify-center gap-3" data-curved-edge={shape}>
-      <svg viewBox="0 0 260 120" className="h-[96px] w-auto" role="img" aria-label={`The ${name} with string laid around its edge`}>
+      <svg viewBox="0 0 260 120" width={182} height={84} className="shrink-0" role="img" aria-label={`The ${name} with string laid around its edge`}>
         <path d={outline} fill={shape === "leaf" ? "#86c06c" : "#8fd0ea"} stroke={shape === "leaf" ? "#3f7a2c" : "#2f7ea1"} strokeWidth={2} />
         {shape === "leaf" ? <path d="M30 60 L 230 60" stroke="#3f7a2c" strokeWidth={2} /> : null}
         <path d={outline} fill="none" stroke="#c2410c" strokeWidth={4} strokeDasharray="10 6" strokeLinecap="round" />

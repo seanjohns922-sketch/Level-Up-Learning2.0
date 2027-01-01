@@ -41,17 +41,14 @@ export default function DecimalModelVisual({
       {visual.model === "hundredths_grid" && visual.square ? (
         // A real square of 100 small squares, with its key beside it, so the answer stays on an iPad screen.
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          <div
-            data-hundredths-square
-            className="grid aspect-square w-[240px] shrink-0 gap-px overflow-hidden rounded-md border-2 border-slate-500 bg-slate-400"
-            style={{ gridTemplateColumns: "repeat(10, minmax(0, 1fr))" }}
-          >
+          <svg data-hundredths-square viewBox="0 0 100 100" className="block w-[220px] shrink-0" role="img" aria-label="A grid of 100 small squares">
             {Array.from({ length: 100 }, (_, index) => {
               const [row, column] = [index % 10, Math.floor(index / 10)];
               const shaded = column < fullTenthsColumns || (column === fullTenthsColumns && row < extraHundredths);
-              return <div key={`${row}-${column}`} style={{ gridRow: row + 1, gridColumn: column + 1 }} className={shaded ? "bg-teal-500" : "bg-slate-100"} />;
+              return <rect key={index} x={column * 10} y={row * 10} width={10} height={10} fill={shaded ? "#14b8a6" : "#f1f5f9"} stroke="#94a3b8" strokeWidth={0.4} />;
             })}
-          </div>
+            <rect x={0} y={0} width={100} height={100} fill="none" stroke="#475569" strokeWidth={1.2} />
+          </svg>
           {/* No count caption: reading the model is the question, so it must not be answered here. */}
           <div className="max-w-[240px] text-sm font-semibold text-teal-800">
             Each full column shows 1 tenth. Each small square shows 1 hundredth.

@@ -46,17 +46,26 @@ function FractionGrid({
   );
 }
 
-/** A tenths bar (10 equal parts in a row) or a hundredths grid (10 by 10 squares), shaded from the start. */
+/**
+ * A tenths bar (10 equal parts in a row) or a hundredths grid (10 by 10 squares), shaded from the start.
+ * The grid fills whole columns first, so each full column reads as one tenth, as the Week 1 grids do.
+ */
 function DecimalModel({ denominator, shaded }: { denominator: number; shaded: number }) {
-  const cells = Array.from({ length: denominator }, (_, index) => index < shaded);
+  const hundredths = denominator === 100;
+  const cell = 10;
+  const cells = Array.from({ length: denominator }, (_, index) => ({
+    x: (hundredths ? Math.floor(index / 10) : index) * cell,
+    y: hundredths ? (index % 10) * cell : 0,
+    filled: index < shaded,
+  }));
   return (
-    <div
-      data-decimal-model={`${shaded}/${denominator}`}
-      className={`grid w-full gap-px overflow-hidden rounded-md border-2 border-slate-500 bg-slate-500 ${denominator === 100 ? "aspect-square" : "h-16"}`}
-      style={{ gridTemplateColumns: "repeat(10, minmax(0, 1fr))" }}
-    >
-      {cells.map((filled, index) => <div key={index} aria-hidden className={filled ? "bg-emerald-400" : "bg-slate-100"} />)}
-    </div>
+    <svg data-decimal-model={`${shaded}/${denominator}`} viewBox={`0 0 100 ${hundredths ? 100 : 18}`} className="block w-full" role="img"
+      aria-label={hundredths ? `A grid of 100 squares with ${shaded} shaded` : `A bar of 10 parts with ${shaded} shaded`}>
+      {cells.map((c, i) => (
+        <rect key={i} x={c.x} y={c.y} width={cell} height={hundredths ? cell : 18} fill={c.filled ? "#34d399" : "#f1f5f9"} stroke="#64748b" strokeWidth={0.4} />
+      ))}
+      <rect x={0} y={0} width={100} height={hundredths ? 100 : 18} fill="none" stroke="#334155" strokeWidth={1.2} />
+    </svg>
   );
 }
 

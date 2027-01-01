@@ -72,7 +72,7 @@ function KeyLegend({ task }: { task: Task }) {
   return (
     <>
     {/* Level 4 pictographs carry a title, as a real graph does (L4-ST-03). */}
-    {task.title ? <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#fff0c7]" data-plot-title>{task.title}</div> : null}
+    {task.title ? <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#244531]" data-plot-title>{task.title}</div> : null}
     <div className="mb-3 flex items-center justify-center gap-2 rounded-lg border border-[#f2bc45]/30 bg-[#f2bc45]/10 px-3 py-1.5">
       <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#f2bc45]/80">Key</span>
       <DataIcon name={task.symbolLabel} color={KEY_SYMBOL_COLOR} size={SIZE} />

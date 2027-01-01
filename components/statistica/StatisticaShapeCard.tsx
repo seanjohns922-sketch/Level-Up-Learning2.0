@@ -48,7 +48,7 @@ export default function StatisticaShapeCard({ task, onCorrect, onWrong }: { task
   const plots = pair ? (
     task.title ? (
       <div className="mx-auto w-full max-w-2xl">
-        <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#fff0c7]" data-plot-title>{task.title}</div>
+        <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#244531]" data-plot-title>{task.title}</div>
         {pair}
       </div>
     ) : pair

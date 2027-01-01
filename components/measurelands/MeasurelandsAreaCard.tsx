@@ -215,7 +215,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
   const [tapped, setTapped] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
   const remaining = shapes.filter((s) => !tapped.includes(s.label));
-  const sizes = commonTileSizes(shapes, 150, 150);
+  const sizes = commonTileSizes(shapes, 220, 180);
   const tap = (label: string) => {
     const s = shapes.find((x) => x.label === label)!;
     const smallest = remaining.reduce((a, b) => (a.cells.length <= b.cells.length ? a : b));

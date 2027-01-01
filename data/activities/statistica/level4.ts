@@ -577,6 +577,12 @@ const AGAIN_PAIRS = [
   [[7, 3, 5, 9], [8, 3, 5, 6]],
   [[2, 6, 9, 4], [2, 6, 8, 7]],
 ];
+/** Each survey's graph title, a name rather than the question ("Favourite sport"), keyed by its first category. */
+const AGAIN_TITLES: Record<string, string> = {
+  Soccer: "Favourite sport", Dog: "Pets at home", Walk: "How we travel to school", Apple: "Favourite fruit",
+  Maths: "Favourite school subject", Summer: "Favourite season", Sandwich: "Lunch choices",
+  Park: "What we do on the weekend", Water: "Drinks we bring to school", Rabbit: "Favourite pet to draw",
+};
 export function investigateAgainTask(round: number, target: number): PracticeTask {
   const survey = pick(INVEST_SURVEYS, round * 3);
   const [a, b] = pick(AGAIN_PAIRS, round) as [number[], number[]];
@@ -590,7 +596,7 @@ export function investigateAgainTask(round: number, target: number): PracticeTas
   const categoryOptions = rotate(survey.cats.map((label, i) => ({ id: `c${i}`, label })), round);
   const base = {
     kind: "statisticaShape" as const, target, display: "columns" as const,
-    title: survey.q.replace(/\?$/, ""),
+    title: AGAIN_TITLES[survey.cats[0]!] ?? "Our survey results",
     categories: catsA, categoriesB: catsB, setLabelA: "Class 4A", setLabelB: "Class 4B",
     speakText: "The same question was asked in two classes. Read both graphs and compare the results.",
   };

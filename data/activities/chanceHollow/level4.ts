@@ -622,7 +622,7 @@ const bagOf = (red: number, blue: number): ChanceVisual => ({ type: "bag", count
 
 /** The three orders a wrong choice can take, beside the right one (least to most likely). */
 function orderOptions(rightOrder: readonly string[]): { options: string[]; answer: string } {
-  const join = (names: readonly string[]) => names.join(", ");
+  const join = (names: readonly string[]) => names.join(" → ");
   const [a, b, c] = rightOrder as [string, string, string];
   return { answer: join(rightOrder), options: shuffle([join(rightOrder), join([c, b, a]), join([b, a, c]), join([a, c, b])]) };
 }

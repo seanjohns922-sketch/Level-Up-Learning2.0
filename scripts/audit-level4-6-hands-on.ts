@@ -451,7 +451,7 @@ for (const { level, source, id, task } of realmRows("chance")) {
     const share = (visual: (typeof task.tools)[number]["visual"]) => (visual.type === "bag" ? visual.counters.filter((c) => c === SPINNER_RED).length / visual.counters.length : NaN);
     const shares = task.tools.map((tool) => share(tool.visual));
     const right = task.tools.length === 3
-      ? [...task.tools].sort((a, b) => share(a.visual) - share(b.visual)).map((tool) => tool.label).join(", ")
+      ? [...task.tools].sort((a, b) => share(a.visual) - share(b.visual)).map((tool) => tool.label).join(" → ")
       : shares[0] === shares[1] ? "They are the same" : shares[0]! > shares[1]! ? task.tools[0]!.label : task.tools[1]!.label;
     assert.equal(task.answer, right, `${id}: "${task.prompt}" answer follows the share of red`);
     count("L4 bag compare");

@@ -247,7 +247,10 @@ export default function MultipleChoiceActivity({
     questionData.options.length >= 2 &&
     questionData.options.length <= 4 &&
     longestOptionLength <= 44;
-  const compactOptionColumns = compactPatternOptions
+  // Level 4 Week 1 Lesson 2's hundredths square: its four short decimals sit two by two, so all of them
+  // stay on an iPad screen under the square (NN4-24).
+  const squareGrid = questionData.visual?.type === "decimal_model" && questionData.visual.model === "hundredths_grid" && Boolean(questionData.visual.square);
+  const compactOptionColumns = squareGrid ? "grid-cols-2" : compactPatternOptions
     ? questionData.options.length === 2
       ? "md:grid-cols-2"
       : questionData.options.length === 3

@@ -3216,6 +3216,9 @@ function year4FinancialEstimateQuestion() {
 }
 
 /** Level 4 W5 L3 (choose an efficient additive strategy): the numbers decide which strategy fits. */
+// The three strategies are named in words of about the same length, so the longest is never the answer
+// (screen-giveaways "only long option", Week 5 Lesson 3); "Round, then adjust" is Lesson 2's own name for it.
+const YEAR4_STRATEGY_NAMES = { Compensation: "Round, then adjust", "Partition into place values": "Split place values", "Column method": "Use column method" } as const;
 function year4StrategySelectionQuestion() {
   const strategy = pickOne(["Compensation", "Partition into place values", "Column method"] as const);
   let calc: string;
@@ -3228,14 +3231,16 @@ function year4StrategySelectionQuestion() {
     const b = randInt(1, 4) * 100 + randInt(1, 4) * 10 + randInt(1, 4);
     calc = `${formatMathNumber(a)} + ${b}`;
   } else {
-    const a = randIntWhere(2_456, 8_987, (value) => value % 10 >= 6 && Math.floor(value / 10) % 10 >= 6);
-    const b = randIntWhere(1_367, 1_999, (value) => value % 10 >= 6 && Math.floor(value / 10) % 10 >= 5);
+    // Both numbers regroup in the ones and tens, and neither sits just below a hundred (1,899 would suit
+    // "Round, then adjust" just as well), so the column method is the one best fit.
+    const a = randIntWhere(2_456, 8_987, (value) => value % 10 >= 6 && Math.floor(value / 10) % 10 >= 6 && value % 100 < 90);
+    const b = randIntWhere(1_367, 1_999, (value) => value % 10 >= 6 && Math.floor(value / 10) % 10 >= 5 && value % 100 < 90);
     calc = `${formatMathNumber(a)} + ${formatMathNumber(b)}`;
   }
   return {
     prompt: `Which strategy fits ${calc} best?`,
-    answer: strategy,
-    options: ["Compensation", "Partition into place values", "Column method"],
+    answer: YEAR4_STRATEGY_NAMES[strategy],
+    options: Object.values(YEAR4_STRATEGY_NAMES),
   };
 }
 
