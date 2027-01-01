@@ -55,17 +55,37 @@ function splitQuantity(text: string): { number: string; unit: string } {
 /** A written unit made comparable: "cm2", "cm ²" and "sq cm" are all "cm²"; "deg" and "degrees" are "°". */
 function unitKey(unit: string): string {
   const u = unit.toLowerCase().replace(/\.$/, "").replace(/\s+/g, " ").trim();
-  const square = /^(?:sq|square) (.+)$/.exec(u)?.[1] ?? (/^(.+?) ?(?:2|²)$/.exec(u)?.[1]);
+  const square = /^(?:sq|square) (.+)$/.exec(u)?.[1] ?? /^(.+?) ?(?:2|²)$/.exec(u)?.[1] ?? /^(.+?) squared$/.exec(u)?.[1];
   if (square) return `${unitOf(square) ?? square.replace(/s$/, "")}²`;
   if (/^(°|deg|degs|degree|degrees)$/.test(u)) return "°";
   if (/^(°c|c|degrees? c(elsius)?)$/.test(u)) return "°C";
   return unitOf(u) ?? u;
 }
 
-/** A half typed as a mixed number, "12 1/2" (or "12 1/2 cm2"), as the decimal "12.5". Anything else comes back as typed. */
+/**
+ * A half typed as a mixed number, "12 1/2" or an equal fraction such as "12 2/4" (with or without its unit:
+ * "12 1/2 cm²", "12 1/2 cm2", "12 1/2 square cm"), as the decimal "12.5". Anything else comes back as typed,
+ * so "121/2", "12 1/3" and "25/2" stay unmarked as halves.
+ */
 export function halvesAsDecimal(text: string): string {
-  const mixed = /^(\d+)\s+1\/2(\s*[a-zA-Z²]*2?)$/.exec(text.trim());
-  return mixed ? `${mixed[1]}.5${mixed[2]}` : text;
+  const mixed = /^(\d+)\s+(\d+)\s*\/\s*(\d+)(\s*[^\d\s/.].*)?$/.exec(text.trim());
+  if (!mixed || Number(mixed[2]) === 0 || Number(mixed[3]) !== 2 * Number(mixed[2])) return text;
+  return `${mixed[1]}.5${mixed[4] ?? ""}`;
+}
+
+/** A square unit ("cm²", "m²", "square units"): its box keeps a typed "²" and has room for "square cm". */
+export function isSquareUnit(unit: string): boolean {
+  return /[a-z]²$/i.test(unit.trim()) || /^square\b/i.test(unit.trim());
+}
+
+/**
+ * What a typed-answer box keeps of what is typed: digits, letters, spaces and number marks. A box whose unit is
+ * a square unit also keeps "²", so "17 1/2 cm²" is not cut to "17 1/2 cm" (marked as the wrong unit); a "/" is
+ * kept where a mixed number may be typed.
+ */
+export function typedBoxText(text: string, { allowSlash = false, squareUnit = false }: { allowSlash?: boolean; squareUnit?: boolean } = {}): string {
+  const kept = `0-9a-zA-Z.,:\\s−${allowSlash ? "/" : ""}${squareUnit ? "²" : ""}-`;
+  return text.replace(new RegExp(`[^${kept}]`, "g"), "");
 }
 
 /** True when the typed text is `value`, written bare or with the task's own unit ("2400", "2400 g", "2,400 grams"). */

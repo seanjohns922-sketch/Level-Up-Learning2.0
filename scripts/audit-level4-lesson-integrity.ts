@@ -489,8 +489,9 @@ for (const week of [1, 3]) {
     }
   }
   assert(partUnits >= 200, `Part Units was shown only ${partUnits} times in 1,400 lesson tasks`);
-  // A half may be typed as a mixed number: "12 1/2" is 12.5; "12 1/3" and "121/2" are not.
-  for (const [typed, right] of [["12 1/2", true], ["12 1/2 cm2", true], ["12.5", true], ["12 1/3", false], ["121/2", false], ["12", false]] as const) {
+  // A half may be typed as a mixed number, or an equal one ("12 2/4"), with or without the unit: "12 1/2" is 12.5;
+  // "12 1/3", "121/2" and "25/2" are not.
+  for (const [typed, right] of [["12 1/2", true], ["12 1/2 cm2", true], ["12 1/2 cm²", true], ["12 1/2 square cm", true], ["12 2/4", true], ["12 4/8 cm²", true], ["12.5", true], ["12 1/3", false], ["121/2", false], ["25/2", false], ["12 2/4 cm", false], ["12", false]] as const) {
     assert.equal(typedQuantityMatches(halvesAsDecimal(typed), 12.5, "cm²"), right, `Part Units: "${typed}" should be marked ${right ? "right" : "wrong"} for 12.5 cm²`);
   }
 }

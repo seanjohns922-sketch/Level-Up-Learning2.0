@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { useLessonLevel } from "@/lib/level1-look";
+import { isSquareUnit, typedBoxText } from "@/lib/typed-answers";
 
 /** Each realm's colours for the box: border, focus, button and text. */
 const TONES = {
@@ -51,6 +52,8 @@ export function SlimTypedAnswer({
     if (ready && filled) onSubmit(values.map((value) => value.trim()));
   };
   const t = TONES[tone];
+  // An area box keeps a typed "²" and has room for "17 1/2 square cm"; every other box is as before.
+  const squareUnit = units.some(isSquareUnit);
   // Level 6 labels keep their case: capitals would turn "mL" into "ML" (megalitres) and "t" into "T".
   const labelCase = useLessonLevel() === 6 ? "tracking-[0.04em]" : "uppercase tracking-[0.12em]";
   return (
@@ -71,9 +74,9 @@ export function SlimTypedAnswer({
               placeholder={placeholder}
               value={values[index]}
               disabled={!ready}
-              maxLength={12}
+              maxLength={squareUnit ? 20 : 12}
               onChange={(event) => {
-                const next = event.target.value.replace(allowSlash ? /[^0-9a-zA-Z.,:/\s−-]/g : /[^0-9a-zA-Z.,:\s−-]/g, "");
+                const next = typedBoxText(event.target.value, { allowSlash, squareUnit });
                 setValues((current) => current.map((value, i) => (i === index ? next : value)));
               }}
               onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}

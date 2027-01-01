@@ -846,6 +846,29 @@ export function measurelandsRound2Cases() {
     for (const level of [4, 5]) typedMarksAsTapped(SURVEYOR, 'MeasurelandsSurveyorCard', perimeter, level, (n) => `${n} cm`);
     const squares = { kind: 'area', scene: 'countSquares', prompt: 'What is the area?', cells: [[0, 0], [1, 0], [0, 1]], gridW: 2, gridH: 2, areaUnit: 'cm²', options: [3, 4, 2], correctNumber: 3 };
     typedMarksAsTapped(AREA, 'MeasurelandsAreaCard', squares, 4, (n) => `${n} cm²`);
+    // LATER-012: typed into the real box, key by key. An area box keeps "²" (it once cut "17 1/2 cm²" to
+    // "17 1/2 cm", the wrong unit), has room for "square cm", and takes an equal half ("12 2/4"); wrong values stay wrong.
+    const partUnits = { kind: 'area', scene: 'countSquares', prompt: 'What is the area of the card?', badgeLabel: 'Part Units', cells: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4]], halfCells: [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]], gridW: 3, gridH: 5, areaUnit: 'cm²', options: [12.5, 13.5, 11.5, 15], correctNumber: 12.5 };
+    const typedInBox = (task, text) => {
+      const c = card(AREA, 'MeasurelandsAreaCard', task, 4);
+      const measure = c.find((props, node) => node.type === 'MeasureTypedNumber');
+      const slim = activityHarness('components/measurelands/MeasureTypedNumber.tsx', measure.props, 'MeasureTypedNumber').nodes('SlimTypedAnswer')[0];
+      const box = activityHarness('components/drag/SlimTypedAnswer.tsx', slim.props, 'SlimTypedAnswer');
+      assert.ok(text.length <= box.nodes('input')[0].props.maxLength, `the area box has room for "${text}"`);
+      box.input(0, text);
+      assert.equal(box.nodes('input')[0].props.value, text, `the area box keeps "${text}" as typed`);
+      box.click('Check');
+      return c.result();
+    };
+    for (const [text, expected] of [['12 1/2 cm²', RIGHT], ['12 1/2 cm2', RIGHT], ['12 1/2 square cm', RIGHT], ['12 1/2 sq cm', RIGHT], ['12.5 cm²', RIGHT], ['12 2/4', RIGHT], ['12 2/4 cm²', RIGHT], ['12 1/2', RIGHT],
+      ['13 1/2 cm²', WRONG], ['12 1/3 cm²', WRONG], ['12 1/2 cm', WRONG], ['12 1/2 m²', WRONG], ['121/2', WRONG], ['25/2', WRONG]]) {
+      assert.deepEqual(typedInBox(partUnits, text), expected, `Part Units typed in the box: ${text}`);
+      checks++;
+    }
+    for (const [text, expected] of [['3 cm²', RIGHT], ['3 square cm', RIGHT], ['4 cm²', WRONG]]) {
+      assert.deepEqual(typedInBox(squares, text), expected, `area typed in the box: ${text}`);
+      checks++;
+    }
     const mixed = { kind: 'precisionMeasure', scene: 'readMixed', attribute: 'length', valueSmall: 160, prompt: 'How long is it?', options: ['1 m', '1 m 50 cm', '1 m 60 cm'], correctOption: '1 m 60 cm' };
     for (const [boxes, expected] of [[['1', '60'], RIGHT], [['', '160'], RIGHT], [['1 m', '60 cm'], RIGHT], [['1.6', ''], RIGHT], [['1.60 m', ''], RIGHT], [['1', '50'], WRONG], [['1', ''], WRONG], [['1.5', ''], WRONG], [['1 kg', '60'], WRONG]]) {
       const t = card(PRECISION, 'MeasurelandsPrecisionCard', mixed, 5);
