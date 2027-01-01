@@ -8,11 +8,12 @@ import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import SkipCount from "@/components/activities/SkipCount";
 import MoneyContextVisual from "@/components/activities/MoneyContextVisual";
 import { MoneyArt } from "@/components/level3/hands-on/MoneyCount";
+import type { WrongStep } from "@/components/activities/TypedResponseActivity";
 import { AreaScene, GridScene, MoneyScene, PlaneScene, ThermoScene, TilesScene, WallScene } from "@/components/number/NumberRound2";
 import type { NumberLineQuestion, NumberLinePlaceQuestion, SkipCountQuestion, Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { NUMBER_PLAN_LABEL, BAR_MAX_PARTS, barHint, chartRow, numberPlanPrompt, PLACE_HEADS, PLACE_NAMES, placeDigits, typedNumberMatches, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
 
-type Mark = { onCorrect?: (answer?: string) => void; onWrong?: (answer?: string) => void };
+type Mark = { onCorrect?: (answer?: string) => void; onWrong?: (answer?: string, step?: WrongStep) => void };
 type Plan<K extends NumberHandsOn["kind"]> = Extract<NumberHandsOn, { kind: K }>;
 
 /** A typed answer marked against the question's own ("4,700", "4700" and "4 700" alike). */

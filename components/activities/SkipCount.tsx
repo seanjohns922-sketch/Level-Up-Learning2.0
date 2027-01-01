@@ -6,6 +6,7 @@ import type { SkipCountQuestion } from "@/data/activities/year2/lessonEngine";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { parseTypedNumber } from "@/lib/typed-answers";
+import type { WrongStep } from "@/components/activities/TypedResponseActivity";
 
 export default function SkipCount({
   questionData,
@@ -15,7 +16,8 @@ export default function SkipCount({
 }: {
   questionData: SkipCountQuestion;
   onCorrect?: () => void;
-  onWrong?: (studentAnswer?: string) => void;
+  /** [step]: a wrong pattern statement names the right statement, not the output the card asked for first. */
+  onWrong?: (studentAnswer?: string, step?: WrongStep) => void;
   /** Levels 4-6: the algorithm's output is typed instead of picked from four (the pattern is still chosen after). */
   typedOutput?: boolean;
 }) {
@@ -60,8 +62,11 @@ export default function SkipCount({
 
   function checkAlgorithmPattern() {
     if (!pickedPattern) return;
-    if (pickedPattern === questionData.patternDescription) onCorrect?.();
-    else onWrong?.(pickedPattern);
+    const statement = questionData.patternDescription;
+    if (pickedPattern === statement) return onCorrect?.();
+    if (!statement) return onWrong?.(pickedPattern);
+    const outputs = questionData.algorithmPattern?.length === 4 ? `The outputs are ${questionData.algorithmPattern.join(", ")}. ` : "";
+    onWrong?.(pickedPattern, { entered: pickedPattern, correct: statement, explanation: `${outputs}${statement}` });
   }
 
   function renderTerm(value: number, compact = false) {

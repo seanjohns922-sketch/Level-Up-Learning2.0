@@ -1236,11 +1236,11 @@ export function Year2LessonEngine({
     const shownCorrect = asShown(shownStep?.correct ?? correctAnswer);
     // Levels 2 and 3 Number and Pattern Peaks Level 3: "Show me why" plans the replay and the method line read with it.
     const why = currentQuestion ? whyFor(currentQuestion, { picked: submittedAnswer, correctAnswer }) : null;
-    const explanation = showMeWhyLevel && currentQuestion && why
+    const explanation = shownStep?.explanation ?? (showMeWhyLevel && currentQuestion && why
       ? lessonWrongLine(showMeWhyLevel, lesson.id, currentQuestion, correctAnswer, why)
       : patternShowMeWhy && currentQuestion && why
         ? patternWrongLine(lesson.id, currentQuestion, correctAnswer, why)
-        : getQuestionExplanation(currentQuestion, correctAnswer, !isLevelFourNumber || drawsModelLevel4(currentQuestion));
+        : getQuestionExplanation(currentQuestion, correctAnswer, !isLevelFourNumber || drawsModelLevel4(currentQuestion)));
     feedbackLockRef.current = "incorrect";
     setWrongFeedback({ studentAnswer: asShown(submittedAnswer), correctAnswer: shownCorrect, explanation });
     setLessonMistakes((current) => [

@@ -44,11 +44,14 @@ export default function MixedWordProblem({
     setOperationFeedback("Try again. Read the story carefully and decide whether it is combining or taking away.");
   }
 
+  /** A choice as shown: grouped with a comma (4,781) when the story writes its numbers that way. */
+  const shown = (option: number) => (questionData.groupThousands ? option.toLocaleString("en-AU") : String(option));
+
   function choose(option: number) {
     if (!operationReady) return;
     setPicked(option);
     if (option === questionData.answer) onCorrect?.();
-    else onWrong?.(String(option));
+    else onWrong?.(shown(option));
   }
 
   return (
@@ -155,7 +158,7 @@ export default function MixedWordProblem({
             ].join(" ")}
             disabled={!operationReady}
           >
-            {prefixedOption(option, questionData.optionPrefix, moneyShowsCents(questionData.prompt, questionData.options))}
+            {questionData.groupThousands ? shown(option) : prefixedOption(option, questionData.optionPrefix, moneyShowsCents(questionData.prompt, questionData.options))}
           </button>
         ))}
       </div>

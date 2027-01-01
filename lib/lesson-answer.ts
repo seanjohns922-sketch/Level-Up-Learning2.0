@@ -31,6 +31,8 @@ export function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
     // Level 4 sorts sums or products with a rule to choose: the answer names the rule too.
     return question.hideTotals && question.patternAnswer ? `${hoops} Rule: ${question.patternAnswer}` : hoops;
   }
+  // Level 4 two-step stories write their numbers with a comma, so the answer does too (5,204).
+  if (question.kind === "mixed_word_problem" && question.groupThousands) return question.answer.toLocaleString("en-AU");
   if ("answer" in question && question.answer !== undefined && question.answer !== null) {
     return String(question.answer);
   }

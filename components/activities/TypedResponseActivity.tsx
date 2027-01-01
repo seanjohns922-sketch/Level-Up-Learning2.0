@@ -978,8 +978,11 @@ const COLUMN_MULTIPLICATION_STEP_FIELD = {
   done: null,
 } as const;
 
-/** A wrong column-multiplication step as the sheet can show it: the box's entry and its right number, both named. */
-export type WrongStep = { entered: string; correct: string };
+/**
+ * A wrong step as the sheet can show it: the box's entry and its right number, both named (column multiplication),
+ * or a later part of a card, such as the Level 4 algorithm card's pattern statement, with its own explanation.
+ */
+export type WrongStep = { entered: string; correct: string; explanation?: string };
 
 /** How the wrong-answer sheet names each column-multiplication box. */
 const COLUMN_MULTIPLICATION_STEP_NAME = {

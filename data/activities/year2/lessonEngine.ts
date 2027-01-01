@@ -630,6 +630,8 @@ export type MixedWordProblemQuestion = {
   helper: string;
   /** Prefix shown before each answer option, e.g. "$" for money questions. */
   optionPrefix?: string;
+  /** Level 4 Week 12 two-step stories: choices and the answer are written with a comma (4,781), as the story is. */
+  groupThousands?: true;
   mode:
     | "choose_operation"
     | "money_equivalence"
@@ -5513,8 +5515,9 @@ function buildYear4Week5AdditionQuestion(mode: "friendly_numbers" | "split"): Ad
 function buildYear4FractionLineQuestion(mode: "place_fraction" | "pick_point"): NumberLinePlaceQuestion {
   const mixed = randInt(0, 1) === 0;
   // Three points need at least three fraction marks: no halves on a 0 to 2 pick, no thirds on a 0 to 1 pick.
+  // A 0 to 2 pick puts all three points between 1 and 2 (quarters or fifths), so "the one past 1" is never the answer.
   const pick = mode === "pick_point";
-  const denominator = mixed ? pickOne(pick ? [3, 4, 5] : [2, 3, 4, 5]) : pickOne(pick ? [4, 5, 8, 10] : [3, 4, 5, 8, 10]);
+  const denominator = mixed ? pickOne(pick ? [4, 5] : [2, 3, 4, 5]) : pickOne(pick ? [4, 5, 8, 10] : [3, 4, 5, 8, 10]);
   const maxWhole = mixed ? 2 : 1;
   // Every mark that is not a whole number; a mixed target sits past 1.
   const marks = Array.from({ length: denominator * maxWhole - 1 }, (_, index) => index + 1).filter((step) => step % denominator !== 0);
@@ -5525,9 +5528,7 @@ function buildYear4FractionLineQuestion(mode: "place_fraction" | "pick_point"): 
     const target = label(step);
     return { kind: "number_line_place", prompt: `Place ${target} on the number line.`, mode, ...line, targetFraction: target, answer: target };
   }
-  const steps = shuffle(marks).slice(0, 3).sort((a, b) => a - b);
-  if (mixed && !steps.some((value) => value > denominator)) steps[2] = pickOne(marks.filter((value) => value > denominator && !steps.includes(value)));
-  steps.sort((a, b) => a - b);
+  const steps = shuffle(mixed ? marks.filter((value) => value > denominator) : marks).slice(0, 3).sort((a, b) => a - b);
   const ids = ["A", "B", "C"] as const;
   const points = steps.map((step, index) => ({ id: ids[index]!, fraction: label(step) }));
   const target = mixed ? pickOne(points.filter((point) => point.fraction.includes(" "))) : pickOne(points);
@@ -5545,10 +5546,11 @@ function buildYear4FractionLineQuestion(mode: "place_fraction" | "pick_point"): 
 
 /**
  * Level 4 Week 12 Lesson 2 "Model, Solve and Check": a two-step story with Year 4 numbers (a 4-digit start,
- * 3-digit changes) and its own people and setting. Some add first, some take away first. The wrong
- * choices are real slips: both changes added, both taken away, a step 100 out.
+ * 3-digit changes) and its own people and setting, written with commas (4,781). Some add first, some take away
+ * first. The wrong choices are real slips: both changes added, both taken away, each change used the wrong way
+ * round, the story stopped after its first step, or a regrouping slip 100 or 10 out.
  */
-const YEAR4_TWO_STEP_STORIES: Array<{ addFirst: boolean; text: (start: number, add: number, remove: number) => string }> = [
+const YEAR4_TWO_STEP_STORIES: Array<{ addFirst: boolean; text: (start: string, add: string, remove: string) => string }> = [
   { addFirst: true, text: (s, a, r) => `The school library had ${s} books. It bought ${a} new books, then gave ${r} old ones to the op shop. How many books does the library have now?` },
   { addFirst: false, text: (s, a, r) => `A farm had ${s} sheep. ${r} were sold at the market, then ${a} lambs were born. How many sheep are on the farm now?` },
   { addFirst: true, text: (s, a, r) => `${s} people were at the footy at half time. ${a} more arrived, then ${r} left early. How many people were there at the final siren?` },
@@ -5566,12 +5568,22 @@ function buildYear4TwoStepQuestion(): MixedWordProblemQuestion {
   let remove = randInt(118, 799);
   while (remove === add) remove = randInt(118, 799);
   const answer = start + add - remove;
-  const slips = [start + add + remove, start - add - remove, answer + 100, answer - 100, answer + 10].filter((value) => value > 0 && value !== answer);
+  const firstStepOnly = story.addFirst ? start + add : start - remove;
+  const slips = [...new Set([start + add + remove, start - add - remove, start - add + remove, firstStepOnly])].filter((value) => value > 0 && value !== answer);
+  // The right answer is the smallest, second, third or largest choice in turn (these slips would mostly leave it
+  // in the middle): slips on the needed side first, then a regrouping slip 100 or 10 out.
+  const below = randInt(0, 3);
+  const side = (lower: boolean) => [...new Set([...shuffle(slips.filter((value) => (value < answer) === lower)), ...(lower ? [answer - 100, answer - 10] : [answer + 100, answer + 10])])];
+  const lower = side(true).filter((value) => value > 0);
+  const fromLower = Math.min(below, lower.length);
+  const choices = [...lower.slice(0, fromLower), ...side(false).slice(0, 3 - fromLower)];
+  const comma = (value: number) => value.toLocaleString("en-AU");
   return {
     kind: "mixed_word_problem",
-    prompt: story.text(start, add, remove),
+    prompt: story.text(comma(start), comma(add), comma(remove)),
     answer,
-    options: shuffle([answer, ...shuffle(slips).slice(0, 3)]),
+    options: shuffle([answer, ...choices]),
+    groupThousands: true,
     operationLabel: "Two-step add/subtract",
     helper: story.addFirst ? "Work through the story in order: add first, then subtract." : "Work through the story in order: subtract first, then add.",
     mode: "two_step_add_sub",
