@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { useLessonLevel } from "@/lib/level1-look";
 import { halvesAsDecimal, typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
@@ -23,9 +23,17 @@ export function MeasureTypedNumber({ label, unit, answer, ready = true, waitingN
   onCorrect: (response?: string) => void;
   onWrong: (response?: string) => void;
 }) {
+  // Part units: once marked right, the box and Check show as done, so Next Question is the only way on.
+  const [doneRight, setDoneRight] = useState(false);
   return (
-    <SlimTypedAnswer tone="measure" label={label} units={[unit]} ready={ready} waitingNote={waitingNote} allowSlash={halves}
-      onSubmit={([typed]) => { if (!ready) return; const text = typed ?? ""; if (typedQuantityMatches(halves ? halvesAsDecimal(text) : text, answer, unit)) onCorrect(text); else onWrong(typedQuantityWords(text, unit)); }} />
+    <SlimTypedAnswer tone="measure" label={label} units={[unit]} ready={ready && !doneRight} waitingNote={waitingNote} allowSlash={halves}
+      onSubmit={([typed]) => {
+        if (!ready || doneRight) return;
+        const text = typed ?? "";
+        if (!typedQuantityMatches(halves ? halvesAsDecimal(text) : text, answer, unit)) { onWrong(typedQuantityWords(text, unit)); return; }
+        if (halves) setDoneRight(true);
+        onCorrect(text);
+      }} />
   );
 }
 
