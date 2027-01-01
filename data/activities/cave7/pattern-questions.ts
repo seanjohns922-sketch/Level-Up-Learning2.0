@@ -191,7 +191,7 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
  case 20:{
   const {ctx,points,moves}=graph(false,JOURNEYS);
   if(F){const i=int(0,3);choose(`What happens to the ${ctx.noun} between ${points[i][0]} and ${points[i+1][0]} ${ctx.time}?`,`It ${MOVES[moves[i]]}.`,[...MOVES.filter((_,j)=>j!==moves[i]).map(m=>`It ${m}.`),'It cannot be told from the graph.'],`Find the line between ${points[i][0]} and ${points[i+1][0]} ${ctx.time}. A rising line means increasing, a flat line means staying the same, and a falling line means decreasing. Here it ${MOVES[moves[i]]}.`);}
-  else if(R){const story=(ms:number[])=>ms.map((m,i)=>(i?'then ':'')+MOVES[m]).join(', ').replace(/^./,s=>s.toUpperCase())+'.';// Each wrong story misreads one segment of the right one, so every segment must be read and no story is the only long one.
+  else if(R){const story=(ms:number[])=>ms.map((m)=>MOVES[m]).join(', ').replace(/^./,s=>s.toUpperCase())+'.';// Each wrong story misreads one segment of the right one, so every segment must be read and no story is the only long one.
    const misreads=moves.flatMap((m,i)=>[0,1,2].filter(n=>n!==m).map(n=>story(moves.map((x,j)=>j===i?n:x)))),others:string[]=[];while(others.length<3)others.push(...misreads.splice(int(0,misreads.length-1),1));choose(`Which description matches the ${ctx.noun} over the four time intervals?`,story(moves),[...others],'Read each segment in order: rising, horizontal or falling.');}
   else{const flat=moves.filter(m=>m===1).length*2;num(`For how many ${ctx.time} altogether did the ${ctx.noun} stay the same?`,flat,'Add the lengths of the horizontal segments.',[flat+2,moves.filter(m=>m===1).length,8-flat]);}
   break;}

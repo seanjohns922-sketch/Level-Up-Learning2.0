@@ -76,7 +76,7 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
   const r=level7SeedInt(seed,13,3,40),grow=level7SeedInt(seed,131,1,10)*2;
   task(apply?`A circle has radius ${r} cm. Its diameter is increased by ${grow} cm. What is the new radius in cm?`:`A circle has radius ${r} cm. What is its diameter in cm?`,apply?r+grow/2:2*r,'cm',apply?`(2 × ${r} + ${grow}) ÷ 2`:`2 × ${r}`,'A diameter contains two radii. A change to diameter is shared equally between the two radii.',apply?[r+grow,2*r+grow,r+grow/4]:[r/2,r*r,3.14*r]);v('circle',[r],{circleMeasure:'radius',unit:'cm'});
   // Naming the parts of a circle (AC9M7M03 elaboration).
-  if(variant%3===1)why('Which part of a circle is the curved distance all the way around it?','The circumference.',['The diameter line.','The radius line.','The centre point.']);
+  if(variant%3===1)why('What is the circumference of a circle?','The curved distance all the way around it.',['The straight distance across it, through the centre.','The straight distance from the centre to the circle.','The single point in the very middle of the circle.']);
   else if(variant%3===2)why('A straight line joins the centre of a circle to a point on the circle. What is it called?','A radius.',['A diameter.','The circumference.','An arc.']);
   else why(`A student says a circle with diameter ${2*r} cm has radius ${4*r} cm. What is the radius in cm?`,String(r),[String(4*r),String(2*r),String(r+2)]);break;}
  case 14: {

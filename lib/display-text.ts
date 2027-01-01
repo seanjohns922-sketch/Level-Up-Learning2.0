@@ -24,6 +24,8 @@ export function tidyDisplayText(text: string): string {
 export function groupDigits(text: string): string {
   return text.replace(/(?<![\d.,])\d{5,}/g, (run) => run.replace(/\B(?=(?:\d{3})+$)/g, " "));
 }
+/** A sentence that ends with one full stop: "12 cm" → "12 cm.", and "It stays the same." is left as it is. */
+export const asSentence = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 /** Undoes groupDigits ("40 706" → "40706") for code that reads numbers back out of text. A mixed number such as "1 125/1000" is left alone. */
 export function ungroupDigits(text: string): string {
   return text.replace(/(\d)[ \u00a0\u2009\u202f](?=\d{3}(?![\d/]))/g, "$1");

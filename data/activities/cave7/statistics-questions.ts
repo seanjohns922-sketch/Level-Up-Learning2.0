@@ -249,7 +249,7 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
  case 26:{
   const v=meanSet(6,135,170),hide=int(0,5),shown=v.map((x,i)=>i===hide?x/100:x);
   if(F){const rows=[
-   ['A height of 1.52 appears among heights recorded in cm.','Check it: it was probably 1.52 m, so convert it to 152 cm.'],
+   ['A height of 1.52 appears among heights recorded in cm.','It was probably 1.52 m: check it, then convert it to 152 cm.'],
    ['A reaction time of 0 seconds appears in the data.','Check the recording, because a reaction time cannot be 0 seconds.'],
    ['One student is much taller than the rest, and the measurement has been checked twice.','Keep it, because it was checked and is a genuine observation.'],
    ['A value of 2500 appears among values close to 25.','Check for a typing error, such as extra digits.']

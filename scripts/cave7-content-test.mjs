@@ -70,7 +70,8 @@ function verify(q){
    case 19:if(F)expected=at(P[0]);else if(R)expected=v.points.find(p=>p[1]===P[0])[0];else expected=at(P[1])-at(P[0]);break;
    case 20:{const moves=v.points.slice(1).map((p,i)=>Math.sign(p[1]-v.points[i][1])),word=m=>m>0?'increases':m===0?'stays the same':'decreases';
     if(F){const i=v.points.findIndex(p=>p[0]===P[0]);assert.equal(q.answer,`It ${word(moves[i])}.`);}
-    else if(R)assert.equal(q.answer,moves.map((m,i)=>(i?'then ':'')+word(m)).join(', ').replace(/^./,c=>c.toUpperCase())+'.');
+    // Must-fix 4b: four short stories of the same form (no "then"), so each wraps to two lines beside the graph and Next stays on screen.
+    else if(R){assert.equal(q.answer,moves.map(word).join(', ').replace(/^./,c=>c.toUpperCase())+'.');assert.ok(q.options.every(o=>o.length<=63&&!o.includes('then')),`story choices too long: ${q.options}`);}
     else expected=moves.filter(m=>m===0).length*2;break;}
    case 21:if(F)expected=Math.max(...v.points.slice(1).map((p,i)=>p[1]-v.points[i][1]));else if(R)assert.ok(q.answer.startsWith(v.points.some(p=>p[0]===P[1])?'The exact value, because a measurement was recorded':'Only an estimate'));else expected=(at(P[1])-at(P[0]))/(P[1]-P[0]);break;
    case 22:if(A)expected=P[1]+P[2]*(P[3]-1);else expected=v.group*P.at(-1)+v.fixed;break;
