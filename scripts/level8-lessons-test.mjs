@@ -506,3 +506,12 @@ console.log("PASS: the Week 9 faulty-rule question has its picture in lessons on
     }
 }
 console.log("PASS: Measurelands Week 2 quizzes keep only the table (strips) or the picture (grid); lessons keep both.");
+
+// Must-fix 3a: on a wrong answer the feedback panel narrows a Pattern Peaks lesson card, and the answer box fell
+// under the graph, below a 1180 x 820 screen (Week 8 Lesson 3). Lesson graphs keep the answer beside them.
+{
+  const choice = readFileSync(new URL("../components/activities/MultipleChoiceActivity.tsx", import.meta.url), "utf8");
+  assert.match(choice, /besideWhenNarrow=\{renderMode==='lesson'&&questionData\.algebra8Visual\?\.kind==="graph"\}/, "Level 8 lesson graphs must keep the answer beside the graph");
+  assert.match(choice, /besideWhenNarrow\?"@md:grid-cols-\[minmax\(0,2fr\)_minmax\(160px,1fr\)\] ":""/, "the narrow beside layout must stay two columns");
+}
+console.log("PASS: Level 8 lesson graphs keep the answer beside the graph when the feedback panel narrows the card.");
