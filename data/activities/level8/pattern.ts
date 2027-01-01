@@ -828,13 +828,18 @@ const conjecture: Form[] = [
   },
   (r) => {
     // The curriculum's comparison: −y = mx is y = −mx, not y = mx. Either sign of m, so the answer's sign must be worked out.
-    const m = pick(r, [2, 3, 4, -2, -3, -4]), x = r(1, 3), y = -m * x;
-    return { ...lessonPlot([{m,c:0,label:rule(m,0)},{m:-m,c:0,label:rule(-m,0)}]), prompt: `Mia's conjecture: the graph of −y = ${poly([m, "x"])} is the same line as ${rule(-m, 0)}. Test it at x = ${x}: what is y on −y = ${poly([m, "x"])}?`, answer: y, steps: [`−y = ${m} × ${x} = ${n(m * x)}, so y = ${n(y)}.`, `On ${rule(-m, 0)}, x = ${x} also gives y = ${n(y)}, which supports Mia's conjecture: −y = ${poly([m, "x"])} is the line ${rule(-m, 0)}.`] };
+    // x is 2 or 3 (only 2 when m is ±4): the tested point stays inside the graph lab's window (y from −10 to 10),
+    // and y is never just the coefficient printed in the rule, as it would be at x = 1.
+    const m = pick(r, [2, 3, 4, -2, -3, -4]), x = r(2, Math.abs(m) === 4 ? 2 : 3), y = -m * x;
+    return { ...labPlot([{m,c:0,label:rule(m,0)},{m:-m,c:0,label:rule(-m,0)}]), prompt: `Mia's conjecture: the graph of −y = ${poly([m, "x"])} is the same line as ${rule(-m, 0)}. Test it at x = ${x}: what is y on −y = ${poly([m, "x"])}?`, answer: y, steps: [`−y = ${m} × ${x} = ${n(m * x)}, so y = ${n(y)}.`, `On ${rule(-m, 0)}, x = ${x} also gives y = ${n(y)}, which supports Mia's conjecture: −y = ${poly([m, "x"])} is the line ${rule(-m, 0)}.`] };
   },
   (r) => {
     // y = mx and y = −mx are mirror images in the y-axis: (k, mk) on one matches (−k, mk) on the other.
-    const m = pick(r, [1, 2, 3, 4, -1, -2, -3]), k = r(1, 3);
-    return { ...lessonPlot([{m,c:0,label:rule(m,0)},{m:-m,c:0,label:rule(-m,0)}],[{x:k,y:m*k,label:`(${k}, ${n(m*k)})`}]), prompt: `Kai's conjecture: ${rule(-m, 0)} is the reflection of ${rule(m, 0)} in the y-axis. The point (${k}, ${n(m * k)}) is on ${rule(m, 0)}. Test it: on ${rule(-m, 0)}, what is y when x = −${k}?`, answer: m * k, steps: [`y = ${n(-m)} × (−${k}) = ${n(m * k)}.`, `(−${k}, ${n(m * k)}) is the mirror image of (${k}, ${n(m * k)}) in the y-axis, which supports Kai's conjecture.`] };
+    // No point is printed, so the answer (mk) is worked out on y = −mx, not copied from the question or a graph label.
+    // m is never ±1 and k never 1, so mk is not a number the question shows (x, or a rule's coefficient); k is 2 or 3
+    // (only 2 when m is ±4), so the point stays inside the graph lab's window.
+    const m = pick(r, [2, 3, 4, -2, -3, -4]), k = r(2, Math.abs(m) === 4 ? 2 : 3);
+    return { ...labPlot([{m,c:0,label:rule(m,0)},{m:-m,c:0,label:rule(-m,0)}]), prompt: `Kai's conjecture: ${rule(-m, 0)} is the reflection of ${rule(m, 0)} in the y-axis. Test it: on ${rule(-m, 0)}, what is y when x = −${k}?`, answer: m * k, steps: [`On ${rule(-m, 0)}, x = −${k} gives y = ${n(-m)} × (−${k}) = ${n(m * k)}.`, `On ${rule(m, 0)}, x = ${k} gives y = ${n(m)} × ${k} = ${n(m * k)} too: (−${k}, ${n(m * k)}) is the mirror image of (${k}, ${n(m * k)}) in the y-axis, which supports Kai's conjecture.`] };
   },
   (r) => {
     const m = pick(r, [2, 3, 4, -2, -3]), x = r(1, 3);
@@ -1127,6 +1132,8 @@ function lessonPlot(lines:Extract<Algebra8Visual,{kind:'graph'}>['lines'],points
   const xs=fit.map(p=>p.x),ys=fit.map(p=>p.y);for(const l of lines)if('m'in l)ys.push(l.c,l.c-l.m*2,l.c+l.m*2);else xs.push(l.x);
   return {algebraVisual:graph('Coordinate graph',lines,{xMin:Math.min(-6,...xs)-1,xMax:Math.max(6,...xs)+1,yMin:Math.min(-6,...ys)-2,yMax:Math.max(8,...ys)+2,points,...more})};
 }
+/** The graph lab's own window (x from −5 to 5, y from −10 to 10), for questions that test its slider rules. */
+const labPlot = (lines: Extract<Algebra8Visual, { kind: "graph" }>["lines"]) => lessonPlot(lines, [], { xMin: -5, xMax: 5, yMin: -10, yMax: 10 });
 const geometry=(shape:'rectangle'|'triangle'|'crossedLines',labels:string[],caption='Schematic: use the labelled expressions.',angle?:number):Partial<QuestionDraft>=>({algebraVisual:{kind:'geometry',title:shape==='crossedLines'?'Intersecting straight lines':'Shape and dimensions',shape,labels,caption,angle}});
 
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */

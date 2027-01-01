@@ -445,3 +445,22 @@ console.log("PASS: practice never repeats a skill guide's worked example.");
     assert(level8Quiz("number", 3, attempt).every((q) => q.number8Visual?.kind !== "cubes"), "the weekly quiz asks the cube question without its picture");
 }
 console.log("PASS: quiz questions in a row never share a device; Week 2 'Which test?' answers differ; one kept-measure question per quiz; cube picture in lessons only.");
+// Pattern Peaks Week 8 Lesson 3 (decision L8-PP-02, round 2): Mia's and Kai's conjecture tests are drawn in the graph
+// lab's own window (x from −5 to 5, y from −10 to 10) with every tested value inside it, and the answer is never a
+// number the question prints, so it cannot be copied from the prompt.
+{
+  let mia = 0, kai = 0;
+  for (let seed = 0; seed < 3000; seed++) {
+    const q = level8Question("pattern", 8, 3, seed);
+    if (!/^(Mia|Kai)'s conjecture/.test(q.prompt)) continue;
+    /^Mia/.test(q.prompt) ? mia++ : kai++;
+    const g = q.algebra8Visual, answer = Number(String(q.answer).replace("−", "-"));
+    assert(g && g.xMin >= -5 && g.xMax <= 5 && g.yMin >= -10 && g.yMax <= 10, `${q.prompt}: graph window ${g?.xMin}..${g?.xMax}, ${g?.yMin}..${g?.yMax}`);
+    assert(Math.abs(answer) <= 10 && (g.points ?? []).every((p) => Math.abs(p.y) <= 10), `${q.prompt}: y = ${answer} is off the graph`);
+    const printed = (q.prompt.match(/\d+/g) ?? []).map(Number);
+    assert(!printed.includes(Math.abs(answer)), `${q.prompt}: the answer ${q.answer} is printed in the question`);
+    assert(!q.steps.some((s) => /\b1 × /.test(s)), `${q.prompt}: working multiplies by 1`);
+  }
+  assert(mia > 50 && kai > 50, `both conjectures are asked (Mia ${mia}, Kai ${kai})`);
+}
+console.log("PASS: Mia's and Kai's conjecture tests stay in the graph lab's window and never print their answer.");
