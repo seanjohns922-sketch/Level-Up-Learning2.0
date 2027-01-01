@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useQuizPicks } from "@/lib/quiz-picks";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsObjectArt } from "@/components/measurelands/MeasurelandsObjectArt";
@@ -960,10 +961,20 @@ function OrderScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: 
   const target = [...objects].sort((a, b) => a.lengthCm - b.lengthCm).map((o) => o.label);
   const [picked, setPicked] = useState<string[]>([]);
   const [bad, setBad] = useState(false);
+  // A weekly quiz takes the whole order as one answer: no tap is marked, the last tap records it.
+  const quiz = useQuizPicks();
 
   const handle = (label: string) => {
     if (picked.includes(label)) return;
     const next = [...picked, label];
+    if (quiz) {
+      setPicked(next);
+      if (next.length === objects.length) {
+        if (next.every((value, index) => value === target[index])) onCorrect();
+        else onWrong(next.join(", "));
+      }
+      return;
+    }
     const idx = next.length - 1;
     if (target[idx] !== label) {
       setBad(true);

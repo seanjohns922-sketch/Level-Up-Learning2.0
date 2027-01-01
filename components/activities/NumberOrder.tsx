@@ -14,7 +14,7 @@ export default function NumberOrder({
   renderMode = "lesson",
 }: {
   questionData: NumberOrderQuestion;
-  onCorrect?: () => void;
+  onCorrect?: (response?: string) => void;
   onWrong?: (studentAnswer?: string) => void;
   renderMode?: "lesson" | "quiz";
 }) {
@@ -35,6 +35,9 @@ export default function NumberOrder({
   const [draggedValue, setDraggedValue] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submittedCorrect, setSubmittedCorrect] = useState<boolean | null>(null);
+  // A weekly-quiz tap order is one answer: the child places every card (no card is marked as it is tapped),
+  // then Check order records the whole order once.
+  const quizTapOrder = renderMode === "quiz" && !isUnsupportedFractionOrder;
 
   useEffect(() => {
     if (!successValue) return;
@@ -58,6 +61,12 @@ export default function NumberOrder({
       setSelected(next);
       setSubmitted(false);
       setSubmittedCorrect(null);
+      return;
+    }
+    if (quizTapOrder) {
+      if (selected.length >= correctOrder.length) return;
+      setSelected([...selected, value]);
+      setSubmitted(false);
       return;
     }
     const expected = correctOrder[selected.length];
@@ -93,6 +102,7 @@ export default function NumberOrder({
       setSubmittedCorrect(null);
       return;
     }
+    setSubmitted(false);
     setSelected((current) => {
       if (current.length === 0) return current;
       setCheckingComplete(false);
@@ -120,7 +130,7 @@ export default function NumberOrder({
       return "border-rose-300 bg-rose-50 text-rose-800";
     }
     if (selected.includes(value)) {
-      return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      return quizTapOrder ? "border-slate-200 bg-slate-100 text-slate-500" : "border-emerald-200 bg-emerald-50 text-emerald-700";
     }
     if (hoveredValue === value) {
       return "border-sky-300 bg-sky-50 text-sky-900";
@@ -151,6 +161,15 @@ export default function NumberOrder({
     setSubmitted(false);
     setSubmittedCorrect(null);
     setDraggedValue(null);
+  }
+
+  function submitQuizTapOrder() {
+    setSubmitted(true);
+    // A half-built order is not an answer: nothing is recorded until every card is placed.
+    if (selected.length < correctOrder.length) return;
+    const response = selected.join(" → ");
+    if (selected.every((value, index) => value === correctOrder[index])) onCorrect?.(response);
+    else onWrong?.(response);
   }
 
   function submitUnsupportedOrder() {
@@ -393,6 +412,25 @@ export default function NumberOrder({
               </div>
             ) : null}
           </div>
+
+          {quizTapOrder ? (
+            <>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={submitQuizTapOrder}
+                  className="rounded-xl bg-teal-600 px-5 py-3 text-sm font-black text-white hover:bg-teal-500"
+                >
+                  Check order
+                </button>
+              </div>
+              {submitted ? (
+                <p role="status" className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
+                  {selected.length < correctOrder.length ? "Place every card, then check." : "✓ Order recorded."}
+                </p>
+              ) : null}
+            </>
+          ) : null}
         </>
       )}
     </div>

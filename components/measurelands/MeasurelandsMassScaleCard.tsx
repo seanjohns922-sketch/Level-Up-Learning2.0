@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useQuizPicks } from "@/lib/quiz-picks";
 import { MEASURELANDS_HANDS_ON_LEVEL } from "@/lib/measurelands-level3-hands-on";
 import { useLessonLevel } from "@/lib/level1-look";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
@@ -515,10 +516,24 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
   const ordered = task.orderedLabels ?? [];
   const [position, setPosition] = useState(0);
   const [wrong, setWrong] = useState<string | null>(null);
-  const placed = ordered.slice(0, position);
+  // A weekly quiz takes the whole order as one answer: every tap is placed (none is marked wrong), and
+  // the last one records it.
+  const quiz = useQuizPicks();
+  const [quizOrder, setQuizOrder] = useState<string[]>([]);
+  const placed = quiz ? quizOrder : ordered.slice(0, position);
   const remaining = items.filter((item) => !placed.includes(item.label));
   const podium = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const pick = (label: string) => {
+    if (quiz) {
+      if (placed.includes(label) || placed.length >= ordered.length) return;
+      const next = [...placed, label];
+      setQuizOrder(next);
+      if (next.length === ordered.length) {
+        if (next.every((value, index) => value === ordered[index])) onCorrect();
+        else onWrong(next.join(", "));
+      }
+      return;
+    }
     if (label === ordered[position]) {
       const next = position + 1;
       setPosition(next);
