@@ -522,7 +522,7 @@ for (let round = 0; round < 24; round += 1) {
       "Level 4 \"How long is it?\" (picked or typed) and \"Is Professor Gauge correct?\" must draw the ruler and picture at most 260 px tall"],
     [/if \(isDifferenceQuestion\) return DIFFERENCE_RULER_FIT;/.test(ruler) && /const DIFFERENCE_RULER_FIT = \{ scale: 1, maxPictureH: OBJ_H \};/.test(ruler),
       "Level 4 \"How much longer?\" bars must be drawn at scale 1"],
-    [/const SPOT_WRONG_FIT = \{ scale: 0\.8, maxPictureH: OBJ_H \};/.test(ruler) && /precision=\{task\.precision\} flat fit=\{SPOT_WRONG_FIT\} \/>/.test(ruler),
+    [/const SPOT_WRONG_FIT = \{ scale: 0\.9, maxPictureH: OBJ_H \};/.test(ruler) && /precision=\{task\.precision\} flat fit=\{SPOT_WRONG_FIT\} \/>/.test(ruler),
       "Measurement Detective must draw its three rulers as slim bars at scale 0.9"],
   ];
   for (const [ok, message] of fits) assert(ok, message);
