@@ -18,6 +18,7 @@ import { buildLevelFourVoyageQuiz } from "@/data/activities/starpath/level4/atte
 import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
 import { generateY4MeasurelandsWeek5Lesson1Task, resetY4MeasurelandsWeek5Lesson1TaskSessionState } from "@/data/activities/year4Measurelands/week5Lesson1";
 import { pickLessonTask, rememberLessonTask } from "@/lib/lesson-task-repeats";
+import { halvesAsDecimal, typedQuantityMatches } from "@/lib/typed-answers";
 import { displayChoiceTask } from "@/data/activities/statistica/level4";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
@@ -487,6 +488,10 @@ for (const week of [1, 3]) {
     }
   }
   assert(partUnits >= 200, `Part Units was shown only ${partUnits} times in 1,400 lesson tasks`);
+  // A half may be typed as a mixed number: "12 1/2" is 12.5; "12 1/3" and "121/2" are not.
+  for (const [typed, right] of [["12 1/2", true], ["12 1/2 cm2", true], ["12.5", true], ["12 1/3", false], ["121/2", false], ["12", false]] as const) {
+    assert.equal(typedQuantityMatches(halvesAsDecimal(typed), 12.5, "cm²"), right, `Part Units: "${typed}" should be marked ${right ? "right" : "wrong"} for 12.5 cm²`);
+  }
 }
 
 // Statistica Weeks 4 and 5 (L4-ST-01): a "Which display?" job never names a display or its parts.

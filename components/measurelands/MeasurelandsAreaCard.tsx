@@ -168,7 +168,7 @@ function CountScene({ task, onCorrect, onWrong, testMode = false }: { task: Area
     </div>
   );
   const answer = typedAnswer ? (
-    <MeasureTypedNumber label={task.halfCells?.length ? "What is the area?" : "How many squares?"} unit={areaUnitLabel(task)} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
+    <MeasureTypedNumber label={task.halfCells?.length ? "What is the area?" : "How many squares?"} unit={areaUnitLabel(task)} answer={task.correctNumber!} halves={!!task.halfCells?.length} onCorrect={onCorrect} onWrong={onWrong} />
   ) : (
     <div className="grid grid-cols-3 gap-3">
       {(task.options ?? []).map((n) => (

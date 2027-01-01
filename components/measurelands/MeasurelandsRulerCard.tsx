@@ -723,7 +723,7 @@ function CurvedEdge({ shape, name }: { shape: "leaf" | "pond"; name: string }) {
       <svg viewBox="0 0 260 120" width={182} height={84} className="shrink-0" role="img" aria-label={`The ${name} with string laid around its edge`}>
         <path d={outline} fill={shape === "leaf" ? "#86c06c" : "#8fd0ea"} stroke={shape === "leaf" ? "#3f7a2c" : "#2f7ea1"} strokeWidth={2} />
         {shape === "leaf" ? <path d="M30 60 L 230 60" stroke="#3f7a2c" strokeWidth={2} /> : null}
-        <path d={outline} fill="none" stroke="#c2410c" strokeWidth={4} strokeDasharray="10 6" strokeLinecap="round" />
+        <path d={outline} fill="none" stroke="#EA7A3C" strokeWidth={4} strokeDasharray="10 6" strokeLinecap="round" />
       </svg>
       <p className="m-0 max-w-[220px] text-[15px] font-bold text-[#7a5d33]">The orange string went all the way around. Now it lies straight on the ruler.</p>
     </div>

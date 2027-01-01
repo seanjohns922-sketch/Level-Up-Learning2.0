@@ -28,6 +28,7 @@ export function SlimTypedAnswer({
   waitingNote,
   placeholder = "Type it",
   someBlank = false,
+  allowSlash = false,
   onSubmit,
 }: {
   tone: SlimTone;
@@ -40,6 +41,8 @@ export function SlimTypedAnswer({
   placeholder?: string;
   /** Boxes may be left empty (read as none, e.g. "0 hours") so long as one is filled. */
   someBlank?: boolean;
+  /** The box keeps a "/" so a mixed number can be typed ("12 1/2"). */
+  allowSlash?: boolean;
   onSubmit: (typed: string[]) => void;
 }) {
   const [values, setValues] = useState<string[]>(() => units.map(() => ""));
@@ -70,7 +73,7 @@ export function SlimTypedAnswer({
               disabled={!ready}
               maxLength={12}
               onChange={(event) => {
-                const next = event.target.value.replace(/[^0-9a-zA-Z.,:\s−-]/g, "");
+                const next = event.target.value.replace(allowSlash ? /[^0-9a-zA-Z.,:/\s−-]/g : /[^0-9a-zA-Z.,:\s−-]/g, "");
                 setValues((current) => current.map((value, i) => (i === index ? next : value)));
               }}
               onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}

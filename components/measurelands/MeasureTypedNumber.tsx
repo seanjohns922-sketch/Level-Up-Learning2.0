@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { useLessonLevel } from "@/lib/level1-look";
-import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
+import { halvesAsDecimal, typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 
 /**
  * A measured number typed instead of picked from three (Levels 4-6 "typed, not picked"): "52",
@@ -11,19 +11,21 @@ import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
  * The typed text goes to the card as the child's answer, as a tapped choice did; a wrong one carries its
  * unit ("3 cm"), so the sheet and the quiz review read it as a length.
  */
-export function MeasureTypedNumber({ label, unit, answer, ready = true, waitingNote = "", onCorrect, onWrong }: {
+export function MeasureTypedNumber({ label, unit, answer, ready = true, waitingNote = "", halves = false, onCorrect, onWrong }: {
   label: string;
   /** The unit after the box ("m", "cm²", "°"), as the choices showed it. */
   unit: string;
   answer: number;
   ready?: boolean;
   waitingNote?: string;
+  /** Level 4 part units: a half may be typed as a mixed number ("12 1/2" is 12.5). */
+  halves?: boolean;
   onCorrect: (response?: string) => void;
   onWrong: (response?: string) => void;
 }) {
   return (
-    <SlimTypedAnswer tone="measure" label={label} units={[unit]} ready={ready} waitingNote={waitingNote}
-      onSubmit={([typed]) => { if (!ready) return; const text = typed ?? ""; if (typedQuantityMatches(text, answer, unit)) onCorrect(text); else onWrong(typedQuantityWords(text, unit)); }} />
+    <SlimTypedAnswer tone="measure" label={label} units={[unit]} ready={ready} waitingNote={waitingNote} allowSlash={halves}
+      onSubmit={([typed]) => { if (!ready) return; const text = typed ?? ""; if (typedQuantityMatches(halves ? halvesAsDecimal(text) : text, answer, unit)) onCorrect(text); else onWrong(typedQuantityWords(text, unit)); }} />
   );
 }
 
