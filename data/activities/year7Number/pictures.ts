@@ -145,7 +145,7 @@ const RULES: Rule[] = [
   [/Share (\d+) blue and (\d+) gold crystals into as many identical packs/, (m) => ({ kind: "counters", title: "Crystals to pack", groups: [{ count: n(m[1]), label: "blue crystals", colour: "blue" }, { count: n(m[2]), label: "gold crystals", colour: "gold" }] })],
 
   // Week 3 Lesson 1
-  [/^What is 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)\?$/, (m) => { const e = sup(m[1]); return { kind: "powerstrip", title: "Powers of ten", from: 1, to: e, showUpTo: Math.min(2, e - 1) }; }],
+  [/^(?:What is|How many zeros does) 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)(?:\?$| have when)/, (m) => { const e = sup(m[1]); return { kind: "powerstrip", title: "Powers of ten", from: 1, to: e, showUpTo: Math.min(2, e - 1) }; }],
   [/student says 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+) is \d+ times as large as 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (m) => ({ kind: "powerstrip", title: "Steps between the powers", from: sup(m[2]), to: sup(m[1]), showUpTo: 0 })],
   [/warehouse holds (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+) items and sends out (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+) items/, (m) => { const a = n(m[1]) * 10 ** sup(m[2]), b = n(m[3]) * 10 ** sup(m[4]), places = String(a).length; return { kind: "placevalue", title: "Warehouse stock", places, rows: [{ label: "Holds", digits: digits(a, places) }, { label: "Sends out", digits: digits(b, places) }, { label: "Remain", digits: Array(places).fill(null) }] }; }],
   [/stadium holds (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+) people\. How many stadiums of that size would hold (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (m) => { const a = n(m[1]) * 10 ** sup(m[2]), b = n(m[3]) * 10 ** sup(m[4]), places = String(b).length; return { kind: "placevalue", title: "Stadium sizes", places, rows: [{ label: "One stadium", digits: digits(a, places) }, { label: "Crowd", digits: digits(b, places) }] }; }],

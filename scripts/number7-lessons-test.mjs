@@ -19,7 +19,8 @@ function valid(key,q,option){const p=plain(q.prompt),ns=nums(p);option=plain(opt
  case 4:return approx(calc(option),ns[0])&&option.split(' × ').every(t=>[2,3,5,7].includes(Number(t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,''))));
  case 5:e=calc(p.replace('Evaluate ','').replace(/\.$/,''));break;
  case 6:{const [a,b]=ns;const common=Array.from({length:Math.min(a,b)},(_,i)=>i+1).filter(n=>a%n===0&&b%n===0);e=p.includes('lowest')?Array.from({length:a*b},(_,i)=>i+1).find(n=>n%a===0&&n%b===0):Math.max(...common);break;}
- case 7:e=calc(p.replace('What is ','').replace('?',''));break;
+ // "How many zeros does 10ⁿ have…" (the second fast-thinking form) answers n; "What is 10ⁿ?" answers its value.
+ case 7:{const zeros=p.match(/^How many zeros does 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+) have/);e=zeros?Number([...zeros[1]].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')):calc(p.replace('What is ','').replace('?',''));break;}
  case 8:return approx(calc(option),Number(p.match(/equals ([\d,]+)/)[1].replaceAll(',','')));
  case 9:e=calc(p.split(': ')[1].replace(/\.$/,''));break;
  case 10:case 11:e=ns[0]/ns[1];break;
