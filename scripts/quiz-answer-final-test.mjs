@@ -34,6 +34,9 @@ walk('components'); walk('lib');
 const h = domHarness(mocks);
 const win = h.document.defaultView;
 const root = () => h.document.getElementById('root');
+// The real read-aloud button (the harness stubs it out), so a locked card's speaker can be checked.
+mocks['@/components/ReadAloudBtn'] = h.load('components/ReadAloudBtn.tsx');
+mocks['@/components/OptionReadAloudButton'] = h.load('components/OptionReadAloudButton.tsx');
 const {default: WeeklyQuizLessonActivity} = h.load('components/quiz/WeeklyQuizLessonActivity.tsx');
 const {LessonRenderer} = h.load('components/lesson/LessonRenderer.tsx');
 const {recordFirstQuizAnswer} = h.load('lib/quiz-first-answer.ts');
@@ -95,17 +98,50 @@ try {
     assert.equal(state.results.q1.response, '4/6', 'fraction: the review keeps 4/6');
     passed++;
   }
-  // 3. Hands-on: put numbers in order. A wrong card first, then the right order, must stay wrong.
+  // 3. Tap-in-order (the Level 6 Week 4 integer order on a number line). A wrong tap is not an answer and
+  //    is not marked: the child places every card, then Check order records the whole order once.
   {
-    const state = await quizCard('number_order', {kind: 'number_order', prompt: 'Put the numbers in order from smallest to largest.', numbers: [34, 12, 56], ascending: true}, 3);
+    const question = {kind: 'number_order', prompt: 'Order from smallest to largest.', numbers: [0, -4, 3], correctOrder: ['-4', '0', '3'], ascending: true,
+      visual: {type: 'integer_number_line', min: -6, max: 6, highlightedValues: [-4, 0, 3], emphasis: 'compare'}};
+    const state = await quizCard('number_order', question, 6);
     const card = (value) => [...root().querySelectorAll('button')].find((b) => b.textContent.trim() === value);
-    await h.click(card('56'));
+    await h.click(card('0'));
     await h.flushTimers();
-    assert.equal(state.results.q1?.correct, false, 'order: the wrong first card is recorded');
-    assert.ok(locked(), 'order: the card locks once the answer is recorded');
-    for (const value of ['12', '34', '56']) await h.click(card(value));
+    assert.equal(state.results.q1, undefined, 'tap order: a wrong first tap records nothing');
+    assert.equal(locked(), null, 'tap order: a wrong first tap does not lock the card');
+    assert.doesNotMatch(card('0').className, /rose/, 'tap order: the wrong tap is not flashed pink');
+    await h.click(checkButton());
+    assert.equal(state.results.q1, undefined, 'tap order: checking with cards left to place records nothing');
+    assert.match(root().textContent, /Place every card, then check\./);
+    await h.click(card('-4'));
+    await h.click(card('3'));
     await h.flushTimers();
-    assert.equal(state.results.q1.correct, false, 'order: finishing the order afterwards does not replace the first answer');
+    assert.equal(state.results.q1, undefined, 'tap order: the finished order waits for Check order');
+    assert.doesNotMatch(root().textContent, /Final order|Checked left to right/, 'tap order: the card does not show the right order');
+    await h.click(checkButton());
+    assert.equal(state.results.q1?.correct, false, 'tap order: 0, -4, 3 is recorded wrong');
+    assert.equal(state.results.q1.response, '0 → -4 → 3', 'tap order: the review lists the child\'s whole order');
+    assert.ok(locked(), 'tap order: the card locks once the order is recorded');
+    assert.match(root().textContent, /✓ Order recorded\./);
+    // The locked card can still be read aloud: its speaker is not disabled with the answer inputs.
+    const speakers = [...root().querySelectorAll('[data-read-aloud-button]')];
+    assert.ok(speakers.length > 0, 'tap order: the card has a read-aloud button');
+    for (const speaker of speakers) assert.ok(!speaker.matches(':disabled') && !speaker.parentElement.closest('button:disabled'), 'tap order: read-aloud still works on the locked card');
+    assert.ok(card('-4').matches(':disabled'), 'tap order: the answer cards are disabled');
+    await h.click(checkButton());
+    assert.equal(state.results.q1.response, '0 → -4 → 3', 'tap order: a second check does not replace the order');
+    passed++;
+  }
+  // 3a. The same card in a lesson keeps its per-tap feedback: a wrong tap is reported at once.
+  {
+    const marks = [];
+    await h.render(LessonRenderer, {activity: {activityType: 'number_order', weight: 1, config: {}}, prompt: 'Order from smallest to largest.',
+      questionData: {kind: 'number_order', prompt: 'Order from smallest to largest.', numbers: [0, -4, 3], correctOrder: ['-4', '0', '3'], ascending: true},
+      onCorrect: () => marks.push('right'), onWrong: (a) => marks.push(a)});
+    const card = (value) => [...root().querySelectorAll('button')].find((b) => b.textContent.trim() === value);
+    await h.click(card('0'));
+    assert.deepEqual(marks, ['0'], 'lesson tap order: a wrong tap is reported at once');
+    assert.equal(checkButton(), undefined, 'lesson tap order: no Check order button');
     passed++;
   }
   // 3b. Level 6 fraction order: a half-built order is not an answer; the finished order is, and it is final.
@@ -132,6 +168,74 @@ try {
     assert.equal(state.results.q1?.correct, false, 'choice: the first pick is recorded');
     await h.click(option('0.5'));
     assert.equal(state.results.q1.correct, false, 'choice: a second pick does not replace the first');
+    // An option's speaker still reads it aloud on the locked card: a disabled button would swallow its taps.
+    const optionSpeakers = [...root().querySelectorAll('[data-read-aloud-kind="option"]')];
+    assert.ok(optionSpeakers.length >= 3, 'choice: each option has a speaker');
+    for (const speaker of optionSpeakers) assert.ok(!speaker.closest('button:disabled'), 'choice: an option speaker works on the locked card');
+    passed++;
+  }
+  // 4b. Hands-on orders and sorts (Level 3 mass order and g/kg sort, Level 4 length order) used to mark
+  //     every tap, so a quiz card locked on its first wrong tap. In a quiz the child places every card;
+  //     the last one records the whole order (or sort) once.
+  {
+    const {QuizPicksContext} = h.load('lib/quiz-picks.ts');
+    const {NewLookScope} = h.load('lib/level1-look.tsx');
+    const {default: QuizAnswerLock} = h.load('components/quiz/QuizAnswerLock.tsx');
+    const {MeasurelandsMassScaleCard} = h.load('components/measurelands/MeasurelandsMassScaleCard.tsx');
+    const {MeasurelandsRulerCard} = h.load('components/measurelands/MeasurelandsRulerCard.tsx');
+    const {MeasurelandsMassUnitCard} = h.load('components/measurelands/MeasurelandsMassUnitCard.tsx');
+    async function handsOnCard(Card, task, level) {
+      const state = {results: {}};
+      function Holder() {
+        const [results, setResults] = React.useState({});
+        state.results = results;
+        const record = (answer) => setResults((prev) => recordFirstQuizAnswer(prev, 'q1', answer));
+        return React.createElement(QuizPicksContext.Provider, {value: true},
+          React.createElement(NewLookScope, {level, realm: 'measurement'},
+            React.createElement(QuizAnswerLock, {locked: results.q1?.answered === true},
+              React.createElement(Card, {task, onCorrect: () => record({correct: true}), onWrong: (response) => record({correct: false, response})}))));
+      }
+      await h.render(Holder, {});
+      return state;
+    }
+    const enter = (element) => h.act(async () => element.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Enter', bubbles: true})));
+    const byLabel = (label) => root().querySelector(`[aria-label="${label}"]`);
+    const button = (text) => [...root().querySelectorAll('button')].find((b) => b.textContent.includes(text));
+
+    const mass = (label, grams) => ({label, emoji: '⚖️', mass: grams, unit: 'g'});
+    const massOrder = {kind: 'massScale', scene: 'order', prompt: 'Order lightest to heaviest.', items: [mass('apple', 200), mass('pencil', 10), mass('book', 900)], orderedLabels: ['pencil', 'apple', 'book']};
+    let state = await handsOnCard(MeasurelandsMassScaleCard, massOrder, 3);
+    await enter(byLabel('Put book on the podium'));
+    assert.equal(state.results.q1, undefined, 'mass order: a wrong first tap records nothing');
+    assert.equal(locked(), null, 'mass order: a wrong first tap does not lock the card');
+    await enter(byLabel('Put pencil on the podium'));
+    await enter(byLabel('Put apple on the podium'));
+    assert.equal(state.results.q1?.correct, false, 'mass order: book, pencil, apple is recorded wrong');
+    assert.equal(state.results.q1.response, 'book, pencil, apple', 'mass order: the review lists the whole order');
+    assert.ok(locked(), 'mass order: the card locks once the order is recorded');
+
+    const rulerOrder = {kind: 'rulerMeasure', scene: 'order', prompt: 'Order shortest to longest.', orderObjects: [{label: 'crayon', icon: '🖍️', lengthCm: 9}, {label: 'key', icon: '🔑', lengthCm: 5}, {label: 'spoon', icon: '🥄', lengthCm: 15}]};
+    state = await handsOnCard(MeasurelandsRulerCard, rulerOrder, 4);
+    await h.click(button('spoon'));
+    await h.flushTimers();
+    assert.equal(state.results.q1, undefined, 'length order: a wrong first tap records nothing');
+    assert.equal(locked(), null, 'length order: a wrong first tap does not lock the card');
+    await h.click(button('key'));
+    await h.click(button('crayon'));
+    assert.equal(state.results.q1?.response, 'spoon, key, crayon', 'length order: the whole order is recorded once');
+    assert.ok(locked(), 'length order: the card locks once the order is recorded');
+
+    const unitSort = {kind: 'massUnit', scene: 'sort', prompt: 'Sort the objects.', items: [{label: 'feather', emoji: '🪶', unit: 'g'}, {label: 'bike', emoji: '🚲', unit: 'kg'}]};
+    state = await handsOnCard(MeasurelandsMassUnitCard, unitSort, 3);
+    await enter(byLabel('Sort feather'));
+    await h.click(byLabel('Put in Kilograms'));
+    assert.equal(state.results.q1, undefined, 'unit sort: a card in the wrong hoop records nothing yet');
+    assert.equal(locked(), null, 'unit sort: the card stays open until every card is sorted');
+    assert.equal(root().querySelector('[data-hoop-status]'), null, 'unit sort: no card is marked right or wrong');
+    await enter(byLabel('Sort bike'));
+    await h.click(byLabel('Put in Kilograms'));
+    assert.equal(state.results.q1?.response, 'feather in Kilograms, bike in Kilograms', 'unit sort: the whole sort is recorded once');
+    assert.ok(locked(), 'unit sort: the card locks once the sort is recorded');
     passed++;
   }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.
