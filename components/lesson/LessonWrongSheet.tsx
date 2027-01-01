@@ -38,6 +38,7 @@ export function LessonWrongSheet({
   nextDisabled = false,
   onNext,
   showMeWhy,
+  longAnswerText,
 }: {
   realmId?: string;
   answerLabel: string;
@@ -52,23 +53,25 @@ export function LessonWrongSheet({
   nextDisabled?: boolean;
   onNext: () => void;
   showMeWhy?: ShowMeWhySheet;
+  /** Level 7: the answers as plain text, so a sentence answer (a reason) drops to the smaller size and Next stays on screen. */
+  longAnswerText?: { student?: string; correct?: string };
 }) {
   const [plays, setPlays] = useState(0);
   // A long written answer (a built graph row by row) drops to a smaller size so it wraps whole, not one word per line.
-  const answerSize = (value: ReactNode) => (typeof value === "string" && value.length > 28 ? "text-lg leading-snug" : "text-2xl");
+  const answerSize = (value: ReactNode, text?: string) => ((typeof value === "string" ? value : text ?? "").length > 28 ? "text-lg leading-snug" : "text-2xl");
   // Each row wraps: an answer too wide to sit beside its label (an unbreakable "4,400 cm³") drops below it, right-aligned, instead of overflowing the box.
   const answers = studentAnswer != null || correctAnswer != null ? (
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
       {studentAnswer != null ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border-2 border-orange-400/50 bg-orange-500/10 px-4 py-3">
           <span className="text-base font-bold text-orange-200">{answerLabel}</span>
-          <span className={`ml-auto min-w-0 max-w-full text-right font-[family-name:var(--font-display)] font-black text-orange-300 ${strikeStudentAnswer ? "line-through decoration-[3px]" : ""} ${answerSize(studentAnswer)}`}>{studentAnswer}</span>
+          <span className={`ml-auto min-w-0 max-w-full text-right font-[family-name:var(--font-display)] font-black text-orange-300 ${strikeStudentAnswer ? "line-through decoration-[3px]" : ""} ${answerSize(studentAnswer, longAnswerText?.student)}`}>{studentAnswer}</span>
         </div>
       ) : null}
       {correctAnswer != null ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border-2 border-emerald-400 bg-emerald-500/15 px-4 py-3">
           <span className="text-base font-bold text-emerald-100">Correct answer</span>
-          <span className={`ml-auto min-w-0 max-w-full text-right font-[family-name:var(--font-display)] font-black text-emerald-300 ${answerSize(correctAnswer)}`}>{correctAnswer}</span>
+          <span className={`ml-auto min-w-0 max-w-full text-right font-[family-name:var(--font-display)] font-black text-emerald-300 ${answerSize(correctAnswer, longAnswerText?.correct)}`}>{correctAnswer}</span>
         </div>
       ) : null}
     </div>

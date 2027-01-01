@@ -1850,6 +1850,7 @@ export function Year2LessonEngine({
                     strikeStudentAnswer={String(wrongFeedback.studentAnswer ?? "").trim().length > 1}
                     correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} groupFrom={isLevel8 && /\d,\d{3}/.test(`${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`) ? 1000 : undefined} />}
                     explanation={wrongFeedback.explanation}
+                    longAnswerText={levelNumber === 7 ? { student: String(wrongFeedback.studentAnswer ?? ""), correct: String(wrongFeedback.correctAnswer ?? "") } : undefined}
                     speech={{
                       text: sheetShowMeWhy ? wrongSheetSpeech(wrongFeedback.correctAnswer, wrongFeedback.explanation) : buildIncorrectFeedbackSpeech({
                         prompt: currentQuestion?.prompt,

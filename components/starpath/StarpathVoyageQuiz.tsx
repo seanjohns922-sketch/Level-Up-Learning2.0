@@ -536,7 +536,7 @@ export default function StarpathVoyageQuiz({
                 </div>
               ) : null}
 
-              {currentAnswer !== undefined && !recordedInNavRow ? (
+              {currentAnswer !== undefined && !recordedInNavRow && levelNumber !== 7 ? (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 border-[var(--quiz-border)] bg-[var(--quiz-tint)] text-[var(--quiz-ink)]">
                   <div className="flex items-center gap-3 text-base font-bold text-[var(--quiz-ink)]">
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[image:var(--quiz-action)]"><Check className="h-5 w-5 text-white" aria-hidden="true" /></span>
@@ -574,6 +574,17 @@ export default function StarpathVoyageQuiz({
                       onClick={changeAnswer}
                       className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border-2 bg-white px-3 text-sm font-black transition border-[var(--quiz-border)] text-[var(--quiz-ink)] hover:bg-[var(--quiz-tint)]"
                     >
+                      <RotateCcw className="h-4 w-4" /> Change answer
+                    </button>
+                  </div>
+                ) : null}
+
+                {/* Level 7: the "Answer recorded" note sits between Back and Next, so a tall question keeps Next on an iPad screen. */}
+                {currentAnswer !== undefined && levelNumber === 7 ? (
+                  <div role="status" className="flex min-w-0 flex-1 items-center justify-center gap-3 rounded-2xl border-2 px-3 py-1.5 border-[var(--quiz-border)] bg-[var(--quiz-tint)] text-[var(--quiz-ink)]">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[image:var(--quiz-action)]"><Check className="h-4 w-4 text-white" aria-hidden="true" /></span>
+                    <span className="min-w-0 text-sm font-bold leading-tight">Answer recorded. You can change it before finishing the quiz.</span>
+                    <button type="button" onClick={changeAnswer} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border-2 bg-white px-3 text-sm font-black transition border-[var(--quiz-border)] text-[var(--quiz-ink)] hover:bg-[var(--quiz-tint)]">
                       <RotateCcw className="h-4 w-4" /> Change answer
                     </button>
                   </div>

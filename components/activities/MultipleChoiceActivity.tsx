@@ -159,10 +159,10 @@ function SameDenominatorOperationVisual({
 
 // Diagram on the left, answer on the right when the card is wide enough, so students don't scroll
 // between the measurements and the answer box. Stacks on smaller screens.
-function VisualAnswerLayout({visual,children}:{visual?:ReactNode;children:ReactNode}){
+function VisualAnswerLayout({visual,children,even=false}:{visual?:ReactNode;children:ReactNode;/** Level 7 weekly quiz sentence choices: half the card each, so a choice wraps to one or two lines, not three. */even?:boolean}){
   if(!visual)return <>{children}</>;
   // Container query, not viewport: the card narrows when the feedback panel opens beside it.
-  return <div className="@container mt-4"><div data-visual-answer-layout className="grid items-start gap-5 @2xl:grid-cols-[minmax(0,2fr)_minmax(232px,1fr)]">
+  return <div className="@container mt-4"><div data-visual-answer-layout className={`grid items-start gap-5 ${even?"@2xl:grid-cols-[minmax(0,1fr)_minmax(232px,1fr)]":"@2xl:grid-cols-[minmax(0,2fr)_minmax(232px,1fr)]"}`}>
     <div className="min-w-0 [&>*:first-child]:mt-0">{visual}</div>
     <div className="min-w-0 [&>*:first-child]:mt-0">{children}</div>
   </div></div>;
@@ -216,6 +216,8 @@ export default function MultipleChoiceActivity({
     : questionData.prompt);
   const theme = getRealmTheme(realmId);
   const isLevel7Question = "lessonId" in questionData && /^y7-/.test(String(questionData.lessonId));
+  // A Level 7 Number weekly quiz's number line sits beside the answer boxes, so Next stays on an iPad screen.
+  const numberLineBeside = questionData.visual?.type === "fraction_number_line" && (Boolean(questionData.visual.besideChoices) || (isNumber7Question && renderMode === "quiz"));
   const isNewCaveQuestion = "lessonId" in questionData && /^y7-(pattern|statistics|chance)-/.test(String(questionData.lessonId));
   const [picked, setPicked] = useState<string | null>(null);
   // Quiz answers are not marked on the spot, so say clearly when a typed answer has been saved.
@@ -235,6 +237,8 @@ export default function MultipleChoiceActivity({
     (longest, option) => Math.max(longest, option.length),
     0,
   );
+  // Level 7 weekly quiz choices written as sentences: half the card beside a picture, at the compact size.
+  const level7QuizSentences = isLevel7Question && renderMode === "quiz" && !constructed && longestOptionLength >= 36;
   const compactPatternOptions =
     isPattern &&
     !questionData.cave7Visual &&
@@ -401,10 +405,10 @@ export default function MultipleChoiceActivity({
         <DecimalShiftVisual visual={questionData.visual} />
       ) : null}
       {isNumber7Question && renderMode !== "quiz" && <Number7AreaModel prompt={questionData.prompt}/>}
-      {ratioVisual && <Number7RatioVisual model={ratioVisual}/>}
+      {ratioVisual && renderMode !== "quiz" && <Number7RatioVisual model={ratioVisual}/>}
       {questionData.paintContext && <PaintTinsVisual {...questionData.paintContext} />}
-      {/* A Level 6 comparison line (besideChoices) sits beside its choices instead (VisualAnswerLayout below). */}
-      {questionData.visual?.type === "fraction_number_line" && !questionData.visual.besideChoices ? (
+      {/* A Level 6 comparison line (besideChoices), and a Level 7 Number quiz line or ratio picture, sit beside the answer instead (VisualAnswerLayout below). */}
+      {questionData.visual?.type === "fraction_number_line" && !numberLineBeside ? (
         <div data-core-number-line={isCoreHunt || undefined}>
           {isNumber7Question && "diagramSpeech" in questionData && typeof questionData.diagramSpeech === "string" && <div className="mt-4 flex justify-end"><ReadAloudBtn text={questionData.diagramSpeech} label="Read diagram" /></div>}
           <FractionNumberLineVisual visual={questionData.visual} />
@@ -517,9 +521,11 @@ export default function MultipleChoiceActivity({
         <DecisionPathCardVisual visual={questionData.visual} />
       ) : null}
 
-      {number7Pic&&!constructed&&<div className="mt-4"><Number7Picture picture={number7Pic}/></div>}
-      <VisualAnswerLayout visual={questionData.visual?.type === "fraction_number_line" && questionData.visual.besideChoices?<FractionNumberLineVisual visual={questionData.visual} />:questionData.visual?.type === "integer_context"?<IntegerContextVisual visual={questionData.visual} compact={renderMode === "quiz"} />:questionData.visual?.type === "cartesian_grid"?<CartesianGridVisual visual={questionData.visual} />:questionData.visual?.type === "best_buy_card_comparison"?<BestBuyCardComparisonVisual visual={questionData.visual} revealUnitRates={picked !== null} />:number7Pic&&constructed?<Number7Picture picture={number7Pic}/>:questionData.chance8Visual?<Chance8Visual visual={questionData.chance8Visual}/>:questionData.algebra8Visual?<Algebra8Visual visual={questionData.algebra8Visual}/>:questionData.number8Visual?<Number8Visual visual={questionData.number8Visual}/>:questionData.space8Visual?<Space8Visual visual={questionData.space8Visual}/>:questionData.measurement8Visual?<Year8MeasurementAssessmentVisual visual={questionData.measurement8Visual}/>:questionData.measurementVisual?<Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/>:questionData.cave7Visual?<Cave7Visual visual={questionData.cave7Visual} realm={realmId??"number"}/>:questionData.spaceVisual?<Space7LessonVisual visual={questionData.spaceVisual}/>:remainderArray&&questionData.visual?.type==="array"?<ArrayVisual rows={questionData.visual.rows} cols={questionData.visual.columns} leftOver={questionData.visual.leftOver} hideCount={questionData.visual.hideCount} compact={questionData.visual.rows > 5} title={questionData.visual.title ?? "Grouped set model"}/>:undefined}>
-      {constructed?<><Level7AnswerInput key={questionData.prompt+questionData.answer} spec={constructed} initialValue={initialResponse} onEditing={renderMode==='quiz'?()=>{setQuizRecorded(false);onWrong?.('');}:undefined} realm={realmId} disabled={answerLocked||(renderMode==='lesson'&&submitted)} onAnswer={(correct,response)=>{setPicked(response);if(renderMode==='lesson')setSubmitted(true);else setQuizRecorded(true);if(correct)onCorrect?.(response);else onWrong?.(response);}}/>{renderMode==='quiz'&&quizRecorded&&<p role="status" className="mt-3 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-4 py-2 font-bold text-emerald-900">✓ Answer recorded.</p>}</>:<div data-lesson-answer-options className={["mt-6 grid gap-2.5", (questionData.measurementVisual||questionData.cave7Visual||questionData.spaceVisual) && longestOptionLength <= 12 ? "grid-cols-2" : integerLineQuizColumns || compactOptionColumns].join(" ")}>
+      {/* In a weekly quiz a Number picture sits beside its choices too, so Next stays on an iPad screen. */}
+      {number7Pic&&!constructed&&renderMode!=='quiz'&&<div className="mt-4"><Number7Picture picture={number7Pic}/></div>}
+      {/* Level 7 weekly quizzes cap a Measurelands drawing or Number picture at 260 px tall, so Next stays on an iPad screen. */}
+      <VisualAnswerLayout even={level7QuizSentences} visual={questionData.visual?.type === "fraction_number_line" && questionData.visual.besideChoices?<FractionNumberLineVisual visual={questionData.visual} />:questionData.visual?.type === "fraction_number_line" && numberLineBeside?<div>{isNumber7Question && "diagramSpeech" in questionData && typeof questionData.diagramSpeech === "string" && <div className="mb-2 flex justify-end"><ReadAloudBtn text={questionData.diagramSpeech} label="Read diagram" /></div>}<FractionNumberLineVisual visual={questionData.visual} /></div>:ratioVisual&&renderMode==='quiz'?<Number7RatioVisual model={ratioVisual}/>:questionData.visual?.type === "integer_context"?<IntegerContextVisual visual={questionData.visual} compact={renderMode === "quiz"} />:questionData.visual?.type === "cartesian_grid"?<CartesianGridVisual visual={questionData.visual} />:questionData.visual?.type === "best_buy_card_comparison"?<BestBuyCardComparisonVisual visual={questionData.visual} revealUnitRates={picked !== null} />:number7Pic&&(constructed||renderMode==='quiz')?(renderMode==='quiz'?<div className="[&_svg]:!max-h-[260px]"><Number7Picture picture={number7Pic}/></div>:<Number7Picture picture={number7Pic}/>):questionData.chance8Visual?<Chance8Visual visual={questionData.chance8Visual}/>:questionData.algebra8Visual?<Algebra8Visual visual={questionData.algebra8Visual}/>:questionData.number8Visual?<Number8Visual visual={questionData.number8Visual}/>:questionData.space8Visual?<Space8Visual visual={questionData.space8Visual}/>:questionData.measurement8Visual?<Year8MeasurementAssessmentVisual visual={questionData.measurement8Visual}/>:questionData.measurementVisual?(isLevel7Question&&renderMode==='quiz'?<div className="[&_svg]:!max-h-[260px]"><Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/></div>:<Year7MeasurementAssessmentVisual visual={questionData.measurementVisual}/>):questionData.cave7Visual?<Cave7Visual visual={questionData.cave7Visual} realm={realmId??"number"}/>:questionData.spaceVisual?<Space7LessonVisual visual={questionData.spaceVisual}/>:remainderArray&&questionData.visual?.type==="array"?<ArrayVisual rows={questionData.visual.rows} cols={questionData.visual.columns} leftOver={questionData.visual.leftOver} hideCount={questionData.visual.hideCount} compact={questionData.visual.rows > 5} title={questionData.visual.title ?? "Grouped set model"}/>:undefined}>
+      {constructed?<><Level7AnswerInput key={questionData.prompt+questionData.answer} spec={constructed} initialValue={initialResponse} onEditing={renderMode==='quiz'?()=>{setQuizRecorded(false);onWrong?.('');}:undefined} realm={realmId} disabled={answerLocked||(renderMode==='lesson'&&submitted)} onAnswer={(correct,response)=>{setPicked(response);if(renderMode==='lesson')setSubmitted(true);else setQuizRecorded(true);if(correct)onCorrect?.(response);else onWrong?.(response);}} recorded={isLevel7Question&&renderMode==='quiz'&&quizRecorded?<p role="status" className="min-w-0 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-3 py-1 text-sm font-bold leading-tight text-emerald-900">✓ Answer recorded.</p>:undefined}/>{!isLevel7Question&&renderMode==='quiz'&&quizRecorded&&<p role="status" className="mt-3 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-4 py-2 font-bold text-emerald-900">✓ Answer recorded.</p>}</>:<div data-lesson-answer-options className={["mt-6 grid gap-2.5", (questionData.measurementVisual||questionData.cave7Visual||questionData.spaceVisual) && longestOptionLength <= 12 ? "grid-cols-2" : integerLineQuizColumns || compactOptionColumns].join(" ")}>
         {questionData.options.map((option, index) => {
           const isPicked = isMultiSelect
             ? selected.includes(option)
@@ -534,7 +540,8 @@ export default function MultipleChoiceActivity({
                 "group relative w-full rounded-2xl border px-5 text-left font-extrabold tracking-tight transition-all duration-150",
                 // Level 7 choices show a clear keyboard focus ring.
                 isLevel7Question ? "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-slate-900" : "",
-                compactPatternOptions
+                // Level 7 weekly quiz sentence choices use the compact size too, so Next stays on an iPad screen.
+                compactPatternOptions || level7QuizSentences
                   ? "min-h-[68px] py-3 text-lg md:text-xl"
                   : "py-4 text-xl md:text-[1.4rem]",
                 "active:translate-y-[1px] active:shadow-none",
