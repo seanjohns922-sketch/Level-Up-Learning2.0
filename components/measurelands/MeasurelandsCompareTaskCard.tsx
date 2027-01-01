@@ -668,7 +668,7 @@ function OrderScene({
       if (correct) {
         window.setTimeout(() => onCorrect(), 450);
       } else {
-        setShake(true);
+        if (!keep) setShake(true);
         window.setTimeout(() => onWrong(next.map((pid) => task.objects.find((object) => object.id === pid)?.label ?? pid).join(", ")), 700);
       }
     }
@@ -696,8 +696,9 @@ function OrderScene({
         {Array.from({ length: slotCount }).map((_, index) => {
           const id = placed[index];
           const item = id ? byId(id) : null;
+          // A weekly quiz never shows which slots are right or wrong.
           const slotState =
-            locked && id ? (id === orderedIds[index] ? "right" : "wrong") : "idle";
+            locked && id && !keep ? (id === orderedIds[index] ? "right" : "wrong") : "idle";
           return (
             <div key={index} className="text-center">
               <div className="mb-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-[#7c3aed]">
@@ -719,7 +720,7 @@ function OrderScene({
                 }}
               >
                 {item ? (
-                  <CompareVisual item={item} compact showWater={isFill} dayTrail={allCorrect} />
+                  <CompareVisual item={item} compact showWater={isFill} dayTrail={allCorrect && !keep} />
                 ) : (
                   <div className="measurelands-empty-slot flex h-[200px] items-center justify-center text-5xl text-[#c4b5fd]">
                     {index + 1}
@@ -731,8 +732,8 @@ function OrderScene({
         })}
       </div>
 
-      {/* Object bank */}
-      <div className="measurelands-option-bank mt-4 rounded-[26px] border border-[rgba(214,184,108,0.34)] bg-[rgba(255,252,245,0.92)] p-3">
+      {/* Object bank. A weekly quiz's finished order is final: the empty bank goes, with its verdict and undo. */}
+      {bank.length === 0 && keep ? null : <div className="measurelands-option-bank mt-4 rounded-[26px] border border-[rgba(214,184,108,0.34)] bg-[rgba(255,252,245,0.92)] p-3">
         <div className="mb-2 text-center text-[11px] font-black uppercase tracking-[0.16em] text-[#5f4725]">
           {bank.length > 0 ? "Drag each one into place" : allCorrect ? "Perfect order!" : "Tap a slot to undo"}
         </div>
@@ -756,7 +757,7 @@ function OrderScene({
             </div>
           ) : null}
         </div>
-      </div>
+      </div>}
     </MeasurementShell>
   );
 }

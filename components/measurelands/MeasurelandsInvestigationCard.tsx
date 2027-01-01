@@ -148,9 +148,9 @@ export function MeasurelandsInvestigationCard({ task, onCorrect, onWrong, weekly
       </div>
 
       {weeklyQuiz && solved.length >= parts.length ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-[rgba(214,184,108,0.45)] bg-white px-4 py-3">
-          <p role="status" className="font-bold text-[#2c1c07]">✓ Answers recorded. You can change them before you submit.</p>
-          <button type="button" onClick={() => { setSolved([]); setIdx(0); setTyped(""); }} className="rounded-[18px] border-2 border-[rgba(214,184,108,0.6)] bg-[#fffaf0] px-4 py-2 font-black text-[#7c4a12]">Change my answers</button>
+        // A weekly quiz takes the first answers: once every part is in they are final.
+        <div className="rounded-[22px] border border-[rgba(214,184,108,0.45)] bg-white px-4 py-3">
+          <p role="status" className="font-bold text-[#2c1c07]">✓ Answers recorded.</p>
         </div>
       ) : typedPart ? (
         <form

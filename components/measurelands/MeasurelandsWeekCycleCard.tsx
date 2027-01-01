@@ -656,7 +656,8 @@ function MonthBuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: W
         {/* tray of week rows to place */}
         <div className="measurelands-option-bank space-y-2">
           {tray.length === 0 ? (
-            <div className="text-center text-sm font-black uppercase tracking-[0.14em] text-[#5b21b6]">A month is full!</div>
+            // A weekly quiz does not cheer the month: it says nothing about whether the order is right.
+            keep ? null : <div className="text-center text-sm font-black uppercase tracking-[0.14em] text-[#5b21b6]">A month is full!</div>
           ) : (
             tray.map((w) => (
               <button
