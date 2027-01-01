@@ -221,9 +221,11 @@ function figureScan(round: number, targetNumber: number, pick: FigurePick = getL
   const shapes = distinctShapes(fig);
   const correct = shapes.join(" + ");
   const missing = SHAPE_ORDER.filter((s) => !shapes.includes(s));
+  // One wrong choice lists as many shapes as the right one or more: an extra shape, or, for a figure that uses all
+  // four, its circle misread as an oval. So the right choice is never the only long one.
   const pool = [
     shapes.length > 1 ? shapes.slice(1).join(" + ") : `${shapes[0]} + circle`,
-    [...new Set([...shapes, missing[0] ?? "circle"])].join(" + "),
+    (missing.length ? [...shapes, missing[0]] : [...shapes.slice(0, -1), "oval"]).join(" + "),
     `${shapes[0]} + ${missing[0] ?? "circle"}`,
   ];
   const wrong = pool.filter((p) => p && p !== correct);
@@ -266,7 +268,7 @@ function completeReason(round: number, noun: string, lost: { missing: string; ke
   const wordings = [
     `It has every part that makes it look like ${withArticle(noun)}.`,
     `The other ${noun} is missing ${lost.missing}.`,
-    `It keeps ${lost.kept}, so it still looks like ${withArticle(noun)}.`,
+    `It keeps ${lost.kept}, so it looks like ${withArticle(noun)}.`,
   ];
   return wordings[((round % wordings.length) + wordings.length) % wordings.length]!;
 }
