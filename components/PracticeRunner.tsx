@@ -1143,10 +1143,11 @@ export function PracticeRunner({
   // push the question, its answers and Next below an iPad's landscape screen.
   const groundOrLevel1 = (levelNumber ?? Infinity) <= 1;
   // Level 4 Statistica graphs carry a title (L4-ST-03) and its two-group and "which statement" cards are
-  // tall, so the answer message moves to the bar there too and Next stays on an iPad screen after Check.
-  const statusInBar = groundOrLevel1 || (isStatistics && levelNumber === 4);
-  // Ground, Level 1 and Level 4 Statistica: Next Question stays pinned to the bottom of the screen when a
-  // tall question runs past an iPad's landscape screen, so the child never has to scroll to move on.
+  // tall, as are Level 4 Measurelands rulers, thermometers and grids, so the answer message moves to the bar
+  // there too and Next stays on an iPad screen after a right answer.
+  const statusInBar = groundOrLevel1 || ((isStatistics || isMeasurement) && levelNumber === 4);
+  // Ground, Level 1 and Level 4 Statistica and Measurelands: Next Question stays pinned to the bottom of the
+  // screen when a tall question runs past an iPad's landscape screen, so the child never has to scroll to move on.
   const nextRowClass = statusInBar ? "sticky bottom-3 z-30 mt-3 flex justify-end" : "mt-5 flex justify-end";
   const statusPill = status !== "idle" && !awaitingWrongNext ? (
     <div

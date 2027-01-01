@@ -27,9 +27,9 @@ type GridShape = { gridW: number; gridH: number };
  * Display widths for two shapes drawn side by side with the same tile size (ML5-17), so "same area"
  * gardens look the same size tile for tile: each shape's own fit, scaled down to the smaller tile.
  */
-function sharedTileSizes(a: GridShape, b: GridShape): [number, number] {
+function sharedTileSizes(a: GridShape, b: GridShape, maxHpx?: number): [number, number] {
   const width = (s: GridShape) => s.gridW * U + PAD * 2;
-  const scale = Math.min(fitSize(a.gridW, a.gridH) / width(a), fitSize(b.gridW, b.gridH) / width(b));
+  const scale = Math.min(fitSize(a.gridW, a.gridH, undefined, maxHpx) / width(a), fitSize(b.gridW, b.gridH, undefined, maxHpx) / width(b));
   return [Math.round(scale * width(a)), Math.round(scale * width(b))];
 }
 
@@ -68,10 +68,11 @@ function edgeLine(c: number, r: number, side: Side): [number, number, number, nu
 
 /** Renders a set of cells; `filled` cells show a tile, others show an empty slot.
  *  If onTap given, cells are tappable. `outline` draws the shape boundary. */
-export function Tiles({ cells, halves = [], gridW, gridH, filled, onTap, outline, glow, size }: { cells: Array<[number, number]>; halves?: Array<[number, number]>; gridW: number; gridH: number; filled: Set<string>; onTap?: (k: string) => void; outline?: boolean; glow?: boolean; size?: number }) {
+export function Tiles({ cells, halves = [], gridW, gridH, filled, onTap, outline, glow, size, maxHeight }: { cells: Array<[number, number]>; halves?: Array<[number, number]>; gridW: number; gridH: number; filled: Set<string>; onTap?: (k: string) => void; outline?: boolean; glow?: boolean; size?: number; maxHeight?: number }) {
   const w = gridW * U + PAD * 2, h = gridH * U + PAD * 2;
+  const maxWidth = size ?? Math.min(w, 400);
   return (
-    <div className="mx-auto" style={{ maxWidth: size ?? Math.min(w, 400) }}>
+    <div className="mx-auto" style={{ maxWidth: maxHeight ? Math.min(maxWidth, Math.floor((w * maxHeight) / h)) : maxWidth }}>
       <svg viewBox={`0 0 ${w} ${h}`} width="100%" role={onTap ? "group" : "img"} aria-label="A shape made of square units">
         <style>{"@keyframes mlGlow{0%,100%{opacity:0.55}50%{opacity:1}}"}</style>
         {cells.map(([c, r]) => {
@@ -157,13 +158,17 @@ function areaUnitSpoken(task: AreaTask): string {
 
 /** [testMode]: a pre-test or post-test, which keeps its layout as it is. */
 function CountScene({ task, onCorrect, onWrong, testMode = false }: { task: AreaTask; onCorrect: () => void; onWrong: () => void; testMode?: boolean }) {
-  const typedAnswer = areaTypedTask(useLessonLevel(), task);
+  const level = useLessonLevel();
+  const typedAnswer = areaTypedTask(level, task);
   const cells = task.cells ?? [];
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
+  // Level 4 lessons and weekly quizzes: a tall, narrow shape (2x6, 3x5) is drawn no taller than 280 px, so the
+  // answer message and Next Question stay on an iPad's landscape screen.
+  const gridMaxHeight = level === 4 && !testMode ? 280 : undefined;
   const grid = (
     <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-      <Tiles cells={cells} halves={task.halfCells} gridW={task.gridW ?? 4} gridH={task.gridH ?? 3} filled={new Set(cells.map(([c, r]) => cellKey(c, r)))} outline size={330} />
+      <Tiles cells={cells} halves={task.halfCells} gridW={task.gridW ?? 4} gridH={task.gridH ?? 3} filled={new Set(cells.map(([c, r]) => cellKey(c, r)))} outline size={330} maxHeight={gridMaxHeight} />
       {task.halfCells?.length ? <p className="mt-2 text-center text-sm font-black text-[#7c5a20]">Two half squares make one whole square.</p> : null}
     </div>
   );
@@ -337,7 +342,8 @@ function SameDiffScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
     if ((choice === "same") === same) onCorrect();
     else { setWrong(choice); onWrong(); window.setTimeout(() => setWrong(null), 600); }
   };
-  const [sizeA, sizeB] = sharedTileSizes(cmp.a, cmp.b);
+  // Level 4: the two shapes are drawn at most 200 px tall, so the answers and Next stay on an iPad screen.
+  const [sizeA, sizeB] = sharedTileSizes(cmp.a, cmp.b, useLessonLevel() === 4 ? 200 : undefined);
   const renderShapeCard = ({ s }: { s: typeof cmp.a }) => (
     <div className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] p-3">
       <span className="text-2xl">{s.emoji}</span>

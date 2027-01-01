@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { getY4MeasurelandsLessonQuizContribution, resetY4MeasurelandsLessonSessionState, resolveY4MeasurelandsLessonTask } from "@/data/activities/year4Measurelands/registry";
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
@@ -501,4 +502,30 @@ for (let round = 0; round < 24; round += 1) {
   assert(job && !/tally|picture|pictograph|symbol|\bkey\b|graph|column|\blist\b|\bmarks?\b/i.test(job), `"Which display?" job gives a display away: "${job}"`);
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: Starpath Weeks 1 and 3 never build a picture twice and their retakes are new; Part Units is shown; display jobs never name a display; jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath briefs are true of every part as drawn, "from the brief" always shows its brief, weekly quizzes never show a lesson picture or board (Weeks 1, 3, 6, 7); quiz builds are worked from the brief alone inside one outline with numbers that never touch, and "Which one is complete?" reasons vary and read naturally; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+// Measurelands (round 4): tall pictures kept Next Question below a 1180 x 820 screen in Level 4 lessons and
+// weekly quizzes. Each scene that ran past it is drawn to a fixed height at Level 4 and nowhere else.
+{
+  const area = readFileSync("components/measurelands/MeasurelandsAreaCard.tsx", "utf8");
+  const ruler = readFileSync("components/measurelands/MeasurelandsRulerCard.tsx", "utf8");
+  const runner = readFileSync("components/PracticeRunner.tsx", "utf8");
+  const fits: Array<[boolean, string]> = [
+    [/const statusInBar = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\);/.test(runner) && /const nextRowClass = statusInBar \? "sticky bottom-3/.test(runner),
+      "Level 4 Measurelands lessons must show the answer message in the bar and pin Next Question on screen"],
+    [/const gridMaxHeight = level === 4 && !testMode \? 280 : undefined;/.test(area) && /outline size=\{330\} maxHeight=\{gridMaxHeight\}/.test(area)
+      && /style=\{\{ maxWidth: maxHeight \? Math\.min\(maxWidth, Math\.floor\(\(w \* maxHeight\) \/ h\)\) : maxWidth \}\}/.test(area),
+      "Count the Squares and Part Units grids must be drawn at most 280 px tall in Level 4 lessons and weekly quizzes"],
+    [/sharedTileSizes\(cmp\.a, cmp\.b, useLessonLevel\(\) === 4 \? 200 : undefined\)/.test(area),
+      "Level 4 \"Do these cover the same area?\" shapes must be drawn at most 200 px tall"],
+    [/const LEVEL4_RULER_MAX_PX = 260;/.test(ruler) && /const fitScreen = level === MEASURELANDS_L4_HANDS_ON_LEVEL && \(!assessmentMode \|\| weeklyQuiz\);/.test(ruler)
+      && /const level4Fit = fitScreen \? fitToHeight\(task\.rulerCm, task\.object, LEVEL4_RULER_MAX_PX\)/.test(ruler)
+      && /maxHeightPx=\{fitScreen \? LEVEL4_RULER_MAX_PX : undefined\}/.test(ruler),
+      "Level 4 \"How long is it?\" (picked or typed) and \"Is Professor Gauge correct?\" must draw the ruler and picture at most 260 px tall"],
+    [/if \(isDifferenceQuestion\) return DIFFERENCE_RULER_FIT;/.test(ruler) && /const DIFFERENCE_RULER_FIT = \{ scale: 1, maxPictureH: OBJ_H \};/.test(ruler),
+      "Level 4 \"How much longer?\" bars must be drawn at scale 1"],
+    [/const SPOT_WRONG_FIT = \{ scale: 0\.8, maxPictureH: OBJ_H \};/.test(ruler) && /precision=\{task\.precision\} flat fit=\{SPOT_WRONG_FIT\} \/>/.test(ruler),
+      "Measurement Detective must draw its three rulers as slim bars at scale 0.9"],
+  ];
+  for (const [ok, message] of fits) assert(ok, message);
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: Starpath Weeks 1 and 3 never build a picture twice and their retakes are new; Part Units is shown; tall Measurelands scenes are drawn to fit an iPad screen; display jobs never name a display; jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; one ruler is right in every "Which ruler" and its sheet names it; Starpath briefs are true of every part as drawn, "from the brief" always shows its brief, weekly quizzes never show a lesson picture or board (Weeks 1, 3, 6, 7); quiz builds are worked from the brief alone inside one outline with numbers that never touch, and "Which one is complete?" reasons vary and read naturally; order cards never start sorted; "Which object is longer?" draws only long, thin objects; weather pictures never tell the temperature; the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

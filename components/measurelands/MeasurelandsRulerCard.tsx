@@ -297,6 +297,12 @@ const rulerDisplayWidth = (w: number) => Math.min(w * 1.5, 800);
 const RULER_NUMBER_MIN_PX = 17.5;
 const fitNumberScale = (scale: number) => Math.max(1, RULER_NUMBER_MIN_PX / (11 * scale));
 
+/** A fit that draws the ruler and its picture (true shape kept) at most [maxPx] CSS px tall. */
+function fitToHeight(rulerCm: number, object: ObjModel | undefined, maxPx: number): { scale: number; maxPictureH: number } {
+  const size = rulerDrawingSize(rulerCm, object, {});
+  return { scale: Math.min(1.5, 800 / size.w, maxPx / size.svgH), maxPictureH: Infinity };
+}
+
 /**
  * The one reusable Measurelands Ruler (Level 3–6). A handcrafted timber rule with
  * fine grain, a bevelled edge, engraved cm marks + numbers, and an elegant brass
@@ -428,10 +434,12 @@ const LINE_UP_SLACK_CM = 2.5; // room to slide either way
 const LINE_UP_MIN_CM = -LINE_UP_SLACK_CM;
 const TAP_PX = 8;
 
-export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain = false, onSettle }: {
+export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain = false, maxHeightPx, onSettle }: {
   rulerCm: number;
   object: ObjModel;
   precision?: boolean;
+  /** Draw the ruler and a tall picture at most this many CSS px high (the usual scale otherwise). */
+  maxHeightPx?: number;
   /** A quiz: the ruler still has to be lined up, but no line tells the child where 0 is or which way to slide. */
   quiet?: boolean;
   /** A weekly quiz where lining up is the skill: no line, no red 0 or start mark, nothing slides or clicks it onto 0. */
@@ -512,7 +520,7 @@ export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain =
         </div>
       )}
       {/* The same scale as the fixed ruler, so the object is drawn the size it always was. */}
-      <div className="mx-auto w-full" style={{ maxWidth: w * Math.min(1.5, 800 / (xForCm(rulerCm) + PAD)) }}>
+      <div className="mx-auto w-full" style={{ maxWidth: w * Math.min(1.5, 800 / (xForCm(rulerCm) + PAD), maxHeightPx ? maxHeightPx / svgH : Infinity) }}>
         <svg ref={svgRef} viewBox={`0 0 ${w} ${svgH}`} width="100%" role="img" aria-label={`${object.label} above a ruler`} className="touch-none overflow-visible">
           <RulerDefs uid={uid} rulerCm={rulerCm} rulerTop={rulerTop}>
             <linearGradient id={`obj-${uid}`} x1="0" y1="0" x2="0" y2="1">
@@ -730,7 +738,7 @@ function CurvedEdge({ shape, name }: { shape: "leaf" | "pond"; name: string }) {
   );
 }
 
-function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
+function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode, fitScreen }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean; fitScreen: boolean }) {
   const fixedStart = (task.object?.startCm ?? 0) > 0;
   const [linedUp, setLinedUp] = useState(fixedStart);
   if (!rulerTypedTask(task)) return null;
@@ -746,8 +754,8 @@ function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: R
         <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
           {task.boundary ? <CurvedEdge shape={task.boundary.shape} name={task.boundary.name} /> : null}
           {fixedStart
-            ? <RulerWithObject rulerCm={task.rulerCm} object={task.object} precision={task.precision} />
-            : <RulerLineUp rulerCm={task.rulerCm} object={task.object} precision={task.precision} quiet={assessmentMode} onSettle={setLinedUp} />}
+            ? <RulerWithObject rulerCm={task.rulerCm} object={task.object} precision={task.precision} fit={fitScreen ? fitToHeight(task.rulerCm, task.object, LEVEL4_RULER_MAX_PX) : undefined} />
+            : <RulerLineUp rulerCm={task.rulerCm} object={task.object} precision={task.precision} quiet={assessmentMode} maxHeightPx={fitScreen ? LEVEL4_RULER_MAX_PX : undefined} onSettle={setLinedUp} />}
           {assessmentMode || fixedStart ? null : (
             <p className="mt-2 text-center text-[14px] font-bold text-[#7a5d33]">Drag the ruler so 0 meets the end. Then count the small mm marks past the last centimetre.</p>
           )}
@@ -765,6 +773,9 @@ function TypedRulerScene({ task, onCorrect, onWrong, assessmentMode }: { task: R
   );
 }
 
+/** The tallest (CSS px) a Level 4 "How long is it?" or "Is Professor Gauge correct?" ruler and picture are drawn. */
+const LEVEL4_RULER_MAX_PX = 260;
+
 /* ── Activity B — Measure the Object: read the length in whole cm ──
  * In a weekly quiz the Level 3 line-up ruler is plain (lining up is the skill), the answers never wait
  * for it, and the reading the child picks is marked as it is: one read off a ruler not on 0 is wrong. */
@@ -774,14 +785,18 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode, weeklyQuiz = f
   const level = useLessonLevel();
   const lineUp = level === MEASURELANDS_HANDS_ON_LEVEL && rulerLineUpTask(task);
   const [linedUp, setLinedUp] = useState(false);
-  if (level === MEASURELANDS_L4_HANDS_ON_LEVEL && rulerTypedTask(task)) return <TypedRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+  // Level 4 lessons and weekly quizzes (not a pre-test or post-test): a tall picture (the toy car, the leaf) is
+  // drawn at most 260 px high with its ruler, so the answers and Next stay on an iPad screen.
+  const fitScreen = level === MEASURELANDS_L4_HANDS_ON_LEVEL && (!assessmentMode || weeklyQuiz);
+  if (level === MEASURELANDS_L4_HANDS_ON_LEVEL && rulerTypedTask(task)) return <TypedRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} fitScreen={fitScreen} />;
   const asleep = lineUp && !weeklyQuiz && !linedUp;
+  const level4Fit = fitScreen ? fitToHeight(task.rulerCm, task.object, LEVEL4_RULER_MAX_PX) : undefined;
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
         {lineUp
           ? <RulerLineUp rulerCm={task.rulerCm} object={task.object} plain={weeklyQuiz} onSettle={setLinedUp} />
-          : <RulerWithObject rulerCm={task.rulerCm} object={task.object} showZeroHero precision={task.precision} />}
+          : <RulerWithObject rulerCm={task.rulerCm} object={task.object} showZeroHero precision={task.precision} fit={level4Fit} />}
         {typeof task.displayedMeasurement === "number" ? (
           <div className="mt-3 rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
             Professor Gauge wrote: {task.displayedMeasurement} cm
@@ -829,6 +844,8 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode, weeklyQuiz = f
 const COMPARE_RULERS_PX = 290;
 /** The tallest a picture on those rulers is drawn (units); the objects asked are long and thin, so few reach it. */
 const COMPARE_PICTURE_MAX_H = 70;
+/** The Level 4 "How much longer?" bars' scale (the usual is 1.5, at most 800 px wide). */
+const DIFFERENCE_RULER_FIT = { scale: 1, maxPictureH: OBJ_H };
 function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const objects = task.compareObjects ?? [];
   const differenceOptions = task.differenceOptions ?? [];
@@ -837,12 +854,15 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
   // the usual 1.5× (at most 800 px wide) allows while the two drawings stay within COMPARE_RULERS_PX tall;
   // the ruler numbers grow to stay readable when that scale is smaller.
   const fit = (() => {
-    if (!task.precision || isDifferenceQuestion || !objects.length) return undefined;
+    if (!task.precision || !objects.length) return undefined;
+    // "How much longer?" gives both lengths on slim bars; a smaller scale keeps its answers and Next on screen.
+    if (isDifferenceQuestion) return DIFFERENCE_RULER_FIT;
     const sizes = objects.map((obj) => rulerDrawingSize(task.rulerCm, obj, { maxPictureH: COMPARE_PICTURE_MAX_H }));
     const totalH = sizes.reduce((sum, size) => sum + size.svgH, 0);
     const scale = Math.min(1.5, 800 / sizes[0]!.w, COMPARE_RULERS_PX / totalH);
     return { scale, maxPictureH: COMPARE_PICTURE_MAX_H };
   })();
+  const nameInCorner = !!fit && !isDifferenceQuestion;
   return (
     <Shell badge={task.badgeLabel ?? "Which Is Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-1 gap-3">
@@ -864,12 +884,12 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
                 else onWrong(obj.label);
               }
             }}
-            className={`relative rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] text-left ${fit ? "p-2" : "p-3"} ${
+            className={`relative rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] text-left ${nameInCorner ? "p-2" : "p-3"} ${
               isDifferenceQuestion ? "" : "cursor-pointer transition hover:-translate-y-0.5 active:scale-[0.99]"
             }`}
           >
             {/* Beside fitted rulers the name sits in the card's corner, so the rulers keep the height. */}
-            <div className={fit ? "absolute left-4 top-3" : "mb-1 flex items-center justify-between px-2"}>
+            <div className={nameInCorner ? "absolute left-4 top-3" : "mb-1 flex items-center justify-between px-2"}>
               <span className="text-lg font-black text-[#2c1c07]">
                 {obj.icon} {obj.label}
               </span>
@@ -1048,6 +1068,11 @@ function OrderScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: 
 }
 
 /* ── L4 W1 L3 — Measurement Detective: tap the reading that is wrong ── */
+/**
+ * Measurement Detective (Level 4 only) draws its three rulers at this scale (the usual is 1.5), the objects as
+ * slim bars and the numbers enlarged to stay readable, so all three rulers and Next fit an iPad screen.
+ */
+const SPOT_WRONG_FIT = { scale: 0.9, maxPictureH: OBJ_H };
 function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const objects = task.claimObjects ?? [];
   const [wrongPick, setWrongPick] = useState<string | null>(null);
@@ -1073,15 +1098,20 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
                   }
                 }
               }}
-              className={`cursor-pointer rounded-[22px] border-2 p-2.5 transition hover:-translate-y-0.5 active:scale-[0.99] ${
+              className={`cursor-pointer rounded-[22px] border-2 px-2.5 py-1.5 transition hover:-translate-y-0.5 active:scale-[0.99] ${
                 picked ? "border-[#c0564e] bg-[rgba(252,224,224,0.6)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"
               }`}
             >
-              <div className="mb-0.5 flex items-center justify-between px-1">
-                <span className="text-lg font-black text-[#2c1c07]">{obj.icon} {obj.label}</span>
-                <span className="rounded-full bg-[rgba(200,30,30,0.1)] px-3 py-0.5 text-sm font-black text-[#7c2d12]">Gauge: {obj.claim} cm</span>
+              {/* The name and Gauge's reading sit beside a slim bar on its ruler. */}
+              <div className="flex items-center gap-3">
+                <div className="flex w-32 shrink-0 flex-col items-center gap-1 text-center">
+                  <span className="text-lg font-black leading-tight text-[#2c1c07]">{obj.icon} {obj.label}</span>
+                  <span className="rounded-full bg-[rgba(200,30,30,0.1)] px-3 py-0.5 text-sm font-black text-[#7c2d12]">Gauge: {obj.claim} cm</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <RulerWithObject rulerCm={task.rulerCm} object={{ label: obj.label, icon: obj.icon, lengthCm: obj.lengthCm }} precision={task.precision} flat fit={SPOT_WRONG_FIT} />
+                </div>
               </div>
-              <RulerWithObject rulerCm={task.rulerCm} object={{ label: obj.label, icon: obj.icon, lengthCm: obj.lengthCm }} precision={task.precision} />
             </div>
           );
         })}
