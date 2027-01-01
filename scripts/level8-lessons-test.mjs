@@ -464,3 +464,13 @@ console.log("PASS: quiz questions in a row never share a device; Week 2 'Which t
   assert(mia > 50 && kai > 50, `both conjectures are asked (Mia ${mia}, Kai ${kai})`);
 }
 console.log("PASS: Mia's and Kai's conjecture tests stay in the graph lab's window and never print their answer.");
+// Pattern Peaks Week 4 Lesson 3 (decision L8-PP-01): "Is x = k a solution of a(x − b) = c?" is Yes about half the time
+// across weekly quizzes (the answer picker's spread of answers must not tilt it).
+{
+  const bracket = /^Is x = \d+ a solution of \d+\(x − \d+\) = \d+\?$/;
+  let yes = 0, all = 0;
+  for (let attempt = 0; attempt < 1500; attempt++)
+    for (const q of level8Quiz("pattern", 4, attempt)) if (bracket.test(q.prompt)) { all++; if (q.answer === "Yes") yes++; }
+  assert(all > 800 && yes / all > 0.45 && yes / all < 0.55, `the bracket substitution check is Yes in ${yes} of ${all} quiz questions`);
+  console.log(`PASS: the Week 4 bracket substitution check is Yes in ${yes} of ${all} quiz questions (${((100 * yes) / all).toFixed(1)}%).`);
+}
