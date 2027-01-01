@@ -8,7 +8,7 @@ import { makeRect as areaRect, countOptions } from "@/data/activities/year4Measu
 // Capstone application (AC9M4M01/M02). Students design a Measurelands park:
 // FIRST decide what to measure and which instrument to use, THEN work out the fence
 // (perimeter) and grass (area) of this visit's own park design, and compare it with a
-// second design (L4-ML-04). Each visit draws one park: Design A and Design B use the same
+// second design (L4-ML-04). Each park has two designs: Design A and Design B use the same
 // length of fence but cover different areas. No new mechanics — the toolChoice card, the
 // Week 4 perimeter card and the Week 5 area card.
 //   A. tool    — choose the right measurement / instrument for a park job.
@@ -21,7 +21,11 @@ type ToolTask = Extract<PracticeTask, { kind: "toolChoice" }>;
 type ParkDesign = { name: "Design A" | "Design B"; w: number; h: number };
 type LessonMemory = { introShown: boolean; cursor: number; toolCursor: number; toolOrder: ToolSpec[]; designs: [ParkDesign, ParkDesign] };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"tool" | "fenceA" | "grassA" | "compare" | "fenceB" | "grassB"> = ["tool", "fenceA", "grassA", "compare", "tool", "fenceB", "grassB", "compare"];
+// The park is worked out in order, Design A then Design B, and compared only once both are done (a compare
+// before Design B would give its grass away). Every step is marked inSequence, so the lesson shows it in order:
+// Design B's fence and grass are the same kind of task as Design A's, and the park jobs share one kind too, so
+// the repeat check would otherwise skip them. Each time round is a new park, so no question comes back.
+const ROTATION: Array<"tool" | "fenceA" | "grassA" | "compare" | "fenceB" | "grassB"> = ["tool", "fenceA", "grassA", "tool", "fenceB", "grassB", "compare"];
 
 /** Two park designs with the same fence (perimeter) and different grass (area), sides 2-6 m so the grid fits. */
 function drawDesigns(): [ParkDesign, ParkDesign] {
@@ -29,6 +33,14 @@ function drawDesigns(): [ParkDesign, ParkDesign] {
   const splits = shuffle(Array.from({ length: 5 }, (_, i) => i + 2).filter((w) => half - w >= 2 && half - w <= 5 && w >= half - w));
   const [first, second] = splits.length >= 2 ? splits : [half - 2, half - 3];
   return [{ name: "Design A", w: first!, h: half - first! }, { name: "Design B", w: second!, h: half - second! }];
+}
+
+/** The next park: designs of another size than the last ones. */
+function drawNewDesigns(last: [ParkDesign, ParkDesign]): [ParkDesign, ParkDesign] {
+  const same = (next: [ParkDesign, ParkDesign]) => next.every((design, i) => design.w === last[i]!.w && design.h === last[i]!.h);
+  let next = drawDesigns();
+  for (let attempt = 0; attempt < 20 && same(next); attempt += 1) next = drawDesigns();
+  return next;
 }
 
 function getMemory(lessonId: string): LessonMemory {
@@ -235,14 +247,16 @@ export function generateY4MeasurelandsWeek8Lesson1Task(lessonId: string, _diffic
     return buildIntroTask();
   }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
+  if (memory.cursor >= ROTATION.length && memory.cursor % ROTATION.length === 0) memory.designs = drawNewDesigns(memory.designs);
   memory.cursor += 1;
+  if (activity === "tool") return { ...buildToolTask(memory), inSequence: true };
   const [designA, designB] = memory.designs;
-  if (activity === "fenceA") return buildFenceTask(designA);
-  if (activity === "grassA") return buildGrassTask(designA);
-  if (activity === "fenceB") return buildFenceTask(designB);
-  if (activity === "grassB") return buildGrassTask(designB);
-  if (activity === "compare") return buildCompareTask(memory.designs);
-  return buildToolTask(memory);
+  const step = activity === "fenceA" ? buildFenceTask(designA)
+    : activity === "grassA" ? buildGrassTask(designA)
+      : activity === "fenceB" ? buildFenceTask(designB)
+        : activity === "grassB" ? buildGrassTask(designB)
+          : buildCompareTask(memory.designs);
+  return { ...step, inSequence: true };
 }
 
 export function resetY4MeasurelandsWeek8Lesson1TaskSessionState() {

@@ -73,13 +73,22 @@ function buildCountTask(): AreaTask {
 }
 
 // Activity B2 — Part Units: whole squares plus a column of half squares (two halves make one square), typed (7.5).
+// An odd number of rows, so there is an odd number of half squares and the area is never a whole number (7.5, not 7).
+function pickPartUnitsShape() {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const s = pickShape({ min: 2, max: 5 });
+    if (s.gridH % 2 === 1 && s.gridW <= 4) return s;
+  }
+  return pickShape({ min: 3, max: 3 });
+}
+
 function buildPartUnitsTask(): AreaTask {
-  const s = pickShape({ min: 2, max: 4 });
+  const s = pickPartUnitsShape();
   const halves = s.gridH;
   const area = s.area + halves / 2;
   const halfCells: Array<[number, number]> = Array.from({ length: halves }, (_, row) => [s.gridW, row]);
   // Whole-square steps away, plus the slip of counting each half as a whole: a half-square answer always
-  // has other half-square choices beside it (never the only decimal).
+  // has other half-square choices beside it (never the only decimal), and the odd count keeps all four different.
   const opts = shuffle([area, area + 1, area - 1, s.area + halves]);
   return {
     kind: "area",

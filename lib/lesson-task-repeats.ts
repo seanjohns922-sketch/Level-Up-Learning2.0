@@ -88,6 +88,12 @@ export function buildPracticeTaskTargetKey(task: PracticeTask) {
   if (typeof scene === "string" && scene.trim()) {
     parts.push(`scene:${scene}`);
   }
+  // A count with half squares (only Level 4's "Part Units", Week 5 Lesson 1) is its own target, not a repeat of a
+  // whole-square count: without this, "Part Units" was always rerolled away after "Count the Squares".
+  const halfCells = (task as Record<string, unknown>).halfCells;
+  if (Array.isArray(halfCells) && halfCells.length) {
+    parts.push(`halves:${halfCells.length}`);
+  }
   for (const field of targetFields) {
     const value = (task as Record<string, unknown>)[field];
     if (typeof value === "number") {

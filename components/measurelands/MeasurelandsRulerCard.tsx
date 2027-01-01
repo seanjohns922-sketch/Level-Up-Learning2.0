@@ -44,6 +44,8 @@ const OBJECT_FILL: Record<string, [string, string]> = {
   "🪶": ["#A9C7D6", "#7BA2B5"],
   "🧽": ["#E7D57A", "#C9B24E"],
   "🪵": ["#C89A5B", "#9A6E38"],
+  // Level 4's curved-edge string: the same orange as the dashed string round the leaf or pond.
+  "🧶": ["#EA7A3C", "#C2410C"],
 };
 
 /* Real pictures of the objects, trimmed so the object's two tips are the image's
