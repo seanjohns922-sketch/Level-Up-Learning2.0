@@ -7,6 +7,7 @@ import {
   rounded,
   table,
   type LessonFactory,
+  type Level8Question,
   type QuestionDraft,
 } from "./shared";
 
@@ -845,18 +846,37 @@ export const chanceLessons: LessonFactory[] = [
   review(W.slice(21, 27)),
 ];
 
-const SETUPS: [string, RegExp][] = [["cards", /\bcards?\b/i], ["dice", /\b(?:die|dice)\b/i], ["spinner", /\bspinners?\b/i], ["coins", /\bcoins?\b/i], ["bag", /\b(?:bags?|counters?)\b/i]];
 /**
- * The device a quiz question is set on (cards, dice, a spinner, coins or a bag), from the first one its prompt names.
- * A weekly quiz never puts two questions on the same device in a row. Other questions (Venn diagrams, tables) have none.
+ * The words that name each device, including a device a question only implies: "tossed" and "heads" are coins,
+ * "spun" is a spinner, and "the next roll" or "a 6 has come up" is a die.
  */
-export function chanceQuizSetup(prompt: string) {
-  let first: { name: string; at: number } | undefined;
-  for (const [name, pattern] of SETUPS) {
-    const at = prompt.search(pattern);
-    if (at >= 0 && (!first || at < first.at)) first = { name, at };
+const SETUPS: [string, RegExp][] = [
+  ["cards", /\b(?:cards?|deck)\b/i],
+  ["dice", /\b(?:die|dice|rolls?|rolled)\b|\ban? [1-6] (?:has come|comes|came) up\b/i],
+  ["spinner", /\b(?:spinners?|spins?|spun)\b/i],
+  ["coins", /\b(?:coins?|toss(?:es|ed)?|heads?|tails?)\b/i],
+  ["bag", /\b(?:bags?|counters?)\b/i],
+];
+/** The words a question's picture shows about its setup: its title, its stage or axis labels, and a spinner or bag drawn as itself. */
+function visualWords(q: Pick<Level8Question, "chance8Visual" | "cave7Visual">) {
+  const v = q.chance8Visual;
+  const words = [q.cave7Visual?.title];
+  if (v) {
+    words.push(v.title);
+    if (v.kind === "spinner" || v.kind === "bag") words.push(v.kind);
+    if (v.kind === "tree") words.push(v.firstLabel, v.secondLabel);
+    if (v.kind === "grid") words.push(v.rowLabel, v.colLabel);
+    if (v.kind === "branchTree") words.push(...v.stages.map((stage) => stage.label));
   }
-  return first?.name;
+  return words.filter((word): word is string => typeof word === "string");
+}
+/**
+ * Every device a quiz question is set on (cards, dice, a spinner, coins or a bag), named in its prompt or in its picture.
+ * A weekly quiz never puts two questions that share a device in a row. Other questions (Venn diagrams, surveys) have none.
+ */
+export function chanceQuizSetup(q: Pick<Level8Question, "prompt" | "chance8Visual" | "cave7Visual">): string[] {
+  const text = [q.prompt, ...visualWords(q)].join(" ");
+  return SETUPS.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
 }
 /** Two coins tossed n times is one experiment: its expected count is asked once per quiz. */
 const twoCoinRun = (n: number) => `Two coins tossed ${n} times`;

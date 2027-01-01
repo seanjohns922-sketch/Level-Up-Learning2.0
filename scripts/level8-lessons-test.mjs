@@ -396,15 +396,37 @@ console.log("PASS: raised 3D points are never drawn on the z-axis line.");
   Math.random = realRandom;
 }
 console.log("PASS: practice never repeats a skill guide's worked example.");
-// Decisions of 31 Dec 2026. A quiz never asks two questions in a row on the same dice, spinner, cards, coins or bag;
+// Decisions of 31 Dec 2026. A quiz never asks two questions in a row that share a device (dice, a spinner, cards, coins
+// or a bag), whether the prompt names it, implies it ("the next roll") or only the picture names it ("Two spinners");
 // Starpath's Week 2 "Which test?" questions each have a different test as the answer; a move that keeps a measure
 // (the answer is the number in the question) is asked once per quiz.
 {
-  const { chanceQuizSetup } = await import("../data/activities/level8/chance.ts");
+  // The devices are read here from the question itself, not from the quiz's own helper, so the check cannot share its gaps.
+  const devices = {
+    cards: /\b(?:cards?|deck)\b/i,
+    dice: /\b(?:die|dice|rolls?|rolled)\b|\ban? [1-6] (?:has come|comes|came) up\b/i,
+    spinner: /\b(?:spinners?|spins?|spun)\b/i,
+    coins: /\b(?:coins?|toss(?:es|ed)?|heads?|tails?)\b/i,
+    bag: /\b(?:bags?|counters?)\b/i,
+  };
+  const pictureWords = (v) => (v ? [v.title, v.kind, v.firstLabel, v.secondLabel, v.rowLabel, v.colLabel, ...(v.stages ?? []).map((s) => s.label)] : []);
+  const devicesOf = (q) => {
+    const text = [q.prompt, q.cave7Visual?.title, ...pictureWords(q.chance8Visual)].filter((w) => typeof w === "string").join(" ");
+    return Object.keys(devices).filter((name) => devices[name].test(text));
+  };
+  assert.deepEqual(devicesOf({ prompt: "Which tree matches “spin a spinner with 4 sections, then toss a coin”?" }), ["spinner", "coins"]);
+  assert.deepEqual(devicesOf({ prompt: "How many outcomes on this tree have a total greater than 4?", chance8Visual: { kind: "tree", title: "Two spinners", firstLabel: "Spinner A", secondLabel: "Spinner B" } }), ["spinner"]);
+  assert.deepEqual(devicesOf({ prompt: "What is the experimental probability of exactly one head?", cave7Visual: { kind: "table", title: "Two-coin experiment" } }), ["coins"]);
+  assert.deepEqual(devicesOf({ prompt: "Is this statement true? “A 6 has come up three times in a row, so the next roll is less likely to be a 6.”" }), ["dice"]);
+  const attempts = [...Array(60).keys(), 1234567, 98765432, 1999999999];
   for (let week = 1; week < LEVEL8_WEEK_COUNTS.chance; week++)
-    for (let attempt = 0; attempt < 12; attempt++) {
-      const setups = level8Quiz("chance", week, attempt).map((q) => chanceQuizSetup(q.prompt));
-      setups.forEach((s, i) => assert(!s || s !== setups[i - 1], `chance w${week} attempt ${attempt}: two ${s} questions in a row`));
+    for (const attempt of attempts) {
+      const quiz = level8Quiz("chance", week, attempt), setups = quiz.map(devicesOf);
+      for (let i = 1; i < quiz.length; i++) {
+        const shared = setups[i].filter((d) => setups[i - 1].includes(d));
+        assert(!shared.length, `chance w${week} attempt ${attempt}: questions ${i} and ${i + 1} both use ${shared}: “${quiz[i - 1].prompt}” then “${quiz[i].prompt}”`);
+      }
+      quiz.forEach((q, i) => assert.equal(q.id, `y8-chance-w${week}-quiz-l${q.lessonTag}-${(i % 5) + 1}`, `chance w${week} attempt ${attempt}: question ids follow the lessons`));
     }
   const tests = new Set();
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -422,4 +444,4 @@ console.log("PASS: practice never repeats a skill guide's worked example.");
   for (let attempt = 0; attempt < 12; attempt++)
     assert(level8Quiz("number", 3, attempt).every((q) => q.number8Visual?.kind !== "cubes"), "the weekly quiz asks the cube question without its picture");
 }
-console.log("PASS: quiz setups never repeat in a row; Week 2 'Which test?' answers differ; one kept-measure question per quiz; cube picture in lessons only.");
+console.log("PASS: quiz questions in a row never share a device; Week 2 'Which test?' answers differ; one kept-measure question per quiz; cube picture in lessons only.");
