@@ -325,7 +325,7 @@ export function statisticaCases() {
       assert.deepEqual(outcome(dragged(symbols.map((n) => n * 2))), outcome(tapped(symbols)), `dragging ${symbols} symbols marks as tapping +`);
       checks++;
     }
-    assert.deepEqual(dragged([12, 5]), { correct: [], wrong: ['River: 6 symbols, Hill: 2.5 symbols'] }, 'a half symbol where a whole is needed is wrong');
+    assert.deepEqual(dragged([12, 5]), { correct: [], wrong: ['River: 6 symbols, Hill: 2 and a half symbols'] }, 'a half symbol where a whole is needed is wrong');
     // Tapping a symbol (or Enter) deals it to the chosen row.
     const c = statCard(PICTO, task, 4);
     for (let k = 0; k < 6; k++) c.find((props) => typeof props.onPlace === 'function' && /^Whole/.test(props.label)).props.onPlace(null);

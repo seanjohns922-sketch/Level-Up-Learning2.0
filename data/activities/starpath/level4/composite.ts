@@ -1,5 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { getL4Figure, getL4QuizFigure, figureSvg, type CompositeFigure } from "./composite-figures";
+import { getL4Figure, getL4QuizFigure, L4_QUIZ_FIGURES, figureSvg, type CompositeFigure } from "./composite-figures";
 import { getL4Object } from "./composite-objects";
 
 export type CompositeTask = Extract<PracticeTask, { kind: "starpathComposite" }>;
@@ -278,7 +278,10 @@ const BUILD_SIDES = ["left", "right"] as const;
 function figureCompare(round: number, targetNumber: number, pick: FigurePick = getL4Figure): CompositeTask {
   const fig = pick(round);
   const noun = fig.name.toLowerCase();
-  const dropped = fig.parts[round % fig.parts.length]!;
+  // The quiz-only set has six pictures, so a picture comes round again within one quiz: each time round
+  // it loses a different part, and the two rounds never ask the same question.
+  const quizSet = pick === getL4QuizFigure;
+  const dropped = fig.parts[(round + (quizSet ? Math.floor(round / L4_QUIZ_FIGURES.length) : 0)) % fig.parts.length]!;
   const lost = partPhrases(fig, dropped.label);
   const complete = figureSvg(fig, () => true);
   // The missing part leaves plain empty space (no outline), so the child has to notice what is gone.

@@ -78,7 +78,9 @@ function buildPartUnitsTask(): AreaTask {
   const halves = s.gridH;
   const area = s.area + halves / 2;
   const halfCells: Array<[number, number]> = Array.from({ length: halves }, (_, row) => [s.gridW, row]);
-  const opts = shuffle([area, area + 0.5, area - 0.5, s.area + halves]);
+  // Whole-square steps away, plus the slip of counting each half as a whole: a half-square answer always
+  // has other half-square choices beside it (never the only decimal).
+  const opts = shuffle([area, area + 1, area - 1, s.area + halves]);
   return {
     kind: "area",
     scene: "countSquares",

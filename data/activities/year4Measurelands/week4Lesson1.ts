@@ -129,7 +129,8 @@ const CURVED_EDGES: Array<{ shape: "leaf" | "pond"; name: string; who: string }>
 function buildCurvedEdgeTask(): RulerTask {
   const edge = CURVED_EDGES[randInt(CURVED_EDGES.length)]!;
   const len = randRange(11, 17) + (randInt(2) === 0 ? 0.5 : 0);
-  const options = shuffle([len - 0.5, len, len + 0.5]);
+  // A half-centimetre answer sits beside another half-centimetre choice, so it is never the only decimal.
+  const options = shuffle(len % 1 ? [len - 1, len, len + 0.5] : [len - 0.5, len, len + 1]);
   return {
     kind: "rulerMeasure",
     scene: "measure",

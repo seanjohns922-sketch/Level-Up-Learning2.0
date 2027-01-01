@@ -313,7 +313,11 @@ const measurementFieldRule: Rule = (task, _item, draw) => {
   if (task.kind === "area" && /^(arrayArea|calcArea|calcDims|chooseArea|predictArray|spotMistake)$/.test(scene)) {
     add("area-grid", `${text(task.gridW)} × ${text(task.gridH)}`, product(task.gridW, task.gridH), [task.answerValue, task.correctNumber]);
   }
-  if (task.kind === "area" && scene === "countSquares" && Array.isArray(task.cells)) add("area-cells", `${task.cells.length} drawn squares`, task.cells.length, [task.correctNumber, task.answerValue]);
+  if (task.kind === "area" && scene === "countSquares" && Array.isArray(task.cells)) {
+    // Half squares (Level 4 part units) count as one half each.
+    const halves = Array.isArray(task.halfCells) ? task.halfCells.length : 0;
+    add("area-cells", halves ? `${task.cells.length} drawn squares and ${halves} half squares` : `${task.cells.length} drawn squares`, task.cells.length + halves / 2, [task.correctNumber, task.answerValue]);
+  }
   const compareItems = Array.isArray(task.compareItems) ? task.compareItems.filter(isItem) : [];
   if (/^(howMuchMore|howMuchLonger|difference)$/.test(scene) && compareItems.length === 2 && compareItems[0]!.unit === compareItems[1]!.unit) {
     const [a, b] = compareItems.map((entry) => num(entry.value));
