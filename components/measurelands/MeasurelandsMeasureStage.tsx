@@ -8,6 +8,7 @@ import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { MEASURE_ANSWER_HINT, balanceTilt, measurePlaceHint, type MeasureAxis } from "@/lib/measurelands-ground-scenes";
+import { useLessonLevel } from "@/lib/level1-look";
 import { addUnitsHint, type AddUnitsKind } from "@/lib/measurelands-level1-hands-on";
 import { useQuizPicks } from "@/lib/quiz-picks";
 
@@ -300,6 +301,9 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bu
   const done = count >= target;
   const hint = addUnitsHint(kind, count, target, objectLabel);
   const answers = options ?? [];
+  // A Level 2 lesson's counted cubes or cups: once the units match, the typed count sits beside the scene,
+  // so its box, Check and Next stay on an iPad screen (a tall container with 30 or more cups ran past it).
+  const typedBeside = useLessonLevel() === 2 && !quiz && done && answers.length > 0 && (kind === "cube" || kind === "cup");
   useEffect(() => {
     if (!done) return;
     const timer = setTimeout(() => setAnswersLive(true), LAST_UNIT_TAP_GUARD_MS);
@@ -323,7 +327,7 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bu
     window.setTimeout(onCorrect, 650);
   };
 
-  return <div data-add-units={kind} data-add-units-count={count} data-add-units-done={done ? "true" : "false"} className="space-y-4">
+  return <div data-add-units={kind} data-add-units-count={count} data-add-units-done={done ? "true" : "false"} className={typedBeside ? "grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_320px]" : "space-y-4"}>
     <div className="relative rounded-[26px] border-4 border-[#d6b86c] bg-[#fff5dc] p-4">
       {renderScene(count, done)}
       <div className="mt-3 flex flex-wrap items-center justify-center gap-3">

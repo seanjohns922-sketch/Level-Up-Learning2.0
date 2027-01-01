@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   resetY2MeasurelandsLessonSessionState,
   resolveY2MeasurelandsLessonTask,
@@ -303,5 +304,17 @@ for (let draw = 0; draw < 200; draw += 1) {
   for (const task of buildY2MeasurelandsWeek5QuizTasks() as unknown as FractionTask[]) assertFractionItem(task, `Week 5 quiz draw ${draw + 1}`);
 }
 assert(unequalItems > 0 && fractionItems > unequalItems, "No Week 5 Lesson 3 fraction items were checked.");
+
+// Week 2 and Week 3 count cards (must-fix 3a): after a right typed count, Next Question sat at 882 / 924 on a
+// 1180 x 820 screen. The answer message moves to the lesson bar, Next is pinned on screen, and a lesson's typed
+// count sits beside the scales or cups once they match.
+{
+  const runner = readFileSync("components/PracticeRunner.tsx", "utf8");
+  const stage = readFileSync("components/measurelands/MeasurelandsMeasureStage.tsx", "utf8");
+  assert.match(runner, /const level2MeasureCount = isMeasurement && levelNumber === 2 && \(task\.kind === "massMeasure" \|\| task\.kind === "capacityMeasure"\);/, "Level 2 count cards must put the answer message in the lesson bar.");
+  assert.match(runner, /const statusInBar = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\) \|\| level2MeasureCount;/, "Level 2 count cards must pin Next Question on screen.");
+  assert.match(stage, /const typedBeside = useLessonLevel\(\) === 2 && !quiz && done && answers\.length > 0 && \(kind === "cube" \|\| kind === "cup"\);/, "A Level 2 lesson's typed count must sit beside the matched cubes or cups.");
+  assert.match(stage, /className=\{typedBeside \? "grid items-center gap-4 md:grid-cols-\[minmax\(0,1fr\)_320px\]" : "space-y-4"\}/, "The typed count's beside layout must stay two columns.");
+}
 
 console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats in ${QUIZ_DRAWS} draws each, clock answers in ${readClockAnswerSlots.size} slots; ${guideCounts} guide counts match the lessons; ${fractionItems} Week 5 fraction items (${unequalItems} unequal wholes) never shade a choice.`);

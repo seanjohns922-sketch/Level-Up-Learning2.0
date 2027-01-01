@@ -525,7 +525,7 @@ for (let round = 0; round < 24; round += 1) {
   const ruler = readFileSync("components/measurelands/MeasurelandsRulerCard.tsx", "utf8");
   const runner = readFileSync("components/PracticeRunner.tsx", "utf8");
   const fits: Array<[boolean, string]> = [
-    [/const statusInBar = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\);/.test(runner) && /const nextRowClass = statusInBar \? "sticky bottom-3/.test(runner),
+    [/const statusInBar = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\) \|\| level2MeasureCount;/.test(runner) && /const nextRowClass = statusInBar \? "sticky bottom-3/.test(runner),
       "Level 4 Measurelands lessons must show the answer message in the bar and pin Next Question on screen"],
     [/const gridMaxHeight = level === 4 && !testMode \? 280 : undefined;/.test(area) && /outline size=\{330\} maxHeight=\{gridMaxHeight\}/.test(area)
       && /style=\{\{ maxWidth: maxHeight \? Math\.min\(maxWidth, Math\.floor\(\(w \* maxHeight\) \/ h\)\) : maxWidth \}\}/.test(area),

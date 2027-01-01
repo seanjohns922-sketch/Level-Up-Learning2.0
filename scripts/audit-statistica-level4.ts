@@ -213,7 +213,7 @@ check(sawVariation, "Level 4 must use variation tasks");
 // The two-group and "which statement" cards are tall: after Check, the answer message sits in the lesson
 // bar and Next Question is pinned to the screen's bottom, so Next stays on a 1180 x 820 screen.
 const runner = readFileSync("components/PracticeRunner.tsx", "utf8");
-check(/const statusInBar = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\);/.test(runner) && /const nextRowClass = statusInBar \? "sticky bottom-3/.test(runner),
+check(/const statusInBar = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\) \|\| level2MeasureCount;/.test(runner) && /const nextRowClass = statusInBar \? "sticky bottom-3/.test(runner),
   "Level 4 Statistica lessons must show the answer message in the bar and pin Next Question on screen");
 
 console.log("\nStatistica Level 4 activity coverage");

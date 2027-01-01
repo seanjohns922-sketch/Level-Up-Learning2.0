@@ -1145,8 +1145,11 @@ export function PracticeRunner({
   // Level 4 Statistica graphs carry a title (L4-ST-03) and its two-group and "which statement" cards are
   // tall, as are Level 4 Measurelands rulers, thermometers and grids, so the answer message moves to the bar
   // there too and Next stays on an iPad screen after a right answer.
-  const statusInBar = groundOrLevel1 || ((isStatistics || isMeasurement) && levelNumber === 4);
-  // Ground, Level 1 and Level 4 Statistica and Measurelands: Next Question stays pinned to the bottom of the
+  // Level 2 Measurelands "count the weights / cups" cards (balance scales, a row of cups, then the typed count)
+  // are as tall: there too the answer message moves to the bar and Next stays on screen after a right answer.
+  const level2MeasureCount = isMeasurement && levelNumber === 2 && (task.kind === "massMeasure" || task.kind === "capacityMeasure");
+  const statusInBar = groundOrLevel1 || ((isStatistics || isMeasurement) && levelNumber === 4) || level2MeasureCount;
+  // Ground, Level 1, Level 4 Statistica and Measurelands and the Level 2 count cards: Next Question stays pinned to the bottom of the
   // screen when a tall question runs past an iPad's landscape screen, so the child never has to scroll to move on.
   const nextRowClass = statusInBar ? "sticky bottom-3 z-30 mt-3 flex justify-end" : "mt-5 flex justify-end";
   const statusPill = status !== "idle" && !awaitingWrongNext ? (
