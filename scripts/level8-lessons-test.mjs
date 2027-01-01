@@ -474,3 +474,35 @@ console.log("PASS: Mia's and Kai's conjecture tests stay in the graph lab's wind
   assert(all > 800 && yes / all > 0.45 && yes / all < 0.55, `the bracket substitution check is Yes in ${yes} of ${all} quiz questions`);
   console.log(`PASS: the Week 4 bracket substitution check is Yes in ${yes} of ${all} quiz questions (${((100 * yes) / all).toFixed(1)}%).`);
 }
+// Starpath Week 9 Lesson 2: the faulty-rule counterexample lists every side in its prompt, so the weekly quiz asks it
+// without the lesson's four-triangle picture (help, and taller than the screen); the lesson keeps the picture.
+{
+  const faulty = (q) => /^A faulty rule only checks/.test(q.prompt);
+  const lesson = [...Array(300).keys()].map((seed) => level8Question("space", 9, 2, seed)).filter(faulty);
+  assert(lesson.length && lesson.every((q) => q.space8Visual), "the lesson draws the faulty-rule triangles");
+  const quiz = [...Array(30).keys()].flatMap((attempt) => level8Quiz("space", 9, attempt)).filter(faulty);
+  assert(quiz.length && quiz.every((q) => !q.space8Visual), "the weekly quiz asks the faulty-rule question without its picture");
+}
+console.log("PASS: the Week 9 faulty-rule question has its picture in lessons only.");
+// Measurelands Week 2: a weekly quiz keeps only what an estimate-an-area question needs. The strip questions keep their
+// table of lengths without the labelled picture; the grid question, whose prompt gives both counts, keeps its picture
+// without the count table. Lessons keep both.
+{
+  const kind = (p) => (/^A (?:pond|lake) is measured with/.test(p) ? "strips" : /^An outline on a grid covers/.test(p) ? "grid" : null);
+  const seen = { strips: 0, grid: 0 };
+  for (let attempt = 0; attempt < 30; attempt++)
+    for (const q of level8Quiz("measurement", 2, attempt)) {
+      const k = kind(q.prompt);
+      if (!k) continue;
+      seen[k]++;
+      if (k === "strips") assert(q.cave7Visual && !q.measurement8Visual, `quiz strips question keeps only its table: ${q.prompt}`);
+      else assert(q.measurement8Visual && !q.cave7Visual, `quiz grid question keeps only its picture: ${q.prompt}`);
+    }
+  assert(seen.strips && seen.grid, "Week 2 quizzes ask the strip and grid questions");
+  for (const lesson of [1, 2])
+    for (let seed = 0; seed < 400; seed++) {
+      const q = level8Question("measurement", 2, lesson, seed * 7919 + 3);
+      if (kind(q.prompt)) assert(q.cave7Visual && q.measurement8Visual, `the lesson keeps the picture and the table: ${q.prompt}`);
+    }
+}
+console.log("PASS: Measurelands Week 2 quizzes keep only the table (strips) or the picture (grid); lessons keep both.");
