@@ -219,7 +219,9 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
   const sizes = commonTileSizes(shapes, 220, 180);
   // A Level 4 weekly quiz takes the whole order as one answer (as the length order does): no tap is
   // marked, and the last tap records it.
-  const quizOrder = useQuizPicks() && useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL;
+  const quiz = useQuizPicks();
+  const level = useLessonLevel();
+  const quizOrder = quiz && level === MEASURELANDS_L4_HANDS_ON_LEVEL;
   const tap = (label: string) => {
     if (quizOrder) {
       if (tapped.includes(label)) return;
