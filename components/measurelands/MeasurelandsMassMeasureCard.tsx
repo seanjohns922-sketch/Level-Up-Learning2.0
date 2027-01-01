@@ -5,7 +5,7 @@ import { Compass, Check, Scale } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { useEarlyHandsOn, useLessonLevel, useLevel1Look, useLevel1Pick } from "@/lib/level1-look";
-import { useKeptQuizWork, useLevelOneQuiz } from "@/lib/quiz-picks";
+import { useKeptQuizWork, useLevel2ScreenFit, useLevelOneQuiz } from "@/lib/quiz-picks";
 import { savedOrder } from "@/lib/sort-placement";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
@@ -14,6 +14,7 @@ import { balanceTilt } from "@/lib/measurelands-ground-scenes";
 import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { useSvgIds } from "@/lib/svg-ids";
 
 /** The intro helper's words when a lesson gives none of its own (task.introLines). */
 const DEFAULT_INTRO_LINES = ["Now we can measure mass with balance cubes.", "Using the same cube each time keeps it fair. More cubes means greater mass."];
@@ -22,25 +23,26 @@ type MassTask = Extract<PracticeTask, { kind: "massMeasure" }>;
 
 /* ── The Level 1 mass unit: a brass/stone balance cube ── */
 function BalanceCube({ size = 30 }: { size?: number }) {
+  const svg = useSvgIds();
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
       <defs>
-        <linearGradient id="cube-top" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={svg.id("cube-top")} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#f3dd9b" />
           <stop offset="100%" stopColor="#dcb863" />
         </linearGradient>
-        <linearGradient id="cube-left" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={svg.id("cube-left")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#9c7a35" />
           <stop offset="100%" stopColor="#7c5f25" />
         </linearGradient>
-        <linearGradient id="cube-right" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={svg.id("cube-right")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#c19a45" />
           <stop offset="100%" stopColor="#9c7a35" />
         </linearGradient>
       </defs>
-      <path d="M24 6l16 9-16 9-16-9Z" fill="url(#cube-top)" stroke="#5f4715" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M8 15l16 9v16l-16-9Z" fill="url(#cube-left)" stroke="#5f4715" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M40 15l-16 9v16l16-9Z" fill="url(#cube-right)" stroke="#5f4715" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M24 6l16 9-16 9-16-9Z" fill={svg.url("cube-top")} stroke="#5f4715" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M8 15l16 9v16l-16-9Z" fill={svg.url("cube-left")} stroke="#5f4715" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M40 15l-16 9v16l16-9Z" fill={svg.url("cube-right")} stroke="#5f4715" strokeWidth="1.4" strokeLinejoin="round" />
       {/* rivet on the top face — reads as a weight */}
       <circle cx="24" cy="15" r="2.4" fill="#fff3cf" stroke="#8a6a22" strokeWidth="1" />
     </svg>
@@ -50,24 +52,25 @@ function BalanceCube({ size = 30 }: { size?: number }) {
 /* ── Level 1 balance: a level brass beam, with both pans hanging from it ── */
 function BrassBalance() {
   const pans = [118, 442];
+  const svg = useSvgIds();
   return (
     <svg viewBox="0 0 560 330" className="block h-auto w-full" aria-hidden>
       <defs>
-        <linearGradient id="l1-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4d58d" /><stop offset="0.55" stopColor="#d9a441" /><stop offset="1" stopColor="#9c6d1f" /></linearGradient>
-        <linearGradient id="l1-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9a6a3a" /><stop offset="1" stopColor="#5e3a1c" /></linearGradient>
+        <linearGradient id={svg.id("l1-brass")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4d58d" /><stop offset="0.55" stopColor="#d9a441" /><stop offset="1" stopColor="#9c6d1f" /></linearGradient>
+        <linearGradient id={svg.id("l1-wood")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9a6a3a" /><stop offset="1" stopColor="#5e3a1c" /></linearGradient>
       </defs>
-      <path d="M176 306h208l18 20H158z" fill="url(#l1-wood)" />
+      <path d="M176 306h208l18 20H158z" fill={svg.url("l1-wood")} />
       <rect x="150" y="322" width="260" height="8" rx="4" fill="#4a2c14" />
-      <path d="M270 60h20l10 248h-40z" fill="url(#l1-brass)" />
-      <rect x="110" y="56" width="340" height="16" rx="8" fill="url(#l1-brass)" />
-      <circle cx="280" cy="62" r="20" fill="url(#l1-brass)" stroke="#8a6a35" strokeWidth="3" />
+      <path d="M270 60h20l10 248h-40z" fill={svg.url("l1-brass")} />
+      <rect x="110" y="56" width="340" height="16" rx="8" fill={svg.url("l1-brass")} />
+      <circle cx="280" cy="62" r="20" fill={svg.url("l1-brass")} stroke="#8a6a35" strokeWidth="3" />
       <path d="M280 8l9 38h-18z" fill="#c0392b" />
       <circle cx="280" cy="62" r="6" fill="#6a4a16" />
       {pans.map((x) => (
         <g key={x}>
           <path d={`M${x} 66L${x - 66} 190M${x} 66L${x + 66} 190`} stroke="#8a6a35" strokeWidth="2.5" />
-          <circle cx={x} cy="66" r="6" fill="url(#l1-brass)" />
-          <path d={`M${x - 78} 190h156c-6 26-40 34-78 34s-72-8-78-34z`} fill="url(#l1-brass)" />
+          <circle cx={x} cy="66" r="6" fill={svg.url("l1-brass")} />
+          <path d={`M${x - 78} 190h156c-6 26-40 34-78 34s-72-8-78-34z`} fill={svg.url("l1-brass")} />
           <ellipse cx={x} cy="190" rx="78" ry="8" fill="#f6dc9c" />
         </g>
       ))}
@@ -355,8 +358,10 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
   const [locked, setLocked] = useState(() => keep && expected.length > 0 && picked.length === expected.length);
   const handsOn = useEarlyHandsOn();
   const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
-  // A Level 2 lesson's four scales sit in one row, so the fourth is not pushed below an iPad screen.
-  const fourInRow = useLessonLevel() === 2 && !assessmentMode && items.length === 4;
+  // A Level 2 lesson or weekly quiz: four scales sit in one row, so the fourth is not pushed below an iPad
+  // screen, and three are drawn a little smaller, so Next stays on it too.
+  const level2Fit = useLevel2ScreenFit(assessmentMode);
+  const fourInRow = level2Fit && items.length === 4;
 
   function pick(id: string) {
     if (locked || picked.includes(id)) return;
@@ -406,7 +411,9 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
               {chosen ? (
                 <div className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{step + 1}</div>
               ) : null}
-              <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount={showCount} compact />
+              <div className={level2Fit ? "mx-auto max-w-[290px]" : undefined}>
+                <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount={showCount} compact />
+              </div>
             </OrderPiece>
           );
         })}
@@ -420,10 +427,10 @@ function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
   const pick = useLevel1Pick();
   const items = task.items ?? [];
   const showCount = !assessmentMode;
-  // Level 1, and a Level 2 lesson, on a wide screen: the scale to match sits beside the choices, so all of
-  // them fit on an iPad.
-  const level = useLessonLevel();
-  const beside = level === 1 || (level === 2 && !assessmentMode);
+  // Level 1, and a Level 2 lesson or weekly quiz, on a wide screen: the scale to match sits beside the
+  // choices, so all of them fit on an iPad.
+  const level2Fit = useLevel2ScreenFit(assessmentMode);
+  const beside = useLessonLevel() === 1 || level2Fit;
   const target = task.target ? (
     <div className="rounded-[24px] border border-[rgba(167,139,250,0.35)] bg-[rgba(109,40,217,0.06)] p-3">
       <div className="mb-1 text-center text-xs font-black uppercase tracking-[0.16em] text-[#5b21b6]">Match this mass</div>
@@ -584,8 +591,9 @@ function ScalePair({ items }: { items: NonNullable<MassTask["items"]> }) {
 function ReasonScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const pick = useLevel1Pick();
   const items = task.items ?? [];
-  // A Level 2 lesson: the reasons sit beside the two scales, so the last reason and Next stay on an iPad screen.
-  const reasonsBeside = useLessonLevel() === 2 && !assessmentMode;
+  // A Level 2 lesson or weekly quiz: the reasons sit beside the two scales, so the last reason and Next stay
+  // on an iPad screen.
+  const reasonsBeside = useLevel2ScreenFit(assessmentMode);
   const scales = <ScalePair items={items} />;
   const reasons = (
     <div className="grid grid-cols-1 gap-3">
@@ -613,8 +621,9 @@ function ReasonScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassT
 function DifferenceScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const pick = useLevel1Pick();
   const items = task.items ?? [];
-  // A Level 2 lesson: the typed box sits beside the two scales, so its Check and Next stay on an iPad screen.
-  const typedBeside = useLessonLevel() === 2 && !assessmentMode;
+  // A Level 2 lesson or weekly quiz: the typed box sits beside the two scales, so its Check and Next stay on
+  // an iPad screen.
+  const typedBeside = useLevel2ScreenFit(assessmentMode);
   const scales = <ScalePair items={items} />;
   const answer = (
     <Level2TypedCount label="How many more cubes?" unit="cubes" answer={task.correctAnswer ?? 0} onCorrect={onCorrect} onWrong={onWrong}>

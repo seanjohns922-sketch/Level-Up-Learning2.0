@@ -8,12 +8,13 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { Level2TypedCount } from "@/components/measurelands/MeasureTypedNumber";
 import { useEarlyHandsOn, useLessonLevel, useLevel1Pick } from "@/lib/level1-look";
-import { useKeptQuizWork, useLevelOneQuiz } from "@/lib/quiz-picks";
+import { useKeptQuizWork, useLevel2ScreenFit, useLevelOneQuiz } from "@/lib/quiz-picks";
 import { savedOrder } from "@/lib/sort-placement";
 import { addUnitsKind, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { ContainerWater } from "@/components/measurelands/ContainerWater";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { useSvgIds } from "@/lib/svg-ids";
 
 /** The intro helper's words when a lesson gives none of its own (task.introLines). */
 const DEFAULT_INTRO_LINES = ["Now we can measure how much a container holds.", "Fill it with the same cup each time, then count the cups. More cups means it holds more."];
@@ -25,15 +26,16 @@ const MEASURING_JUG_IMAGE_SRC = "/images/measurelands/containers-3d/measuring-ju
 const BUCKET_IMAGE_SRC = "/images/measurelands/containers-3d/bucket.png";
 
 function SpoonUnit({ size = 30 }: { size?: number }) {
+  const svg = useSvgIds();
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
       <defs>
-        <linearGradient id="spoon-bowl" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={svg.id("spoon-bowl")} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#fff7db" />
           <stop offset="100%" stopColor="#d4b06b" />
         </linearGradient>
       </defs>
-      <ellipse cx="16" cy="16" rx="10" ry="8" fill="url(#spoon-bowl)" stroke="#8a6121" strokeWidth="2" />
+      <ellipse cx="16" cy="16" rx="10" ry="8" fill={svg.url("spoon-bowl")} stroke="#8a6121" strokeWidth="2" />
       <path d="M22 18 L39 35" stroke="#8a6121" strokeWidth="4" strokeLinecap="round" />
     </svg>
   );
@@ -41,10 +43,11 @@ function SpoonUnit({ size = 30 }: { size?: number }) {
 
 /* ── The Level 1 capacity unit: a measuring cup with water ── */
 function CupUnit({ size = 30 }: { size?: number }) {
+  const svg = useSvgIds();
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
       <defs>
-        <linearGradient id="cup-water" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={svg.id("cup-water")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#7fd3f2" />
           <stop offset="100%" stopColor="#3f93bd" />
         </linearGradient>
@@ -52,7 +55,7 @@ function CupUnit({ size = 30 }: { size?: number }) {
       {/* cup body (tapered) */}
       <path d="M13 14 H35 L32 40 a2 2 0 0 1 -2 2 H18 a2 2 0 0 1 -2 -2 Z" fill="#fffaf0" stroke="#2c6a8c" strokeWidth="2" strokeLinejoin="round" />
       {/* water */}
-      <path d="M14.4 19 H33.6 L31.6 36 a2 2 0 0 1 -2 1.8 H18.4 a2 2 0 0 1 -2 -1.8 Z" fill="url(#cup-water)" />
+      <path d="M14.4 19 H33.6 L31.6 36 a2 2 0 0 1 -2 1.8 H18.4 a2 2 0 0 1 -2 -1.8 Z" fill={svg.url("cup-water")} />
       {/* rim */}
       <rect x="11" y="11" width="26" height="5" rx="2.5" fill="#e7d6a6" stroke="#2c6a8c" strokeWidth="2" />
       {/* handle */}
@@ -371,9 +374,9 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
   const [locked, setLocked] = useState(() => keep && expected.length > 0 && picked.length === expected.length);
   const handsOn = useEarlyHandsOn();
   const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
-  // A Level 2 lesson draws its containers narrow (smaller pictures and cups), and four or five sit in one row,
-  // so a bathtub's 40 cups or the last container are not pushed below an iPad screen.
-  const narrow = useLessonLevel() === 2 && !assessmentMode;
+  // A Level 2 lesson or weekly quiz draws its containers narrow (smaller pictures and cups), and four or five
+  // sit in one row, so a bathtub's 40 cups or the last container are not pushed below an iPad screen.
+  const narrow = useLevel2ScreenFit(assessmentMode);
   const rowClass = !narrow ? "" : items.length === 4 ? "lg:grid-cols-4" : items.length === 5 ? "lg:grid-cols-5" : "";
   const orderHint = task.prompt.toLowerCase().includes("greatest to least")
     ? "Tap the containers from greatest to least capacity."

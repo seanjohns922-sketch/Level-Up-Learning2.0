@@ -301,9 +301,10 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bu
   const done = count >= target;
   const hint = addUnitsHint(kind, count, target, objectLabel);
   const answers = options ?? [];
-  // A Level 2 lesson's counted cubes or cups: once the units match, the typed count sits beside the scene,
-  // so its box, Check and Next stay on an iPad screen (a tall container with 30 or more cups ran past it).
-  const typedBeside = useLessonLevel() === 2 && !quiz && done && answers.length > 0 && (kind === "cube" || kind === "cup");
+  // A Level 2 lesson's or weekly quiz's counted cubes or cups: the cube or cup box, then the typed count once
+  // the units match, sit beside the scene, so the box, Check and Next stay on an iPad screen (a tall
+  // container with 30 or more cups ran past it).
+  const beside = useLessonLevel() === 2 && answers.length > 0 && (kind === "cube" || kind === "cup");
   useEffect(() => {
     if (!done) return;
     const timer = setTimeout(() => setAnswersLive(true), LAST_UNIT_TAP_GUARD_MS);
@@ -327,7 +328,7 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bu
     window.setTimeout(onCorrect, 650);
   };
 
-  return <div data-add-units={kind} data-add-units-count={count} data-add-units-done={done ? "true" : "false"} className={typedBeside ? "grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_320px]" : "space-y-4"}>
+  return <div data-add-units={kind} data-add-units-count={count} data-add-units-done={done ? "true" : "false"} className={beside ? "grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_320px]" : "space-y-4"}>
     <div className="relative rounded-[26px] border-4 border-[#d6b86c] bg-[#fff5dc] p-4">
       {renderScene(count, done)}
       <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
@@ -343,7 +344,7 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bu
         {value}
       </button>)}
       </div>
-    </Level2TypedCount> : null) : <div className="flex items-center justify-center gap-4 rounded-[22px] border-[3px] border-[#ead6a8] bg-white px-4 py-3">
+    </Level2TypedCount> : null) : <div className={`flex items-center justify-center gap-4 rounded-[22px] border-[3px] border-[#ead6a8] bg-white px-4 py-3 ${beside ? "flex-col text-center" : ""}`}>
       <span className="text-base font-black uppercase tracking-[0.12em] text-[#5f4725]">{unitName} box</span>
       <DragPiece label={`Drag a ${unitName}`} accepts={(spot) => spot === ADD_UNIT_TARGET} onPlace={add(1)}
         className="flex h-[84px] w-[84px] items-center justify-center rounded-2xl border-[3px] border-dashed border-[#d6b86c] bg-[#fffaf0] shadow-[0_8px_18px_rgba(180,120,20,0.15)]">

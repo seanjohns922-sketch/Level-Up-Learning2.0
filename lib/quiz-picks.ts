@@ -13,6 +13,16 @@ export function useLevelOneQuiz(): boolean {
   return useLessonLevel() === 1 && quiz;
 }
 
+/**
+ * True in a Level 2 lesson or weekly quiz: the mass and capacity cards set their scales and containers in
+ * one row, and the typed box or reasons beside them, so every choice and Next fit an iPad screen.
+ * Pre-tests and post-tests keep their layout.
+ */
+export function useLevel2ScreenFit(assessmentMode: boolean): boolean {
+  const quiz = useQuizPicks();
+  return useLessonLevel() === 2 && (!assessmentMode || quiz);
+}
+
 /** True inside a Ground weekly quiz (Ground sets no lesson level), where a card keeps the child's order. */
 export function useGroundQuiz(): boolean {
   const quiz = useQuizPicks();

@@ -433,38 +433,53 @@ function MeasureUnitScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorr
 }
 
 function SameObjectScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: () => void }) {
+  // Level 2 on a wide screen: the object and the reasons sit beside the three measurements, so the last reason
+  // and Next stay on an iPad screen.
+  const beside = useLessonLevel() === 2;
+  const object = task.object ? <ObjectCard object={task.object} big={false} /> : null;
+  const rows = (
+    <div className="grid gap-3">
+      {(task.measurementRows ?? []).map((row) => (
+        <div key={row.id} className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-white p-3">
+          <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#7c4a12]">
+            {row.count} {row.unitLabel}
+          </div>
+          <UnitStrip
+            count={row.count}
+            label={row.unitLabel}
+            iconKey={row.unitIconKey}
+            imageSrc={row.unitImageSrc}
+            totalBaseUnits={task.objectLengthUnits}
+          />
+        </div>
+      ))}
+    </div>
+  );
+  const reasons = (
+    <div className={`grid grid-cols-1 gap-3 ${beside ? "" : "sm:grid-cols-3"}`}>
+      {(task.reasonOptions ?? []).map((value) => (
+        <button
+          key={value}
+          type="button"
+          onClick={() => (value === task.correctReason ? onCorrect() : onWrong())}
+          className={`relative flex items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-base font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${beside ? "min-h-[64px] pr-9" : "min-h-[72px]"}`}
+        >
+          <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>
+          {value}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <Shell badge={task.badgeLabel ?? "Same Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      {task.object ? <ObjectCard object={task.object} big={false} /> : null}
-      <div className="grid gap-3">
-        {(task.measurementRows ?? []).map((row) => (
-          <div key={row.id} className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-white p-3">
-            <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#7c4a12]">
-              {row.count} {row.unitLabel}
-            </div>
-            <UnitStrip
-              count={row.count}
-              label={row.unitLabel}
-              iconKey={row.unitIconKey}
-              imageSrc={row.unitImageSrc}
-              totalBaseUnits={task.objectLengthUnits}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {(task.reasonOptions ?? []).map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => (value === task.correctReason ? onCorrect() : onWrong())}
-            className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-base font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
-          >
-            <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>
-            {value}
-          </button>
-        ))}
-      </div>
+      {beside ? (
+        <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+          {rows}
+          <div className="space-y-3">{object}{reasons}</div>
+        </div>
+      ) : (
+        <>{object}{rows}{reasons}</>
+      )}
     </Shell>
   );
 }

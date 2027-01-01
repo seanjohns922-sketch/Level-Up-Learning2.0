@@ -316,8 +316,9 @@ assert(unequalItems > 0 && fractionItems > unequalItems, "No Week 5 Lesson 3 fra
   assert.match(runner, /const pinNext = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\) \|\| level2MeasureCount;/, "Level 2 count cards must pin Next Question on screen.");
   assert.match(runner, /const statusInBar = pinNext \|\| level2MeasureCard \|\| level3Ruler;/, "Every Level 2 mass and capacity card must put the answer message in the lesson bar, so Next stays on screen after a right answer.");
   assert.match(runner, /const nextRowClass = pinNext \? "sticky bottom-3/, "Only pinned cards may make Next Question sticky.");
-  assert.match(stage, /const typedBeside = useLessonLevel\(\) === 2 && !quiz && done && answers\.length > 0 && \(kind === "cube" \|\| kind === "cup"\);/, "A Level 2 lesson's typed count must sit beside the matched cubes or cups.");
-  assert.match(stage, /className=\{typedBeside \? "grid items-center gap-4 md:grid-cols-\[minmax\(0,1fr\)_320px\]" : "space-y-4"\}/, "The typed count's beside layout must stay two columns.");
+  assert.match(stage, /const beside = useLessonLevel\(\) === 2 && answers\.length > 0 && \(kind === "cube" \|\| kind === "cup"\);/, "A Level 2 lesson's or weekly quiz's cube or cup box, then its typed count, must sit beside the cubes or cups.");
+  assert.match(stage, /className=\{beside \? "grid items-center gap-4 md:grid-cols-\[minmax\(0,1fr\)_320px\]" : "space-y-4"\}/, "The typed count's beside layout must stay two columns.");
+  assert.match(stage, /border-\[#ead6a8\] bg-white px-4 py-3 \$\{beside \? "flex-col text-center" : ""\}/, "Beside the scene, the cube or cup box must stack upright.");
 }
 
 // Week 2 and Week 3 mass and capacity choice cards (must-fix 4a): on a 1180 x 820 screen the "same mass" choices
@@ -328,18 +329,46 @@ assert(unequalItems > 0 && fractionItems > unequalItems, "No Week 5 Lesson 3 fra
   const mass = readFileSync("components/measurelands/MeasurelandsMassMeasureCard.tsx", "utf8");
   const capacity = readFileSync("components/measurelands/MeasurelandsCapacityMeasureCard.tsx", "utf8");
   const replay = readFileSync("components/show-me-why/ReplayStage.tsx", "utf8");
-  assert.match(mass, /const beside = level === 1 \|\| \(level === 2 && !assessmentMode\);/, "A Level 2 lesson's scale to match must sit beside the same-mass choices.");
-  assert.match(mass, /const fourInRow = useLessonLevel\(\) === 2 && !assessmentMode && items\.length === 4;/, "A Level 2 lesson's four scales to order must sit in one row.");
+  assert.match(mass, /const beside = useLessonLevel\(\) === 1 \|\| level2Fit;/, "A Level 2 lesson's scale to match must sit beside the same-mass choices.");
+  assert.match(mass, /const fourInRow = level2Fit && items\.length === 4;/, "A Level 2 lesson's four scales to order must sit in one row.");
   assert.match(mass, /className=\{`grid gap-3 sm:grid-cols-3 \$\{fourInRow \? "lg:grid-cols-4" : ""\}`\}/, "The four-scale row must be four columns.");
-  assert.match(mass, /const typedBeside = useLessonLevel\(\) === 2 && !assessmentMode;\n/, "A Level 2 lesson's \"how many more cubes\" box must sit beside the scales.");
-  assert.match(mass, /const reasonsBeside = useLessonLevel\(\) === 2 && !assessmentMode;/, "A Level 2 lesson's \"Prove it\" reasons must sit beside the scales.");
+  assert.match(mass, /const typedBeside = useLevel2ScreenFit\(assessmentMode\);\n/, "A Level 2 lesson's \"how many more cubes\" box must sit beside the scales.");
+  assert.match(mass, /const reasonsBeside = useLevel2ScreenFit\(assessmentMode\);/, "A Level 2 lesson's \"Prove it\" reasons must sit beside the scales.");
   assert.match(mass, /<DifferenceScene task=\{task\} onCorrect=\{onCorrect\} onWrong=\{onWrong\} assessmentMode=\{assessmentMode\} \/>/, "The difference card must know a quiz from a lesson.");
   assert.match(mass, /<ReasonScene task=\{task\} onCorrect=\{onCorrect\} onWrong=\{onWrong\} assessmentMode=\{assessmentMode\} \/>/, "The reason card must know a quiz from a lesson.");
-  assert.match(capacity, /const narrow = useLessonLevel\(\) === 2 && !assessmentMode;/, "A Level 2 lesson's containers to order must be drawn narrow.");
+  assert.match(capacity, /const narrow = useLevel2ScreenFit\(assessmentMode\);/, "A Level 2 lesson's containers to order must be drawn narrow.");
   assert.match(capacity, /const rowClass = !narrow \? "" : items\.length === 4 \? "lg:grid-cols-4" : items\.length === 5 \? "lg:grid-cols-5" : "";/, "A Level 2 lesson's four or five containers must sit in one row.");
   assert.match(capacity, /const objH = narrow \? 48 : compact \? 64 : 88;/, "Narrow containers must draw a smaller picture.");
   assert.match(capacity, /const cupSize = narrow \? 16 : compact \? 24 : 30;/, "Narrow containers must draw smaller cups.");
   assert.match(replay, /const unitH = Math\.min\(14, Math\.floor\(160 \/ max\) - 2\);/, "A \"Not quite\" stack of units must never be taller than ten units.");
+}
+
+// Week 2 and Week 3 weekly quizzes (must-fix 5): on a 1180 x 820 screen Next sat at 807-1054 on the count, "how
+// many more", order, "same mass" and "Prove it" cards, and a fourth scale was below the screen; the cube or cup
+// box now sits beside the scene while the child fills it, as the typed count does after. A weekly quiz
+// (QuizPicksContext) now uses the lesson's fitted layouts; pre-tests and post-tests keep theirs. Several balances on
+// one quiz page lost their beam and post: fixed gradient ids pointed every drawing at the first, hidden, card.
+{
+  const picks = readFileSync("lib/quiz-picks.ts", "utf8");
+  const session = readFileSync("app/session/page.tsx", "utf8");
+  const mass = readFileSync("components/measurelands/MeasurelandsMassMeasureCard.tsx", "utf8");
+  const capacity = readFileSync("components/measurelands/MeasurelandsCapacityMeasureCard.tsx", "utf8");
+  const svgIds = readFileSync("lib/svg-ids.ts", "utf8");
+  assert.match(picks, /export function useLevel2ScreenFit\(assessmentMode: boolean\): boolean \{\n  const quiz = useQuizPicks\(\);\n  return useLessonLevel\(\) === 2 && \(!assessmentMode \|\| quiz\);\n\}/, "The Level 2 fitted layout must cover lessons and weekly quizzes only.");
+  assert.match(session, /<QuizPicksContext\.Provider value>[\s\S]{0,900}<TaskRenderer[\s\S]{0,200}assessmentMode\s+weeklyQuiz/, "The weekly quiz's hands-on cards must sit inside QuizPicksContext, so they get the fitted layout.");
+  assert.equal(mass.match(/const level2Fit = useLevel2ScreenFit\(assessmentMode\);/g)?.length, 2, "The order and same-mass cards must both use the Level 2 fitted layout.");
+  assert.match(mass, /<div className=\{level2Fit \? "mx-auto max-w-\[290px\]" : undefined\}>\n\s+<BalanceScale/, "Three scales to order must be drawn a little smaller, so Next stays on screen.");
+  assert.match(svgIds, /const prefix = useId\(\)\.replace\(\/\[\^a-zA-Z0-9\]\/g, ""\);/, "SVG gradient ids must be unique to each drawing.");
+  for (const [name, source] of [["mass", mass], ["capacity", capacity]] as const) {
+    assert.doesNotMatch(source, /<(linearGradient|radialGradient|clipPath|pattern|filter|mask) id="/, `The ${name} card must not use a fixed SVG id (a hidden quiz card's copy draws nothing).`);
+    assert.doesNotMatch(source, /url\(#/, `The ${name} card must fill from its own drawing's ids.`);
+  }
+  assert.equal(mass.match(/const svg = useSvgIds\(\);/g)?.length, 2, "The balance cube and the brass balance must each name their own gradients.");
+  assert.equal(capacity.match(/const svg = useSvgIds\(\);/g)?.length, 2, "The spoon and the cup must each name their own gradients.");
+  // Week 4 "Why did the count change?": the last reason reached 928 and Next 886-928 in the weekly quiz.
+  const tool = readFileSync("components/measurelands/MeasurelandsToolChoiceCard.tsx", "utf8");
+  assert.match(tool, /function SameObjectScene[\s\S]{0,300}const beside = useLessonLevel\(\) === 2;/, "Level 2 \"Why did the count change?\" must set its reasons beside the measurements.");
+  assert.match(tool, /<div className="grid items-center gap-4 lg:grid-cols-\[minmax\(0,1fr\)_300px\]">\n\s+\{rows\}\n\s+<div className="space-y-3">\{object\}\{reasons\}<\/div>/, "The object and reasons must sit in one column beside the three measurements.");
 }
 
 console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats in ${QUIZ_DRAWS} draws each, clock answers in ${readClockAnswerSlots.size} slots; ${guideCounts} guide counts match the lessons; ${fractionItems} Week 5 fraction items (${unequalItems} unequal wholes) never shade a choice.`);
