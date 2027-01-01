@@ -236,6 +236,35 @@ try {
     await h.click(byLabel('Put in Kilograms'));
     assert.equal(state.results.q1?.response, 'feather in Kilograms, bike in Kilograms', 'unit sort: the whole sort is recorded once');
     assert.ok(locked(), 'unit sort: the card locks once the sort is recorded');
+
+    // Level 4 area order and angle order (Week 5 and Week 7 quizzes) take the whole order the same way.
+    const {MeasurelandsAreaCard} = h.load('components/measurelands/MeasurelandsAreaCard.tsx');
+    const {MeasurelandsAngleCard} = h.load('components/measurelands/MeasurelandsAngleCard.tsx');
+    const shape = (label, count) => ({label, emoji: '⬛', gridW: count, gridH: 1, cells: Array.from({length: count}, (_, c) => [c, 0])});
+    const areaOrder = {kind: 'area', scene: 'orderArea', prompt: 'Order by area.', orderShapes: [shape('tile', 2), shape('card', 5), shape('mat', 3)]};
+    state = await handsOnCard(MeasurelandsAreaCard, areaOrder, 4);
+    const shapeButton = (emojiIndex) => [...root().querySelectorAll('button')].filter((b) => b.textContent.includes('⬛'))[emojiIndex];
+    await h.click(shapeButton(1));
+    await h.flushTimers();
+    assert.equal(state.results.q1, undefined, 'area order: a wrong first tap records nothing');
+    assert.equal(locked(), null, 'area order: a wrong first tap does not lock the card');
+    await h.click(shapeButton(0));
+    await h.click(shapeButton(2));
+    assert.equal(state.results.q1?.correct, false, 'area order: card, tile, mat is recorded wrong');
+    assert.equal(state.results.q1.response, 'card, tile, mat', 'area order: the review lists the whole order');
+    assert.ok(locked(), 'area order: the card locks once the order is recorded');
+
+    const angleOrder = {kind: 'angleQuest', scene: 'order', prompt: 'Order the angles.', figures: [{id: 'a', turn: 0.25}, {id: 'b', turn: 0.125}, {id: 'c', turn: 0.375}]};
+    state = await handsOnCard(MeasurelandsAngleCard, angleOrder, 4);
+    const angleButtons = () => [...root().querySelectorAll('button')].filter((b) => b.querySelector('svg') && !b.hasAttribute('data-read-aloud-button'));
+    await h.click(angleButtons()[0]);
+    await h.flushTimers();
+    assert.equal(state.results.q1, undefined, 'angle order: a wrong first tap records nothing');
+    assert.equal(locked(), null, 'angle order: a wrong first tap does not lock the card');
+    await h.click(angleButtons()[1]);
+    await h.click(angleButtons()[2]);
+    assert.equal(state.results.q1?.correct, false, 'angle order: a, b, c is recorded wrong');
+    assert.ok(locked(), 'angle order: the card locks once the order is recorded');
     passed++;
   }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.

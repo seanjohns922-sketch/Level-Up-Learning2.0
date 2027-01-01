@@ -7,7 +7,8 @@ import { boundaryEdges, cellKey, type Side } from "@/data/activities/year3Measur
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 import { DragRectangle } from "@/components/measurelands/DragRectangle";
 import { useLessonLevel } from "@/lib/level1-look";
-import { areaTypedTask, dragRectangleTask, rectangleArea, rectangleRoom, rowColTypedTask } from "@/lib/measurelands-level4-6-hands-on";
+import { useQuizPicks } from "@/lib/quiz-picks";
+import { MEASURELANDS_L4_HANDS_ON_LEVEL, areaTypedTask, dragRectangleTask, rectangleArea, rectangleRoom, rowColTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type AreaTask = Extract<PracticeTask, { kind: "area" }>;
@@ -210,13 +211,27 @@ function CompareScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect:
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (response?: string) => void }) {
   const shapes = task.orderShapes ?? [];
   const [tapped, setTapped] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
   const remaining = shapes.filter((s) => !tapped.includes(s.label));
   const sizes = commonTileSizes(shapes, 220, 180);
+  // A Level 4 weekly quiz takes the whole order as one answer (as the length order does): no tap is
+  // marked, and the last tap records it.
+  const quizOrder = useQuizPicks() && useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL;
   const tap = (label: string) => {
+    if (quizOrder) {
+      if (tapped.includes(label)) return;
+      const next = [...tapped, label];
+      setTapped(next);
+      if (next.length === shapes.length) {
+        const target = [...shapes].sort((a, b) => a.cells.length - b.cells.length).map((shape) => shape.label);
+        if (next.every((value, index) => value === target[index])) onCorrect();
+        else onWrong(next.join(", "));
+      }
+      return;
+    }
     const s = shapes.find((x) => x.label === label)!;
     const smallest = remaining.reduce((a, b) => (a.cells.length <= b.cells.length ? a : b));
     if (s.label === smallest.label) { const n = [...tapped, label]; setTapped(n); setWrong(null); if (n.length === shapes.length) onCorrect(); }

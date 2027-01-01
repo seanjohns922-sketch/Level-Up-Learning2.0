@@ -6,6 +6,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
+import { useQuizPicks } from "@/lib/quiz-picks";
 import { angleFigureWords, angleTurnWords, RIGHT_ANGLE_COMPARE_WORDS, rightAngleSide } from "@/lib/measurelands-level3-hands-on";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, RIGHT_ANGLE_TESTER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import { MeasurelandsAngle } from "@/components/measurelands/MeasurelandsAngle";
@@ -256,9 +257,20 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
   const target = [...figs].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)).map((f) => f.id);
   const [picked, setPicked] = useState<string[]>([]);
   const [bad, setBad] = useState(false);
+  // A Level 4 weekly quiz takes the whole order as one answer (as the length order does): no tap is
+  // marked, and the last tap records it.
+  const quizOrder = useQuizPicks() && useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL;
   const tap = (id: string) => {
     if (picked.includes(id)) return;
     const next = [...picked, id];
+    if (quizOrder) {
+      setPicked(next);
+      if (next.length === figs.length) {
+        if (next.every((value, index) => value === target[index])) onCorrect();
+        else onWrong(next.map((figureId) => angleTurnWords(figs.find((f) => f.id === figureId)?.turn ?? 0)).join(", "));
+      }
+      return;
+    }
     const fig = figs.find((f) => f.id === id);
     // A lettered angle (Level 3) is named by its letter, so two angles of one kind still read apart.
     const named = fig?.label ? `angle ${fig.label}` : angleTurnWords(fig?.turn ?? 0);
