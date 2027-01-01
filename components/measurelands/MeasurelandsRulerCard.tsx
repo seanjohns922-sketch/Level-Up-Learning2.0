@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useQuizPicks } from "@/lib/quiz-picks";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -433,12 +433,34 @@ export function RulerWithObject({
 const LINE_UP_SLACK_CM = 2.5; // room to slide either way
 const LINE_UP_MIN_CM = -LINE_UP_SLACK_CM;
 const TAP_PX = 8;
+/** Units above and below a line-up picture: its top margin, the gap to the ruler, the ruler and its shadow. */
+const LINE_UP_FRAME_H = 8 + 10 + RULER_H + 6;
+/**
+ * The smallest scale (CSS px per unit) a height-capped line-up ruler is drawn at, if its column allows: about
+ * 33 px per cm on a 1180x820 iPad screen, where the lesson page zooms to about 0.85.
+ */
+const LINE_UP_MIN_SCALE = 1.33;
+
+/**
+ * The line-up drawing's scale and picture height. With no cap it is the fixed ruler's scale and the picture's
+ * true shape. Under [maxHeightPx] the ruler keeps at least LINE_UP_MIN_SCALE and a tall picture is drawn
+ * shorter instead (its length unchanged), so the mm marks stay far enough apart to count.
+ */
+function lineUpFit(rulerCm: number, trueObjH: number, maxHeightPx?: number): { scale: number; objH: number } {
+  const widthScale = Math.min(1.5, 800 / (xForCm(rulerCm) + PAD));
+  if (!maxHeightPx) return { scale: widthScale, objH: trueObjH };
+  const scale = Math.min(widthScale, Math.max(LINE_UP_MIN_SCALE, maxHeightPx / (trueObjH + LINE_UP_FRAME_H)));
+  return { scale, objH: Math.min(trueObjH, Math.max(OBJ_H, maxHeightPx / scale - LINE_UP_FRAME_H)) };
+}
 
 export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain = false, maxHeightPx, onSettle }: {
   rulerCm: number;
   object: ObjModel;
   precision?: boolean;
-  /** Draw the ruler and a tall picture at most this many CSS px high (the usual scale otherwise). */
+  /**
+   * Draw the ruler and a tall picture at most this many CSS px high: the picture is drawn shorter before the
+   * ruler shrinks, and the numbers grow to stay readable (the usual scale and numbers otherwise).
+   */
   maxHeightPx?: number;
   /** A quiz: the ruler still has to be lined up, but no line tells the child where 0 is or which way to slide. */
   quiet?: boolean;
@@ -450,17 +472,31 @@ export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain =
   const [offset, setOffset] = useState(() => rulerStartOffset(object.lengthCm));
   const [dragging, setDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const rulerRef = useRef<SVGGElement>(null);
   const drag = useRef<{ id: number; startX: number; from: number; live: number; moved: boolean; frame: number } | null>(null);
 
   const slack = LINE_UP_SLACK_CM * CM_PX;
   const art = RULER_OBJECT_ART[object.label.toLowerCase()];
   const objW = object.lengthCm * CM_PX;
-  const objH = art ? objW / art.aspect : OBJ_H;
+  const fit = lineUpFit(rulerCm, art ? objW / art.aspect : OBJ_H, maxHeightPx);
+  const objH = fit.objH;
   const objTop = 8;
   const rulerTop = objTop + objH + 10;
-  const svgH = rulerTop + RULER_H + 6;
+  const svgH = objH + LINE_UP_FRAME_H;
   const w = slack * 2 + xForCm(rulerCm) + PAD;
+  // A capped ruler's numbers follow the scale it is really drawn at, which its column can narrow further.
+  const [drawnScale, setDrawnScale] = useState<number | null>(null);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!maxHeightPx || !box) return;
+    const measure = () => setDrawnScale(box.clientWidth ? box.clientWidth / w : null);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [maxHeightPx, w]);
+  const numberScale = maxHeightPx ? fitNumberScale(Math.min(fit.scale, drawnScale ?? fit.scale)) : 1;
   const objX = slack + xForCm(0);
   const [oc1, oc2] = OBJECT_FILL[object.icon] ?? ["#B9A6D6", "#8B76B4"];
   const linedUp = offset === 0;
@@ -520,7 +556,7 @@ export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain =
         </div>
       )}
       {/* The same scale as the fixed ruler, so the object is drawn the size it always was. */}
-      <div className="mx-auto w-full" style={{ maxWidth: w * Math.min(1.5, 800 / (xForCm(rulerCm) + PAD), maxHeightPx ? maxHeightPx / svgH : Infinity) }}>
+      <div ref={boxRef} className="mx-auto w-full" style={{ maxWidth: w * fit.scale }}>
         <svg ref={svgRef} viewBox={`0 0 ${w} ${svgH}`} width="100%" role="img" aria-label={`${object.label} above a ruler`} className="touch-none overflow-visible">
           <RulerDefs uid={uid} rulerCm={rulerCm} rulerTop={rulerTop}>
             <linearGradient id={`obj-${uid}`} x1="0" y1="0" x2="0" y2="1">
@@ -548,7 +584,7 @@ export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain =
             onKeyDown={onKeyDown}
             data-ruler-handle
           >
-            <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={!plain && linedUp} plainZero={plain} />
+            <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={!plain && linedUp} numberScale={numberScale} plainZero={plain} />
             <rect x={BODY_X} y={rulerTop - 4} width={bodyWidth(rulerCm)} height={RULER_H} rx={8} fill="transparent" />
           </g>
           <ObjectOnRuler uid={uid} object={object} art={art} x={objX} top={objTop} width={objW} height={objH} />
