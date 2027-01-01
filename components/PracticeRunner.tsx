@@ -1141,9 +1141,12 @@ export function PracticeRunner({
         : null;
   // Ground and Level 1 (levelNumber 0-1) show the answer message in the lesson bar, so it does not
   // push the question, its answers and Next below an iPad's landscape screen.
-  const statusInBar = (levelNumber ?? Infinity) <= 1;
-  // Ground and Level 1: Next Question stays pinned to the bottom of the screen when a tall question runs
-  // past an iPad's landscape screen, so the child never has to scroll to move on.
+  const groundOrLevel1 = (levelNumber ?? Infinity) <= 1;
+  // Level 4 Statistica graphs carry a title (L4-ST-03) and its two-group and "which statement" cards are
+  // tall, so the answer message moves to the bar there too and Next stays on an iPad screen after Check.
+  const statusInBar = groundOrLevel1 || (isStatistics && levelNumber === 4);
+  // Ground, Level 1 and Level 4 Statistica: Next Question stays pinned to the bottom of the screen when a
+  // tall question runs past an iPad's landscape screen, so the child never has to scroll to move on.
   const nextRowClass = statusInBar ? "sticky bottom-3 z-30 mt-3 flex justify-end" : "mt-5 flex justify-end";
   const statusPill = status !== "idle" && !awaitingWrongNext ? (
     <div
@@ -1403,7 +1406,7 @@ export function PracticeRunner({
         {groundGuide && !lessonHelp ? <GroundLessonGuide guide={groundGuide} title={lessonTitle ?? "Learn the skill"} realm={realmId ?? "number"} review onContinue={closeHelp} /> : lessonHelp || (nativeGuide && !lowerGuide) ? <div className="bg-white p-5 text-slate-900">
           <NarratedLessonGuide title={lessonTitle}>{lessonHelp ?? (nativeGuide && <TaskRenderer task={nativeGuide} taskNonce={-1} callbacks={{markCorrect: closeHelp, markCorrectSoft: () => {}, markWrong: () => {}, advanceIntro: closeHelp}} />)}</NarratedLessonGuide>
           <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={closeHelp} className={`rounded-xl px-5 py-3 font-bold text-white ${primaryActionClass}`}>Back to practice</button><ReadAloudBtn text="Your practice timer is paused. Choose Back to practice when ready." label="Read instructions" /></div>
-        </div> : lowerGuide ? <LowerLessonGuide guide={lowerGuide} title={lessonTitle ?? "Learn the skill"} realm={realmId ?? "number"} review compact={statusInBar} onContinue={closeHelp} /> : null}
+        </div> : lowerGuide ? <LowerLessonGuide guide={lowerGuide} title={lessonTitle ?? "Learn the skill"} realm={realmId ?? "number"} review compact={groundOrLevel1} onContinue={closeHelp} /> : null}
       </LessonHelpDialog>}
       {showLessonResume && (
         <LessonResumeGate

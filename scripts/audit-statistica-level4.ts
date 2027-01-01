@@ -6,6 +6,7 @@
 import { getStatisticaLevel4TaskSet, STATISTICA_LEVEL4_LESSON_IDS } from "@/data/activities/statistica/level4";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { readFileSync } from "node:fs";
 
 let problems = 0;
 const check = (condition: boolean, message: string) => {
@@ -209,6 +210,11 @@ check(sawPictoRead, "Level 4 must use many-to-one pictograph reading");
 check(sawPictoBuild, "Level 4 must use pictograph building");
 check(sawConcentrated, "Level 4 must use distribution-concentration tasks");
 check(sawVariation, "Level 4 must use variation tasks");
+// The two-group and "which statement" cards are tall: after Check, the answer message sits in the lesson
+// bar and Next Question is pinned to the screen's bottom, so Next stays on a 1180 x 820 screen.
+const runner = readFileSync("components/PracticeRunner.tsx", "utf8");
+check(/const statusInBar = groundOrLevel1 \|\| \(isStatistics && levelNumber === 4\);/.test(runner) && /const nextRowClass = statusInBar \? "sticky bottom-3/.test(runner),
+  "Level 4 Statistica lessons must show the answer message in the bar and pin Next Question on screen");
 
 console.log("\nStatistica Level 4 activity coverage");
 console.table(coverage);
