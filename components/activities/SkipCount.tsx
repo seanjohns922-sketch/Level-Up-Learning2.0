@@ -13,13 +13,20 @@ export default function SkipCount({
   onCorrect,
   onWrong,
   typedOutput = false,
+  sideBySide = false,
 }: {
   questionData: SkipCountQuestion;
   onCorrect?: () => void;
   /** [step]: a wrong pattern statement names the right statement, not the output the card asked for first. */
   onWrong?: (studentAnswer?: string, step?: WrongStep) => void;
-  /** Levels 4-6: the algorithm's output is typed instead of picked from four (the pattern is still chosen after). */
+  /**
+   * Level 4 Week 11: the algorithm's output is typed instead of picked from four (the pattern is still chosen
+   * after). The steps sit beside the typed box, and the pattern question takes its place once it is right,
+   * so the pattern choices and Check pattern stay on a 1180 x 820 screen.
+   */
   typedOutput?: boolean;
+  /** Level 4 lessons: the algorithm builder sets its instruction choices beside the instructions it fills. */
+  sideBySide?: boolean;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [builtTerms, setBuiltTerms] = useState<number[]>([]);
@@ -98,7 +105,9 @@ export default function SkipCount({
           <ReadAloudBtn text={questionData.prompt} />
         </div>
 
-        <div className="mt-5 rounded-lg border border-indigo-100 bg-indigo-50 p-4">
+        {/* Side by side (Level 4), the instructions and their choices share a row; otherwise the wrapper draws no box. */}
+        <div className={sideBySide ? "mt-5 grid items-start gap-4 md:grid-cols-2" : "contents"}>
+        <div className={`${sideBySide ? "" : "mt-5 "}rounded-lg border border-indigo-100 bg-indigo-50 p-4`}>
           <div className="text-xs font-bold uppercase tracking-wide text-indigo-700">Your instructions</div>
           <div className="mt-3 grid gap-2">
             {Array.from({ length: expectedLength }).map((_, index) => (
@@ -132,7 +141,7 @@ export default function SkipCount({
           </div>
         </div>
 
-        <div className="mt-5 grid gap-2">
+        <div className={`${sideBySide ? "" : "mt-5 "}grid gap-2`}>
           {questionData.instructionOptions?.map((instruction) => {
             const alreadyUsed = builtInstructions.includes(instruction);
             return (
@@ -152,6 +161,7 @@ export default function SkipCount({
             );
           })}
         </div>
+        </div>
 
         <button
           type="button"
@@ -167,6 +177,52 @@ export default function SkipCount({
 
   if (questionData.mode === "algorithm_follow" || questionData.mode === "algorithm_decision") {
     const isDecision = questionData.mode === "algorithm_decision";
+    const steps = (
+      <div className={`${typedOutput ? "" : "mt-5 "}rounded-lg border border-indigo-100 bg-indigo-50 p-4`}>
+        <div className="text-sm font-black text-indigo-950">
+          {isDecision ? "Input number" : "Starting number"}: {questionData.algorithmStart}
+        </div>
+        <div className="mt-3 grid gap-2">
+          {questionData.algorithmSteps?.map((step, index) => (
+            <div key={`${step}-${index}`} className="flex min-h-14 items-center gap-3 rounded-lg border border-indigo-100 bg-white px-3 py-2">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-indigo-100 text-sm font-black text-indigo-700">{index + 1}</span>
+              <span className="min-w-0 flex-1 font-bold text-slate-800">{step}</span>
+              <ReadAloudBtn text={step} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+    const outputLabel = questionData.prompt.replace(/^.*\. /, "");
+    const pattern = (
+      <div className={`${typedOutput ? "" : "mt-5 "}rounded-lg border border-emerald-100 bg-emerald-50 p-4`}>
+        <div className="text-sm font-black text-emerald-950">Which statement describes the pattern?</div>
+        <div className="mt-3 grid gap-2">
+          {questionData.patternOptions?.map((option) => (
+            <div key={option} className={`flex ${typedOutput ? "min-h-12" : "min-h-14"} overflow-hidden rounded-lg border bg-white ${pickedPattern === option ? "border-emerald-500" : "border-slate-200"}`}>
+              <button
+                type="button"
+                onClick={() => setPickedPattern(option)}
+                className={`min-w-0 flex-1 px-4 ${typedOutput ? "py-2" : "py-3"} text-left font-bold text-slate-900`}
+              >
+                {option}
+              </button>
+              <div className="grid w-14 place-items-center border-l border-slate-200">
+                <ReadAloudBtn text={option} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={checkAlgorithmPattern}
+          disabled={!pickedPattern}
+          className={`${typedOutput ? "mt-3" : "mt-4"} w-full rounded-lg bg-emerald-700 px-5 py-3 font-black text-white disabled:opacity-40`}
+        >
+          Check pattern
+        </button>
+      </div>
+    );
     return (
       <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="flex items-start justify-between gap-3">
@@ -180,72 +236,45 @@ export default function SkipCount({
           <ReadAloudBtn text={questionData.prompt} />
         </div>
 
-        <div className="mt-5 rounded-lg border border-indigo-100 bg-indigo-50 p-4">
-          <div className="text-sm font-black text-indigo-950">
-            {isDecision ? "Input number" : "Starting number"}: {questionData.algorithmStart}
-          </div>
-          <div className="mt-3 grid gap-2">
-            {questionData.algorithmSteps?.map((step, index) => (
-              <div key={`${step}-${index}`} className="flex min-h-14 items-center gap-3 rounded-lg border border-indigo-100 bg-white px-3 py-2">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-indigo-100 text-sm font-black text-indigo-700">{index + 1}</span>
-                <span className="min-w-0 flex-1 font-bold text-slate-800">{step}</span>
-                <ReadAloudBtn text={step} />
-              </div>
-            ))}
-          </div>
-        </div>
-
         {typedOutput ? (
-          <div className="mt-5 max-w-[420px]">
-            <SlimTypedAnswer tone="number" label={questionData.prompt.replace(/^.*\. /, "")} units={[""]} ready={!algorithmOutputCorrect} waitingNote=""
-              onSubmit={([typed = ""]) => {
-                const value = parseTypedNumber(typed.replace(/,/g, ""));
-                if (value === null) return onWrong?.(typed);
-                chooseAlgorithmOutput(value);
-              }} />
-          </div>
-        ) : <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {questionData.options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => chooseAlgorithmOutput(option)}
-              className={`min-h-16 rounded-lg border px-4 py-3 text-2xl font-black transition ${picked === option ? "border-indigo-500 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-900 hover:border-indigo-300"}`}
-            >
-              {option}
-            </button>
-          ))}
-        </div>}
-
-        {algorithmOutputCorrect ? (
-          <div className="mt-5 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
-            <div className="text-sm font-black text-emerald-950">Which statement describes the pattern?</div>
-            <div className="mt-3 grid gap-2">
-              {questionData.patternOptions?.map((option) => (
-                <div key={option} className={`flex min-h-14 overflow-hidden rounded-lg border bg-white ${pickedPattern === option ? "border-emerald-500" : "border-slate-200"}`}>
-                  <button
-                    type="button"
-                    onClick={() => setPickedPattern(option)}
-                    className="min-w-0 flex-1 px-4 py-3 text-left font-bold text-slate-900"
-                  >
-                    {option}
-                  </button>
-                  <div className="grid w-14 place-items-center border-l border-slate-200">
-                    <ReadAloudBtn text={option} />
-                  </div>
+          // The steps beside the typed box; once output 4 is right, the pattern question takes the box's place.
+          <div className="mt-5 grid items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            {steps}
+            {algorithmOutputCorrect ? (
+              <div className="grid gap-3">
+                <div data-algorithm-output-done className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-white px-4 py-2">
+                  <span className="text-sm font-black uppercase tracking-wide text-emerald-800">{outputLabel}</span>
+                  <span className="text-2xl font-black text-emerald-900">{questionData.answer} ✓</span>
                 </div>
+                {pattern}
+              </div>
+            ) : (
+              <SlimTypedAnswer tone="number" label={outputLabel} units={[""]} ready waitingNote=""
+                onSubmit={([typed = ""]) => {
+                  const value = parseTypedNumber(typed.replace(/,/g, ""));
+                  if (value === null) return onWrong?.(typed);
+                  chooseAlgorithmOutput(value);
+                }} />
+            )}
+          </div>
+        ) : (
+          <>
+            {steps}
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {questionData.options.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => chooseAlgorithmOutput(option)}
+                  className={`min-h-16 rounded-lg border px-4 py-3 text-2xl font-black transition ${picked === option ? "border-indigo-500 bg-indigo-50 text-indigo-900" : "border-slate-200 bg-white text-slate-900 hover:border-indigo-300"}`}
+                >
+                  {option}
+                </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={checkAlgorithmPattern}
-              disabled={!pickedPattern}
-              className="mt-4 w-full rounded-lg bg-emerald-700 px-5 py-3 font-black text-white disabled:opacity-40"
-            >
-              Check pattern
-            </button>
-          </div>
-        ) : null}
+            {algorithmOutputCorrect ? pattern : null}
+          </>
+        )}
       </div>
     );
   }

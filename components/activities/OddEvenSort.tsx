@@ -10,10 +10,16 @@ export default function OddEvenSort({
   questionData,
   onCorrect,
   onWrong,
+  sideBySide = false,
 }: {
   questionData: OddEvenSortQuestion;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;
+  /**
+   * Level 4 lessons: the odd and even hoops stack beside "Choose the rule", so every rule and the sorted
+   * numbers stay on a 1180 x 820 screen (the rules box shown after answering sits under the hoops).
+   */
+  sideBySide?: boolean;
 }) {
   const questionKey = JSON.stringify(questionData);
 
@@ -23,6 +29,7 @@ export default function OddEvenSort({
       questionData={questionData}
       onCorrect={onCorrect}
       onWrong={onWrong}
+      sideBySide={sideBySide && Boolean(questionData.patternOptions) && questionData.mode !== "identify"}
     />
   );
 }
@@ -31,10 +38,12 @@ function OddEvenSortInner({
   questionData,
   onCorrect,
   onWrong,
+  sideBySide,
 }: {
   questionData: OddEvenSortQuestion;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;
+  sideBySide: boolean;
 }) {
   const [placements, setPlacements] = useState<Record<string, Bucket | null>>(() =>
     Object.fromEntries(
@@ -150,8 +159,12 @@ function OddEvenSortInner({
         </div>
       </div>
 
+      {/* Side by side (Level 4), the rules box and the hoops fill the left column and "Choose the rule" the right;
+          otherwise the wrappers draw no box and everything stacks as before. */}
+      <div className={sideBySide ? "mt-6 grid items-start gap-4 md:grid-cols-2" : "contents"}>
+      <div className={sideBySide ? "grid gap-4" : "contents"}>
       {questionData.rulesAfterAnswer && !submitted ? null : questionData.mode === "odd_even_sums" ? (
-        <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
+        <div className={`${sideBySide ? "" : "mt-6 "}rounded-2xl border border-teal-100 bg-teal-50 p-4`}>
           <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
             Addition rules
           </div>
@@ -162,7 +175,7 @@ function OddEvenSortInner({
           </div>
         </div>
       ) : questionData.mode === "odd_even_products" ? (
-        <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
+        <div className={`${sideBySide ? "" : "mt-6 "}rounded-2xl border border-teal-100 bg-teal-50 p-4`}>
           <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
             Multiplication rules
           </div>
@@ -174,7 +187,7 @@ function OddEvenSortInner({
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
+      <div className={`grid gap-4 ${sideBySide ? "" : "mt-6 md:grid-cols-2"}`}>
         {(["odd", "even"] as Bucket[]).map((bucket) => (
           <div
             key={bucket}
@@ -202,6 +215,7 @@ function OddEvenSortInner({
           </div>
         ))}
       </div>
+      </div>
 
       {questionData.mode === "identify" ? (
         <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
@@ -215,7 +229,7 @@ function OddEvenSortInner({
           </div>
         </div>
       ) : questionData.patternOptions ? (
-        <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-4">
+        <div className={`${sideBySide ? "" : "mt-6 "}rounded-2xl border border-teal-100 bg-teal-50 p-4`}>
           <div className="text-xs font-bold uppercase tracking-wide text-teal-700">
             {questionData.mode === "odd_even_sums" || questionData.mode === "odd_even_products"
               ? "Choose the rule that matches"
@@ -245,6 +259,7 @@ function OddEvenSortInner({
           </div>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

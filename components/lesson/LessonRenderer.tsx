@@ -73,6 +73,11 @@ type LessonRendererProps = {
   realmId?: string;
   /** Level 6 outlines each empty fraction box (TypedResponseActivity). */
   outlineFractionBoxes?: boolean;
+  /**
+   * Level 4 Number Nexus lessons: the algorithm builder and the odd/even sort set their choices beside
+   * what they fill, so every choice and the test button stay on a 1180 x 820 screen.
+   */
+  sideBySide?: boolean;
 };
 
 function RecoveryCard({
@@ -276,6 +281,7 @@ function LessonRendererInner({
   renderMode = "lesson",
   realmId,
   outlineFractionBoxes,
+  sideBySide = false,
 }: LessonRendererProps) {
   const safeQuestion = isLessonQuestionSafe(activity, questionData)
     ? questionData
@@ -599,6 +605,7 @@ function LessonRendererInner({
           questionData={safeQuestion as OddEvenSortQuestion}
           onCorrect={onCorrect}
           onWrong={onWrong}
+          sideBySide={sideBySide}
         />
       );
     }
@@ -612,6 +619,7 @@ function LessonRendererInner({
           questionData={safeQuestion as SkipCountQuestion}
           onCorrect={onCorrect}
           onWrong={onWrong}
+          sideBySide={sideBySide}
         />
       );
     }

@@ -503,6 +503,21 @@ for (let round = 0; round < 24; round += 1) {
   assert(job && !/tally|picture|pictograph|symbol|\bkey\b|graph|column|\blist\b|\bmarks?\b/i.test(job), `"Which display?" job gives a display away: "${job}"`);
 }
 
+// Number Nexus (must-fix 3a): the Week 3 odd/even sort, Week 11 algorithm cards and Week 11-12 algorithm builder put
+// rule choices, pattern choices and Test algorithm below a 1180 x 820 screen. Level 4 lessons set them side by side.
+{
+  const engine = readFileSync("components/lesson/Year2LessonEngine.tsx", "utf8");
+  const skip = readFileSync("components/activities/SkipCount.tsx", "utf8");
+  const sort = readFileSync("components/activities/OddEvenSort.tsx", "utf8");
+  const sides: Array<[boolean, string]> = [
+    [/outlineFractionBoxes=\{isLevelSixNumber\}\s+sideBySide=\{isLevelFourNumber\}/.test(engine), "Level 4 Number Nexus lessons (only) must ask for the side-by-side cards"],
+    [/className=\{sideBySide \? "mt-5 grid items-start gap-4 md:grid-cols-2" : "contents"\}/.test(skip), "The Level 4 algorithm builder must set its instruction choices beside its instructions"],
+    [/md:grid-cols-\[minmax\(0,1\.1fr\)_minmax\(0,1fr\)\]/.test(skip) && /\{algorithmOutputCorrect \? \(\s+<div className="grid gap-3">/.test(skip), "The Week 11 algorithm card must put its pattern question beside the steps once output 4 is right"],
+    [/className=\{sideBySide \? "mt-6 grid items-start gap-4 md:grid-cols-2" : "contents"\}/.test(sort), "The Level 4 odd/even sort must set \"Choose the rule\" beside the hoops"],
+  ];
+  for (const [ok, message] of sides) assert(ok, message);
+}
+
 // Measurelands (round 4): tall pictures kept Next Question below a 1180 x 820 screen in Level 4 lessons and
 // weekly quizzes. Each scene that ran past it is drawn to a fixed height at Level 4 and nowhere else.
 {
