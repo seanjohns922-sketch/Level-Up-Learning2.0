@@ -1147,7 +1147,8 @@ export function PracticeRunner({
   // there too and Next stays on an iPad screen after a right answer.
   // Level 2 Measurelands "count the weights / cups" cards (balance scales, a row of cups, then the typed count)
   // are as tall: there too the answer message moves to the bar and Next stays on screen after a right answer.
-  const level2MeasureCount = isMeasurement && levelNumber === 2 && (task.kind === "massMeasure" || task.kind === "capacityMeasure");
+  // Only the count cards: on the other mass and capacity cards a pinned Next would sit over the last choice.
+  const level2MeasureCount = isMeasurement && levelNumber === 2 && (task.kind === "massMeasure" || task.kind === "capacityMeasure") && task.scene === "count";
   const statusInBar = groundOrLevel1 || ((isStatistics || isMeasurement) && levelNumber === 4) || level2MeasureCount;
   // Ground, Level 1, Level 4 Statistica and Measurelands and the Level 2 count cards: Next Question stays pinned to the bottom of the
   // screen when a tall question runs past an iPad's landscape screen, so the child never has to scroll to move on.

@@ -311,7 +311,7 @@ assert(unequalItems > 0 && fractionItems > unequalItems, "No Week 5 Lesson 3 fra
 {
   const runner = readFileSync("components/PracticeRunner.tsx", "utf8");
   const stage = readFileSync("components/measurelands/MeasurelandsMeasureStage.tsx", "utf8");
-  assert.match(runner, /const level2MeasureCount = isMeasurement && levelNumber === 2 && \(task\.kind === "massMeasure" \|\| task\.kind === "capacityMeasure"\);/, "Level 2 count cards must put the answer message in the lesson bar.");
+  assert.match(runner, /const level2MeasureCount = isMeasurement && levelNumber === 2 && \(task\.kind === "massMeasure" \|\| task\.kind === "capacityMeasure"\) && task\.scene === "count";/, "Only the Level 2 count cards put the answer message in the lesson bar (a pinned Next would cover the last choice elsewhere).");
   assert.match(runner, /const statusInBar = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\) \|\| level2MeasureCount;/, "Level 2 count cards must pin Next Question on screen.");
   assert.match(stage, /const typedBeside = useLessonLevel\(\) === 2 && !quiz && done && answers\.length > 0 && \(kind === "cube" \|\| kind === "cup"\);/, "A Level 2 lesson's typed count must sit beside the matched cubes or cups.");
   assert.match(stage, /className=\{typedBeside \? "grid items-center gap-4 md:grid-cols-\[minmax\(0,1fr\)_320px\]" : "space-y-4"\}/, "The typed count's beside layout must stay two columns.");
