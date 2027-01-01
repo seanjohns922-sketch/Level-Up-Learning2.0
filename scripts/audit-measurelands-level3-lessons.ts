@@ -155,4 +155,15 @@ assert(broomMetres >= 0.8 && broomMetres <= 1.2, `Week 2 Lesson 1 says a broom i
 const guides = readFileSync(new URL("../data/lesson-guides/measurement/level3.json", import.meta.url), "utf8");
 assert(!/\b(?:acute|obtuse|reflex)\b/i.test(guides), "Level 3 Measurelands guides name angle types, which is Year 4 content.");
 
+// Week 1 line-up and "Where do we start?" rulers (must-fix 3a): a tall picture (toy car, feather, scissors) put the
+// answers and Next Question below a 1180 x 820 screen. In lessons the picture is drawn shorter; quizzes and tests are unchanged.
+{
+  const ruler = readFileSync(new URL("../components/measurelands/MeasurelandsRulerCard.tsx", import.meta.url), "utf8");
+  assert.match(ruler, /const LEVEL3_RULER_MAX_PX = 180;/, "Level 3 lesson rulers with a tall picture must be capped at 180 px.");
+  assert.match(ruler, /const level3MaxPx = lineUp && !assessmentMode && lineUpTooTall\(task\.rulerCm, task\.object, LEVEL3_RULER_MAX_PX\) \? LEVEL3_RULER_MAX_PX : undefined;/, "Only a Level 3 lesson's too-tall line-up picture may be capped.");
+  assert.match(ruler, /plain=\{weeklyQuiz\} maxHeightPx=\{level3MaxPx\} onSettle=\{setLinedUp\}/, "The Level 3 line-up ruler must take the cap.");
+  assert.match(ruler, /fit=\{level3Lesson \? level3TallPictureFit\(task\.rulerCm, task\.object\) : undefined\}/, "The Level 3 lesson start-at-zero ruler must cap a tall picture.");
+  assert.match(ruler, /weeklyQuiz=\{assessmentMode && weeklyQuiz\} lesson=\{!assessmentMode\} \/>/, "Start-at-zero must only cap pictures in lessons.");
+}
+
 console.log(`Level 3 Measurelands lessons audit passed: ${checked} lesson tasks and ${quizQuestions} weekly-quiz questions checked.`);

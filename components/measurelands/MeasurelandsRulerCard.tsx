@@ -304,6 +304,24 @@ function fitToHeight(rulerCm: number, object: ObjModel | undefined, maxPx: numbe
 }
 
 /**
+ * The tallest (CSS px) a Level 3 lesson ruler with a tall true-shape picture (toy car, feather, scissors)
+ * is drawn, so its answers and Next Question stay on a 1180 x 820 screen.
+ */
+const LEVEL3_RULER_MAX_PX = 180;
+
+/**
+ * Level 3 lessons, "Where do we start?": a picture that would draw the ruler taller than
+ * LEVEL3_RULER_MAX_PX is drawn shorter (its length unchanged) at the ruler's usual scale. Any other
+ * picture gets no fit, so it draws as it always did.
+ */
+function level3TallPictureFit(rulerCm: number, object: ObjModel | undefined): { scale: number; maxPictureH: number } | undefined {
+  const size = rulerDrawingSize(rulerCm, object, { withTaps: true });
+  const scale = rulerDisplayWidth(size.w) / size.w;
+  if (!size.art || size.svgH * scale <= LEVEL3_RULER_MAX_PX) return undefined;
+  return { scale, maxPictureH: Math.max(OBJ_H, LEVEL3_RULER_MAX_PX / scale - (size.svgH - size.objH)) };
+}
+
+/**
  * The one reusable Measurelands Ruler (Level 3–6). A handcrafted timber rule with
  * fine grain, a bevelled edge, engraved cm marks + numbers, and an elegant brass
  * zero marker. Objects rest naturally on the ruler, aligned to the 0 mark. When a
@@ -451,6 +469,14 @@ function lineUpFit(rulerCm: number, trueObjH: number, maxHeightPx?: number): { s
   if (!maxHeightPx) return { scale: widthScale, objH: trueObjH };
   const scale = Math.min(widthScale, Math.max(LINE_UP_MIN_SCALE, maxHeightPx / (trueObjH + LINE_UP_FRAME_H)));
   return { scale, objH: Math.min(trueObjH, Math.max(OBJ_H, maxHeightPx / scale - LINE_UP_FRAME_H)) };
+}
+
+/** Whether a line-up ruler and its picture, at the usual scale and true shape, are taller than [maxPx] CSS px. */
+function lineUpTooTall(rulerCm: number, object: ObjModel | undefined, maxPx: number): boolean {
+  const art = object ? RULER_OBJECT_ART[object.label.toLowerCase()] : undefined;
+  if (!object || !art) return false;
+  const fit = lineUpFit(rulerCm, (object.lengthCm * CM_PX) / art.aspect);
+  return (fit.objH + LINE_UP_FRAME_H) * fit.scale > maxPx;
 }
 
 export function RulerLineUp({ rulerCm, object, precision, quiet = false, plain = false, maxHeightPx, onSettle }: {
@@ -724,8 +750,9 @@ function IntroScene({ task, onCorrect }: { task: RulerTask; onCorrect: () => voi
 /* ── Activity A — Start at Zero: tap the mark we start measuring from ──
  * In a weekly quiz the question is the skill itself, so the card gives no help: no "Start at Zero" badge and
  * no red 0 on the ruler. Lessons and the pre-test and post-test keep both. */
-function StartZeroScene({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; weeklyQuiz?: boolean }) {
+function StartZeroScene({ task, onCorrect, onWrong, weeklyQuiz = false, lesson = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; weeklyQuiz?: boolean; lesson?: boolean }) {
   const [wrongValue, setWrongValue] = useState<number | "edge" | null>(null);
+  const level3Lesson = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL && lesson;
   const marks = task.tickOptions ?? [0, 1, 2];
   const handle = (value: number | "edge") => {
     if (value === task.correctTick) {
@@ -743,6 +770,7 @@ function StartZeroScene({ task, onCorrect, onWrong, weeklyQuiz = false }: { task
           object={task.object}
           taps={{ marks, includeEdge: task.includeEdgeOption, wrongValue, onPick: handle }}
           plainZero={weeklyQuiz}
+          fit={level3Lesson ? level3TallPictureFit(task.rulerCm, task.object) : undefined}
         />
         <p className="mt-2 text-center text-[12px] font-bold uppercase tracking-[0.14em] text-[#a98b52]">Tap where we start measuring</p>
       </div>
@@ -827,11 +855,14 @@ function MeasureScene({ task, onCorrect, onWrong, assessmentMode, weeklyQuiz = f
   if (level === MEASURELANDS_L4_HANDS_ON_LEVEL && rulerTypedTask(task)) return <TypedRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} fitScreen={fitScreen} />;
   const asleep = lineUp && !weeklyQuiz && !linedUp;
   const level4Fit = fitScreen ? fitToHeight(task.rulerCm, task.object, LEVEL4_RULER_MAX_PX) : undefined;
+  // Level 3 lessons: a tall picture on the line-up ruler is drawn shorter, as Level 4's is, so the answers
+  // and Next stay on an iPad screen. A picture that already fits gets no cap and draws as it always did.
+  const level3MaxPx = lineUp && !assessmentMode && lineUpTooTall(task.rulerCm, task.object, LEVEL3_RULER_MAX_PX) ? LEVEL3_RULER_MAX_PX : undefined;
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
         {lineUp
-          ? <RulerLineUp rulerCm={task.rulerCm} object={task.object} plain={weeklyQuiz} onSettle={setLinedUp} />
+          ? <RulerLineUp rulerCm={task.rulerCm} object={task.object} plain={weeklyQuiz} maxHeightPx={level3MaxPx} onSettle={setLinedUp} />
           : <RulerWithObject rulerCm={task.rulerCm} object={task.object} showZeroHero precision={task.precision} fit={level4Fit} />}
         {typeof task.displayedMeasurement === "number" ? (
           <div className="mt-3 rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
@@ -1159,7 +1190,7 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
 
 export function MeasurelandsRulerCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: RulerTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
-  if (task.scene === "startZero") return <StartZeroScene task={task} onCorrect={onCorrect} onWrong={onWrong} weeklyQuiz={assessmentMode && weeklyQuiz} />;
+  if (task.scene === "startZero") return <StartZeroScene task={task} onCorrect={onCorrect} onWrong={onWrong} weeklyQuiz={assessmentMode && weeklyQuiz} lesson={!assessmentMode} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "whichRuler") return <WhichRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
