@@ -95,13 +95,17 @@ export function level7Answer(q:Question):Level7Answer|null{
  if(q.lessonId.startsWith('y7-space-')&&/^(Acute|Obtuse|Right-angled|Equilateral|Isosceles|Scalene|Square|Rectangle|Rhombus|Parallelogram|Trapezium|Kite|Concave|Convex|Regular convex|Irregular convex|Non-square rectangle|Non-square rhombus|Other quadrilateral|Cube|Square pyramid|Triangular pyramid|Triangular prism|Rectangular prism|Pentagonal prism|Net|Height plan|Isometric drawing)$/i.test(expected))return {...base,kind:'text'};
  return null;
 }
-// Restricted arithmetic parser: no eval, function calls or arbitrary identifiers.
-function expressionValue(source:string,variables:Record<string,number>):number|null{
+/** The tokens of a typed calculation or expression: superscript powers become ^, √ becomes #, and 2n or 3(…) gain a times sign. */
+function expressionTokens(source:string):string[]|null{
  source=clean(source).replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,s=>'^'+[...s].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')).replaceAll('√','#').replace(/\s+/g,'');
  if(source.length>120||!/^[\d.a-zA-Z+*/()^=#-]+$/.test(source))return null;
  if(source.includes('=')){const parts=source.split('=');if(parts.length!==2||! /^[a-zA-Z]$/.test(parts[0]))return null;source=parts[1];}
  source=source.replace(/(\d|\)|[a-zA-Z])(?=[a-zA-Z(#])/g,'$1*');
- const tokens=source.match(/\d+(?:\.\d*)?|\.\d+|[a-zA-Z]|[+*/()^#-]/g)??[];let i=0;
+ return source.match(/\d+(?:\.\d*)?|\.\d+|[a-zA-Z]|[+*/()^#-]/g)??[];
+}
+// Restricted arithmetic parser: no eval, function calls or arbitrary identifiers.
+function expressionValue(source:string,variables:Record<string,number>):number|null{
+ const parsed=expressionTokens(source);if(!parsed)return null;const tokens:string[]=parsed;let i=0;
  // "#" stands for √ and applies to the next number, letter or bracket: √(9 + 16) = 5.
  function atom():number{const t=tokens[i++];if(t==='#'){const n=atom();if(n<0)throw Error();return Math.sqrt(n);}if(t==='('){const n=sum();if(tokens[i++]!==')')throw Error();return n;}if(t in variables)return variables[t];if(!t||!/^\d|^\./.test(t))throw Error();return Number(t);}
  function power():number{const n=atom();if(tokens[i]==='^'){i++;const exponent=signed();if(!Number.isInteger(exponent)||Math.abs(exponent)>6)throw Error();return n**exponent;}return n;}
@@ -120,16 +124,30 @@ function expressionInForm(spec:Level7Answer,answer:string){
 /**
  * Level 7 answers written in a sensible form: "60 degrees", "x = 5", "21 tiles", "A$500", "−$230", "60%" or "2 °C"
  * where no unit shows by the box. Only the words and signs around the number go, so the number itself is still marked
- * and a wrong number never passes.
+ * and a wrong number never passes. Words that change the number ("not 16", "less than 16", "minus 16") stay, and so does
+ * a unit the question does not use ("16 cm" or "16%" for "Find 25% of 64"), so those are never read as 16.
  */
-export function level7LooseNumber(value:string){
+export function level7LooseNumber(value:string,spec:Pick<Level7Answer,'prompt'|'unit'>){
  let t=value.trim().replace(/^[a-zA-Z]\s*=\s*/,'');
  // A word or two before the number: "Stage 6", "about 60" (never a sign or digit).
- t=t.replace(/^(?:[a-zA-Z]+\s+){1,2}(?=[-−–$¥A]?[\d.$¥])/,'');
+ const before=t.match(/^((?:[a-zA-Z']+\s+){1,2})(?=[-−–$¥A]?[\d.$¥])/);
+ if(before&&!before[1].trim().split(/\s+/).some(w=>CHANGES_THE_NUMBER.test(w)))t=t.slice(before[0].length);
  // A currency sign, after any minus: "−$230" → "−230", "A$500", "¥83160".
  t=t.replace(/^([-−–]?)\s*(?:A\$|AU\$|AUD\s*|\$|¥)\s*/i,'$1');
- // A unit, symbol or word after the number: %, °, °C, degrees, cm², tiles, km per hour.
- return t.replace(/\s*(?:%|°\s*[CF]?|[a-zA-Z][a-zA-Z²³/.\s]*)$/,'').trim();
+ // A unit, symbol or word after the number that the question uses: %, °, °C, degrees, cm², tiles, km per hour.
+ const after=t.match(/\s*(%|°\s*[CF]?|[a-zA-Z][a-zA-Z²³/.\s]*)$/);
+ return after&&unitInQuestion(after[1].trim(),spec)?t.slice(0,-after[0].length).trim():t.trim();
+}
+const CHANGES_THE_NUMBER=/^(?:not|no|never|isn't|isnt|less|more|fewer|greater|smaller|bigger|larger|under|over|below|above|than|least|most|except|without|minus|negative|plus|times|half|double|twice)$/i;
+const LONG_UNITS:Record<string,string>={kilometre:'km',kilometer:'km',metre:'m',meter:'m',centimetre:'cm',centimeter:'cm',millimetre:'mm',millimeter:'mm',kilogram:'kg',gram:'g',litre:'l',liter:'l',millilitre:'ml',milliliter:'ml',hour:'h',hr:'h',minute:'min',second:'s',sec:'s'};
+/** A typed unit is dropped only when the question is about it: a percentage, an angle or temperature, or words the question itself uses. */
+function unitInQuestion(unit:string,spec:Pick<Level7Answer,'prompt'|'unit'>){
+ const p=spec.prompt.toLowerCase(),has=(w:string)=>new RegExp(`(?<![a-z])${w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?![a-z])`).test(p);
+ if(unit===spec.unit)return true;
+ if(unit==='%')return spec.unit==='%'||/per ?cent/.test(p);
+ if(unit.startsWith('°')||/^degrees?$/i.test(unit))return /°|\bdegrees?\b|\bangles?\b|\btemperatures?\b/.test(p);
+ const words=unit.toLowerCase().replace(/[²³.]/g,'').split(/[\s/]+/).filter(w=>w&&w!=='per');
+ return !words.some(w=>CHANGES_THE_NUMBER.test(w))&&words.every(w=>{const one=w.replace(/s$/,''),short=LONG_UNITS[one];return has(w)||has(one)||(short!==undefined&&has(short));});
 }
 /** Level 7 one-word answers in a sensible form: "Player A" for A, "fair" for Equal, "positive skew" for Positive, "Right" for right-angled. */
 function level7LooseWord(spec:Level7Answer,value:string){
@@ -143,12 +161,12 @@ function level7LooseWord(spec:Level7Answer,value:string){
  return t.replace(/^(scalene|isosceles)\s+right(?:[ -]angle)?$/i,'$1 right-angled');
 }
 /** Removes a typed unit: "$12", "12 cm", and for dollar rates "$17/kg" or "17/kg". Level 7 answers also lose the words around a number (level7LooseNumber). */
-export function stripAnswerUnit(spec:Level7Answer,value:string):string{const s=value.trim();if(spec.lessonLevel===7&&(spec.kind==='number'||spec.kind==='fraction'))return level7LooseNumber(stripAnswerUnit({...spec,lessonLevel:undefined},s));if(spec.unit==='$')return s.replace(/^\$\s*/,'');if(spec.unit?.startsWith('$/')){const per=spec.unit.slice(1);const t=s.replace(/^\$\s*/,'');return t.endsWith(spec.unit)?t.slice(0,-spec.unit.length).trim():t.endsWith(per)?t.slice(0,-per.length).trim():t;}return spec.unit&&s.endsWith(spec.unit)?s.slice(0,-spec.unit.length).trim():s;}
+export function stripAnswerUnit(spec:Level7Answer,value:string):string{const s=value.trim();if(spec.lessonLevel===7&&(spec.kind==='number'||spec.kind==='fraction'))return level7LooseNumber(stripAnswerUnit({...spec,lessonLevel:undefined},s),spec);if(spec.unit==='$')return s.replace(/^\$\s*/,'');if(spec.unit?.startsWith('$/')){const per=spec.unit.slice(1);const t=s.replace(/^\$\s*/,'');return t.endsWith(spec.unit)?t.slice(0,-spec.unit.length).trim():t.endsWith(per)?t.slice(0,-per.length).trim():t;}return spec.unit&&s.endsWith(spec.unit)?s.slice(0,-spec.unit.length).trim():s;}
 export function markLevel7Answer(spec:Level7Answer,response:string):boolean{
  if(spec.kind==='build')return buildMeets(spec.build!,response.split(',').map(Number));
  if(spec.kind==='sorter')return sorterMeets(spec.sorter!,response.split('|'));
  const loose=spec.lessonLevel===7;
- const typed=loose&&spec.kind==='text'?level7LooseWord(spec,response):loose&&(spec.kind==='list'||spec.kind==='coordinates')?response.split(',').map(level7LooseNumber).join(','):response;
+ const typed=loose&&spec.kind==='text'?level7LooseWord(spec,response):loose&&(spec.kind==='list'||spec.kind==='coordinates')?response.split(',').map(v=>level7LooseNumber(v,spec)).join(','):response;
  const a=clean(stripAnswerUnit(spec,typed)),b=clean(spec.expected);if(!a)return false;
  const near=(x:number|null,y:number|null)=>x!==null&&y!==null&&Math.abs(x-y)<=1e-8*Math.max(1,Math.abs(y));
  if(spec.kind==='number'||spec.kind==='fraction'){
@@ -182,7 +200,7 @@ export function markLevel7Answer(spec:Level7Answer,response:string):boolean{
 const timesSign=(s:string)=>s.replace(/(?<=[\d)])\s*[xX]\s*(?=[\d(])/g,'*');
 /**
  * A Level 7 "Which calculation / addition / multiplication …" answer must show a method: an operation sign, not a copy of a
- * calculation printed in the question, no "+ 0" or "× 1" padding the expected calculation does not have, a times sign when
+ * calculation printed in the question, no padding the expected calculation does not have (paddingIn), a times sign when
  * it asks for a multiplication and a plus sign when it asks for an addition.
  */
 function calculationShowsMethod(spec:Level7Answer,a:string,b:string){
@@ -190,11 +208,33 @@ function calculationShowsMethod(spec:Level7Answer,a:string,b:string){
  if(!/[+*/-]/.test(t.replace(/^-/,'')))return false;
  const printed=(clean(spec.prompt).match(/[-(\d][\d.,/()+*\s-]*[\d)]/g)??[]).map(x=>x.replace(/\s+/g,'').replace(/,/g,'')).filter(x=>/\d[+*/-]|\)[+*/-]/.test(x));
  if(printed.includes(t.replace(/,/g,'')))return false;
- const pad=/[+-]0(?![\d.])|(?<![\d.])0\+|[*/]1(?![\d.])|(?<![\d.])1\*/g,padding=(x:string)=>(x.match(pad)??[]).length;
- if(padding(t)>padding(e)||!/[+*/-]/.test(t.replace(pad,'').replace(/^-/,'')))return false;
+ const typed=paddingIn(t),wanted=paddingIn(e);
+ if(typed&&wanted&&(['zero','one','negative'] as const).some(k=>typed[k]>wanted[k]))return false;
  if(/\bmultiplication\b/i.test(spec.prompt)&&!t.includes('*'))return false;
  if(/\baddition\b/i.test(spec.prompt)&&!t.includes('+'))return false;
  return true;
+}
+/**
+ * Padding in a calculation without letters: a term worth 0 added or taken away ("+ 0.0", "+ 00", "0 − …"), a factor worth
+ * 1 multiplied or divided ("× 1.0", "÷ 1", "1 × …", "^1"), and a minus of a minus ("--8", "0 − (−8)"). Null when it is not a calculation.
+ */
+function paddingIn(source:string){
+ const parsed=expressionTokens(source);if(!parsed||parsed.some(t=>/[a-zA-Z]/.test(t)))return null;
+ const tokens:string[]=parsed,found={zero:0,one:0,negative:0};let i=0;
+ // Each part returns its value and whether it is a negative written with a minus sign, such as −8 or (−8).
+ type Part={value:number;minus:boolean};
+ function atom():Part{const t=tokens[i++];if(t==='#'){const n=atom();return {value:Math.sqrt(n.value),minus:false};}if(t==='('){const n=sum();if(tokens[i++]!==')')throw Error();return n;}if(!t||!/^\d|^\./.test(t))throw Error();return {value:Number(t),minus:false};}
+ function power():Part{const n=atom();if(tokens[i]!=='^')return n;i++;const e=signed();if(e.value===1)found.one++;return {value:n.value**e.value,minus:false};}
+ function signed():Part{if(tokens[i]==='+'){i++;return signed();}if(tokens[i]==='-'){i++;const n=signed();if(n.minus)found.negative++;return {value:-n.value,minus:true};}return power();}
+ // A 1 over something is a unit fraction (1/4 × 12, 12 × 1/4), not padding.
+ const overOne=()=>tokens[i]==='/'&&tokens[i+1]!=='1';
+ function product():Part{const first=signed();if(first.value===1&&(tokens[i]==='*'||tokens[i]==='/')&&!overOne())found.one++;let value=first.value,parts=1;
+  while(tokens[i]==='*'||tokens[i]==='/'){const op=tokens[i++],n=signed();if(n.value===1&&(op==='/'||!overOne()))found.one++;value=op==='*'?value*n.value:value/n.value;parts++;}
+  return parts===1?first:{value,minus:false};}
+ function sum():Part{const first=product();let value=first.value,parts=1;const zero=(n:Part)=>Math.abs(n.value)<1e-12;let zeros=zero(first)?1:0;
+  while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],n=product();if(op==='-'&&n.minus)found.negative++;if(zero(n))zeros++;value=op==='+'?value+n.value:value-n.value;parts++;}
+  if(parts===1)return first;found.zero+=zeros;return {value,minus:false};}
+ try{sum();return i===tokens.length?found:null;}catch{return null;}
 }
 const SHAPE_WORDS=new Set(['acute','obtuse','rightangled','equilateral','isosceles','scalene','square','rectangle','rhombus','parallelogram','trapezium','kite','quadrilateral','concave','convex','regularconvex','irregularconvex','nonsquarerectangle','nonsquarerhombus','otherquadrilateral','triangle','pentagon','hexagon','octagon','cube','squarepyramid','triangularpyramid','triangularprism','rectangularprism','pentagonalprism','regularpentagon','regularhexagon','irregularpentagon','irregularhexagon','concavepentagon','concavehexagon','isoscelesacute','isoscelesrightangled','isoscelesobtuse','scaleneacute','scalenerightangled','scaleneobtuse']);
 /** Edit distance where swapping two neighbouring letters counts as one slip. */
