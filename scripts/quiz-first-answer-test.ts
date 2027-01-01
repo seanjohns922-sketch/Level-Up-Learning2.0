@@ -32,14 +32,14 @@ assert.equal(both.mq4!.correct, true);
 
 // 5. The session quiz records every hands-on answer through these, and locks the card once answered.
 const session = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
-const block = session.slice(session.indexOf('currentQuiz?.kind === "practiceTask" && currentQuiz.practiceTask ? ('), session.indexOf('currentQuiz?.kind === "lessonActivity" && currentQuiz.activity'));
+const block = session.slice(session.indexOf('if (question.kind !== "practiceTask" || !question.practiceTask) return null;'), session.indexOf('<WeeklyQuizLessonActivity'));
 assert.ok(block.includes("<TaskRenderer"), "found the session quiz's hands-on block");
 for (const callback of ["markCorrect", "markCorrectSoft", "markWrong"]) {
   assert.match(block, new RegExp(`${callback}: [^\\n]*(\\n[^\\n]*)?recordFirstQuizAnswer\\(`), `${callback} must keep the first answer`);
 }
 assert.match(block, /markAttempted: [^\n]*recordQuizInteraction\(/, "markAttempted must not count as an answer");
 assert.ok(!/\[currentQuiz\.id\]: \{ attempted: true, correct: (true|false)/.test(block), "no callback writes a result directly");
-assert.match(block, /\?\.answered \? "pointer-events-none/, "an answered card takes no retry");
+assert.match(block, /const answered = quizLessonActivityResults\[question\.id\]\?\.answered === true;[\s\S]*<QuizAnswerLock locked=\{answered\}>\s*<TaskRenderer/, "an answered card takes no retry");
 assert.match(block, /assessmentMode\s+weeklyQuiz/, "the session quiz passes the weekly-quiz switch");
 
 console.log("PASS quiz first answer: a retry never replaces the first hands-on answer; the card locks once answered");
