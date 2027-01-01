@@ -158,7 +158,8 @@ export default function NumberOrder({
     if (selected.some((value) => !value)) {
       setSubmitted(true);
       setSubmittedCorrect(false);
-      onWrong?.(selected.filter(Boolean).join(" → "));
+      // A quiz order is one answer, recorded once every card is placed: a half-built order is not it.
+      if (!quizFractionOrder) onWrong?.(selected.filter(Boolean).join(" → "));
       return;
     }
 
@@ -306,7 +307,7 @@ export default function NumberOrder({
             <p role="status" className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
               {selected.some((value) => !value)
                 ? "Place every card, then check."
-                : "✓ Order recorded. You can change it before you submit."}
+                : "✓ Order recorded."}
             </p>
           ) : submitted ? (
             <div

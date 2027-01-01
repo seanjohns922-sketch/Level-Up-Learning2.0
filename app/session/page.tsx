@@ -35,7 +35,8 @@ import {
   type Year2PolicyViolation,
   type Year2QuestionData,
 } from "@/data/activities/year2/lessonEngine";
-import { LessonRenderer } from "@/components/lesson/LessonRenderer";
+import QuizAnswerLock from "@/components/quiz/QuizAnswerLock";
+import WeeklyQuizLessonActivity from "@/components/quiz/WeeklyQuizLessonActivity";
 import { TaskRenderer } from "@/components/TaskRenderer";
 import { NewLookScope } from "@/lib/level1-look";
 import NumberLineTap from "@/components/NumberLineTap";
@@ -9724,61 +9725,61 @@ function SessionPage({
                     />
                   ) : null}
 
-                  {currentQuiz?.kind === "practiceTask" && currentQuiz.practiceTask ? (
-                    <QuizPicksContext.Provider value>
-                      <QuizCardWorkContext.Provider value={{ saved: quizCardWork[currentQuiz.id], save: (work) => setQuizCardWork((prev) => ({ ...prev, [currentQuiz.id]: work })) }}>
-                        <NewLookScope level={newLookLevel} realm={quizRealmId}>
-                          {/* The first answer is scored and reviewed: once given, the card takes no retry. */}
-                          <div className={quizLessonActivityResults[currentQuiz.id]?.answered ? "pointer-events-none opacity-75" : undefined}>
-                            <TaskRenderer
-                              task={currentQuiz.practiceTask}
-                              taskNonce={quizIndex}
-                              assessmentMode
-                              weeklyQuiz
-                              callbacks={{
-                                markCorrect: () => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, currentQuiz.id, { correct: true })),
-                                markCorrectSoft: () => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, currentQuiz.id, { correct: true })),
-                                markWrong: (studentAnswer, correctAnswer) =>
-                                  setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, currentQuiz.id, { correct: false, review: recordReviewAnswer(studentAnswer, correctAnswer) })),
-                                markAttempted: () => setQuizLessonActivityResults((prev) => recordQuizInteraction(prev, currentQuiz.id)),
-                              }}
-                            />
-                          </div>
-                        </NewLookScope>
-                      </QuizCardWorkContext.Provider>
-                    </QuizPicksContext.Provider>
-                  ) : null}
+                  {/* Hands-on cards: the first answer is scored and reviewed, and once given the card takes no retry.
+                      An answered card stays mounted (hidden) on other questions, so Back and Next show it as answered. */}
+                  {quizQuestions.map((question, questionIndex) => {
+                    if (question.kind !== "practiceTask" || !question.practiceTask) return null;
+                    const answered = quizLessonActivityResults[question.id]?.answered === true;
+                    const isCurrent = question.id === currentQuiz?.id;
+                    if (!isCurrent && !answered) return null;
+                    return (
+                      <div key={question.id} hidden={!isCurrent}>
+                        <QuizPicksContext.Provider value>
+                          <QuizCardWorkContext.Provider value={{ saved: quizCardWork[question.id], save: (work) => setQuizCardWork((prev) => ({ ...prev, [question.id]: work })) }}>
+                            <NewLookScope level={newLookLevel} realm={quizRealmId}>
+                              <QuizAnswerLock locked={answered}>
+                                <TaskRenderer
+                                  task={question.practiceTask}
+                                  taskNonce={questionIndex}
+                                  assessmentMode
+                                  weeklyQuiz
+                                  callbacks={{
+                                    markCorrect: () => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, question.id, { correct: true })),
+                                    markCorrectSoft: () => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, question.id, { correct: true })),
+                                    markWrong: (studentAnswer, correctAnswer) =>
+                                      setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, question.id, { correct: false, review: recordReviewAnswer(studentAnswer, correctAnswer) })),
+                                    markAttempted: () => setQuizLessonActivityResults((prev) => recordQuizInteraction(prev, question.id)),
+                                  }}
+                                />
+                              </QuizAnswerLock>
+                            </NewLookScope>
+                          </QuizCardWorkContext.Provider>
+                        </QuizPicksContext.Provider>
+                      </div>
+                    );
+                  })}
 
-                  {currentQuiz?.kind === "lessonActivity" && currentQuiz.activity && currentQuiz.questionData ? (
-                    <NewLookScope level={newLookLevel} realm={quizRealmId}>
-                      <LessonRenderer
-                        key={currentQuiz.id}
-                        initialResponse={quizLessonActivityResults[currentQuiz.id]?.response}
-                        activity={currentQuiz.activity}
-                        realmId={quizRealmId}
-                        prompt={currentQuiz.prompt}
-                        questionData={currentQuiz.questionData}
-                        renderMode="quiz"
-                        outlineFractionBoxes={newLookLevel === 6}
-                        onCorrect={(response) =>
-                          setQuizLessonActivityResults((prev) =>
-                            ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: true, response },
-                            })
-                          )
-                        }
-                        onWrong={(response) =>
-                          setQuizLessonActivityResults((prev) =>
-                            ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: response!=="", correct: false, response },
-                            })
-                          )
-                        }
-                      />
-                    </NewLookScope>
-                  ) : null}
+                  {/* The first checked answer is final. An answered card stays mounted (hidden) while the child is on
+                      another question, so Back and Next show the answer exactly as it was given. */}
+                  {quizQuestions.map((question) => {
+                    if (question.kind !== "lessonActivity" || !question.activity || !question.questionData) return null;
+                    const result = quizLessonActivityResults[question.id];
+                    const isCurrent = question.id === currentQuiz?.id;
+                    if (!isCurrent && !result?.answered) return null;
+                    return (
+                      <div key={question.id} hidden={!isCurrent}>
+                        <WeeklyQuizLessonActivity
+                          activity={question.activity}
+                          questionData={question.questionData}
+                          prompt={question.prompt}
+                          realmId={quizRealmId}
+                          level={newLookLevel}
+                          result={result}
+                          onRecord={(answer) => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, question.id, answer))}
+                        />
+                      </div>
+                    );
+                  })}
 
                   {currentQuiz?.visual?.type === "dots" ? (
                     <div className="rounded-2xl border bg-white p-4 mb-3">
