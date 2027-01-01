@@ -3321,8 +3321,6 @@ export type PracticeTask = (
       // Statistica Level 3 — read a data display and choose the conclusion the
       // data supports (AC9M3ST02/ST03 "make inferences in context").
       kind: "statisticaInference";
-      /** Level 4: the graph's title, drawn above it (L4-ST-03). */
-      title?: string;
       prompt: string;
       speakText: string;
       target: number;
@@ -3331,6 +3329,7 @@ export type PracticeTask = (
       /**
        * "Compare Displays" (Level 3 Week 4 Lesson 3): a second class's results in another kind of graph,
        * beside the first; `title` names the first graph and `comparedCategoryId` the category asked about.
+       * Level 4 also draws `title` above a single graph (L4-ST-03).
        */
       title?: string;
       secondDisplay?: { title: string; display: "columns" | "pictures"; categories: Array<{ id: string; label: string; color: string; count: number }> };
