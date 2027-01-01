@@ -1,6 +1,7 @@
 import type { Algebra8Visual } from "./algebra-visual";
 import {
   aOrAn,
+  answerIsPrinted,
   fraction,
   random,
   rounded,
@@ -444,7 +445,8 @@ const verify: Form[] = [
   },
   (r) => {
     const a = r(2, 6), b = r(1, 7), x = r(1, 9);
-    return { prompt: `Check x = ${x} in ${a}(x + ${b}) = ${a * (x + b)}. What does the left-hand side equal?`, answer: a * (x + b), steps: [`${a}(${x} + ${b}) = ${a} × ${x + b}.`, `= ${a * (x + b)}, which matches the right-hand side.`] };
+    // The right-hand side is not printed: it would be the answer.
+    return { prompt: `To check whether x = ${x} solves an equation, Ana substitutes it into the left-hand side, ${a}(x + ${b}). What value does she get?`, answer: a * (x + b), steps: [`${a}(${x} + ${b}) = ${a} × ${x + b}.`, `= ${a * (x + b)}. x = ${x} is a solution only if the right-hand side is also ${a * (x + b)}.`] };
   },
   (r) => {
     const m = r(3, 9), c = r(1, 9), a = r(2, 12);
@@ -1118,6 +1120,23 @@ const review = (range: Form[][]): LessonFactory => (seed) => {
   const r = random(seed ^ 0x5bd1e995);
   return forms(seed, range[r(0, range.length - 1)]);
 };
+/**
+ * A weekly quiz draws a Week 4 form again, from the same random stream, when its number answer is a number the
+ * question prints ("Solve p ÷ 2 + 8 = 16." has p = 16), so the answer is never on the screen. Any other seed draws
+ * the same question as the lesson. Lessons, and the worked examples taken from them, are as they were.
+ */
+const unprinted = (form: Form): Form => (r) => {
+  let q = form(r);
+  for (let redraw = 0; redraw < 40 && answerIsPrinted({ prompt: tidy(q.prompt), answer: q.answer }); redraw++) q = form(r);
+  return q;
+};
+/** Weekly-quiz versions of some lessons, by lesson index (Week 4 Lessons 1-3). */
+export const patternQuizLessons: Readonly<Record<number, LessonFactory>> = Object.fromEntries(
+  [inverseOps, rationalSolutions, verify].map((list, i): [number, LessonFactory] => {
+    const quizList = list.map(unprinted);
+    return [9 + i, (seed) => forms(seed, quizList)];
+  }),
+);
 export const patternLessons: LessonFactory[] = [
   ...W.map((list): LessonFactory => (seed) => forms(seed, list)),
   review(W.slice(0, 15)),

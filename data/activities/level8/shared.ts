@@ -58,6 +58,16 @@ export const rounded = (n: number, places = 2) => {
  * "an $80 fee", "an 11.7 m pipe", "an $18,000 car", "an isosceles", but
  * "a 110 km trip". Pass capital for the start of a sentence.
  */
+/**
+ * A number answer the question already prints ("Solve p ÷ 2 + 8 = 16." has p = 16), read with true minus signs.
+ * A first-wrong-line answer is a line number, not a value, so it never counts.
+ */
+export function answerIsPrinted(q: { prompt: string; answer: string | number }): boolean {
+  const answer = String(q.answer).trim().replace(/−/g, "-");
+  if (/\bwrong line\b/.test(q.prompt) || !/^-?\d+(\.\d+)?$/.test(answer)) return false;
+  return (q.prompt.replace(/−/g, "-").match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).includes(Number(answer));
+}
+
 export function aOrAn(text: string, capital = false) {
   const digits = text.replace(/^\$/, "").match(/^[\d,]+/)?.[0].replace(/,/g, "") ?? "";
   // Read aloud, these numbers start with "eight", "eleven" or "eighteen".

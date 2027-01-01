@@ -6,7 +6,7 @@ import { LEVEL7_GUIDE_SEEDS, pickLevel7LessonQuiz, promptTemplate } from "@/lib/
 import { numberLessons, numberFormAliases, numberQuizLessons } from "./number";
 import { measurementLessons, measurementFormAliases, measurementQuizLessons } from "./measurement";
 import { spaceLessons, spaceFormAliases, spaceQuizLessons } from "./space";
-import { patternLessons, patternFormAliases } from "./pattern";
+import { patternLessons, patternFormAliases, patternQuizLessons } from "./pattern";
 import { statisticsLessons, statisticsFormAliases } from "./statistics";
 import { chanceLessons, chanceFormAliases, chanceQuizSetup } from "./chance";
 import { decimalPlacesAsked, question, type Level8Question, type LessonFactory } from "./shared";
@@ -28,6 +28,7 @@ const LEVEL8_QUIZ_FACTORIES: Partial<Record<Level8Realm, Readonly<Record<number,
   number: numberQuizLessons,
   measurement: measurementQuizLessons,
   space: spaceQuizLessons,
+  pattern: patternQuizLessons,
 };
 export function level8Question(
   realm: Level8Realm,
