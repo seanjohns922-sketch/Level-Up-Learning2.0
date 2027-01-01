@@ -367,6 +367,21 @@ const w12l3: Form[] = [
 
 export const measurementLessons: LessonFactory[] = [w1l1, w1l2, w1l3, w2l1, w2l2, w2l3, w3l1, w3l2, w3l3, w4l1, w4l2, w4l3, w5l1, w5l2, w5l3, w6l1, w6l2, w6l3, w7l1, w7l2, w7l3, w8l1, w8l2, w8l3, w9l1, w9l2, w9l3, w10l1, w10l2, w10l3, w11l1, w11l2, w11l3, w12l1, w12l2, w12l3].map(pickForm);
 
+/**
+ * Weekly-quiz versions of Week 2's estimate-an-area questions, where the lesson shows a picture and a table of the same
+ * numbers. A quiz keeps only what the question needs (no help, and the page fits the screen): the strip questions
+ * ("Use the table") keep the table of strip lengths, and the grid question, whose prompt gives both counts, keeps the
+ * picture of the outline on its grid. A seed draws the same form and numbers as in the lesson.
+ */
+const withoutPicture = (form: Form): Form => (r) => { const { measurementVisual: _picture, ...d } = form(r); return d; };
+const withoutTable = (form: Form): Form => (r) => { const { visual: _table, ...d } = form(r); return d; };
+const quizForms = (forms: Form[], swaps: Record<number, Form>) => pickForm(forms.map((form, i) => swaps[i] ?? form));
+/** By lesson index ((week − 1) × 3 + lesson − 1). */
+export const measurementQuizLessons: Readonly<Record<number, LessonFactory>> = {
+  3: quizForms(w2l1, { 0: withoutTable(w2l1[0]), 2: withoutPicture(w2l1[2]) }),
+  4: quizForms(w2l2, { 4: withoutPicture(w2l2[4]) }),
+};
+
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const measurementFormAliases: readonly (readonly [RegExp, string])[] = [
   // "(9, 12, ?)" and "(?, 42, 58)" are one form, and so are Monty's flights on different days.

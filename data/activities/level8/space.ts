@@ -440,6 +440,11 @@ const kept = (form: Form, when: (d: QuestionDraft) => boolean = () => true): For
  * Each test is the answer once per quiz at most.
  */
 const whichTest = (prompt: string): Form => (r) => { const d = anyCongruenceTest(r); return { ...d, prompt, experiment: `Which test: ${d.answer}` }; };
+/**
+ * A quiz question whose prompt already lists every measurement asks it without the lesson's picture: the picture only
+ * repeats the numbers, so it is help, and four drawn triangles make the page taller than the screen.
+ */
+const withoutPicture = (form: Form): Form => (r) => { const { spaceVisual: _picture, ...d } = form(r); return d; };
 const quizForms = (forms: Form[], swaps: Record<number, Form>) => pickForm(forms.map((form, i) => swaps[i] ?? form));
 /** Weekly-quiz versions of some lessons, by lesson index. A seed draws the same form and numbers as in the lesson. */
 export const spaceQuizLessons: Readonly<Record<number, LessonFactory>> = {
@@ -449,6 +454,7 @@ export const spaceQuizLessons: Readonly<Record<number, LessonFactory>> = {
   5: quizForms(w2l3, { 0: whichTest("Which test proves these two triangles congruent?"), 1: whichTest("Which test proves these two triangles congruent?") }),
   6: quizForms(w3l1, { 3: kept(w3l1[3]) }),
   11: quizForms(w4l3, { 0: kept(w4l3[0], (d) => !/enlarged/.test(d.prompt)), 1: kept(w4l3[1]) }),
+  25: quizForms(w9l2, { 1: withoutPicture(w9l2[1]) }),
 };
 
 // These helpers use only supplied labels; computed dimensions stay hidden.

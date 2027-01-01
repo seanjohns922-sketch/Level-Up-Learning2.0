@@ -4,7 +4,7 @@ import {
 } from "@/lib/level8-config";
 import { LEVEL7_GUIDE_SEEDS, pickLevel7LessonQuiz, promptTemplate } from "@/lib/level7-quiz";
 import { numberLessons, numberFormAliases, numberQuizLessons } from "./number";
-import { measurementLessons, measurementFormAliases } from "./measurement";
+import { measurementLessons, measurementFormAliases, measurementQuizLessons } from "./measurement";
 import { spaceLessons, spaceFormAliases, spaceQuizLessons } from "./space";
 import { patternLessons, patternFormAliases } from "./pattern";
 import { statisticsLessons, statisticsFormAliases } from "./statistics";
@@ -26,6 +26,7 @@ export const LEVEL8_FACTORIES: Record<Level8Realm, LessonFactory[]> = {
  */
 const LEVEL8_QUIZ_FACTORIES: Partial<Record<Level8Realm, Readonly<Record<number, LessonFactory>>>> = {
   number: numberQuizLessons,
+  measurement: measurementQuizLessons,
   space: spaceQuizLessons,
 };
 export function level8Question(

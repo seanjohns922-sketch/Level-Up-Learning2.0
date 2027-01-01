@@ -61,36 +61,47 @@ function Bar({ v }: { v: V<"bar"> }) {
   );
 }
 
+/**
+ * The layout of a two-stage tree. Up to 9 outcomes it keeps wide rows and grows with its panel. A larger tree
+ * (3 × 4, 4 × 4) has tighter rows and columns and is drawn at its own size, never scaled up, so its labels stay
+ * readable and the question's Next button stays on a 1180 × 820 screen.
+ */
+function treeLayout(n: number) {
+  if (n <= 9) return { W: 380, row: 34, top: 40, box: 26, font: 14, lift: 5, root: 24, first: 96, second: 214, outcome: 330, fit: "max-w-lg" };
+  return { W: 300, row: n > 12 ? 21 : 25, top: 30, box: n > 12 ? 18 : 22, font: 13, lift: 4.5, root: 14, first: 62, second: 160, outcome: 256, fit: "max-w-[300px]" };
+}
+
 function Tree({ v }: { v: V<"tree"> }) {
-  const n = v.first.length * v.second.length, row = 34, H = Math.max(160, n * row + 44), W = 380;
-  const ys = Array.from({ length: n }, (_, i) => 40 + i * row + row / 2 - 4);
-  const hi = new Set(v.highlight ?? []);
+  const n = v.first.length * v.second.length, { W, row, top, box, font, lift, root, first, second, outcome, fit } = treeLayout(n);
+  const H = n <= 9 ? Math.max(160, n * row + 44) : top + n * row + 8;
+  const ys = Array.from({ length: n }, (_, i) => top + i * row + row / 2 - (n <= 9 ? 4 : 0));
+  const hi = new Set(v.highlight ?? []), rx = box > 20 ? 7 : 5;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto w-full max-w-lg" role="img" aria-label={chance8VisualSpeech(v)}>
-      <g fontSize={13} fill={MUTED} textAnchor="middle"><text x={120} y={20}>{v.firstLabel}</text><text x={238} y={20}>{v.secondLabel}</text><text x={330} y={20}>Outcome</text></g>
+    <svg viewBox={`0 0 ${W} ${H}`} className={`mx-auto w-full ${fit}`} role="img" aria-label={chance8VisualSpeech(v)}>
+      <g fontSize={13} fill={MUTED} textAnchor="middle"><text x={first + 24} y={top - 20}>{v.firstLabel}</text><text x={second + 24} y={top - 20}>{v.secondLabel}</text><text x={outcome} y={top - 20}>Outcome</text></g>
       {v.first.map((a, i) => {
         const idx = v.second.map((_, j) => i * v.second.length + j), y = idx.reduce((s, k) => s + ys[k], 0) / idx.length;
         return (
           <g key={a + i}>
-            <path d={`M24 ${(ys[0] + ys[n - 1]) / 2}L96 ${y}`} stroke={EDGE} strokeWidth={2} />
-            <rect x={96} y={y - 13} width={48} height={26} rx={7} fill="#ede9fe" />
-            <text x={120} y={y + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill={INK}>{a}</text>
+            <path d={`M${root} ${(ys[0] + ys[n - 1]) / 2}L${first} ${y}`} stroke={EDGE} strokeWidth={2} />
+            <rect x={first} y={y - 13} width={48} height={26} rx={7} fill="#ede9fe" />
+            <text x={first + 24} y={y + lift} textAnchor="middle" fontSize={font} fontWeight={700} fill={INK}>{a}</text>
             {v.second.map((b, j) => {
               const end = ys[idx[j]], key = `${a}, ${b}`, on = hi.has(key);
               return (
                 <g key={b + j}>
-                  <path d={`M144 ${y}L214 ${end}`} stroke={on ? HI_EDGE : EDGE} strokeWidth={on ? 3 : 2} />
-                  <rect x={214} y={end - 13} width={48} height={26} rx={7} fill="#fce7f3" />
-                  <text x={238} y={end + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill={INK}>{b}</text>
-                  {on && <rect x={286} y={end - 13} width={88} height={26} rx={7} fill={HI} stroke={HI_EDGE} />}
-                  <text x={330} y={end + 5} textAnchor="middle" fontSize={14} fill={INK}>{key}</text>
+                  <path d={`M${first + 48} ${y}L${second} ${end}`} stroke={on ? HI_EDGE : EDGE} strokeWidth={on ? 3 : 2} />
+                  <rect x={second} y={end - box / 2} width={48} height={box} rx={rx} fill="#fce7f3" />
+                  <text x={second + 24} y={end + lift} textAnchor="middle" fontSize={font} fontWeight={700} fill={INK}>{b}</text>
+                  {on && <rect x={outcome - 44} y={end - box / 2} width={88} height={box} rx={rx} fill={HI} stroke={HI_EDGE} />}
+                  <text x={outcome} y={end + lift} textAnchor="middle" fontSize={font} fill={INK}>{key}</text>
                 </g>
               );
             })}
           </g>
         );
       })}
-      <circle cx={24} cy={(ys[0] + ys[n - 1]) / 2} r={5} fill={INK} />
+      <circle cx={root} cy={(ys[0] + ys[n - 1]) / 2} r={5} fill={INK} />
     </svg>
   );
 }

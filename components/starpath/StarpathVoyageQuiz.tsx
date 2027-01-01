@@ -142,6 +142,9 @@ export default function StarpathVoyageQuiz({
   const levelNumber = quiz.level === "Prep" ? 0 : Number(quiz.level.replace(/\D/g, "")) || 0;
   // Ground to Level 3 review cards replay the method ("Show me why") and say the real line.
   const showMeWhyCards = levelNumber <= 3;
+  // Level 8 questions often carry a tall graph or tree, so "Answer recorded" sits between Back and Next instead of in a
+  // row of its own above them: Next stays on screen at 1180 × 820 after an answer is checked.
+  const recordedInNavRow = levelNumber === 8;
   const answersAreEditable = true;
   const storageKey = `${realm}-weekly-quiz:${level8?"level8-v2":cave7?"v6":"v2"}:${level8&&demoMode?"demo":getActiveStudentIdentity().studentId ?? "demo"}:${quiz.level}:${quiz.week}`;
 
@@ -532,7 +535,7 @@ export default function StarpathVoyageQuiz({
                 </div>
               ) : null}
 
-              {currentAnswer !== undefined ? (
+              {currentAnswer !== undefined && !recordedInNavRow ? (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 border-[var(--quiz-border)] bg-[var(--quiz-tint)] text-[var(--quiz-ink)]">
                   <div className="flex items-center gap-3 text-base font-bold text-[var(--quiz-ink)]">
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[image:var(--quiz-action)]"><Check className="h-5 w-5 text-white" aria-hidden="true" /></span>
@@ -560,6 +563,20 @@ export default function StarpathVoyageQuiz({
                 >
                   <ArrowLeft className="h-5 w-5" /> Back
                 </button>
+
+                {currentAnswer !== undefined && recordedInNavRow ? (
+                  <div className="flex min-w-0 flex-1 items-center justify-center gap-3 text-[var(--quiz-ink)]">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[image:var(--quiz-action)]"><Check className="h-5 w-5 text-white" aria-hidden="true" /></span>
+                    <p className="min-w-0 text-sm font-bold leading-snug">Answer recorded. You can change it before finishing the quiz.</p>
+                    <button
+                      type="button"
+                      onClick={changeAnswer}
+                      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border-2 bg-white px-3 text-sm font-black transition border-[var(--quiz-border)] text-[var(--quiz-ink)] hover:bg-[var(--quiz-tint)]"
+                    >
+                      <RotateCcw className="h-4 w-4" /> Change answer
+                    </button>
+                  </div>
+                ) : null}
 
                 {index < total - 1 ? (
                   <button
