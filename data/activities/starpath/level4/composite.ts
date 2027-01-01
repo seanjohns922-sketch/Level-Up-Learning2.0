@@ -337,7 +337,9 @@ export const evaluateModelTask = (round: number, targetNumber: number) => figure
 // Weeks 1 and 3 weekly quizzes: the same tasks on pictures no lesson shows (L4-SP-03).
 export const quizComponentScanTask = (round: number, targetNumber: number) => figureScan(round, targetNumber, getL4QuizFigure);
 export const quizConstructShapeTask = (round: number, targetNumber: number) => figureBuild(round, "construct", targetNumber, getL4QuizFigure);
-export const quizAlternateShapeTask = (round: number, targetNumber: number) => figureBuild(round + 2, "alternate", targetNumber, getL4QuizFigure);
+// The quiz's "from familiar shapes" builds start nine pictures on, so in Week 1 they take the pictures its other
+// builds leave (twelve quiz pictures, ten builds): no picture is built twice in one quiz.
+export const quizAlternateShapeTask = (round: number, targetNumber: number) => figureBuild(round + 9, "alternate", targetNumber, getL4QuizFigure);
 export const quizModelTask = (round: number, targetNumber: number) => figureBuild(round + 5, "model", targetNumber, getL4QuizFigure);
 export const quizSimplifyTask = (round: number, targetNumber: number) => figureBuild(round + 3, "simplify", targetNumber, getL4QuizFigure);
 export const quizEvaluateModelTask = (round: number, targetNumber: number) => figureCompare(round, targetNumber, getL4QuizFigure);

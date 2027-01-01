@@ -16,6 +16,17 @@ const WEEKS: Record<number, (offset: number) => PracticeTask[]> = {
 };
 
 /**
+ * Weeks 1 and 3 draw from twelve quiz pictures, so most draws share many questions with some other draw, and
+ * a retake drawn the usual way often repeated the one before it. Their retakes take turns through these round
+ * offsets instead: each offset's quiz shares at most 3 (Week 1) or 4 (Week 3, retakes 1 to 3) of its fifteen
+ * questions with the fixed quiz and with the retakes before it (scripts/audit-level4-lesson-integrity.ts).
+ */
+const RETAKE_OFFSETS: Partial<Record<number, readonly number[]>> = {
+  1: [5, 1, 4, 8, 9],
+  3: [1, 6, 7, 10, 11],
+};
+
+/**
  * A Level 4 week's Voyage Quiz for one attempt (L4-ALL-J01): each attempt has its own fifteen questions,
  * the same on every build of that attempt, so a resumed quiz shows the questions its saved answers belong
  * to. Attempt 0 is the fixed quiz that tests and teacher review use. A draw that repeats a question
@@ -26,8 +37,12 @@ export function buildLevelFourVoyageQuiz(week: number, attempt = 0): PracticeTas
   if (!build) throw new Error(`[StarpathLevel4Quiz] No weekly quiz for Week ${week}.`);
   const fixed = build(0);
   if (attempt === 0) return fixed;
-  // Of the first draws with fifteen different questions, the one sharing the fewest with the fixed quiz:
-  // the pictures and boards are few, so a later attempt still shares some.
+  const offsets = RETAKE_OFFSETS[week];
+  if (offsets) {
+    const turn = ((Math.trunc(attempt) - 1) % offsets.length + offsets.length) % offsets.length;
+    return assertDistinct(assertWeeklyQuizQuestionCount(build(offsets[turn]!), `Starpath Level 4 Week ${week}`), week, attempt);
+  }
+  // Of the first draws with fifteen different questions, the one sharing the fewest with the fixed quiz.
   const asked = new Set(fixed.map(quizQuestionKey));
   let best: { tasks: PracticeTask[]; shared: number } | null = null;
   for (let draw = 0; draw < 12; draw += 1) {
@@ -39,4 +54,9 @@ export function buildLevelFourVoyageQuiz(week: number, attempt = 0): PracticeTas
   }
   if (!best) throw new Error(`[StarpathLevel4Quiz] No draw of fifteen different questions (Week ${week}, attempt ${attempt}).`);
   return assertWeeklyQuizQuestionCount(best.tasks, `Starpath Level 4 Week ${week}`);
+}
+
+function assertDistinct(tasks: PracticeTask[], week: number, attempt: number): PracticeTask[] {
+  if (new Set(tasks.map(quizQuestionKey)).size !== tasks.length) throw new Error(`[StarpathLevel4Quiz] Week ${week} attempt ${attempt} repeats a question.`);
+  return tasks;
 }

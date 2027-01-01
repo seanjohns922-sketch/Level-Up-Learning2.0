@@ -186,6 +186,46 @@ export const L4_QUIZ_FIGURES: CompositeFigure[] = [
     tri("ear-left", "Left ear", [[60, 46], [64, 16], [80, 36]], ...C.brown),
     tri("ear-right", "Right ear", [[120, 46], [116, 16], [100, 36]], ...C.brown),
   ]),
+  // Six more, so a retake builds pictures the first try did not (L4-ALL-J01) and one quiz never builds a picture twice.
+  F("castle", "Castle", "0 0 220 200", [
+    box("tower", "Tower", "rectangle", 88, 34, 44, 62, ...C.grey),
+    tri("roof", "Roof", [[80, 34], [140, 34], [110, 4]], ...C.red),
+    box("wall", "Wall", "rectangle", 30, 92, 160, 100, ...C.slate),
+    box("door", "Door", "rectangle", 96, 136, 28, 56, ...C.brown),
+    circ("window", "Window", 58, 124, 12, ...C.light),
+  ]),
+  F("cake", "Birthday cake", "0 0 200 200", [
+    box("candle", "Candle", "rectangle", 94, 34, 12, 42, ...C.blue),
+    tri("flame", "Flame", [[100, 4], [88, 32], [112, 32]], ...C.gold),
+    box("top-layer", "Top layer", "rectangle", 50, 74, 100, 52, ...C.white),
+    box("bottom-layer", "Bottom layer", "rectangle", 24, 124, 152, 68, ...C.pink2),
+  ]),
+  F("traffic-light", "Traffic light", "0 0 160 230", [
+    box("pole", "Pole", "rectangle", 72, 158, 16, 66, ...C.grey),
+    box("case", "Case", "rectangle", 36, 8, 88, 152, ...C.slate),
+    circ("light-top", "Top light", 80, 38, 17, ...C.red),
+    circ("light-middle", "Middle light", 80, 84, 17, ...C.gold),
+    circ("light-bottom", "Bottom light", 80, 130, 17, ...C.green),
+  ]),
+  F("birdhouse", "Birdhouse", "0 0 180 230", [
+    box("post", "Post", "rectangle", 80, 168, 20, 56, ...C.brown),
+    box("house", "House", "square", 45, 80, 90, 90, ...C.amber),
+    tri("roof", "Roof", [[30, 82], [150, 82], [90, 20]], ...C.red),
+    circ("hole", "Hole", 90, 110, 16, ...C.dark),
+    box("perch", "Perch", "rectangle", 70, 150, 40, 8, ...C.brown),
+  ]),
+  F("letterbox", "Letterbox", "0 0 210 220", [
+    box("post", "Post", "rectangle", 88, 126, 24, 88, ...C.brown),
+    box("box", "Box", "rectangle", 30, 56, 140, 74, ...C.red),
+    box("slot", "Slot", "rectangle", 66, 74, 68, 10, ...C.dark),
+    tri("flag", "Flag", [[170, 64], [170, 24], [202, 44]], ...C.gold),
+  ]),
+  F("lamp", "Lamp", "0 0 170 230", [
+    box("pole", "Pole", "rectangle", 80, 88, 10, 104, ...C.grey),
+    tri("shade", "Shade", [[36, 90], [134, 90], [85, 16]], ...C.gold),
+    circ("bulb", "Bulb", 85, 106, 14, ...C.white),
+    box("base", "Base", "rectangle", 40, 190, 90, 28, ...C.teal),
+  ]),
 ];
 
 export function getL4Figure(round: number): CompositeFigure {
