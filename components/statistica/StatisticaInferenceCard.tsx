@@ -80,7 +80,7 @@ export default function StatisticaInferenceCard({ task, onCorrect, onWrong }: { 
         <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
           {plot}
           <SlimTypedAnswer tone="statistica" label="Type your answer" units={[""]} ready={!settled && stretched}
-            waitingNote="Drag the bracket's ends to the lowest and the highest dot first." onSubmit={([typed]) => (stretched ? submitTyped(typed ?? "") : undefined)} />
+            waitingNote={range && !stretched ? "Drag the bracket's ends to the lowest and the highest dot first." : ""} onSubmit={([typed]) => (stretched ? submitTyped(typed ?? "") : undefined)} />
         </div>
       ) : beside || second || level === 3 ? (
         // Level 3 sets the sentences beside the graph too, so Check fits a 1180 x 820 screen.
