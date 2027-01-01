@@ -444,7 +444,7 @@ const whichTest = (prompt: string): Form => (r) => { const d = anyCongruenceTest
  * A quiz question whose prompt already lists every measurement asks it without the lesson's picture: the picture only
  * repeats the numbers, so it is help, and four drawn triangles make the page taller than the screen.
  */
-const withoutPicture = (form: Form): Form => (r) => { const { spaceVisual: _picture, ...d } = form(r); return d; };
+const withoutPicture = (form: Form): Form => (r) => { const d = { ...form(r) }; delete d.spaceVisual; return d; };
 const quizForms = (forms: Form[], swaps: Record<number, Form>) => pickForm(forms.map((form, i) => swaps[i] ?? form));
 /** Weekly-quiz versions of some lessons, by lesson index. A seed draws the same form and numbers as in the lesson. */
 export const spaceQuizLessons: Readonly<Record<number, LessonFactory>> = {

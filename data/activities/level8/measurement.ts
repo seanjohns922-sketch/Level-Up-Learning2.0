@@ -373,8 +373,8 @@ export const measurementLessons: LessonFactory[] = [w1l1, w1l2, w1l3, w2l1, w2l2
  * ("Use the table") keep the table of strip lengths, and the grid question, whose prompt gives both counts, keeps the
  * picture of the outline on its grid. A seed draws the same form and numbers as in the lesson.
  */
-const withoutPicture = (form: Form): Form => (r) => { const { measurementVisual: _picture, ...d } = form(r); return d; };
-const withoutTable = (form: Form): Form => (r) => { const { visual: _table, ...d } = form(r); return d; };
+const withoutPicture = (form: Form): Form => (r) => { const d = { ...form(r) }; delete d.measurementVisual; return d; };
+const withoutTable = (form: Form): Form => (r) => { const d = { ...form(r) }; delete d.visual; return d; };
 const quizForms = (forms: Form[], swaps: Record<number, Form>) => pickForm(forms.map((form, i) => swaps[i] ?? form));
 /** By lesson index ((week − 1) × 3 + lesson − 1). */
 export const measurementQuizLessons: Readonly<Record<number, LessonFactory>> = {
