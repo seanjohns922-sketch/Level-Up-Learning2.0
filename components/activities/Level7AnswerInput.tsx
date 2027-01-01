@@ -38,13 +38,15 @@ function Level7TypedInput({spec,onAnswer,realm='number',disabled=false,initialVa
  const prefix=spec.unit?.startsWith('$')?'$':spec.unit==='¥'?'¥':null;
  // A unit after the box stays beside it too: in a narrow panel the box gives up a little width instead ("kg" never drops below it).
  const suffix=spec.unit&&spec.unit!=='$'&&spec.unit!=='¥'?(spec.unit.startsWith('$')?spec.unit.slice(1):spec.unit):null;
- const suffixUnit=suffix&&<span className="shrink-0 pb-3 text-xl font-bold">{suffix}</span>;
+ // A unit of two or more words ("percentage points", Level 8 only) wraps onto two lines instead, so the box keeps a usable width.
+ const longSuffix=!!suffix&&/\s/.test(suffix);
+ const suffixUnit=suffix&&<span className={longSuffix?'min-w-0 max-w-[7.5rem] pb-2 text-lg font-bold leading-tight':'shrink-0 pb-3 text-xl font-bold'}>{suffix}</span>;
  const answerBoxes=<>{showWhole&&<label className="flex flex-col gap-1"><span className="text-sm">Whole number</span><input aria-label="Whole number" type="text" autoComplete="off" disabled={disabled} value={whole} onChange={e=>{setWhole(e.target.value);setError('');setTip(null);setShowHow(false);onEditing?.();}} className="min-h-14 w-24 rounded-xl border-2 p-3 text-center text-2xl font-bold outline-offset-2" style={{borderColor:t.ctaFrom,outlineColor:t.ctaFrom}}/></label>}
  {pairs?<div className="flex flex-col gap-3">{Array.from({length:count/2},(_,p)=><div key={p} className="flex items-center gap-2 text-2xl font-bold">{spec.kind==='points'&&<span className="w-8">{labels[2*p]?.split(':')[0]??String.fromCharCode(65+p)}</span>}<span>(</span>{field(2*p,'w-20','x')}<span>,</span>{field(2*p+1,'w-20','y')}<span>)</span></div>)}</div>
  :<div className={spec.kind==='fraction'&&!alternate?'flex w-44 flex-col gap-2':xyz?'flex min-w-0 max-w-full items-center gap-2':'flex min-w-0 max-w-full flex-wrap items-center gap-3'}>
  {Array.from({length:alternate?1:count},(_,i)=><div key={i} className="flex min-w-0 max-w-full items-center gap-3">
  {i>0&&spec.kind==='ratio'&&<span className="text-3xl">:</span>}
- <label className={`flex min-w-0 flex-col gap-1 ${spec.kind==='expression'||spec.kind==='set'||spec.kind==='text'?'w-72 max-w-full':''} ${spec.kind==='fraction'&&i===1&&!alternate?'border-t-2 border-slate-800 pt-2':''}`}><span className="text-sm">{alternate?'Decimal answer':labels[i]??`Value ${i+1}`}</span>{field(i,spec.kind==='expression'||spec.kind==='set'||spec.kind==='text'?'w-full':xyz?'w-20':spec.kind==='list'?'w-24':'w-40 max-w-full')}</label></div>)}
+ <label className={`flex ${longSuffix?'min-w-[6rem]':'min-w-0'} flex-col gap-1 ${spec.kind==='expression'||spec.kind==='set'||spec.kind==='text'?'w-72 max-w-full':''} ${spec.kind==='fraction'&&i===1&&!alternate?'border-t-2 border-slate-800 pt-2':''}`}><span className="text-sm">{alternate?'Decimal answer':labels[i]??`Value ${i+1}`}</span>{field(i,spec.kind==='expression'||spec.kind==='set'||spec.kind==='text'?'w-full':xyz?'w-20':spec.kind==='list'?'w-24':'w-40 max-w-full')}</label></div>)}
  </div>}</>;
  return <form onSubmit={submit} className="mt-6 max-w-2xl rounded-2xl border-2 bg-white p-5 text-slate-900" style={{borderColor:t.borderRing}}>
  <div className="flex items-center justify-between gap-3"><p className="font-semibold">{help}</p><ReadAloudBtn text={`${help} ${labels.join('. ')}.${spec.unit?` Unit: ${spec.unit}.`:''}`} label="Read answer instructions"/></div>
