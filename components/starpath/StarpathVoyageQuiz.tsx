@@ -148,8 +148,9 @@ export default function StarpathVoyageQuiz({
   // Level 4 Statistica graphs carry a title (L4-ST-03), so the same holds there, and the nav row sits closer
   // to the graph: Next stays on screen at 1180 × 820 before and after an answer.
   const level4StatisticaGraph = realm === "statistics" && levelNumber === 4;
-  // Level 6 voyages carry tall diagrams too (the Week 3 quiz's first question put Next at 841 after checking).
-  const recordedInNavRow = levelNumber === 8 || levelNumber === 6 || level4StatisticaGraph;
+  // Level 6 voyages carry tall diagrams too (the Week 3 quiz's first question put Next at 841 after checking), and so do
+  // Level 5's (Statistica Week 3 "how many modes" dot plots put Next at 877 after an answer).
+  const recordedInNavRow = levelNumber === 8 || levelNumber === 6 || levelNumber === 5 || level4StatisticaGraph;
   const answersAreEditable = true;
   const storageKey = `${realm}-weekly-quiz:${level8?"level8-v2":cave7?"v6":"v2"}:${level8&&demoMode?"demo":getActiveStudentIdentity().studentId ?? "demo"}:${quiz.level}:${quiz.week}`;
 

@@ -276,7 +276,7 @@ const voyageQuizSource = fs.readFileSync(path.join(process.cwd(), "components/st
 check(/function changeAnswer\(\)[\s\S]+delete next\[answerKey\][\s\S]+setNonce/.test(voyageQuizSource), "Level 6 weekly quizzes must reopen the current task when an answer is changed");
 check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Change answer/.test(voyageQuizSource), "Level 6 weekly quizzes must allow immediate answer changes without revealing correctness");
 // Must-fix 3a: the old full-width "Answer recorded" row pushed Week 3 Q1's Next to 841 on a 1180 x 820 screen.
-check(/const recordedInNavRow = levelNumber === 8 \|\| levelNumber === 6 \|\| level4StatisticaGraph;/.test(voyageQuizSource), "Level 6 weekly quizzes must show \"Answer recorded\" between Back and Next");
+check(/const recordedInNavRow = levelNumber === 8 \|\| levelNumber === 6 \|\| levelNumber === 5 \|\| level4StatisticaGraph;/.test(voyageQuizSource), "Level 5 and 6 weekly quizzes must show \"Answer recorded\" between Back and Next");
 // Must-fix 4b: Level 6 Statistica quiz graphs with their choices stacked underneath put Next at 826-900 before answering.
 const shapeCardSource = fs.readFileSync(path.join(process.cwd(), "components/statistica/StatisticaShapeCard.tsx"), "utf8");
 check(/const compact = useLessonLevel\(\) === STATISTICA_L4_HANDS_ON_LEVEL \|\| weeklyQuiz;/.test(shapeCardSource) && fs.readFileSync(path.join(process.cwd(), "components/TaskRenderer.tsx"), "utf8").includes("<StatisticaShapeCard key={k} task={t} onCorrect={onC} onWrong={onW} weeklyQuiz={weeklyQuiz} />"), "Level 6 Statistica weekly quizzes must put the choices and Check beside one graph, or in one row under two");

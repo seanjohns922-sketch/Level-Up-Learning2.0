@@ -161,3 +161,5 @@ assert.equal(fs.readFileSync('public/curriculum/space-level7-scope-and-sequence.
   for(const [role,set] of Object.entries(seen))assert.ok(set.size>=2,`Space W${w}L${l} ${role}: one answer only`);}
  assert.ok(typed/all>=0.75,`Space typed share ${typed}/${all}`);console.log(`PASS Space: reasoning distinct from fluency, ${Math.round(typed/all*100)}% typed, varied answers.`);}
 console.log(`PASS ${count} Space practice variants and 135 quiz questions; independent numeric/coordinate checks, unique choices, quiz balance and export.`);
+// Must-fix 4b: the Level 7/8 quiz choice card keeps a slim edge, so a Week 8 grid question keeps Back and Next on an 820-pixel screen.
+assert.ok(fs.readFileSync('components/starpath/Space7ChoiceCard.tsx','utf8').includes('rounded-2xl border bg-white p-5 text-slate-950 sm:p-6'),'Space7ChoiceCard must keep its slim sm:p-6 edge');

@@ -20,7 +20,9 @@ export default function Space7ChoiceCard({question:q,selected,onAnswer,realm="sp
  // Level 7 choices written as sentences get half the card beside the diagram, so each wraps to two lines, not four,
  // and Next stays on an iPad screen.
  const sentenceChoices=!spec&&/^y7-/.test(String(q.lessonId??''))&&q.options.some(option=>option.length>=36);
- return <section className="rounded-2xl border bg-white p-5 text-slate-950 sm:p-8" style={{borderColor:theme.borderRing}}>
+ // The card sits inside the quiz stage's own padding, so it keeps a slimmer edge of its own: a Level 7 grid picture
+ // (Starpath Week 8 "Which single move does this?") keeps Back and Next on an 820-pixel screen.
+ return <section className="rounded-2xl border bg-white p-5 text-slate-950 sm:p-6" style={{borderColor:theme.borderRing}}>
   <div className="flex items-start justify-between gap-4"><h2 className="text-xl font-bold sm:text-2xl"><MathFormattedText text={spec?.prompt??q.prompt}/></h2><ReadAloudBtn text={spec?.prompt??q.prompt}/></div>
   {/* Weekly quizzes: diagram beside the answer when the card is wide enough. */}
   <div className="@container"><div className={q.cave7Visual||q.spaceVisual||q.space8Visual||q.measurement8Visual||q.number8Visual||q.algebra8Visual||q.chance8Visual?`grid items-start gap-5 ${sentenceChoices?'@3xl:grid-cols-[minmax(0,1fr)_minmax(280px,1fr)]':'@3xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]'}`:''}>
