@@ -43,11 +43,13 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
  // A graph over time with readable whole-number gridlines and unlabelled points.
  const graph=(needRise=false,contexts=GRAPHS)=>{
   const ctx=pick(contexts);let k:number[]=[],moves:number[]=[];
-  // Random rises, flats and falls; regenerate until a rise exists when the task needs one.
+  // Random rises, flats and falls; regenerate until a rise exists when the task needs one, and until a journey moves
+  // at least once (a bus "trip" that sits at 40 km for 8 hours is not a journey).
+  const journey=ctx.noun.startsWith('distance');
   for(let attempt=0;attempt<30;attempt++){
    k=[int(ctx.start[0],ctx.start[1])];moves=[];const floor=ctx.start[0]===0?0:1;
    for(let i=0;i<4;i++){const move=int(0,2),size=int(1,2),next=move===0?Math.min(ctx.max,k[i]+size):move===1?k[i]:Math.max(floor,k[i]-size);moves.push(next>k[i]?0:next===k[i]?1:2);k.push(next);}
-   if(!needRise||moves.includes(0))break;
+   if((!needRise||moves.includes(0))&&(!journey||moves.some(m=>m!==1)))break;
   }
   if(needRise&&!moves.includes(0)){k=[2,4,4,3,5];moves=[0,1,2,0];}
   const points:[number,number][]=k.map((v,i)=>[i*2,v*ctx.step]);
@@ -179,7 +181,8 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
  // ── Week 7: graphs from authentic data (AC9M7A04)
  case 19:{
   const {ctx,points}=graph();
-  if(F){const p=pick(points);num(`What was the ${ctx.noun} at ${ctx.x.toLowerCase().includes('hours after')?`${p[0]} hours after 6 am`:`${p[0]} ${ctx.time}`}? Answer in ${ctx.unit}.`,p[1],'Find the time on the horizontal axis, go up to the line, then read across to the vertical axis.',[p[1]+ctx.step,p[0],p[1]-ctx.step>0?p[1]-ctx.step:p[1]+2*ctx.step]);}
+  // A time when the value is not 0, so a journey's reading is not 0 in four draws out of ten.
+  if(F){const away=points.filter(p=>p[1]!==0),p=pick(away.length?away:points);num(`What was the ${ctx.noun} at ${ctx.x.toLowerCase().includes('hours after')?`${p[0]} hours after 6 am`:`${p[0]} ${ctx.time}`}? Answer in ${ctx.unit}.`,p[1],'Find the time on the horizontal axis, go up to the line, then read across to the vertical axis.',[p[1]+ctx.step,p[0],p[1]-ctx.step>0?p[1]-ctx.step:p[1]+2*ctx.step]);}
   // A value first reached after the start, so the answer is not 0 in a third of draws.
   else if(R){const later=points.filter((p,i)=>i>0&&points.findIndex(q=>q[1]===p[1])===i),target=later.length?pick(later):pick(points),first=points.find(p=>p[1]===target[1])!;num(`At what time (in ${ctx.time}) was the ${ctx.noun} first exactly ${target[1]} ${ctx.unit}?`,first[0],'Find the value on the vertical axis, read across to the line, then down to the earliest time.',[first[0]+2,target[1],first[0]+1]);}
   // Two times whose values differ, so the change is not 0 in a third of draws.
