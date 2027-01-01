@@ -221,9 +221,11 @@ function level4(week: number, lesson: number, variant: number): QuizTask {
       return question({ prompt: `${event} Are the two events independent or dependent?`, answer: dependent ? "Dependent" : "Independent", options: ["Independent", "Dependent", "Certain", "Impossible"], correct: dependent ? "Something was taken and not put back, so the next chance changes: dependent." : "Nothing was taken away, so the next chance stays the same: independent.", wrong: "Ask: does the first event change what can happen next?" }, variant);
     }
     // Lesson 1: [red, blue, put back?]; put back and kept out do not take turns.
+    // The four choices are alike in length and form (the lesson's "The chance stays the same" / "has changed"),
+    // so only the bag decides: the right one is never the only long choice.
     const [red, blue, replace] = ([[3, 2, true], [4, 2, false], [2, 3, false], [4, 3, true], [3, 3, false]] as const)[variant]!;
     const total = red + blue;
-    return question({ prompt: `${replace ? "A red counter is drawn and put back" : "A red counter is drawn and kept out"}. What happens to the chances for the next draw?`, answer: replace ? "The next chances stay the same" : "The next chances change", options: ["The next chances stay the same", "The next chances change", "Red becomes certain", "Blue becomes impossible"], correct: replace ? `Putting it back restores the bag: ${red} red out of ${total}.` : `Keeping it out leaves ${red - 1} red out of ${total - 1}.`, wrong: "Check what is in the bag before the next draw.", visual: bagOf(red, blue) }, variant);
+    return question({ prompt: `${replace ? "A red counter is drawn and put back" : "A red counter is drawn and kept out"}. What happens to the chances for the next draw?`, answer: replace ? "The chances stay the same" : "The chances have changed", options: ["The chances stay the same", "The chances have changed", "Red is now a certain draw", "Blue can no longer be drawn"], correct: replace ? `Putting it back restores the bag: ${red} red out of ${total}.` : `Keeping it out leaves ${red - 1} red out of ${total - 1}.`, wrong: "Check what is in the bag before the next draw.", visual: bagOf(red, blue) }, variant);
   }
   if (week === 4) {
     if (lesson === 3) {
