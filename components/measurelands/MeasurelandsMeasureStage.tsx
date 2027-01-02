@@ -299,12 +299,14 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bu
   const [answersLive, setAnswersLive] = useState(false);
   const quiz = useQuizPicks();
   const done = count >= target;
-  const hint = addUnitsHint(kind, count, target, objectLabel);
   const answers = options ?? [];
+  // Level 2 types the count (Level2TypedCount); Level 1 taps a number.
+  const typedCount = useLessonLevel() === 2 && answers.length > 0;
+  const hint = addUnitsHint(kind, count, target, objectLabel, typedCount);
   // A Level 2 lesson's or weekly quiz's counted cubes or cups: the cube or cup box, then the typed count once
   // the units match, sit beside the scene, so the box, Check and Next stay on an iPad screen (a tall
   // container with 30 or more cups ran past it).
-  const beside = useLessonLevel() === 2 && answers.length > 0 && (kind === "cube" || kind === "cup");
+  const beside = typedCount && (kind === "cube" || kind === "cup");
   useEffect(() => {
     if (!done) return;
     const timer = setTimeout(() => setAnswersLive(true), LAST_UNIT_TAP_GUARD_MS);

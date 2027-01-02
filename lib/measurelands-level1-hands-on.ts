@@ -24,12 +24,13 @@ export function addUnitsKind(task: PracticeTask, level: number | null): AddUnits
   return null;
 }
 
-/** What the scene tells the child as the units go on. */
-export function addUnitsHint(kind: AddUnitsKind, count: number, target: number, objectLabel: string): string {
+/** What the scene tells the child as the units go on. Level 2 types the count, so it says "type", not "tap". */
+export function addUnitsHint(kind: AddUnitsKind, count: number, target: number, objectLabel: string, typed = false): string {
   const object = objectLabel.toLowerCase();
   const done = count >= target;
-  if (kind === "cube") return done ? "Level! Count the cubes, then tap the number." : count === 0 ? "Drag a cube onto the empty pan." : `The ${object} side is still lower. Add another cube.`;
-  if (kind === "cup") return done ? "Full! Count the cups, then tap the number." : count === 0 ? `Drag a cup to pour it into the ${object}.` : `The ${object} is not full yet. Pour another cup.`;
+  const answer = typed ? "type how many" : "tap the number";
+  if (kind === "cube") return done ? `Level! Count the cubes, then ${answer}.` : count === 0 ? "Drag a cube onto the empty pan." : `The ${object} side is still lower. Add another cube.`;
+  if (kind === "cup") return done ? `Full! Count the cups, then ${answer}.` : count === 0 ? `Drag a cup to pour it into the ${object}.` : `The ${object} is not full yet. Pour another cup.`;
   return done ? `Right to the end of the ${object}!` : count === 0 ? `Drag a block to the start of the ${object}.` : "Put the next block on the end. No gaps!";
 }
 
