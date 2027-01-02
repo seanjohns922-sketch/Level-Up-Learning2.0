@@ -50,7 +50,7 @@ import ComboActivation from "@/components/lesson/ComboActivation";
 import BrainBreakStage from "@/components/brain-breaks/BrainBreakStage";
 import { pickBrainBreak, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { getBrainBreakSchedule, type BrainBreakFrequency } from "@/lib/brain-break-settings";
-import { isLevel5LessonId, level5LessonHint } from "@/lib/level5-lesson-hint";
+import { isLevel5LessonId, level5LessonHint, methodHintBeforeAnswer } from "@/lib/level5-lesson-hint";
 import { pickLessonTask, rememberLessonTask } from "@/lib/lesson-task-repeats";
 import ChanceVisual from "@/components/chance-hollow/ChanceVisual";
 import ChanceLineBoard, { ChanceOutcomeHoops } from "@/components/chance-hollow/ChanceLineBoard";
@@ -1132,7 +1132,8 @@ export function PracticeRunner({
         : null;
   // Level 5: until the answer is right, the bar's hint is the task's method line, never its feedback
   // (the "Correct. …" line names the answer and the wrong line is the worked explanation).
-  const hudHint = isLevel5LessonId(liveContext?.lessonId) && status !== "correct" && hint ? level5LessonHint(task) : hint;
+  // Every other level: before any answer, the method line too (X-ALL-J02); after one, the feedback as before.
+  const hudHint = !hint || status === "correct" ? hint : isLevel5LessonId(liveContext?.lessonId) ? level5LessonHint(task) : status === "idle" ? methodHintBeforeAnswer(task) : hint;
   const statusMessage =
     status === "correct"
       ? hint ?? (completionMode === "time_only" ? "✓ Correct! Keep going!" : "✓ Correct! Keep going!")

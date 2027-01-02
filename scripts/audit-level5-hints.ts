@@ -10,7 +10,7 @@ import { getChanceHollowLevel5TaskSet } from "@/data/activities/chanceHollow/lev
 import { getStatisticaLevel5TaskSet, STATISTICA_LEVEL5_LESSON_IDS } from "@/data/activities/statistica/level5";
 import { resolveY5MeasurelandsLessonTask } from "@/data/activities/year5Measurelands/registry";
 import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
-import { LEVEL5_METHOD_HINT, level5LessonHint } from "@/lib/level5-lesson-hint";
+import { LEVEL5_METHOD_HINT, level5LessonHint, methodHintBeforeAnswer } from "@/lib/level5-lesson-hint";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 
@@ -158,6 +158,10 @@ const hudLine = runner.split("\n").find((line) => line.includes("const hudHint =
 assert(hudLine && hudLine.includes("level5LessonHint(task)") && !hudLine.includes("feedback"), "PracticeRunner's Level 5 hint must come from level5LessonHint, not feedback");
 assert(!/feedback/.test(readFileSync(path.join(process.cwd(), "lib/level5-lesson-hint.ts"), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), "level5LessonHint must not read feedback");
 assert(LEVEL5_METHOD_HINT && !/\d/.test(LEVEL5_METHOD_HINT));
+// Every other level (X-ALL-J02): before an answer, Hint shows a method line that never names the answer.
+assert(hudLine && /status === "idle" \? methodHintBeforeAnswer\(task\)/.test(hudLine), "PracticeRunner must show the method line on Hint before an answer at every level");
+assert.equal(methodHintBeforeAnswer({ kind: "mcq", prompt: "Which is likely?", answer: "Likely", options: ["Likely", "Unlikely"], hint: "It is likely." } as never), LEVEL5_METHOD_HINT);
+assert.equal(methodHintBeforeAnswer({ kind: "mcq", prompt: "Which is likely?", answer: "Likely", options: ["Likely", "Unlikely"], hint: "Count the red parts." } as never), "Count the red parts.");
 
 const unique = [...new Set(failures)];
 assert.equal(unique.length, 0, `Level 5 hints that give the answer away:\n${unique.slice(0, 40).join("\n")}`);
