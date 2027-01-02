@@ -58,6 +58,26 @@ check(
     && legacyVisual.includes("measurelands-assessment-visual-stage"),
 );
 
+// Level 5 Week 4 (rows × columns): an 8-row array drawn full width put Next at 851-1011 in the weekly quiz, and a
+// 6-row intro put "Let's build!" at 865-925 in the lessons. Arrays beside an answer or explanation are height-capped.
+const areaCard = read("components/measurelands/MeasurelandsAreaCard.tsx");
+const sceneOf = (name) => areaCard.slice(areaCard.indexOf(`function ${name}(`), areaCard.indexOf("\nfunction ", areaCard.indexOf(`function ${name}(`) + 1));
+const arrayCap = Number(areaCard.match(/const ARRAY_IPAD_MAX_HEIGHT = (\d+);/)?.[1]);
+check(
+  "Level 5 rows × columns arrays beside an answer stay short enough for an iPad screen",
+  arrayCap > 0 && arrayCap <= 260
+    && /function ArrayGrid\(\{[^}]*maxHeight \}/.test(areaCard)
+    && /maxWidth: maxHeight \? Math\.min\(maxWidth, Math\.floor\(\(w \* maxHeight\) \/ h\)\) : maxWidth/.test(sceneOf("ArrayGrid"))
+    && sceneOf("QuizArrayAreaScene").includes("maxHeight={ARRAY_IPAD_MAX_HEIGHT}")
+    && sceneOf("ArrayIntroScene").includes("maxHeight={ARRAY_IPAD_MAX_HEIGHT}")
+    && sceneOf("SpotMistakeScene").includes("maxHeight={typedAnswer ? ARRAY_IPAD_MAX_HEIGHT : undefined}"),
+  `cap ${arrayCap}`,
+);
+check(
+  "Professor Gauge's typed area mistake puts his working and the answer box beside the grid",
+  /md:grid-cols-\[minmax\(0,1fr\)_280px\] md:items-center">\s*\{gridPanel\}\s*<div className="space-y-3">\s*\{statement\}\s*<MeasureTypedNumber/.test(sceneOf("SpotMistakeScene")),
+);
+
 const svgFailures = [];
 const widthRisks = [];
 let svgCount = 0;

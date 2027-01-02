@@ -366,20 +366,26 @@ function SameDiffScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
 
 /* ── Level 5 W4: rows / columns / arrays ── */
 const ROW_HL = "rgba(245,158,11,0.5)";
+// An array drawn beside its answer or its explanation is no taller than this, so a tall garden keeps Check, Next and
+// "Let's build!" on an iPad screen (1180 x 820): at full width an 8-row array put Next at 1011 in the Level 5 Week 4
+// quiz, and a 6-row intro put "Let's build!" at 865-925.
+const ARRAY_IPAD_MAX_HEIGHT = 248;
 const COL_HL = "rgba(13,148,136,0.45)";
 
-function ArrayGrid({ gridW, gridH, rowsOn, colsOn, onRowTap, onColTap, reveal, size }: {
+/** [maxHeight]: the tallest the grid may draw, in px; a tall, narrow array draws narrower to keep within it. */
+function ArrayGrid({ gridW, gridH, rowsOn, colsOn, onRowTap, onColTap, reveal, size, maxHeight }: {
   gridW: number; gridH: number;
   rowsOn?: Set<number>; colsOn?: Set<number>;
   onRowTap?: (r: number) => void; onColTap?: (c: number) => void;
-  reveal?: boolean; size?: number;
+  reveal?: boolean; size?: number; maxHeight?: number;
 }) {
   const w = gridW * U + PAD * 2, h = gridH * U + PAD * 2;
+  const maxWidth = size ?? Math.min(w, 360);
   const R = Array.from({ length: gridH }, (_, i) => i);
   const C = Array.from({ length: gridW }, (_, i) => i);
   const colDelayBase = gridH * 0.24 + 0.6; // columns pulse after the rows finish
   return (
-    <div className="mx-auto" style={{ maxWidth: size ?? Math.min(w, 360) }}>
+    <div className="mx-auto" style={{ maxWidth: maxHeight ? Math.min(maxWidth, Math.floor((w * maxHeight) / h)) : maxWidth }}>
       <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={`${gridH} rows by ${gridW} columns`}>
         <style>{"@keyframes mlPulse{0%{opacity:0}35%{opacity:1}75%{opacity:1}100%{opacity:0}}"}</style>
         {R.map((r) => C.map((c) => (
@@ -483,7 +489,7 @@ function QuizArrayAreaScene({ task, onCorrect, onWrong }: { task: AreaTask & { g
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
         <div className="space-y-2 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
           {task.context ? <div className="text-center text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{task.emoji} {task.context}</div> : null}
-          <ArrayGrid gridW={task.gridW} gridH={task.gridH} size={320} />
+          <ArrayGrid gridW={task.gridW} gridH={task.gridH} size={320} maxHeight={ARRAY_IPAD_MAX_HEIGHT} />
         </div>
         <MeasureTypedNumber label="What is the area?" unit={areaUnitLabel(task)} answer={task.correctNumber} onCorrect={onCorrect} onWrong={onWrong} />
       </div>
@@ -561,24 +567,39 @@ function SpotMistakeScene({ task, onCorrect, onWrong, assessmentMode }: { task: 
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
+  const gridPanel = (
+    <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3 space-y-2">
+      <ArrayGrid gridW={gridW} gridH={gridH} size={320} maxHeight={typedAnswer ? ARRAY_IPAD_MAX_HEIGHT : undefined} />
+      {/* A quiz shows the grid only: reading its rows and columns is part of the question. */}
+      {assessmentMode ? null : <ArrayReadout gridH={gridH} gridW={gridW} unit={unit} />}
+    </div>
+  );
+  // Beside the grid, the working is one line in the narrow answer column.
+  const statement = task.statement ? <div className={`rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center font-black text-[#7c2d12] ${typedAnswer ? "text-base" : "text-lg"}`}>{task.statement}</div> : null;
   return (
     <Shell badge={task.badgeLabel ?? "Professor Gauge's Mistake"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3 space-y-2">
-        <ArrayGrid gridW={gridW} gridH={gridH} size={320} />
-        {/* A quiz shows the grid only: reading its rows and columns is part of the question. */}
-        {assessmentMode ? null : <ArrayReadout gridH={gridH} gridW={gridW} unit={unit} />}
-      </div>
-      {task.statement ? <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div> : null}
       {typedAnswer ? (
-        <MeasureTypedNumber label="What is the correct area?" unit={areaUnitLabel(task)} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
+        // Typed (Level 5 Week 4 lesson and quiz): Professor Gauge's working and the box sit beside the grid, so
+        // Check and Next stay on an iPad screen (1180 x 820) for an 8-row array.
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
+          {gridPanel}
+          <div className="space-y-3">
+            {statement}
+            <MeasureTypedNumber label="What is the correct area?" unit={unit} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
+          </div>
+        </div>
       ) : (
-      <div className="grid grid-cols-3 gap-3">
-        {(task.options ?? []).map((n) => (
-          <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : onWrong())} className="relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
-            <span className="absolute right-1 top-1 z-10"><OptionReadAloudButton text={`${n} ${spoken}`} /></span>{n} {unit}
-          </button>
-        ))}
-      </div>
+        <>
+          {gridPanel}
+          {statement}
+          <div className="grid grid-cols-3 gap-3">
+            {(task.options ?? []).map((n) => (
+              <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : onWrong())} className="relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
+                <span className="absolute right-1 top-1 z-10"><OptionReadAloudButton text={`${n} ${spoken}`} /></span>{n} {unit}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </Shell>
   );
@@ -590,7 +611,7 @@ function ArrayIntroScene({ task, onCorrect }: { task: AreaTask; onCorrect: () =>
     <Shell badge={task.badgeLabel ?? "Meazurex Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-          <ArrayGrid gridW={gridW} gridH={gridH} reveal size={300} />
+          <ArrayGrid gridW={gridW} gridH={gridH} reveal size={300} maxHeight={ARRAY_IPAD_MAX_HEIGHT} />
         </div>
         <div className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-[rgba(255,250,240,0.96)] p-4">
           <div className="mb-2 text-[12px] font-black uppercase tracking-[0.16em] text-[#a98b52]">Look for the pattern</div>
