@@ -1,5 +1,7 @@
 "use client";
 
+import { STATISTICA_STATEMENTS } from "@/data/programs/statistica-statements";
+import { learningStatementFor } from "@/lib/lesson-statements";
 import { getLegendForYear } from "@/data/legends";
 import { LESSON_XP, QUIZ_PASS_XP } from "@/lib/xp-rules";
 import ReliqRealmLogo from "@/components/brand/ReliqRealmLogo";
@@ -374,10 +376,15 @@ function ProgramPage() {
     const weekPlan = program.find((w) => w.week === weekNum);
     const starpathWeek = starpathProgram?.weeks.find((candidate) => candidate.week === weekNum);
     const lessons = weekPlan?.lessons ?? [];
+    // A Statistica card shows the child's goal ("I am learning to …"), not the teacher's focus sentence (X-ST-J01).
+    const cardLine = (lesson: (typeof lessons)[number] | undefined) => {
+      const statements = lesson && "id" in lesson ? STATISTICA_STATEMENTS[String(lesson.id)] : undefined;
+      return statements ? learningStatementFor(statements.goal) : lesson?.focus ?? "";
+    };
     const base: ProgramItem[] = [
-      { type: "lesson" as const, n: 1, title: lessons[0]?.displayTitle ?? lessons[0]?.title ?? "Lesson 1", focus: lessons[0]?.focus ?? "" },
-      { type: "lesson" as const, n: 2, title: lessons[1]?.displayTitle ?? lessons[1]?.title ?? "Lesson 2", focus: lessons[1]?.focus ?? "" },
-      { type: "lesson" as const, n: 3, title: lessons[2]?.displayTitle ?? lessons[2]?.title ?? "Lesson 3", focus: lessons[2]?.focus ?? "" },
+      { type: "lesson" as const, n: 1, title: lessons[0]?.displayTitle ?? lessons[0]?.title ?? "Lesson 1", focus: cardLine(lessons[0]) },
+      { type: "lesson" as const, n: 2, title: lessons[1]?.displayTitle ?? lessons[1]?.title ?? "Lesson 2", focus: cardLine(lessons[1]) },
+      { type: "lesson" as const, n: 3, title: lessons[2]?.displayTitle ?? lessons[2]?.title ?? "Lesson 3", focus: cardLine(lessons[2]) },
     ];
     if(isLevel8){base.push(weekNum===lastWeek?{type:"posttest",n:1,title:"Level 8 Post-Test",focus:"Show your mastery. Score 85% or above to recover the Core."}:{type:"quiz",n:1,title:"Weekly Quiz",focus:"15 questions: five from each lesson. Score at least 12/15 (80%) to continue."});return base;}
     if(isNumber7){base.push(weekNum===lastWeek?{type:"posttest",n:1,title:"Level 7 Post-Test",focus:"Show your Level 7 mastery in the existing post-test. Score 85% or above to unlock Level 8."}:{type:"quiz",n:1,title:"Nexus Quiz",focus:"15 questions: five from each lesson. Score at least 12/15 (80%) to continue."});return base;}

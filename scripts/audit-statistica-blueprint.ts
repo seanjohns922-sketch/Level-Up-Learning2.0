@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { STATISTICA_STATEMENTS } from "../data/programs/statistica-statements";
 import { getAllRealms, getCurriculumPlan, getGenresForYear } from "../data/programs/genres";
 import { STATISTICA_META, STATISTICA_PROGRAMS } from "../data/programs/statistica";
 import { REALM_REGISTRY } from "../lib/realms/realm-registry";
@@ -33,10 +35,17 @@ for (const level of STATISTICA_META.levels) {
       assert.equal(lesson.config?.realmId, "statistics");
       assert.equal(lesson.activityType, "statistica");
       assert(lesson.focus.includes("Statistics:"), `${lesson.id} needs teacher-readable focus text.`);
+      // X-ST-J01: the week page shows the child's goal, so every lesson has one.
+      assert(STATISTICA_STATEMENTS[lesson.id]?.goal, `${lesson.id} needs a child-facing goal for its week card.`);
     });
   });
 }
 
 assert.equal(getCurriculumPlan("Prep", "statistics").length, 0, "Statistica starts at Level 1 and has no Prep curriculum.");
+
+{
+  const page = readFileSync(new URL("../app/program/page.tsx", import.meta.url), "utf8");
+  assert(/STATISTICA_STATEMENTS\[String\(lesson\.id\)\]/.test(page) && /focus: cardLine\(lessons\[0\]\)/.test(page), "Statistica week cards must show the child's goal, not the teacher focus.");
+}
 
 console.log("Statistica blueprint audit passed: Levels 1-6 use one canonical six-week program; Prep is excluded.");
