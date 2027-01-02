@@ -78,3 +78,16 @@ console.log('PASS Level 7 rate units: five contexts show and narrate complete un
  assert.equal(mathSymbols('(4+2)/3'),'(4+2)÷3');
  assert.equal(mathSymbols('15^2 - 14*2'),'15² − 14×2');
  console.log('PASS typed expressions: maths symbols shown, fractions kept as fractions.');}
+// iPad height (LATER-017): a fraction's box names sit beside its boxes, and "Fill in each answer box" and "Use a decimal
+// instead" sit in Check answer's own row, so a half-filled fraction never pushes the quiz's Next off an 820-pixel screen.
+setup('fraction','1/2');enter(0,'1');submit();
+{
+ const tree=render(),row=walk(tree,e=>Array.isArray(e.props?.children)&&walk(e.props.children,c=>c.type==='button'&&c.props.type==='submit').length>0&&e.type==='div').at(-1);
+ assert.ok(row,'Check answer sits in a row');
+ assert.match(words(row),/Fill in each answer box/,'the blank-box note sits beside Check answer');
+ assert.match(words(row),/Use a decimal instead/,'the decimal switch sits beside Check answer');
+ const labels=walk(tree,e=>e.type==='label'&&/Numerator|Denominator/.test(words(e)));
+ assert.equal(labels.length,2);
+ for(const l of labels)assert.match(l.props.className,/\bflex items-center\b/,'a fraction box name sits beside its box');
+}
+console.log('PASS Level 7 fraction answers add no height: box names beside the boxes, the blank-box note and decimal switch beside Check answer.');
