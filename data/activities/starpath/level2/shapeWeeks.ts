@@ -20,7 +20,10 @@ const NO_PARALLEL: L2ShapeId[] = ["triangle", "pentagon"];
 // Circles and ovals have no sides at all, so they have no parallel sides either.
 const NO_PARALLEL_SIDES: L2ShapeId[] = [...NO_PARALLEL, ...CURVED];
 // Yes and No answers mixed (never four of one in a row, never strictly alternating).
-const PARALLEL_YES_NO: L2ShapeId[] = ["square", "triangle", "circle", "rectangle", "hexagon", "pentagon", "oval", "trapezoid"];
+// Only shapes with straight sides are asked about parallel sides: "Does this circle have parallel sides?" is a trick
+// question (LATER-111). Triangles and pentagons are the "no" shapes: yes and no stay four each, and the odd and
+// even rounds (Week 8 asks only odd ones) each get two of both.
+const PARALLEL_YES_NO: L2ShapeId[] = ["square", "triangle", "pentagon", "rectangle", "hexagon", "pentagon", "triangle", "trapezoid"];
 // Straight or curved: the two curved shapes come round as often as the six straight ones, so
 // "Straight sides" is right about half the time, not three times in four.
 const EDGE_ORDER: L2ShapeId[] = ["circle", "triangle", "oval", "square", "rectangle", "circle", "pentagon", "oval", "hexagon", "circle", "trapezoid", "oval"];

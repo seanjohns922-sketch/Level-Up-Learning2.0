@@ -215,3 +215,13 @@ for (const [where, answers] of twoChoiceAnswers) {
 }
 assert(debugCorruptions.size >= 3, `Test and Fix breaks a step the same way every time: ${[...debugCorruptions].join(", ")}.`);
 console.log(`Starpath Level 2 lessons and weekly quizzes: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong, one place on the asked side of the map, no repeated quiz questions; every shape traces round and the trace agrees with the answer.`);
+
+// LATER-111: parallel sides are asked only of shapes with straight sides (never "Does this circle have parallel sides?").
+{
+  const { parallelYesNoTask } = await import("../data/activities/starpath/level2/shapeWeeks");
+  for (let round = 0; round < 16; round++) {
+    const task = parallelYesNoTask(round, round) as { prompt: string };
+    assert(!/\b(circle|oval)\b/.test(task.prompt), `Round ${round} asks a curved shape about parallel sides: "${task.prompt}".`);
+  }
+  console.log("Level 2 parallel-sides questions ask only about shapes with straight sides.");
+}
