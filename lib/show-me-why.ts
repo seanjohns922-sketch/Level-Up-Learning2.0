@@ -902,7 +902,7 @@ export function wrongSheetSpeech(answer: string | null | undefined, text: string
 }
 
 /** The task's own written tip for a wrong answer (feedback.wrong), if it has one. */
-export function authoredTip(task: PracticeTask): string | null {
+export function authoredTip(task: PracticeTask | Fields): string | null {
   const tip = (task as Fields).feedback?.wrong;
   return typeof tip === "string" && tip.trim() ? tip.trim() : null;
 }

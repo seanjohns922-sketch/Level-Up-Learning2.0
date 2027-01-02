@@ -12,7 +12,7 @@ export const visualCompareAnswer = (question: { answer: string; leftFraction: st
 export function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
   // A Level 7 answer reads as it was written (true minus signs, "30 304", "168 ÷ 24"), never as the marker's
   // plain-keyboard copy ("180 - 70 - 45", "30304", "168 / 24"). Level 8 states its own expected answer.
-  if(question?.kind==='multiple_choice'){const spec=level7Answer(question);if(spec)return question.lessonId?.startsWith('y7-')&&typeof question.answer==='string'?withMinusSigns(question.answer):spec.expected;}
+  if(question?.kind==='multiple_choice'){const spec=level7Answer(question);if(spec)return (question as { lessonId?: string }).lessonId?.startsWith('y7-')&&typeof question.answer==='string'?withMinusSigns(question.answer):spec.expected;}
   if (!question) return null;
   if (question.kind === "fraction_compare" && question.mode === "visual_compare") return visualCompareAnswer(question);
   if ("correctAnswers" in question && Array.isArray(question.correctAnswers)) {

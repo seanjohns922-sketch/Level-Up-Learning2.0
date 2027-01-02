@@ -436,7 +436,8 @@ function SameObjectScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorre
   // Level 2 on a wide screen: the object and the reasons sit beside the three measurements, so the last reason
   // and Next stay on an iPad screen.
   const beside = useLessonLevel() === 2;
-  const object = task.object ? <ObjectCard object={task.object} big={false} /> : null;
+  // Beside the measurements there is room for the full-size picture (a small one drew a carrot about 35 px tall).
+  const object = task.object ? <ObjectCard object={task.object} big={beside} /> : null;
   const rows = (
     <div className="grid gap-3">
       {(task.measurementRows ?? []).map((row) => (

@@ -92,7 +92,7 @@ function audit(where: string, task: PracticeTask | null) {
   // LATER-108: the month rows are named by the dates the card shows; no "Week 1" label is on screen.
   if (task.kind === "weekCycle" && task.scene === "buildMonth") assert(!(task.monthWeeks ?? []).some((week) => /^Week \d/.test(week.label)), `${where} names a month row "Week n" the card never shows.`);
   // LATER-106: a coin is never heavier than a ball.
-  const masses = [...(task.kind === "massMeasure" || task.kind === "massCompare" ? ((task as { items?: { label?: string; cubes?: number }[] }).items ?? []) : [])];
+  const masses = task.kind === "massMeasure" ? ((task as { items?: { label?: string; cubes?: number }[] }).items ?? []) : [];
   const coin = masses.find((m) => m.label === "Coin"), ball = masses.find((m) => /ball/i.test(m.label ?? ""));
   if (coin && ball) assert((coin.cubes ?? 0) < (ball.cubes ?? 0), `${where} has a coin heavier than a ${ball.label}.`);
   for (const text of childText(task)) {

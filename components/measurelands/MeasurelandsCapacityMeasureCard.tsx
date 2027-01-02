@@ -25,22 +25,6 @@ const SPOON_IMAGE_SRC = "/images/measurelands/week2-3d/spoon.png";
 const MEASURING_JUG_IMAGE_SRC = "/images/measurelands/containers-3d/measuring-jug.png";
 const BUCKET_IMAGE_SRC = "/images/measurelands/containers-3d/bucket.png";
 
-function SpoonUnit({ size = 30 }: { size?: number }) {
-  const svg = useSvgIds();
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={svg.id("spoon-bowl")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fff7db" />
-          <stop offset="100%" stopColor="#d4b06b" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="16" cy="16" rx="10" ry="8" fill={svg.url("spoon-bowl")} stroke="#8a6121" strokeWidth="2" />
-      <path d="M22 18 L39 35" stroke="#8a6121" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 /* ── The Level 1 capacity unit: a measuring cup with water ── */
 function CupUnit({ size = 30 }: { size?: number }) {
   const svg = useSvgIds();
