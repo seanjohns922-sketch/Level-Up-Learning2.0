@@ -13,6 +13,7 @@ import { estimateLineUpTask, MEASURELANDS_HANDS_ON_LEVEL, rulerLineUpHint, ruler
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, rulerTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 type RulerTask = Extract<PracticeTask, { kind: "rulerMeasure" }>;
 
@@ -1142,6 +1143,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: 
         })}
       </div>
       <p className="text-center text-[12px] font-bold uppercase tracking-[0.14em] text-[#a98b52]">Use the measurements — tap from shortest to longest</p>
+      {quiz ? <OrderUndo count={picked.length} locked={picked.length >= objects.length} onUndo={() => setPicked(picked.slice(0, -1))} /> : null}
     </Shell>
   );
 }

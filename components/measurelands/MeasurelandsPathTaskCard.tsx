@@ -18,6 +18,7 @@ import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { estimateSlider } from "@/lib/measuring-scales";
 import { useSvgIds } from "@/lib/svg-ids";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 /** The intro helper's words when a lesson gives none of its own (task.introLines). */
 const DEFAULT_INTRO_LINES = ["We can measure things using equal blocks.", "We line them up end-to-end and count the blocks."];
@@ -685,6 +686,7 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Measur
           );
         })}
       </div>
+      {keep ? <OrderUndo count={selectedIds.length} locked={locked} onUndo={() => setSelectedIds(selectedIds.slice(0, -1))} /> : null}
     </PathShell>
   );
 }

@@ -13,6 +13,7 @@ import { WEEK_DAYS } from "@/lib/measurelands-ground-scenes";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { savedPick, useKeptQuizWork, useLevelOneQuiz, useQuizPicks } from "@/lib/quiz-picks";
 import { savedOrder } from "@/lib/sort-placement";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 type WeekTask = Extract<PracticeTask, { kind: "weekCycle" }>;
 type DayCard = { id: string; imageSrc?: string; label: string };
@@ -673,6 +674,7 @@ function MonthBuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: W
           )}
         </div>
       </div>
+      {keep ? <OrderUndo count={placed.length} locked={locked} onUndo={() => setPlaced(placed.slice(0, -1))} /> : null}
     </Shell>
   );
 }
@@ -749,6 +751,7 @@ function TrainBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorre
           </OrderPiece>
         ))}
       </div>
+      {keep ? <OrderUndo count={picked.length} locked={locked} onUndo={() => setPicked(picked.slice(0, -1))} /> : null}
     </Shell>
   );
 }

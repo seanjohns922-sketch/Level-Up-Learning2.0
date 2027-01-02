@@ -13,6 +13,7 @@ import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { aboutDuration } from "@/data/activities/year1Measurelands/week4Lesson1";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 /** The intro helper's words when a lesson gives none of its own (task.introLines). */
 const DEFAULT_INTRO_LINES = ["Some things take about an hour, some a day, some a week.", "An hour is short, a day is longer, a week is longest of all."];
@@ -265,6 +266,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrec
           );
         })}
       </div>
+      {keep ? <OrderUndo count={picked.length} locked={locked} onUndo={() => setPicked(picked.slice(0, -1))} /> : null}
     </Shell>
   );
 }

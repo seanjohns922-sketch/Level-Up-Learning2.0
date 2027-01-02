@@ -230,6 +230,23 @@ try {
       assert.deepEqual(saved.at(-1), ['pencil', 'apple'], 'mass order: each pick is kept by the quiz');
     }
 
+    // Undo on a quiz order card takes back the last pick before the order is recorded (Sean, LATER-089); once the
+    // order is recorded it is final and Undo is off.
+    state = await handsOnCard(MeasurelandsMassScaleCard, massOrder, 3);
+    const undo = () => [...root().querySelectorAll('button')].find((b) => b.textContent.trim() === 'Undo');
+    assert.ok(undo()?.disabled, 'undo: off before any pick');
+    await enter(byLabel('Put book on the podium'));
+    assert.equal(byLabel('Put book on the podium'), null, 'undo: the pick is on the podium');
+    await h.click(undo());
+    assert.ok(byLabel('Put book on the podium'), 'undo: the last pick goes back');
+    assert.equal(state.results.q1, undefined, 'undo: nothing is recorded');
+    for (const item of ['pencil', 'apple', 'book']) await enter(byLabel(`Put ${item} on the podium`));
+    assert.equal(state.results.q1?.correct, true, 'undo: the rebuilt order is recorded');
+    assert.ok(undo().disabled, 'undo: off once the order is recorded');
+    for (const file of ['MassMeasureCard', 'CapacityMeasureCard', 'DurationUnitCard', 'PathTaskCard', 'CompareTaskCard', 'MassScaleCard', 'RulerCard', 'AreaCard', 'AngleCard', 'WeekCycleCard', 'TimeSequenceCard']) {
+      assert.match(fs.readFileSync(`components/measurelands/Measurelands${file}.tsx`, 'utf8'), /<OrderUndo /, `${file}: a quiz order card has Undo`);
+    }
+
     const rulerOrder = {kind: 'rulerMeasure', scene: 'order', prompt: 'Order shortest to longest.', orderObjects: [{label: 'crayon', icon: '🖍️', lengthCm: 9}, {label: 'key', icon: '🔑', lengthCm: 5}, {label: 'spoon', icon: '🥄', lengthCm: 15}]};
     state = await handsOnCard(MeasurelandsRulerCard, rulerOrder, 4);
     await h.click(button('spoon'));

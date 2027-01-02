@@ -8,8 +8,8 @@ import type { SyntheticEvent } from "react";
 
 export const SPEAKER = "[data-read-aloud-button]";
 export const CHOICES = "button, [role=button], [role=radio], [role=option]";
-// A button that sends a typed or built answer ("Check answer", "Check order") is not itself the answer.
-const SUBMIT = /^check\b/i;
+// A button that sends or takes back an answer ("Check answer", "Check order", "Undo") is not itself the answer.
+const SUBMIT = /^(?:check|undo)\b/i;
 // Longer than this is a whole scene or sentence, not the words of one choice.
 const MAX_WORDS_LENGTH = 60;
 
@@ -22,8 +22,8 @@ export function eventElement(event: SyntheticEvent): Element | null {
 export const choiceText = (element: Element) => (element.textContent ?? "").replace(/\s+/g, " ").trim();
 
 /**
- * The answer choice a tap landed on; null for a Check button (the answer is what was typed or built, and a
- * key or piece tapped before it is not the answer); undefined for a speaker or a tap outside a choice.
+ * The answer choice a tap landed on; null for a Check or Undo button (the answer is what was typed or built,
+ * and a key or piece tapped before it is not the answer); undefined for a speaker or a tap outside a choice.
  */
 export function tappedChoice(card: Element, event: SyntheticEvent): HTMLElement | null | undefined {
   const element = eventElement(event)?.closest<HTMLElement>(CHOICES);

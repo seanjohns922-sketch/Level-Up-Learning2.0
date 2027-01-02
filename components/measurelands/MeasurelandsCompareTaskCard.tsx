@@ -17,6 +17,7 @@ import { MeasureStage } from "@/components/measurelands/MeasurelandsMeasureStage
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { ContainerWater } from "@/components/measurelands/ContainerWater";
 import { POUR_SAME_ID, pourLevels, pourOutcome, pourSeen } from "@/data/activities/prepMeasurelands/pour";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 type MeasurelandsCompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MeasurelandsCompareObject = MeasurelandsCompareTask["objects"][number];
@@ -759,6 +760,7 @@ function OrderScene({
           ) : null}
         </div>
       </div>}
+      {keep ? <OrderUndo count={placed.length} locked={locked} onUndo={() => setPlaced(placed.slice(0, -1))} /> : null}
     </MeasurementShell>
   );
 }

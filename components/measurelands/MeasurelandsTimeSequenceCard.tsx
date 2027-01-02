@@ -13,6 +13,7 @@ import SortHoops from "@/components/drag/SortHoops";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { savedPick, useKeptQuizWork, useQuizCardWork, useQuizPicks } from "@/lib/quiz-picks";
 import { movePlacement, savedOrder, savedPlacement } from "@/lib/sort-placement";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 // Level 1 Week 7 (yesterday, today, tomorrow). The days train shows day names, never the time words,
 // and the question names today, so the child works out which day is yesterday or tomorrow.
@@ -257,6 +258,7 @@ function BuildTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorre
           </OrderPiece>
         ))}
       </div>
+      {quiz ? <OrderUndo count={placed.length} locked={locked} onUndo={() => setPlaced(placed.slice(0, -1))} /> : null}
     </Shell>
   );
 }

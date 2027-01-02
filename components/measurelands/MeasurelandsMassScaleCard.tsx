@@ -17,6 +17,7 @@ import { MEASURELANDS_L4_HANDS_ON_LEVEL, readingOf, weighTypedTask } from "@/lib
 import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import { massScaleConfig, massScaleDisplay, readsToMinorMarks } from "@/lib/measuring-scales";
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 type MassScaleTask = Extract<PracticeTask, { kind: "massScale" }>;
 type MassItem = NonNullable<MassScaleTask["object"]>;
@@ -598,6 +599,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
           );
         })}
       </div>
+      {quiz ? <OrderUndo count={quizOrder.length} locked={quizOrder.length >= ordered.length} onUndo={() => setQuizOrder(quizOrder.slice(0, -1))} /> : null}
     </Shell>
   );
 }

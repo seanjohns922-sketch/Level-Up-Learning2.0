@@ -15,6 +15,7 @@ import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { useSvgIds } from "@/lib/svg-ids";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 /** The intro helper's words when a lesson gives none of its own (task.introLines). */
 const DEFAULT_INTRO_LINES = ["Now we can measure mass with balance cubes.", "Using the same cube each time keeps it fair. More cubes means greater mass."];
@@ -435,6 +436,7 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
           );
         })}
       </div>
+      {keep ? <OrderUndo count={picked.length} locked={locked} onUndo={() => setPicked(picked.slice(0, -1))} /> : null}
     </Shell>
   );
 }

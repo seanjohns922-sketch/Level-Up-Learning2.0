@@ -15,6 +15,7 @@ import { ContainerWater } from "@/components/measurelands/ContainerWater";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { useSvgIds } from "@/lib/svg-ids";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 /** The intro helper's words when a lesson gives none of its own (task.introLines). */
 const DEFAULT_INTRO_LINES = ["Now we can measure how much a container holds.", "Fill it with the same cup each time, then count the cups. More cups means it holds more."];
@@ -423,6 +424,7 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Capaci
           );
         })}
       </div>
+      {keep ? <OrderUndo count={picked.length} locked={locked} onUndo={() => setPicked(picked.slice(0, -1))} /> : null}
     </Shell>
   );
 }

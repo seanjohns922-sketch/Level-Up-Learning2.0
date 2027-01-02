@@ -11,6 +11,7 @@ import { useQuizPicks } from "@/lib/quiz-picks";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, areaTypedTask, dragRectangleTask, rectangleArea, rectangleRoom, rowColTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { AREA_FILL_WORDS, areaShapePerimeter, areaSplitWords, orderSoFarWords } from "@/lib/practice-task-answer";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 type AreaTask = Extract<PracticeTask, { kind: "area" }>;
 const U = 44;
@@ -256,6 +257,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
           </button>
         ); })}
       </div>
+      {quizOrder ? <OrderUndo count={tapped.length} locked={tapped.length >= shapes.length} onUndo={() => setTapped(tapped.slice(0, -1))} /> : null}
     </Shell>
   );
 }

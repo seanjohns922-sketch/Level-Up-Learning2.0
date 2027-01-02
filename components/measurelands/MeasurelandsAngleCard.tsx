@@ -11,6 +11,7 @@ import { useQuizPicks } from "@/lib/quiz-picks";
 import { angleFigureWords, angleTurnWords, RIGHT_ANGLE_COMPARE_WORDS, rightAngleSide } from "@/lib/measurelands-level3-hands-on";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, RIGHT_ANGLE_TESTER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import { MeasurelandsAngle } from "@/components/measurelands/MeasurelandsAngle";
+import { OrderUndo } from "@/components/drag/OrderUndo";
 
 type AngleTask = Extract<PracticeTask, { kind: "angleQuest" }>;
 
@@ -302,6 +303,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
           );
         })}
       </div>
+      {quizOrder ? <OrderUndo count={picked.length} locked={picked.length >= figs.length} onUndo={() => setPicked(picked.slice(0, -1))} /> : null}
     </Shell>
   );
 }
