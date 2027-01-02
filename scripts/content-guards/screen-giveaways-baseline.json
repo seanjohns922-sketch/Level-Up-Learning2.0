@@ -192,18 +192,6 @@
     "example": "How much liquid is in the jug? — reads 300; the line prints 0, 100, 200, 300, 400, 500"
   },
   {
-    "key": "L3|number|lesson|w9|l3|only decimal among whole numbers",
-    "level": 3,
-    "realm": "number",
-    "src": "lesson",
-    "week": 9,
-    "lesson": 3,
-    "family": "distinct",
-    "rule": "only decimal among whole numbers",
-    "certainty": "check",
-    "example": "One ball costs $5.50. You buy 3. What is the total cost? — \"16.5\" among \"17\", \"11\", \"22\""
-  },
-  {
     "key": "L3|number|lesson|w12|l2|support bar shaded to the target · NumberLinePlace",
     "level": 3,
     "realm": "number",
@@ -730,18 +718,6 @@
     "rule": "only long option",
     "certainty": "check",
     "example": "Why is 17 prime? — \"Only divisible by 1 and 17\" among \"It ends in 7\", \"It is odd\""
-  },
-  {
-    "key": "L6|number|lesson|w3|l2|only decimal among whole numbers",
-    "level": 6,
-    "realm": "number",
-    "src": "lesson",
-    "week": 3,
-    "lesson": 2,
-    "family": "distinct",
-    "rule": "only decimal among whole numbers",
-    "certainty": "check",
-    "example": "6 ÷ 10 = ? — \"0.6\" among \"60\", \"6\""
   },
   {
     "key": "L6|number|lesson|w3|l3|only long option",
