@@ -161,6 +161,11 @@ for (const it of items) {
     if (t.kind === "capacity" && compared.some((i) => i.unit === "L") && compared.some((i) => i.unit === "mL") && !/\d L is [\d,]+ mL|L is more than/.test(said)) fail(`${key}: mixed units not changed to one unit: "${said}"`);
   }
 }
+// LATER-116: when two trials really matched, the line agrees with the screen.
+{
+  const matched = showMeWhyRealmTask({ kind: "chanceAutoTally", mode: "compareTrials" } as never, { correctAnswer: "Yes — the two trials were exactly the same" }).say ?? "";
+  if (!/came out exactly the same/.test(matched)) fail(`chance compareTrials: matched trials are told results change: "${matched}"`);
+}
 // Interactive experiments (chance tallies) and free building (star map creator, rocket build) have no single right picture.
 if (replays < checked * 0.85) fail(`only ${replays} of ${checked} realm questions replay`);
 for (const [key, n] of failures) console.error(`FAIL (${n}) ${key}`);

@@ -580,9 +580,12 @@ const chanceEvent: Builder = (t, ctx) => {
   const chancy = (t.options ?? []).some((o: string) => STOP_OF[norm(o)]) || /Which event is (most|least) likely|\bpile\b/i.test(t.prompt ?? "");
   return chancy && t.options?.length && t.answer ? pick({ label: "Which fits?" }, t.options, t.answer, ctx, "Think about how often each one would happen.") : null;
 };
-const chanceTally: Builder = (t) => show(null, ({
+const chanceTally: Builder = (t, ctx) => show(null, ({
   most: "Read the tally: the longest row of marks is the result that happened most.",
-  compareTrials: "Chance results change from trial to trial, even with the same chance tool and the same number of tries.",
+  // When these two trials did match, the line says so instead of telling the child the screen is wrong (LATER-116).
+  compareTrials: /^Yes\b/.test(ctx.correctAnswer ?? "")
+    ? "Compare the two tallies row by row: every row matches, so these two trials came out exactly the same. That is rare: chance results usually change from trial to trial."
+    : "Chance results change from trial to trial, even with the same chance tool and the same number of tries.",
   predictMatch: "Two trials of the same experiment usually give different tallies: chance changes each result.",
 } as Record<string, string>)[t.mode] ?? "Record one tally mark for each result, then count the marks.");
 
