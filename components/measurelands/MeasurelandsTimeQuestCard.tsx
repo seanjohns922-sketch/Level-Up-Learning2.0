@@ -62,12 +62,12 @@ function Wrong({ show }: { show: boolean }) {
 }
 
 /* ── Text MCQ ── */
-function ChoiceGrid({ options, correct, onCorrect, onWrong, spokenSuffix }: { options: string[]; correct?: string; onCorrect: () => void; onWrong: () => void; spokenSuffix?: string }) {
+function ChoiceGrid({ options, correct, onCorrect, onWrong, spokenSuffix }: { options: string[]; correct?: string; onCorrect: () => void; onWrong: (answer?: string) => void; spokenSuffix?: string }) {
   const [wrong, setWrong] = useState<string | null>(null);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {options.map((o) => (
-        <button key={o} type="button" onClick={() => (o === correct ? onCorrect() : (setWrong(o), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[70px] items-center justify-center rounded-[22px] border-2 px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
+        <button key={o} type="button" onClick={() => (o === correct ? onCorrect() : (setWrong(o), onWrong(o), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[70px] items-center justify-center rounded-[22px] border-2 px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
           <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={`${o}${spokenSuffix ?? ""}`} /></span>{o}
         </button>
       ))}
@@ -125,7 +125,7 @@ function IntroScene({ task, onCorrect }: { task: TimeTask; onCorrect: () => void
 }
 
 /* ── L1 A — Match the units ── */
-function MatchUnitsScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+function MatchUnitsScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const pairs = task.unitPairs ?? [];
   const [smalls] = useState(() => [...pairs].sort(() => Math.random() - 0.5));
   const [bigs] = useState(() => [...pairs].sort(() => Math.random() - 0.5));
@@ -163,7 +163,7 @@ function MatchUnitsScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorre
  * "2½ hours = ? minutes": the answer is worked out and typed ("150" or "150 minutes"); there is no
  * stepper to count up through the values.
  * ───────────────────────────────────────────────────────────────────────────*/
-function ConvertBuildScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+function ConvertBuildScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const unit = task.answerUnitWord ?? "";
   const check = ([typed]: string[]) => {
     const value = parseTypedNumber((typed ?? "").replace(/[a-zA-Z\s]+$/, ""));
@@ -180,7 +180,7 @@ function ConvertBuildScene({ task, onCorrect, onWrong }: { task: TimeTask; onCor
 }
 
 /* ── L2 A — How Long? (set the duration) ── */
-function HowLongScene({ task, onCorrect, onWrong, assessmentMode }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function HowLongScene({ task, onCorrect, onWrong, assessmentMode }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const [h, setH] = useState(0);
   const [m, setM] = useState(0);
   const [wrong, setWrong] = useState(false);
@@ -195,7 +195,7 @@ function HowLongScene({ task, onCorrect, onWrong, assessmentMode }: { task: Time
         <Stepper value={m} onChange={(v) => { setM(v); setWrong(false); }} min={0} max={55} step={5} label="minutes" />
         <div className="flex flex-col items-center gap-2">
           <div className="rounded-[16px] border-2 border-[rgba(214,184,108,0.58)] bg-[#fffaf0] px-4 py-2 text-xl font-black text-[#2c1c07]">{fmtDur(h * 60 + m)}</div>
-          <GoButton onClick={() => (h * 60 + m === task.durationMin ? onCorrect() : (setWrong(true), onWrong()))} />
+          <GoButton onClick={() => (h * 60 + m === task.durationMin ? onCorrect() : (setWrong(true), onWrong(fmtDur(h * 60 + m))))} />
         </div>
       </div>
       <Wrong show={wrong} />
@@ -211,7 +211,7 @@ function HowLongScene({ task, onCorrect, onWrong, assessmentMode }: { task: Time
  * Both are marked against the same answer the steppers were.
  * ───────────────────────────────────────────────────────────────────────────*/
 /** [quiz]: the weekly quiz gives no help (ML4-J01): no running "Time passed" count, and the box is open from the start. */
-function TypedElapsedScene({ task, onCorrect, onWrong, quiz = false }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; quiz?: boolean }) {
+function TypedElapsedScene({ task, onCorrect, onWrong, quiz = false }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void; quiz?: boolean }) {
   const [elapsed, setElapsed] = useState(0);
   if (!clockElapsedTask(task)) return null;
   const finding = task.scene === "finishTime";
@@ -275,7 +275,7 @@ function TypedElapsedScene({ task, onCorrect, onWrong, quiz = false }: { task: T
 }
 
 /* ── Level 4: "14 days = ?" typed, one box per unit of the answer ── */
-function TypedConvertScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+function TypedConvertScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   if (!conversionTypedTask(task)) return null;
   const units = quantityParts(task.correctOption).map((part) => part.unit);
   return (
@@ -288,7 +288,7 @@ function TypedConvertScene({ task, onCorrect, onWrong }: { task: TimeTask; onCor
 }
 
 /* ── L2 B — Finish Time (set the finish clock) ── */
-function FinishTimeScene({ task, onCorrect, onWrong, assessmentMode }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function FinishTimeScene({ task, onCorrect, onWrong, assessmentMode }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const startMin = task.startMin ?? 0;
   const ampm = Math.floor(startMin / 60) < 12 ? "am" : "pm";
   const [h12, setH12] = useState(1);
@@ -312,7 +312,7 @@ function FinishTimeScene({ task, onCorrect, onWrong, assessmentMode }: { task: T
         <Stepper value={m} onChange={(v) => { setM((v + 60) % 60); setWrong(false); }} min={0} max={55} step={5} label="minutes" />
         <div className="flex flex-col items-center gap-2">
           <div className="rounded-[16px] border-2 border-[rgba(214,184,108,0.58)] bg-[#fffaf0] px-4 py-2 text-xl font-black text-[#2c1c07]">{h12}:{String(m).padStart(2, "0")} {ampm}</div>
-          <GoButton onClick={() => (toMin() === task.answerMin ? onCorrect() : (setWrong(true), onWrong()))} />
+          <GoButton onClick={() => (toMin() === task.answerMin ? onCorrect() : (setWrong(true), onWrong(fmtTime(toMin()))))} />
         </div>
       </div>
       <Wrong show={wrong} />
@@ -321,7 +321,7 @@ function FinishTimeScene({ task, onCorrect, onWrong, assessmentMode }: { task: T
 }
 
 /* ── L2 C — Timeline Challenge (tap to set the finish) ── */
-function TimelineScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+function TimelineScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const startMin = task.startMin ?? 0;
   const [finish, setFinish] = useState(startMin);
   const [wrong, setWrong] = useState(false);
@@ -331,13 +331,13 @@ function TimelineScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect
         <MeasurelandsTimeline rangeStartMin={task.rangeStartMin ?? startMin} rangeEndMin={task.rangeEndMin ?? startMin + 180} startMin={startMin} finishMin={finish} onSet={(v) => { setFinish(v); setWrong(false); }} />
       </div>
       <Wrong show={wrong} />
-      <GoButton onClick={() => (finish === task.answerMin ? onCorrect() : (setWrong(true), onWrong()))} />
+      <GoButton onClick={() => (finish === task.answerMin ? onCorrect() : (setWrong(true), onWrong(fmtTime(finish))))} />
     </Shell>
   );
 }
 
 /* ── L3 — Compare events (MCQ) ── */
-function CompareScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const events = task.events ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Sports Carnival"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -356,7 +356,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect:
 }
 
 /* ── L3 — Order the schedule (tap earliest → latest) ── */
-function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const events = task.events ?? [];
   const target = [...events].sort((a, b) => (a.min ?? 0) - (b.min ?? 0)).map((e) => e.id);
   const [picked, setPicked] = useState<string[]>([]);
@@ -403,7 +403,7 @@ const LEG_STYLE: Record<string, { color: string; bg: string }> = {
   wait: { color: "#b45309", bg: "rgba(245,158,11,0.14)" },
   activity: { color: "#0f766e", bg: "rgba(13,148,136,0.12)" },
 };
-function ItineraryScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+function ItineraryScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const it = task.itinerary!;
   const steps = task.steps ?? [];
   const [idx, setIdx] = useState(0);
@@ -446,7 +446,7 @@ function ItineraryScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrec
   );
 }
 
-export function MeasurelandsTimeQuestCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
+export function MeasurelandsTimeQuestCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
   // Level 4 lessons and weekly quizzes: elapsed time on a clock you turn, conversions typed.
   const level4 = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && (!assessmentMode || weeklyQuiz);
   if (level4 && clockElapsedTask(task)) return <TypedElapsedScene task={task} onCorrect={onCorrect} onWrong={onWrong} quiz={weeklyQuiz} />;

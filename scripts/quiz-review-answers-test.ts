@@ -104,6 +104,27 @@ for (const year of ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Y
 }
 assert.ok(handsOn > 500, `Only ${handsOn} hands-on session quiz items were reviewed.`);
 
+// 2a. Every missed session quiz question names its right answer: a reading with its unit, the right picture
+//     in words, the right order or time, never the "See the worked example" stand-in (LATER-035, 036, 042).
+let named = 0;
+for (const year of ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"]) {
+  for (const isMeasurementRealm of [false, true]) {
+    const realmId = isMeasurementRealm ? "measurement" : "number";
+    const plan = isMeasurementRealm ? getCurriculumPlan(year, "measurement") : getProgramForYear(year);
+    for (let week = 1; week < getLastProgramWeek(realmId, year); week += 1) {
+      const questions = session.buildQuizQuestionsFor({ year, week: String(week), isMeasurementRealm, quizWeekPlan: plan.find((item: { week: number }) => item.week === week) });
+      if (!Array.isArray(questions) || questions.length === 0) continue;
+      for (const item of session.buildQuizMistakeReviewItems(questions, {}, {}, {}, {}, {}, {}, {}, week, {}, false)) {
+        const question = questions.find((candidate: { id: string }) => candidate.id === item.id);
+        if (question?.kind !== "practiceTask" && question?.kind !== "lessonActivity") continue;
+        assert.ok(item.correctAnswer, `${realmId} ${year} Week ${week} Q${item.questionNumber} "${question.prompt}": no "Correct answer", so the review says "See the worked example".`);
+        named += 1;
+      }
+    }
+  }
+}
+assert.ok(named > 700, `Only ${named} session quiz items were checked for a right answer.`);
+
 // 2b. Measurelands ruler and perimeter items (Level 4 W4 and the Levels 3–6 perimeter weeks): the right answer
 //     is the length with its unit ("13 cm", "34 m") or the right choice, never a bare number or the
 //     "See the worked example" placeholder; a typed wrong answer carries its unit ("3 cm").
@@ -175,6 +196,13 @@ for (const [file, report] of [
   ["components/measurelands/MeasurelandsTime24Card.tsx", "onWrong(o)"],
   ["components/measurelands/MeasurelandsDurationUnitCard.tsx", "onWrong(aboutLabel(u))"],
   ["components/measurelands/MeasurelandsDurationUnitCard.tsx", "onWrong(item.label)"],
+  // Level 4-6 picture choices and built times report the same words the review names the right one with.
+  ["components/measurelands/MeasurelandsAreaCard.tsx", "onWrong(AREA_FILL_WORDS[o.fillType])"],
+  ["components/measurelands/MeasurelandsAreaCard.tsx", "onWrong(areaSplitWords(o))"],
+  ["components/measurelands/MeasurelandsTimetableCard.tsx", "onWrong(timetableRowWords(r))"],
+  ["components/measurelands/MeasurelandsTimeQuestCard.tsx", "onWrong(fmtDur(h * 60 + m))"],
+  ["components/measurelands/MeasurelandsTimeQuestCard.tsx", "onWrong(fmtTime(toMin()))"],
+  ["components/measurelands/MeasurelandsTimeQuestCard.tsx", "onWrong(fmtTime(finish))"],
 ] as const) assert.ok(read(file).includes(report), `${file} no longer reports the child's answer.`);
 // The lesson wrong sheet keeps "Your answer" readable (LATER-038, LATER-041): a long answer is 20px, never
 // 18px, and is not struck through; a short one keeps only a light strike line.

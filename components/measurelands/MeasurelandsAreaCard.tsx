@@ -10,6 +10,7 @@ import { useLessonLevel } from "@/lib/level1-look";
 import { useQuizPicks } from "@/lib/quiz-picks";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, areaTypedTask, dragRectangleTask, rectangleArea, rectangleRoom, rowColTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { AREA_FILL_WORDS, areaShapePerimeter, areaSplitWords } from "@/lib/practice-task-answer";
 
 type AreaTask = Extract<PracticeTask, { kind: "area" }>;
 const U = 44;
@@ -129,7 +130,7 @@ function CoverScene({ task, onCorrect }: { task: AreaTask; onCorrect: () => void
   );
 }
 
-function BuildAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function BuildAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const target = task.targetSquares ?? 6;
   const [filled, setFilled] = useState<Set<string>>(new Set());
   const tap = (k: string) => {
@@ -157,7 +158,7 @@ function areaUnitSpoken(task: AreaTask): string {
 }
 
 /** [testMode]: a pre-test or post-test, which keeps its layout as it is. */
-function CountScene({ task, onCorrect, onWrong, testMode = false }: { task: AreaTask; onCorrect: () => void; onWrong: () => void; testMode?: boolean }) {
+function CountScene({ task, onCorrect, onWrong, testMode = false }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void; testMode?: boolean }) {
   const level = useLessonLevel();
   const typedAnswer = areaTypedTask(level, task);
   const cells = task.cells ?? [];
@@ -191,14 +192,11 @@ function CountScene({ task, onCorrect, onWrong, testMode = false }: { task: Area
   );
 }
 
-function shapePerimeter(s: { gridW: number; gridH: number }): number {
-  return 2 * (s.gridW + s.gridH);
-}
 
-function CompareScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const cmp = task.compareShapes!;
   const metric = task.compareMode === "perimeter"
-    ? (s: typeof cmp.a) => shapePerimeter(s)
+    ? areaShapePerimeter
     : (s: typeof cmp.a) => s.cells.length;
   const longer = metric(cmp.a) >= metric(cmp.b) ? cmp.a.label : cmp.b.label;
   const [sizeA, sizeB] = sharedTileSizes(cmp.a, cmp.b);
@@ -267,14 +265,14 @@ function MiniFill({ cells, gridW, gridH, fillType }: { cells: Array<[number, num
   return <Tiles cells={cells} gridW={gridW} gridH={gridH} filled={filled} outline={fillType === "edge"} />;
 }
 
-function WhichPartScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function WhichPartScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const cells = task.cells ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Which Part Is the Area?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-3 gap-3">
         {(task.partOptions ?? []).map((o) => (
-          <button key={o.id} type="button" onClick={() => (o.id === task.correctPartId ? onCorrect() : (setWrong(o.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === o.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
+          <button key={o.id} type="button" onClick={() => (o.id === task.correctPartId ? onCorrect() : (setWrong(o.id), onWrong(AREA_FILL_WORDS[o.fillType]), window.setTimeout(() => setWrong(null), 600)))} className={`rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === o.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
             <MiniFill cells={cells} gridW={task.gridW ?? 4} gridH={task.gridH ?? 3} fillType={o.fillType} />
           </button>
         ))}
@@ -283,7 +281,7 @@ function WhichPartScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrec
   );
 }
 
-function SameAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function SameAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [wrong, setWrong] = useState<string | null>(null);
   const cells = task.cells ?? [];
   const optionSizes = commonTileSizes(task.sameOptions ?? [], 180, 160);
@@ -336,7 +334,7 @@ function IntroScene({ task, onCorrect }: { task: AreaTask; onCorrect: () => void
 }
 
 /* ── Equal or Different? — two shapes; same area or different area ── */
-function SameDiffScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function SameDiffScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const cmp = task.compareShapes!;
   const same = cmp.a.cells.length === cmp.b.cells.length;
   const [wrong, setWrong] = useState<string | null>(null);
@@ -451,7 +449,7 @@ function RowColScene({ task, dir, onCorrect, onWrong }: { task: AreaTask; dir: "
  * the area. Once it covers the dashed outline the box opens, and the typed area is marked against
  * the same answer the choices were ("36", "36 m²").
  * ───────────────────────────────────────────────────────────────────────────*/
-function DragRectangleScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function DragRectangleScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const [size, setSize] = useState({ cols: 1, rows: 1 });
   // Level 5 (Week 8 Lesson 1's tall gardens): the readout sits beside a grid no taller than 290 px, so
   // Next stays on a 1180x820 screen after a right answer (L5 round 6). Level 6 keeps its layout.
@@ -491,7 +489,7 @@ function QuizArrayAreaScene({ task, onCorrect, onWrong }: { task: AreaTask & { g
   );
 }
 
-function ArrayAreaScene({ task, onCorrect, onWrong, assessmentMode }: { task: AreaTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function ArrayAreaScene({ task, onCorrect, onWrong, assessmentMode }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const dragged = dragRectangleTask(useLessonLevel(), task);
   if (dragged) return assessmentMode ? <QuizArrayAreaScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <DragRectangleScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
@@ -540,7 +538,7 @@ function AreaKeypad({ answer, unit, onCorrect, onWrong, hint }: { answer: number
   );
 }
 
-function CalcAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function CalcAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   return (
     <Shell badge={task.badgeLabel ?? "Find the Area"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -556,7 +554,7 @@ function CalcAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
   );
 }
 
-function SpotMistakeScene({ task, onCorrect, onWrong, assessmentMode }: { task: AreaTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
+function SpotMistakeScene({ task, onCorrect, onWrong, assessmentMode }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
@@ -609,10 +607,10 @@ function ArrayIntroScene({ task, onCorrect }: { task: AreaTask; onCorrect: () =>
 }
 
 /* ── L5 W5: same area, different perimeter (discover → reveal → Gauge) ── */
-function InvestigateScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function InvestigateScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const cmp = task.compareShapes!;
   const areaA = cmp.a.cells.length, areaB = cmp.b.cells.length;
-  const periA = shapePerimeter(cmp.a), periB = shapePerimeter(cmp.b);
+  const periA = areaShapePerimeter(cmp.a), periB = areaShapePerimeter(cmp.b);
   const sameArea = areaA === areaB, samePeri = periA === periB;
   const correct = sameArea && samePeri ? "both" : sameArea ? "area" : "perimeter";
   const [phase, setPhase] = useState<"notice" | "reveal">("notice");
@@ -721,7 +719,7 @@ function ContextLine({ task }: { task: AreaTask }) {
 }
 
 /* L1-C — Predict rows × columns, then the grid reveals to confirm the pattern. */
-function PredictScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function PredictScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
   const answer = task.answerValue ?? gridW * gridH;
@@ -830,7 +828,7 @@ function FormulaIntroScene({ task, onCorrect }: { task: AreaTask; onCorrect: () 
 }
 
 /* L2/L3 — calculate area from labelled dimensions (grid appears only on a miss). */
-function CalcDimsScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function CalcDimsScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const length = task.gridW ?? 5, width = task.gridH ?? 3;
   const [missed, setMissed] = useState(false);
   const [peek, setPeek] = useState(false);
@@ -851,7 +849,7 @@ function CalcDimsScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
 }
 
 /* L2/L3 — choose the correct area (distractors = perimeter / wrong sides). */
-function ChooseAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function ChooseAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const length = task.gridW ?? 5, width = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
@@ -879,7 +877,7 @@ function ChooseAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorre
 }
 
 /* L2/L3 — Professor Gauge's mistake: identify the error in his working. */
-function MistakeDimsScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function MistakeDimsScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const length = task.gridW ?? 5, width = task.gridH ?? 3;
   const [wrong, setWrong] = useState<string | null>(null);
   return (
@@ -1032,7 +1030,7 @@ function CutPreview({ gridW, gridH, cells, orient, pos, size }: { gridW: number;
   );
 }
 
-function SplitChooseScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function SplitChooseScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const comp = task.composite!;
   const cells = cxUnion(comp.rects);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -1068,7 +1066,7 @@ function SplitChooseScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorr
 
 // The Split button is always ready: pressing it on a cut that leaves an L shape is a wrong answer
 // (it used to stay disabled until the slider reached the right cut, so sliding found the answer).
-function SplitDragScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function SplitDragScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const comp = task.composite!;
   const orient = task.dragOrient ?? "v";
   const max = orient === "h" ? comp.gridH : comp.gridW;
@@ -1102,7 +1100,7 @@ function SplitDragScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrec
   );
 }
 
-function SplitWorksScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function SplitWorksScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const comp = task.composite!;
   const cells = cxUnion(comp.rects);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -1110,7 +1108,7 @@ function SplitWorksScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorre
     <Shell badge={task.badgeLabel ?? "Which Split Works?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-3 gap-3">
         {(task.splitWorksOptions ?? []).map((o) => (
-          <button key={o.id} type="button" onClick={() => (o.id === task.correctSplitId ? onCorrect() : (setWrong(o.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === o.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
+          <button key={o.id} type="button" onClick={() => (o.id === task.correctSplitId ? onCorrect() : (setWrong(o.id), onWrong(areaSplitWords(o)), window.setTimeout(() => setWrong(null), 600)))} className={`rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === o.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
             <SplitOption gridW={comp.gridW} gridH={comp.gridH} cells={cells} orient={o.orient} pos={o.pos} />
           </button>
         ))}
@@ -1120,7 +1118,7 @@ function SplitWorksScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorre
   );
 }
 
-function CompositeSolveScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function CompositeSolveScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const comp = task.composite!;
   const rects = comp.rects;
   const lin = cxLin(task);
@@ -1155,7 +1153,7 @@ function CompositeSolveScene({ task, onCorrect, onWrong }: { task: AreaTask; onC
   );
 }
 
-function CompositeTotalScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function CompositeTotalScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const comp = task.composite!;
   const unit = areaUnitLabel(task);
@@ -1182,7 +1180,7 @@ function CompositeTotalScene({ task, onCorrect, onWrong }: { task: AreaTask; onC
   );
 }
 
-function CompositeMistakeScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function CompositeMistakeScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const comp = task.composite!;
   const [wrong, setWrong] = useState<string | null>(null);
   return (

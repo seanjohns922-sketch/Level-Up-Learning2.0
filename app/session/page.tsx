@@ -38,6 +38,7 @@ import {
 } from "@/data/activities/year2/lessonEngine";
 import QuizAnswerLock from "@/components/quiz/QuizAnswerLock";
 import { reportedOrTapped } from "@/lib/tapped-choice";
+import { getQuestionCorrectAnswer } from "@/lib/lesson-answer";
 import WeeklyQuizLessonActivity from "@/components/quiz/WeeklyQuizLessonActivity";
 import { TaskRenderer } from "@/components/TaskRenderer";
 import { NewLookScope } from "@/lib/level1-look";
@@ -6408,7 +6409,8 @@ function buildQuizQuestionResults(
     } else if (q.kind === "lessonActivity" || q.kind === "practiceTask") {
       const result = quizLessonActivityResults[q.id];
       const taskAnswer = q.practiceTask ? practiceTaskAnswerLabel(q.practiceTask, result?.response) : null;
-      correctAnswer = q.questionData && "answer" in q.questionData ? String(q.questionData.answer) : taskAnswer;
+      // A lesson-engine order ("Order from smallest to largest") has no single "answer": its right order is named.
+      correctAnswer = q.questionData ? ("answer" in q.questionData ? String(q.questionData.answer) : getQuestionCorrectAnswer(q.questionData)) : taskAnswer;
       selectedAnswer = result?.attempted
         ? (q.practiceTask && result.response ? practiceTaskChoiceLabel(q.practiceTask, result.response) : result.response) ??
           (result.correct ? correctAnswer : null)

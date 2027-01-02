@@ -7,14 +7,13 @@ import { MeasureTypedMixed } from "@/components/measurelands/MeasureTypedNumber"
 import { useLessonLevel } from "@/lib/level1-look";
 import { journeyTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import { quantityParts } from "@/lib/typed-answers";
+import { fmt24 } from "@/lib/clock-words";
+import { timetableRowWords } from "@/lib/practice-task-answer";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type TimetableTask = Extract<PracticeTask, { kind: "timetable" }>;
 type Row = TimetableTask["rows"][number];
 
-function fmt24(min: number): string {
-  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-}
 function fmtDur(mins: number): string {
   const h = Math.floor(mins / 60), m = mins % 60;
   return h > 0 ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
@@ -35,7 +34,7 @@ function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: 
   );
 }
 
-export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: TimetableTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: TimetableTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const level = useLessonLevel();
   const [filter, setFilter] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -53,7 +52,7 @@ export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: 
   const tapRow = (r: Row) => {
     if (!tappable || !rowMatches(r)) return;
     if (r.id === task.answerRowId) { setPicked(r.id); window.setTimeout(onCorrect, 250); }
-    else { setWrong(r.id); onWrong(); window.setTimeout(() => setWrong(null), 600); }
+    else { setWrong(r.id); onWrong(timetableRowWords(r)); window.setTimeout(() => setWrong(null), 600); }
   };
 
   return (
@@ -104,7 +103,7 @@ export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: 
       ) : task.scene === "mcq" ? (
         <div className={`grid gap-3 ${(task.options ?? []).length > 3 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
           {(task.options ?? []).map((o) => (
-            <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrongOpt(o), onWrong(), window.setTimeout(() => setWrongOpt(null), 600)))} className={`relative flex min-h-[62px] items-center justify-center rounded-[22px] border-2 px-3 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrongOpt === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
+            <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrongOpt(o), onWrong(o), window.setTimeout(() => setWrongOpt(null), 600)))} className={`relative flex min-h-[62px] items-center justify-center rounded-[22px] border-2 px-3 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrongOpt === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
               <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={o} /></span>{o}
             </button>
           ))}

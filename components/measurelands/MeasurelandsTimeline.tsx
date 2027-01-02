@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { fmtDur, fmtHourShort, fmtTime } from "@/lib/clock-words";
 
 /* ── The reusable Measurelands Timeline ───────────────────────────────────────
  * A horizontal time axis (minutes since midnight) with a fixed start marker, a
@@ -13,29 +14,8 @@ const W = 600;
 const H = 150;
 const AXIS_Y = 100;
 
-export function fmtTime(min: number): string {
-  const h24 = Math.floor(min / 60) % 24;
-  const m = ((min % 60) + 60) % 60;
-  const ap = h24 < 12 ? "am" : "pm";
-  let h = h24 % 12;
-  if (h === 0) h = 12;
-  return `${h}:${String(m).padStart(2, "0")} ${ap}`;
-}
-export function fmtHourShort(min: number): string {
-  const h24 = Math.floor(min / 60) % 24;
-  const ap = h24 < 12 ? "am" : "pm";
-  let h = h24 % 12;
-  if (h === 0) h = 12;
-  return `${h}${ap}`;
-}
-export function fmtDur(min: number): string {
-  const d = Math.abs(min);
-  const h = Math.floor(d / 60);
-  const m = d % 60;
-  if (h && m) return `${h} h ${m} min`;
-  if (h) return `${h} h`;
-  return `${m} min`;
-}
+// Clock and duration words live in lib so the quiz review can say times the way the cards show them.
+export { fmtDur, fmtHourShort, fmtTime } from "@/lib/clock-words";
 
 const GREEN = "#0f766e";
 const VIOLET = "#5b21b6";

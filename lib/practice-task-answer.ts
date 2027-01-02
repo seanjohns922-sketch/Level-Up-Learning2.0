@@ -6,6 +6,8 @@ import { isStarpathGridTask, starpathGridAnswer } from "@/lib/starpath-answer-wo
 import { compositeAnswerWords } from "@/data/activities/starpath/level4/composite";
 import { POUR_SAME_ID } from "@/data/activities/prepMeasurelands/pour";
 import { angleFigureWords, angleTurnWords, RIGHT_ANGLE_COMPARE_WORDS } from "@/lib/measurelands-level3-hands-on";
+import { fmt24, fmtDur, fmtTime } from "@/lib/clock-words";
+import { convert, fmt, measureOf } from "@/data/activities/year6Measurelands/metricLadders";
 
 // Option cards report the chosen option's id ("n20", "b"); the child should see its label.
 /** A measuring path in words: "Snake, 7 blocks". */
@@ -224,6 +226,8 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
   if (task.kind === "rulerMeasure" && task.scene === "startZero" && typeof task.correctTick === "number") return `The ${task.correctTick} mark`;
   const level3 = measurementLevel3Answer(task);
   if (level3) return level3;
+  const upper = measurementLevel4to6Answer(task);
+  if (upper) return upper;
   // A ruler reading is a length in centimetres: "13 cm", not "13".
   if (task.kind === "rulerMeasure" && typeof task.correctAnswer === "number") return `${task.correctAnswer} cm`;
   if (task.kind === "perimeterCalc") return perimeterAnswer(task);
@@ -265,6 +269,128 @@ function measurementLevel3Answer(task: PracticeTask): string | null {
     return capital([...task.figures].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)).map((figure) => (figure.label ? `angle ${figure.label}` : angleTurnWords(figure.turn ?? 0))).join(", then "));
   }
   return null;
+}
+
+/** "The shaded inside" for an area picture: what a child sees in the picture they should have picked. */
+export const AREA_FILL_WORDS = { inside: "The whole inside covered", edge: "Only the edge", partial: "Only part of the inside" } as const;
+
+/** A split of an L-shape in words: "A cut across, 2 squares down" or "A cut down, 3 squares in". */
+export const areaSplitWords = (split: { orient: "h" | "v"; pos: number }) =>
+  split.orient === "h" ? `A cut across, ${split.pos} squares down` : `A cut down, ${split.pos} squares in`;
+
+/** A timetable service in words, as the review and the card's "Your answer" name it: "Ranger 2 (leaves 08:55)". */
+export const timetableRowWords = (row: { route: string; departMin: number }) => `${row.route} (leaves ${fmt24(row.departMin)})`;
+
+/** The fence round an area card's shape: the outline of its grid, as the card draws and marks it. */
+export const areaShapePerimeter = (shape: { gridW: number; gridH: number }) => 2 * (shape.gridW + shape.gridH);
+
+/**
+ * Level 4-6 Measurelands answers that are a reading, a picture, an order or a time, in words with their unit
+ * ("300 mL", "19°C", "The notepad", "9:55 am"), so no review says "See the worked example" (LATER-035, 042).
+ */
+function measurementLevel4to6Answer(task: PracticeTask): string | null {
+  const withUnit = (value: number | undefined, unit: string | undefined) => (value === undefined ? null : unit ? `${value} ${unit}` : String(value));
+  const cellCount = (shape: { cells: unknown[] }) => shape.cells.length;
+  switch (task.kind) {
+    case "rulerMeasure":
+      if (task.scene === "measure" && task.correctDetectiveAnswer) return task.correctDetectiveAnswer;
+      if (task.scene === "order" && task.orderObjects?.length) return [...task.orderObjects].sort((a, b) => a.lengthCm - b.lengthCm).map((item) => item.label).join(", ");
+      if (task.scene === "spotWrong") {
+        const wrong = task.claimObjects?.find((item) => item.isWrong);
+        return wrong ? `The ${wrong.label}: it is ${wrong.lengthCm} cm, not ${wrong.claim} cm` : null;
+      }
+      return null;
+    case "capacity":
+      if (task.scene === "readJug") return withUnit(task.correctNumber, task.readUnit ?? task.jug?.unit);
+      if (task.scene === "matchJug") {
+        const jug = task.jugs?.find((item) => item.id === task.correctJugId);
+        return jug ? `The jug filled to ${jug.value} ${jug.unit}` : null;
+      }
+      return null;
+    case "temperature":
+      if (task.scene === "read" && typeof task.correctNumber === "number") return `${task.correctNumber}°C`;
+      if (task.scene === "match") {
+        const thermometer = task.thermometers?.find((item) => item.id === task.correctId);
+        return thermometer ? `The thermometer showing ${thermometer.value}°C` : null;
+      }
+      if (task.scene === "order" && task.orderedLabels?.length) return task.orderedLabels.join(", ");
+      return null;
+    case "area":
+      switch (task.scene) {
+        // With the unit the card's answer box shows ("28 m²"), so it reads like the child's own answer.
+        case "arrayArea": case "countSquares": case "spotMistake": case "chooseArea": case "compositeTotal": return withUnit(task.correctNumber, task.areaUnit ?? "square units");
+        case "calcDims": return withUnit(task.answerValue, task.areaUnit ?? "square units");
+        case "whichPart": {
+          const part = task.partOptions?.find((option) => option.id === task.correctPartId);
+          return part ? AREA_FILL_WORDS[part.fillType] : null;
+        }
+        case "splitWorks": {
+          const split = task.splitWorksOptions?.find((option) => option.id === task.correctSplitId);
+          return split ? areaSplitWords(split) : null;
+        }
+        case "compareArea": {
+          const { a, b } = task.compareShapes ?? {};
+          if (!a || !b) return null;
+          // The same measure the card marks with: the squares covered, or the fence round it.
+          const size = task.compareMode === "perimeter" ? areaShapePerimeter : cellCount;
+          const winner = size(a) >= size(b) ? a : b;
+          // A name ("Garden B") stands alone; an object ("notepad") reads "The notepad".
+          return /^[A-Z]/.test(winner.label) ? winner.label : `The ${winner.label}`;
+        }
+        case "sameDiff": {
+          const { a, b } = task.compareShapes ?? {};
+          return a && b ? (cellCount(a) === cellCount(b) ? "Same area" : "Different area") : null;
+        }
+        case "orderArea": return task.orderShapes?.length ? [...task.orderShapes].sort((x, y) => cellCount(x) - cellCount(y)).map((shape) => shape.label).join(", ") : null;
+        default: return null;
+      }
+    case "timeQuest":
+      switch (task.scene) {
+        case "convertBuild": return task.answerUnitWord ? withUnit(task.answerNumber, task.answerUnitWord) : null;
+        case "howLong": return typeof task.durationMin === "number" ? fmtDur(task.durationMin) : null;
+        case "finishTime": case "timeline": return typeof task.answerMin === "number" ? fmtTime(task.answerMin) : null;
+        case "order": {
+          const labels = task.orderedIds?.map((id) => task.events?.find((event) => event.id === id)?.label);
+          return labels?.length && labels.every(Boolean) ? labels.join(", ") : null;
+        }
+        default: return null;
+      }
+    case "precisionMeasure":
+      return task.scene === "compareMixed" && task.pair && task.correctSide ? task.pair[task.correctSide].label : null;
+    case "metricConvert":
+      if (task.scene === "labRead") return withUnit(task.answerValue, task.toUnit);
+      if (task.scene === "compare" && task.pairA && task.pairB) {
+        const measure = measureOf(task.pairA.unit);
+        const base = measure === "length" ? "mm" : measure === "mass" ? "g" : "mL";
+        const bigger = convert(measure, task.pairA.value, task.pairA.unit, base) >= convert(measure, task.pairB.value, task.pairB.unit, base) ? task.pairA : task.pairB;
+        return `${fmt(bigger.value)} ${bigger.unit}`;
+      }
+      return null;
+    case "timetable": {
+      const row = task.rows?.find((item) => item.id === task.answerRowId);
+      return row ? timetableRowWords(row) : null;
+    }
+    case "investigation": return task.parts?.length ? task.parts.map((part) => part.answer).join(", then ") : null;
+    case "balanceScale": {
+      // "Fix the scale": the action that balances it.
+      if (task.fixActions?.length) return task.fixActions.find((action) => action.id === task.correctFixId)?.label ?? null;
+      // "Will it balance?": the button the child should have pressed.
+      if (task.judge) return task.leftItems.reduce((sum, item) => sum + item.weight, 0) === task.rightItems.reduce((sum, item) => sum + item.weight, 0) ? "Balanced" : "Not Balanced";
+      // "Match the object": the shelf item as heavy as what is already on the other pan.
+      if (task.supply?.mode === "shelf" && task.supply.items.length && !task.scales?.length) {
+        const fixed = (task.target === "right" ? task.leftItems : task.rightItems).reduce((sum, item) => sum + item.weight, 0);
+        return task.supply.items.find((item) => item.weight === fixed)?.label ?? null;
+      }
+      const balanced = task.scales?.find((scale) => scale.id === task.correctScaleId) ?? task.scales?.find((scale) => {
+        const weight = (side: typeof scale.left) => side.reduce((sum, item) => sum + item.weight, 0);
+        return weight(scale.left) === weight(scale.right);
+      });
+      const names = (side: { label: string }[]) => side.map((item) => item.label.toLowerCase()).join(" and ");
+      return balanced ? `The scale with ${names(balanced.left)} on one side and ${names(balanced.right)} on the other` : null;
+    }
+    default:
+      return null;
+  }
 }
 
 /**
