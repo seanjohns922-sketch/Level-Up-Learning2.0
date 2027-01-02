@@ -234,7 +234,10 @@ export function MeasureStage({ task, onCorrect, onWrong }: {
 
   const replay = () => { setReady(false); setRun((value) => value + 1); };
   const watching = full && !ready;
-  const hint = watching ? "Watch…" : full ? MEASURE_ANSWER_HINT : measurePlaceHint(axis, count);
+  // Once the answer is in (a quiz's first tap, or the right one) there is nothing left to do, so
+  // "Now tap your answer." goes (LATER-088). A lesson's wrong tap keeps it: the child may tap again.
+  const answered = picked !== null && (quiz || picked.look === "right");
+  const hint = watching ? "Watch…" : answered ? null : full ? MEASURE_ANSWER_HINT : measurePlaceHint(axis, count);
   const sceneProps = { slots: placed, ready, picked, onPick: pick, maxValue };
 
   return <div data-measure-stage={axis} data-measure-ready={ready ? "true" : "false"}>
@@ -245,8 +248,8 @@ export function MeasureStage({ task, onCorrect, onWrong }: {
           : axis === "capacity" ? <TapScene {...sceneProps} run={run} />
             : <LaneScene {...sceneProps} axis={axis} run={run} />}
       <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
-        <span className="text-xl font-black text-[#3c2a63]">{hint}</span>
-        {watching ? null : <ReadAloudBtn text={hint} />}
+        {hint ? <span className="text-xl font-black text-[#3c2a63]">{hint}</span> : null}
+        {watching || !hint ? null : <ReadAloudBtn text={hint} />}
         {ready && (axis === "duration" || axis === "capacity") && picked?.look !== "right" ? <button type="button" onClick={replay}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-[#d6b86c] bg-white px-4 text-base font-black text-[#5f4725]"><RotateCcw className="h-4 w-4" />See it again</button> : null}
       </div>
