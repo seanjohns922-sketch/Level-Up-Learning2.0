@@ -209,18 +209,21 @@ function calculationShowsMethod(spec:Level7Answer,a:string,b:string){
  const printed=(clean(spec.prompt).match(/[-(\d][\d.,/()+*\s-]*[\d)]/g)??[]).map(x=>x.replace(/\s+/g,'').replace(/,/g,'')).filter(x=>/\d[+*/-]|\)[+*/-]/.test(x));
  if(printed.includes(t.replace(/,/g,'')))return false;
  const typed=paddingIn(t),wanted=paddingIn(e);
- if(typed&&wanted&&(['zero','one','negative'] as const).some(k=>typed[k]>wanted[k]))return false;
+ if(typed&&wanted&&((['zero','one','negative'] as const).some(k=>typed[k]>wanted[k])||(['cancelTerms','cancelFactors'] as const).some(k=>!coveredBy(typed[k],wanted[k]))))return false;
  if(/\bmultiplication\b/i.test(spec.prompt)&&!t.includes('*'))return false;
  if(/\baddition\b/i.test(spec.prompt)&&!t.includes('+'))return false;
  return true;
 }
+/** Every value in `typed` is matched by its own copy in `wanted`: a cancelling pair only the expected calculation has. */
+function coveredBy(typed:readonly number[],wanted:readonly number[]){const left=[...wanted];return typed.every(x=>{const at=left.findIndex(y=>Math.abs(x-y)<1e-12);if(at<0)return false;left.splice(at,1);return true;});}
 /**
- * Padding in a calculation without letters: a term worth 0 added or taken away ("+ 0.0", "+ 00", "0 − …"), a factor worth
- * 1 multiplied or divided ("× 1.0", "÷ 1", "1 × …", "^1"), and a minus of a minus ("--8", "0 − (−8)"). Null when it is not a calculation.
+ * Padding in a calculation without letters: a term worth 0 added or taken away ("+ 0.0", "+ 00", "0 − …", "+ 1 − 1"), a
+ * factor worth 1 multiplied or divided ("× 1.0", "÷ 1", "1 × …", "^1", "× 2/2"), and a minus of a minus ("--8", "0 − (−8)").
+ * Null when it is not a calculation.
  */
 function paddingIn(source:string){
  const parsed=expressionTokens(source);if(!parsed||parsed.some(t=>/[a-zA-Z]/.test(t)))return null;
- const tokens:string[]=parsed,found={zero:0,one:0,negative:0};let i=0;
+ const tokens:string[]=parsed,found={zero:0,one:0,negative:0,cancelTerms:[] as number[],cancelFactors:[] as number[]};let i=0;
  // Each part returns its value and whether it is a negative written with a minus sign, such as −8 or (−8).
  type Part={value:number;minus:boolean};
  function atom():Part{const t=tokens[i++];if(t==='#'){const n=atom();return {value:Math.sqrt(n.value),minus:false};}if(t==='('){const n=sum();if(tokens[i++]!==')')throw Error();return n;}if(!t||!/^\d|^\./.test(t))throw Error();return {value:Number(t),minus:false};}
@@ -228,11 +231,16 @@ function paddingIn(source:string){
  function signed():Part{if(tokens[i]==='+'){i++;return signed();}if(tokens[i]==='-'){i++;const n=signed();if(n.minus)found.negative++;return {value:-n.value,minus:true};}return power();}
  // A 1 over something is a unit fraction (1/4 × 12, 12 × 1/4), not padding.
  const overOne=()=>tokens[i]==='/'&&tokens[i+1]!=='1';
- function product():Part{const first=signed();if(first.value===1&&(tokens[i]==='*'||tokens[i]==='/')&&!overOne())found.one++;let value=first.value,parts=1;
-  while(tokens[i]==='*'||tokens[i]==='/'){const op=tokens[i++],n=signed();if(n.value===1&&(op==='/'||!overOne()))found.one++;value=op==='*'?value*n.value:value/n.value;parts++;}
+ // A pair that cancels is listed by its value: a factor multiplied in and divided straight out again ("v × 2/2",
+ // "v × 5 ÷ 5") or a term added and taken straight away again ("v + 1 − 1", "v − 3 + 3"). It is padding unless the
+ // expected calculation has the same pair (a lift that rises 6 and descends 6). Only a pair side by side after the
+ // first part counts: 4/5 × 5/4 divides by 5 and then multiplies by 5, and that reciprocal is the method.
+ const same=(x:number,y:number)=>Math.abs(x-y)<1e-12;
+ function product():Part{const first=signed();if(first.value===1&&(tokens[i]==='*'||tokens[i]==='/')&&!overOne())found.one++;let value=first.value,parts=1,last:{op:string;value:number}|null=null;
+  while(tokens[i]==='*'||tokens[i]==='/'){const op=tokens[i++],n=signed();if(n.value===1&&(op==='/'||!overOne()))found.one++;if(last?.op==='*'&&op==='/'&&last.value!==1&&same(last.value,n.value))found.cancelFactors.push(n.value);last={op,value:n.value};value=op==='*'?value*n.value:value/n.value;parts++;}
   return parts===1?first:{value,minus:false};}
- function sum():Part{const first=product();let value=first.value,parts=1;const zero=(n:Part)=>Math.abs(n.value)<1e-12;let zeros=zero(first)?1:0;
-  while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],n=product();if(op==='-'&&n.minus)found.negative++;if(zero(n))zeros++;value=op==='+'?value+n.value:value-n.value;parts++;}
+ function sum():Part{const first=product();let value=first.value,parts=1,last:{op:string;value:number}|null=null;const zero=(n:Part)=>Math.abs(n.value)<1e-12;let zeros=zero(first)?1:0;
+  while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],n=product();if(op==='-'&&n.minus)found.negative++;if(zero(n))zeros++;else if(last&&last.op!==op&&same(last.value,n.value))found.cancelTerms.push(n.value);last={op,value:n.value};value=op==='+'?value+n.value:value-n.value;parts++;}
   if(parts===1)return first;found.zero+=zeros;return {value,minus:false};}
  try{sum();return i===tokens.length?found:null;}catch{return null;}
 }

@@ -91,7 +91,8 @@ console.log('PASS integer comparison givens remain visible in generated and rest
   assert.ok(mark(s,s.expected),s.prompt);
   const v=value(s),e=s.expected;
   const timesOne=/[*×]\s*1(?![\d.])/.test(e); // A ratio model "39 ÷ 3 × 1" already has its own × 1.
-  for(const r of [`${e} + 0.0`,`${e} + 00`,`${e} − 0.0`,`0 + ${e}`,`0 − (−${v})`,`--${v}`,`−(−${v})`,`${v} + 0.0`,`${v} + 00`,...(timesOne?[]:[`(${e}) × 1.0`,`(${e}) ÷ 1`,`1.0 × (${e})`,`${v} × 1.0`])])assert.ok(!mark(s,r),`${s.prompt}: ${r}`);
+  // A pair that cancels is padding too (LATER-030): "v × 2/2" multiplies by 1 and "v + 1 − 1" adds 0.
+  for(const r of [`${e} + 0.0`,`${e} + 00`,`${e} − 0.0`,`0 + ${e}`,`0 − (−${v})`,`--${v}`,`−(−${v})`,`${v} + 0.0`,`${v} + 00`,`${v} × 2/2`,`${v} + 1 − 1`,`${v} − 3 + 3`,`${v} × 5 ÷ 5`,...(timesOne?[]:[`(${e}) × 1.0`,`(${e}) ÷ 1`,`1.0 × (${e})`,`${v} × 1.0`])])assert.ok(!mark(s,r),`${s.prompt}: ${r}`);
  }
- console.log(`PASS ${methods.length} method questions reject "+ 0.0", "+ 00", "× 1.0", "÷ 1", "0 − (−v)" and "--v" padding; unit fractions such as 1/3 × 39 stay valid.`);
+ console.log(`PASS ${methods.length} method questions reject "+ 0.0", "+ 00", "× 1.0", "÷ 1", "0 − (−v)", "--v", "× 2/2" and "+ 1 − 1" padding; unit fractions such as 1/3 × 39 stay valid.`);
 }
