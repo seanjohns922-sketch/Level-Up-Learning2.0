@@ -21,7 +21,7 @@ export { movePlacement } from "@/lib/sort-placement";
  * the held card in that hoop. The tray disappears once it is empty.
  * Marking stays with the card that uses this: it decides when to check and what a mistake means.
  */
-export default function SortHoops<T extends HoopItem>({ items, hoops, placement, onPlace, renderItem, statusOf, locked = false, trayLabel = "To sort", slim = false, compact = false }: {
+export default function SortHoops<T extends HoopItem>({ items, hoops, placement, onPlace, renderItem, statusOf, locked = false, trayLabel = "To sort", slim = false, compact = false, showCounts = true }: {
   items: T[];
   hoops: Hoop[];
   placement: Record<string, string>;
@@ -37,6 +37,8 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
    * for the page to fit (Statistica Level 2, L2-ST-J01). renderItem is told when the card is in a hoop.
    */
   compact?: boolean;
+  /** Each hoop shows how many cards it holds. A weekly quiz turns this off: counting the groups is the child's job. */
+  showCounts?: boolean;
 }) {
   const [held, setHeld] = useState<string | null>(null);
   const tray = items.filter((item) => !placement[item.id]);
@@ -100,7 +102,7 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
             : { borderColor: hoop.color, background: `${hoop.color}14`, boxShadow: holding ? `0 0 0 4px ${hoop.color}40` : undefined }}>
           <div className="mb-2 flex items-center justify-between gap-2 pr-8">
             <span className="flex items-center gap-1.5 text-sm font-black uppercase tracking-[0.12em]" style={{ color: hoop.color }}>{hoop.icon}{hoop.label}</span>
-            <span className="text-base font-black tabular-nums" style={{ color: hoop.color }} aria-label={`${inside.length} in ${hoop.label}`}>{inside.length}</span>
+            {showCounts ? <span className="text-base font-black tabular-nums" style={{ color: hoop.color }} aria-label={`${inside.length} in ${hoop.label}`}>{inside.length}</span> : null}
           </div>
           <span onClick={(event) => event.stopPropagation()}><OptionReadAloudButton text={hoop.label} className="absolute right-1.5 top-1.5 origin-top-right scale-75" /></span>
           <div className={slim ? "flex flex-col items-stretch gap-1.5" : "flex flex-wrap justify-center gap-2"}>{inside.map((item) => card(item, true))}</div>

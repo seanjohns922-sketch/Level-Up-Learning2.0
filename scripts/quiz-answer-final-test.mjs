@@ -400,6 +400,24 @@ try {
     assert.equal(state.results.q1, undefined, 'integer order: nothing is recorded before Check order');
     passed++;
   }
+  // 4g. A Statistica weekly quiz sort shows no live count on its groups (LATER-022): counting is the child's job.
+  //     A lesson keeps the counts.
+  {
+    const {QuizPicksContext} = h.load('lib/quiz-picks.ts');
+    const {NewLookScope} = h.load('lib/level1-look.tsx');
+    const {default: StatisticaSortCard} = h.load('components/statistica/StatisticaSortCard.tsx');
+    const sortTask = {kind: 'statisticaSort', mode: 'hoops', prompt: 'Sort each one into its group.', speakText: 'Sort each one into its group.', categories: [{id: 'w', label: 'Weather'}, {id: 't', label: 'Travel'}], items: [{id: 'a', label: 'Rainy', category: 'w'}, {id: 'b', label: 'Bus', category: 't'}]};
+    const counts = () => [...root().querySelectorAll('[aria-label]')].filter((e) => /^\d+ in /.test(e.getAttribute('aria-label'))).length;
+    for (const quiz of [true, false]) {
+      function Sort() {
+        return React.createElement(QuizPicksContext.Provider, {value: quiz},
+          React.createElement(NewLookScope, {level: 2, realm: 'statistics'}, React.createElement(StatisticaSortCard, {task: sortTask, onCorrect: () => {}, onWrong: () => {}})));
+      }
+      await h.render(Sort, {});
+      assert.equal(counts(), quiz ? 0 : 2, quiz ? 'statistica sort: no group counts in a quiz' : 'statistica sort: a lesson keeps its group counts');
+    }
+    passed++;
+  }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.
   {
     const marks = [];

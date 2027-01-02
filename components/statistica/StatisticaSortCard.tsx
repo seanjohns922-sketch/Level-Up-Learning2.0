@@ -74,7 +74,8 @@ function markSort(task: Task, placement: Record<string, string>, { onCorrect, on
 // Levels 1 and 2: drag each card into its labelled hoop (or tap the card, then the hoop), then Check.
 // Levels 5 and 6 use the same hoops, slim: word cards in plain labelled columns.
 function HoopSort({ task, slim = false, ...callbacks }: Props & { slim?: boolean }) {
-  // A weekly quiz shows only where the child put each card, never ticks and crosses (L1-9).
+  // A weekly quiz shows only where the child put each card, never ticks and crosses (L1-9), nor a live count
+  // of each group (LATER-022).
   const quizPicks = useQuizPicks();
   // Level 2: cards in a hoop lie flat, so a full hoop keeps Check and Next on an iPad screen (L2-ST-J01).
   const compact = useLessonLevel() === 2 && !slim;
@@ -84,7 +85,7 @@ function HoopSort({ task, slim = false, ...callbacks }: Props & { slim?: boolean
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
-      <SortHoops items={task.items} hoops={task.categories} placement={placement} locked={settled} slim={slim} compact={compact}
+      <SortHoops items={task.items} hoops={task.categories} placement={placement} locked={settled} slim={slim} compact={compact} showCounts={!quizPicks}
         onPlace={(id, hoop) => setPlacement((current) => movePlacement(current, id, hoop))}
         statusOf={(it) => (settled && !quizPicks ? (placement[it.id] === it.category ? "correct" : "wrong") : null)}
         renderItem={(it, inHoop) => slim
