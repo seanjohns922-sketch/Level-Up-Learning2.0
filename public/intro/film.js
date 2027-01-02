@@ -77,7 +77,7 @@ function impact(t, s = 1) { IMPACTS.push([t, s]); }
 const CHAIN = "url(\"data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="20" viewBox="0 0 44 20"><defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f3f6"/><stop offset=".5" stop-color="#9aa1ab"/><stop offset="1" stop-color="#4b5058"/></linearGradient></defs><rect x="2" y="3" width="24" height="14" rx="7" fill="none" stroke="url(#m)" stroke-width="4"/><rect x="22" y="7.5" width="20" height="5" rx="2.5" fill="url(#m)"/></svg>') + "\")";
 document.documentElement.style.setProperty("--chain", CHAIN);
 const LOCK = '<svg class="lockpad" viewBox="0 0 24 24"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf2"/><stop offset="1" stop-color="#6b717b"/></linearGradient></defs><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="url(#g)" stroke-width="2.6"/><rect x="4" y="10" width="16" height="12" rx="2.5" fill="url(#g)"/><circle cx="12" cy="15.5" r="1.8" fill="#2a2d33"/></svg>';
-function chainCard(card, t0, t1, broken) {
+function chainCard(card, t0, t1) {
   // Two crossing chains and a padlock. t0: wrap; t1: break (or null).
   const parts = [];
   [[-34, 0], [34, .12]].forEach(([deg, d]) => {
@@ -131,7 +131,7 @@ impact(SHATTER, 1.6); flash(SHATTER, .6, "#ffd36b");
 
 /* ===== 2\u20133. Six RELIQS rise, then the fog chains and scatters them ===== */
 scene("L-fan", 8, 24, .01, .3);
-REALMS.forEach(([id, name, col, img, hero], i) => {
+REALMS.forEach(([, , col, , hero], i) => {
   const w = document.createElement("div"); w.className = "hero";
   w.innerHTML = `<img src="${hero}" alt="">`; $("L-fan").appendChild(w);
   const im = w.firstChild, glow = `drop-shadow(0 0 1.2cqw ${col}) drop-shadow(0 0 .2cqw ${col})`;
@@ -151,7 +151,7 @@ impact(17.9, .5);
 
 /* ===== 4. The realms, locked and waiting 24\u201331 ===== */
 scene("L-tour", 24, 31.2, .7, .6);
-REALMS.forEach(([id, name, col, img]) => {
+REALMS.forEach(([, , , img]) => {
   const it = document.createElement("div"); it.className = "tour-item";
   it.innerHTML = `<div class="card" style="background-image:url(${img})"><div class="art"></div></div><b>${name}</b>`;
   $("strip").appendChild(it);
@@ -236,7 +236,7 @@ scene("L-final", 63, 72.5, .8, .01);
 A($("finalArt"), [{ transform: "scale(1.12)", filter: "brightness(1.15) saturate(1.2)" }, { transform: "scale(1.02)", filter: "brightness(1.15) saturate(1.2)" }], 63, 5, "ease-out", "both");
 A($("raysFinal"), [{ opacity: 0, transform: "rotate(0deg)" }, { opacity: 1, transform: "rotate(25deg)" }], 63, 4.5, "ease-out");
 const LINEUP = [[-38, 21, 4], [-24, 24, 2], [-8.5, 25, 0], [8.5, 26, 1], [25, 21, 3], [39, 22, 5]]; // x, height, entrance order
-REALMS.forEach(([id, name, col, img, hero], i) => {
+REALMS.forEach(([, , col, , hero], i) => {
   const [x, ht, ord] = LINEUP[i];
   const w = document.createElement("div"); w.className = "hero"; w.style.left = `calc(50% + ${x}cqw)`; w.style.setProperty("--h", ht + "cqw");
   w.innerHTML = `<img src="${hero}" alt="" style="filter: drop-shadow(0 0 1.4cqw ${col}) drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.5))">`;
@@ -386,7 +386,7 @@ function play(ev, at, skip) {
   if (kind === "chime" || kind === "chord") { const [, , n, vol] = ev; (Array.isArray(n) ? n : [n]).forEach((m, i) => { const gn = ac.createGain(); gn.connect(out); env(gn, at + i * (kind === "chord" ? .03 : 0), .005, vol, 0, kind === "chord" ? 3 : 1.6); osc("sine", C(m), at, 3.2, gn); const g2 = ac.createGain(); g2.gain.value = .35; g2.connect(gn); osc("sine", C(m) * 2.01, at, 3.2, g2); }); }
   else if (kind === "boom") { const [, , s] = ev; const gn = ac.createGain(); gn.connect(out); env(gn, at, .005, .5 * s, .05, 1.2); const o = osc("sine", 110, at, 1.4, gn); o.frequency.exponentialRampToValueAtTime(32, at + .9); const lp = filt("lowpass", 260); const g2 = ac.createGain(); lp.connect(g2); g2.connect(out); env(g2, at, .005, .35 * s, 0, .5); noise(at, .6, lp); }
   else if (kind === "thunder") { const lp = filt("lowpass", 900); const gn = ac.createGain(); lp.connect(gn); gn.connect(out); env(gn, at, .01, .55, .15, 2.4); lp.frequency.exponentialRampToValueAtTime(120, at + 2.2); noise(at, 2.8, lp); play(["boom", 0, .8], at, 0); }
-  else if (kind === "rumble") { const [, t0, dur] = ev; const len = dur - skip; if (len <= .2) return; const lp = filt("lowpass", 140); const gn = ac.createGain(); lp.connect(gn); gn.connect(out); env(gn, at, 1, .22, Math.max(0, len - 2.2), 1.2); noise(at, len, lp); }
+  else if (kind === "rumble") { const [, , dur] = ev; const len = dur - skip; if (len <= .2) return; const lp = filt("lowpass", 140); const gn = ac.createGain(); lp.connect(gn); gn.connect(out); env(gn, at, 1, .22, Math.max(0, len - 2.2), 1.2); noise(at, len, lp); }
   else if (kind === "whoosh") { const [, , dur] = ev; const bp = filt("bandpass", 300, 1.2); const gn = ac.createGain(); bp.connect(gn); gn.connect(out); env(gn, at, dur * .45, .3, 0, dur * .55); bp.frequency.setValueAtTime(250, at); bp.frequency.exponentialRampToValueAtTime(2200, at + dur * .5); bp.frequency.exponentialRampToValueAtTime(300, at + dur); noise(at, dur, bp); }
   else if (kind === "riser") { const [, , dur] = ev; const bp = filt("bandpass", 300, 2); const gn = ac.createGain(); bp.connect(gn); gn.connect(out); gn.gain.setValueAtTime(.0001, at); gn.gain.exponentialRampToValueAtTime(.28, at + dur); gn.gain.linearRampToValueAtTime(0, at + dur + .05); bp.frequency.setValueAtTime(200, at); bp.frequency.exponentialRampToValueAtTime(5000, at + dur); noise(at, dur, bp); }
   else if (kind === "clank") { [523, 1187, 1853, 2741].forEach((f, i) => { const gn = ac.createGain(); gn.connect(out); env(gn, at, .002, .08 / (i + 1), 0, .35); osc(i % 2 ? "square" : "triangle", f, at, .5, gn); }); const hp = filt("highpass", 3000); const g2 = ac.createGain(); hp.connect(g2); g2.connect(out); env(g2, at, .001, .15, 0, .06); noise(at, .1, hp); }
@@ -424,18 +424,18 @@ function startAudio(fromT) {
     if (t0 >= fromT - .02) play(ev, now + Math.max(0, t0 - fromT), 0);
     else if (sustained) play(ev, now, fromT - t0);
   });
-  scheduleNarration(fromT);
+  scheduleNarration();
 }
 function stopAudio() {
   audioSession++;
-  if (master) { try { master.disconnect(); } catch (e) { /* already disconnected */ } master = null; }
+  if (master) { try { master.disconnect(); } catch { /* already disconnected */ } master = null; }
 }
 
 /* Narration: fetched as soon as the page loads, decoded once audio is allowed. */
-let audioSession = 0, narrBufs = null, narrDecoding = null;
+let audioSession = 0, narrDecoding = null;
 const narrBytes = Promise.all(NARRATION.map(url => fetch(url).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)));
 function decodeNarration() {
-  if (!narrDecoding) narrDecoding = narrBytes.then(list => Promise.all(list.map(b => (b ? new Promise(res => ac.decodeAudioData(b, res, () => res(null))) : null)))).then(b => (narrBufs = b));
+  if (!narrDecoding) narrDecoding = narrBytes.then(list => Promise.all(list.map(b => (b ? new Promise(res => ac.decodeAudioData(b, res, () => res(null))) : null))));
   return narrDecoding;
 }
 // Light cinematic treatment: a little warmth and air, gentle compression, a short hall.
@@ -449,7 +449,7 @@ function voiceInto(out) {
   low.connect(air); air.connect(comp); comp.connect(lift); lift.connect(out); lift.connect(hall); hall.connect(wet); wet.connect(out);
   return low;
 }
-function scheduleNarration(fromT) {
+function scheduleNarration() {
   const session = audioSession;
   decodeNarration().then(bufs => {
     if (!playing || !master || session !== audioSession) return;
