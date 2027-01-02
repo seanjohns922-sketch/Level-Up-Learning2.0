@@ -1123,7 +1123,9 @@ const review = (range: Form[][]): LessonFactory => (seed) => {
 /**
  * A weekly quiz draws a Week 4 form again, from the same random stream, when its number answer is a number the
  * question prints ("Solve p ÷ 2 + 8 = 16." has p = 16), so the answer is never on the screen. Any other seed draws
- * the same question as the lesson. Lessons, and the worked examples taken from them, are as they were.
+ * the same question as the lesson. A redrawn question can still change a later pick in the same quiz, because the
+ * picker skips repeats of the questions it has already taken. Lessons, and the worked examples taken from them, are
+ * as they were.
  */
 const unprinted = (form: Form): Form => (r) => {
   let q = form(r);

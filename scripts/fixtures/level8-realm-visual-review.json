@@ -1928,7 +1928,7 @@
   "pattern/verify/2": {
     "visualRequired": false,
     "reason": "Symbolic manipulation, substitution or numerical model; all evidence is explicit in the wording.",
-    "reviewedPrompt": "Check x = 6 in 6(x + 6) = 72. What does the left-hand side equal?"
+    "reviewedPrompt": "To check whether x = 6 solves an equation, Ana substitutes it into the left-hand side, 6(x + 6). What value does she get?"
   },
   "pattern/verify/3": {
     "visualRequired": false,
