@@ -64,7 +64,7 @@ function ShapeSVG({
   );
 }
 
-function TraceScene({ task, onCorrect, onWrong }: { task: PerimTask; onCorrect: () => void; onWrong: () => void }) {
+function TraceScene({ task, onCorrect }: { task: PerimTask; onCorrect: () => void }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 8));
   const cells = task.cells ?? [];
   const edges = useMemo(() => boundaryEdges(task.cells ?? []), [task.cells]);
@@ -148,7 +148,7 @@ function MissingSideScene({ task, onCorrect, onWrong }: { task: PerimTask; onCor
   );
 }
 
-function MiniPath({ cells, gridW, gridH, pathType, uid }: { cells: Array<[number, number]>; gridW: number; gridH: number; pathType: "full" | "cut" | "incomplete"; uid: string }) {
+function MiniPath({ cells, gridW, gridH, pathType }: { cells: Array<[number, number]>; gridW: number; gridH: number; pathType: "full" | "cut" | "incomplete" }) {
   const edges = boundaryEdges(cells);
   const shown = pathType === "incomplete" ? edges.slice(0, edges.length - 1) : edges;
   const w = gridW * U + PAD * 2;
@@ -163,7 +163,6 @@ function MiniPath({ cells, gridW, gridH, pathType, uid }: { cells: Array<[number
 }
 
 function WhichPathScene({ task, onCorrect, onWrong }: { task: PerimTask; onCorrect: () => void; onWrong: () => void }) {
-  const [uid] = useState(() => Math.random().toString(36).slice(2, 8));
   const [wrong, setWrong] = useState<string | null>(null);
   const cells = task.cells ?? [];
   return (
@@ -171,7 +170,7 @@ function WhichPathScene({ task, onCorrect, onWrong }: { task: PerimTask; onCorre
       <div className="grid grid-cols-3 gap-3">
         {(task.pathOptions ?? []).map((o) => (
           <button key={o.id} type="button" onClick={() => (o.id === task.correctPathId ? onCorrect() : (setWrong(o.id), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`rounded-[22px] border-2 p-2 transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === o.id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)]"}`}>
-            <MiniPath cells={cells} gridW={task.gridW ?? 4} gridH={task.gridH ?? 3} pathType={o.pathType} uid={`${uid}${o.id}`} />
+            <MiniPath cells={cells} gridW={task.gridW ?? 4} gridH={task.gridH ?? 3} pathType={o.pathType} />
           </button>
         ))}
       </div>
@@ -223,6 +222,6 @@ export function MeasurelandsPerimeterCard({ task, onCorrect, onWrong }: { task: 
     case "missingSide": return <MissingSideScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "whichPath": return <WhichPathScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "compareWalk": return <CompareWalkScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    default: return <TraceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    default: return <TraceScene task={task} onCorrect={onCorrect} />;
   }
 }

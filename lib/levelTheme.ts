@@ -10,6 +10,6 @@ const SHARED_CHROME = {
     "w-full py-4 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white font-extrabold text-xl tracking-tight hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(16,185,129,0.38)] transition-all active:scale-[0.98] shadow-[0_8px_20px_rgba(16,185,129,0.28)]",
 } as const;
 
-export function getLessonChrome(_levelNum: number) {
+export function getLessonChrome() {
   return { ...SHARED_CHROME };
 }

@@ -29,7 +29,7 @@ const RETURN_SAMPLE=55;
 type Dialog='menu'|'help'|'map'|'pass'|{realm:number;level:7|8}|null;
 /** Why a cave or stronghold is still closed; open ones are entered directly. */
 function lockedText(level:7|8){return level===7?'This trail opens when you pass this realm’s Level 6 post-test with 85% or above, or when your teacher places you at Level 7. Complete its Level 7 programme to unlock the Level 8 stronghold.':'This stronghold opens when you pass this realm’s Level 7 post-test with 85% or above, or when your teacher places you at Level 8.';}
-import type {ExpeditionAccess,ExpeditionRealm} from '@/lib/world3d/expedition-access';
+import type {ExpeditionAccess} from '@/lib/world3d/expedition-access';
 export default function NumberAdventure3DWorld({access}:{access?:ExpeditionAccess}){
  const router=useRouter(),search=useSearchParams();
  const returnRealm=cavernRealm(search.get('realm')??'');

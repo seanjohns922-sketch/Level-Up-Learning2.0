@@ -12,7 +12,6 @@ type Props = {
   onBack: () => void;
   onLogout: () => void;
   studentName?: string;
-  legendAvatar?: string;
   isPrep?: boolean;
 };
 
@@ -25,7 +24,6 @@ export default function HeroHeader({
   onBack,
   onLogout,
   studentName,
-  legendAvatar,
   isPrep,
 }: Props) {
   const router = useRouter();

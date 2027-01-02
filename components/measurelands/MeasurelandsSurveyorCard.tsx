@@ -404,7 +404,7 @@ function IntroScene({ task, onCorrect }: { task: SurveyorTask; onCorrect: (respo
   );
 }
 
-function MeasureEveryScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
+function MeasureEveryScene({ task, onCorrect }: { task: SurveyorTask; onCorrect: (response?: string) => void }) {
   const shapeSize = useShapeSize();
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
   const total = task.sideLabels.length;
@@ -608,7 +608,7 @@ export function MeasurelandsSurveyorCard({ task, onCorrect, onWrong, assessmentM
   const level = useLessonLevel();
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "measureEvery" && level === MEASURELANDS_L4_HANDS_ON_LEVEL) return <MeasureEveryRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "measureEvery") return <MeasureEveryScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "measureEvery") return <MeasureEveryScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "measureOnce") return <MeasureOnceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "choose") return <ChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "spotMissed") return <SpotMissedScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

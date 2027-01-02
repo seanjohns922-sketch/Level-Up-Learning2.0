@@ -12,7 +12,6 @@ type Props = {
   onContinue: () => void;
   // Stats
   xp: number;
-  levelNum: number;
   accuracy: number;
   // Quick nav
   onLegends: () => void;
@@ -29,7 +28,6 @@ export default function LessonPanel({
   lessonsDone,
   onContinue,
   xp,
-  levelNum,
   accuracy,
   onLegends,
   onLevels,

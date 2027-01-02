@@ -3,7 +3,7 @@
 import NumbotArtwork from "@/components/legends/NumbotArtwork";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Flag } from "lucide-react";
+import { Flag } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import DragPiece from "@/components/drag/DragPiece";

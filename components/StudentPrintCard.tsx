@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   studentName: string;
@@ -12,7 +12,6 @@ type Props = {
 };
 
 export default function StudentPrintCard({ studentName, className, classCode, pin, qrToken, baseUrl }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   useEffect(() => {

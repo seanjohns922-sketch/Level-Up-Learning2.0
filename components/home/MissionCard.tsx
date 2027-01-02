@@ -1,16 +1,15 @@
 "use client";
 
 import type { Legend } from "@/data/legends";
-import { Flame, ArrowRight } from "lucide-react";
+import { Flame } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 
 type Props = {
   legend: Legend;
-  week: number;
   lessonsDone: number;
 };
 
-export default function MissionCard({ legend, week, lessonsDone }: Props) {
+export default function MissionCard({ legend, lessonsDone }: Props) {
   const allDone = lessonsDone >= 3;
   const missionText = allDone
     ? "Great work! Complete the weekly quiz to power up the Tower!"

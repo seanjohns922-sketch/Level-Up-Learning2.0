@@ -48,7 +48,6 @@ export type SpeedRoundQuestion = {
 export default function SpeedRound({
   questionData,
   onCorrect,
-  onWrong,
 }: {
   questionData: SpeedRoundQuestion;
   onCorrect?: () => void;

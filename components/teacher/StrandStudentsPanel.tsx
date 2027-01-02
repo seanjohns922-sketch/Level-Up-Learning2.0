@@ -18,7 +18,6 @@ import {
   formatSchoolYearDisplayLabel,
   formatStudentLevelLabel,
   normalizeSchoolYearLabel,
-  normalizeWorkingLevelLabel,
 } from "@/lib/studentLevelLabel";
 import { resolveStudentNameParts } from "@/lib/studentName";
 import { highestRosterCurriculumYear } from "@/lib/class-curriculum-year";

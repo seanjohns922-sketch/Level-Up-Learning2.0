@@ -285,7 +285,7 @@ function LessonPage() {
     const match = effectiveLessonId.match(/l(\d+)$/);
     return match ? Number(match[1]) : 1;
   }, [effectiveLessonId]);
-  const lessonChrome = useMemo(() => getLessonChrome(levelNumber), [levelNumber]);
+  const lessonChrome = useMemo(() => getLessonChrome(), []);
   const mapRoute = realmId === "measurement"
     ? `/measurelands?level=${encodeURIComponent(year)}`
     : "/number-nexus";
