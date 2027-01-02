@@ -582,7 +582,7 @@ function buildTask(level: ChanceLevel, week: number, lesson: number, variant: nu
   return level6(week, lesson, variant);
 }
 
-/** The answer slots of a Level 3, 5 or 6 quiz never follow one cycle for this many questions in a row. */
+/** The answer slots of a Chance quiz (Levels 3-6) never follow one cycle for this many questions in a row. */
 export const MAX_SLOT_CYCLE_RUN = 6;
 
 /**
@@ -608,7 +608,7 @@ function seededChoices(tasks: readonly QuizTask[], level: ChanceLevel, week: num
     const least = Math.min(...slots.map((slot) => tally[slot]!));
     const even = (slot: number) => tally[slot]! - least < 2;
     const balanced = even(start) ? start : slots.find((candidate) => tally[candidate] === least)!;
-    // Levels 3, 5 and 6: a slot that would make the answers follow a cycle of 2, 3 or 4 slots for six
+    // Every level (Level 4 too, LATER-025): a slot that would make the answers follow a cycle of 2, 3 or 4 slots for six
     // questions is passed over (Level 6 Week 2 ran 2, 3, 1, 0 for ten questions). The questions right
     // after it whose choices cannot move (chance words) count too. An even slot is tried first.
     let fixedAfter = index + 1;
@@ -616,7 +616,7 @@ function seededChoices(tasks: readonly QuizTask[], level: ChanceLevel, week: num
     const after = slotsOf.slice(index + 1, fixedAfter).map((only) => only[0]!);
     const breaksNoCycle = (slot: number) => longestSlotCycleRun([...shown, slot, ...after]).length < MAX_SLOT_CYCLE_RUN;
     const others = slots.filter((candidate) => candidate !== balanced).sort((a, b) => Number(even(b)) - Number(even(a)) || tally[a]! - tally[b]!);
-    const slot = level === 4 ? balanced : [balanced, ...others].find(breaksNoCycle) ?? balanced;
+    const slot = [balanced, ...others].find(breaksNoCycle) ?? balanced;
     tally[slot]! += 1;
     shown.push(slot);
     return placements.find((options) => options.indexOf(task.answer) === slot)!;

@@ -75,11 +75,10 @@ for (const form of CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS) {
   }
 }
 
-// L4-CH-04: in Levels 3, 5 and 6 the answer slots never follow one cycle of 2, 3 or 4 slots for six
-// questions or more (Level 6 Week 2 once ran 3rd, 4th, 2nd, 1st for ten questions). A quiz form is the
-// same on every attempt, so checking each form covers every attempt.
+// L4-CH-04: in every level (Level 4 too, LATER-025) the answer slots never follow one cycle of 2, 3 or 4 slots
+// for six questions or more (Level 6 Week 2 once ran 3rd, 4th, 2nd, 1st for ten questions). A quiz form is
+// the same on every attempt, so checking each form covers every attempt.
 for (const form of CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS) {
-  if (form.level === 4) continue;
   const slots = form.tasks.map((task) => (task.kind === "chanceQuizQuestion" ? task.options.indexOf(task.answer) : -1));
   const run = longestSlotCycleRun(slots);
   if (run.length >= MAX_SLOT_CYCLE_RUN) {
