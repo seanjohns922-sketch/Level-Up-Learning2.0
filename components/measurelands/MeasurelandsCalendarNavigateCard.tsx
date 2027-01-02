@@ -82,7 +82,7 @@ function CalendarGrid({
   markDate,
   pickedDate,
   dayNames = false,
-  numbered = true,
+  countingHelp = true,
 }: {
   days: number;
   startWeekday: number;
@@ -108,8 +108,9 @@ function CalendarGrid({
   pickedDate?: number;
   /** Write each column's day name in full enough to read (Mon, Tue), not one letter. */
   dayNames?: boolean;
-  /** Number each tapped date in order (a running count). A weekly quiz turns it off: the child counts. */
-  numbered?: boolean;
+  /** Counting help: the dashed path of days to count, and each tapped date numbered in order (a running count).
+   *  A weekly quiz turns it off: finding and counting those days is the question. */
+  countingHelp?: boolean;
 }) {
   const cells: Array<number | null> = [
     ...Array.from({ length: startWeekday }, () => null),
@@ -120,6 +121,7 @@ function CalendarGrid({
   const levelTwo = level === 2;
   const inset = insetTags && level === 1;
   const pathSet = new Set(pathDates ?? []);
+  // The path still decides which dates can be tapped; the quiz just does not draw it.
   const eventByDate = new Map((events ?? []).map((event) => [event.date, event]));
   return (
     <div className="mx-auto max-w-[480px] rounded-[28px] border border-[rgba(214,184,108,0.4)] bg-[linear-gradient(180deg,rgba(255,252,245,0.98),rgba(252,244,225,0.98))] p-4 shadow-[0_18px_38px_rgba(180,120,20,0.08)]">
@@ -139,6 +141,7 @@ function CalendarGrid({
           const isPicked = pickedDate === date;
           const isEnd = endDate === date;
           const inPath = pathSet.has(date);
+          const pathShown = inPath && countingHelp;
           const event = eventByDate.get(date);
           const order = tappedOrder ? tappedOrder.indexOf(date) : -1;
           const isTapped = order >= 0;
@@ -155,7 +158,7 @@ function CalendarGrid({
             ? "rgba(124,58,237,0.8)"
             : isTapped
             ? "rgba(15,118,110,0.85)"
-            : inPath
+            : pathShown
             ? "rgba(124,58,237,0.55)"
             : "rgba(214,184,108,0.5)";
           const background = isMarked
@@ -168,7 +171,7 @@ function CalendarGrid({
             ? "rgba(124,58,237,0.12)"
             : isTapped
             ? "rgba(15,118,110,0.16)"
-            : inPath
+            : pathShown
             ? "rgba(124,58,237,0.06)"
             : "rgba(255,255,255,0.9)";
           return (
@@ -177,19 +180,22 @@ function CalendarGrid({
               type="button"
               onClick={() => (tappable ? onTapDate?.(date) : undefined)}
               disabled={!tappable}
-              className={`relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default ${inset ? "flex-col gap-0.5 leading-none" : ""}`}
+              className={`relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default ${inset || event ? "flex-col gap-0.5 leading-none" : ""}`}
               style={{
                 borderColor: border,
                 background,
-                borderStyle: inPath && !isTapped ? "dashed" : "solid",
+                borderStyle: pathShown && !isTapped ? "dashed" : "solid",
                 color: "#2c1c07",
                 boxShadow: isPicked ? PICKED_DATE_RING : tappable ? "0 2px 0 rgba(180,120,20,0.12)" : undefined,
               }}
             >
               {date}
               {event ? (
+                // The event's picture sits inside its own date cell, just above the date (order-first), so it never
+                // covers a date and it is plain which date the event is on. Drawn on top of the cell it covered "12"
+                // and "15" on Level 2 Week 7 calendars; on the corner where four cells meet it belonged to none.
                 <span
-                  className={`pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center justify-center rounded-full bg-white px-1 shadow-[0_4px_10px_rgba(76,29,149,0.16)] ${levelTwo ? "-top-3 h-8 min-w-8 text-lg" : "-top-2 h-6 min-w-6 text-sm"}`}
+                  className={`pointer-events-none order-first leading-none ${levelTwo ? "text-lg" : "text-sm"}`}
                   aria-label={event.label}
                   title={event.label}
                 >
@@ -204,7 +210,7 @@ function CalendarGrid({
               {isEnd ? (
                 <span className={`pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#7c3aed] py-0.5 font-black uppercase text-white shadow ${levelTwo ? "whitespace-nowrap px-1.5 text-[10px] tracking-normal" : "px-2 text-[9px] tracking-wide"}`}>finish</span>
               ) : null}
-              {isTapped && numbered ? (
+              {isTapped && countingHelp ? (
                 <span className="pointer-events-none absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#0f766e] text-[10px] font-black text-white shadow">{order + 1}</span>
               ) : null}
             </button>
@@ -451,11 +457,12 @@ function CalendarBeside({ calendar, children, levelOne = false }: { calendar: Re
 }
 
 /**
- * A count-the-days scene's calendar, how-to line and typed count. A lesson keeps a running count
- * and numbers each tapped date; a weekly quiz shows no count (the child counts). Level 2 sets the
- * count, how-to line and typed count beside the calendar so they fit an iPad screen.
+ * A count-the-days scene's calendar, how-to line and typed count. A lesson keeps a running count,
+ * numbers each tapped date and draws the dashed path of days to count; a Level 2 weekly quiz shows none
+ * of them (the child finds and counts the days). START and FINISH stay: they mark the dates the question names.
+ * Level 2 sets the count, how-to line and typed count beside the calendar so they fit an iPad screen.
  */
-function CountDaysLayout({ status, wide = false, calendar, howTo, answer }: { status: string; wide?: boolean; calendar: (numbered: boolean) => React.ReactNode; howTo: string; answer: React.ReactNode }) {
+function CountDaysLayout({ status, wide = false, calendar, howTo, answer }: { status: string; wide?: boolean; calendar: (countingHelp: boolean) => React.ReactNode; howTo: string; answer: React.ReactNode }) {
   const quiz = useQuizPicks();
   const levelTwo = useLessonLevel() === 2;
   if (levelTwo) {
@@ -503,7 +510,7 @@ function BetweenScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: 
     <Shell badge={task.badgeLabel ?? "Count the Days Between"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <CountDaysLayout
         status={done ? "Now type how many days you counted." : `Days counted: ${tapped.length}`}
-        calendar={(numbered) => <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} tappedOrder={tapped} numbered={numbered} onTapDate={tap} />}
+        calendar={(countingHelp) => <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} tappedOrder={tapped} countingHelp={countingHelp} onTapDate={tap} />}
         howTo={`Start on the ${ordinal(from)}. Tap each day after it, up to the ${ordinal(to)}, and count the jumps.`}
         answer={<DaysAnswer id="days-between-answer" response={response} setResponse={setResponse} submit={submitAnswer} />}
       />
@@ -517,9 +524,11 @@ function WhichCountScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrec
   const to = task.toDate ?? 7;
   const answer = task.correctAnswer ?? to - from;
   const path = Array.from({ length: Math.max(0, to - from) }, (_, i) => from + 1 + i);
+  // A weekly quiz draws no dashed path: its cells are the right count, and the count is the question.
+  const quiz = useQuizPicks();
   return (
     <Shell badge={task.badgeLabel ?? "Which Count Is Correct?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} events={task.events} />}>
+      <CalendarBeside calendar={<CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} countingHelp={!quiz} events={task.events} />}>
       <div className="grid grid-cols-2 gap-3">
         {(task.options ?? [answer, answer + 1]).map((value) => (
           <button
@@ -565,8 +574,8 @@ function UntilScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: ()
       <CountDaysLayout
         status={done ? "Now type how many days you counted." : `Start at today. Days counted: ${tapped.length}`}
         wide
-        calendar={(numbered) => (
-          <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} tappedOrder={tapped} numbered={numbered} events={task.events} onTapDate={tap} />
+        calendar={(countingHelp) => (
+          <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} start={from} endDate={to} pathDates={path} tappedOrder={tapped} countingHelp={countingHelp} events={task.events} onTapDate={tap} />
         )}
         howTo="Do not count today. Tap the next date first, then count forward to the event."
         answer={<DaysAnswer id="days-until-answer" response={response} setResponse={setResponse} submit={submitAnswer} />}

@@ -78,6 +78,26 @@ check(
   /md:grid-cols-\[minmax\(0,1fr\)_280px\] md:items-center">\s*\{gridPanel\}\s*<div className="space-y-3">\s*\{statement\}\s*<MeasureTypedNumber/.test(sceneOf("SpotMistakeScene")),
 );
 
+// Level 2 Week 7 calendars: an event's picture centred on top of its cell covered "12" and "15", and on the corner
+// where four cells meet it belonged to none. It sits inside its own cell, above the date, never positioned over it.
+const calendarNav = read("components/measurelands/MeasurelandsCalendarNavigateCard.tsx");
+const eventMark = calendarNav.slice(calendarNav.indexOf("{event ? ("), calendarNav.indexOf("{EVENT_ICON[event.icon]"));
+check(
+  "Calendar event pictures sit inside their own date cell, above the date",
+  /className=\{`pointer-events-none order-first leading-none /.test(eventMark) && !/\babsolute\b/.test(eventMark)
+    && /\$\{inset \|\| event \? "flex-col gap-0\.5 leading-none" : ""\}/.test(calendarNav),
+);
+// Level 2 Week 7 weekly quiz (count the days between / until / which count): the dashed path marked exactly the days to
+// count, which is the answer. A quiz draws no path; START and FINISH stay, as the question names those dates.
+check(
+  "Count-the-days quizzes draw no dashed path of the days to count",
+  /const pathShown = inPath && countingHelp;/.test(calendarNav)
+    && /borderStyle: pathShown && !isTapped \? "dashed" : "solid"/.test(calendarNav)
+    && !/: inPath\s*\?/.test(calendarNav)
+    && /<CalendarBeside calendar=\{calendar\(!quiz\)\}>/.test(calendarNav)
+    && /pathDates=\{path\} countingHelp=\{!quiz\} events=\{task\.events\}/.test(calendarNav),
+);
+
 const svgFailures = [];
 const widthRisks = [];
 let svgCount = 0;

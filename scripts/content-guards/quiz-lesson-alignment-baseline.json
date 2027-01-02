@@ -632,38 +632,6 @@
     "reason": "help in quiz: running count · MeasurelandsFractionTurnCard dial"
   },
   {
-    "key": "L2|measurement|w7|l1|help|answer shown · MeasurelandsCalendarNavigateCard whichCount",
-    "level": 2,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 1,
-    "reason": "help in quiz: answer shown · MeasurelandsCalendarNavigateCard whichCount"
-  },
-  {
-    "key": "L2|measurement|w7|l1|help|running count · MeasurelandsCalendarNavigateCard",
-    "level": 2,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 1,
-    "reason": "help in quiz: running count · MeasurelandsCalendarNavigateCard"
-  },
-  {
-    "key": "L2|measurement|w7|l2|help|running count · MeasurelandsCalendarNavigateCard",
-    "level": 2,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 2,
-    "reason": "help in quiz: running count · MeasurelandsCalendarNavigateCard"
-  },
-  {
-    "key": "L2|measurement|w7|l3|help|answer shown · MeasurelandsCalendarNavigateCard whichCount",
-    "level": 2,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 3,
-    "reason": "help in quiz: answer shown · MeasurelandsCalendarNavigateCard whichCount"
-  },
-  {
     "key": "L2|number|w1|l1|form|choice",
     "level": 2,
     "realm": "number",
