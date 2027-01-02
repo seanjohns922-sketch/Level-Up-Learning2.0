@@ -23,6 +23,8 @@ for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({
  const strings=[];(function collect(x){if(typeof x==='string')strings.push(x);else if(x&&typeof x==='object')Object.values(x).forEach(collect);})(q);
  for(const text of strings){assert.ok(!wrongArticle.test(text),`${context}: article: ${text}`);assert.ok(!/\$\{|withArticle|\{[A-Z]\}/.test(text),`${context}: unfilled template: ${text}`);}
  const p=q.prompt;
+ // A reason choice is not the only one written differently: when every wrong choice reads "..., because ...", so does the answer.
+ if(Array.isArray(q.options)&&q.options.length>=3){const wrong=q.options.filter(o=>o!==q.answer);if(wrong.length>=2&&wrong.every(o=>/, because /.test(o)))assert.ok(/, because /.test(q.answer),`${context}: the answer is the only reason not written ", because": ${q.answer}`);}
  // Number: highest common factor and lowest common multiple use two different numbers.
  let m=p.match(/^Find the (?:lowest common multiple|highest common factor) of (\d+) and (\d+)\.$/);
  if(m){assert.notEqual(m[1],m[2],`${context}: ${p}`);tally('distinct HCF/LCM');}
