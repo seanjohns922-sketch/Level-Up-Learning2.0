@@ -297,6 +297,19 @@ try {
     await h.click(button('10'));
     await h.click(button('Check answer'));
     assert.deepEqual(picked(), [], 'chosen mark: Check answer is not an answer choice');
+    // The words of each tapped choice reach the quiz, for "Your answer" when a card reports none.
+    const heard = [];
+    function Words() {
+      return React.createElement(QuizAnswerLock, {locked: false, onChoice: (words) => heard.push(words)},
+        React.createElement('button', {type: 'button'}, '🖍️ crayon'),
+        React.createElement('button', {type: 'button', 'aria-label': 'Jug B'}, React.createElement('svg')),
+        React.createElement('button', {type: 'button'}, 'Check answer'));
+    }
+    await h.render(Words, {});
+    await h.click(button('🖍️ crayon'));
+    await h.click(root().querySelector('[aria-label="Jug B"]'));
+    await h.click(button('Check answer'));
+    assert.deepEqual(heard, ['crayon', 'Jug B', null], 'tapped words: a choice\'s words (no emoji), a picture\'s label, and nothing for Check');
     const css = fs.readFileSync('app/globals.css', 'utf8');
     const rule = css.match(/\[data-quiz-answer-locked\] \[data-quiz-picked="true"\] \{([^}]*)\}/)?.[1] ?? '';
     assert.match(rule, /outline: 4px solid #1e1b4b/, 'chosen mark: the outline is plain ink');
@@ -324,7 +337,7 @@ try {
 const session = fs.readFileSync('app/session/page.tsx', 'utf8');
 assert.match(session, /<WeeklyQuizLessonActivity[\s\S]{0,600}onRecord=\{\(answer\) => setQuizLessonActivityResults\(\(prev\) => recordFirstQuizAnswer\(prev, question\.id, answer\)\)\}/, 'the session quiz records the first answer of a lesson activity');
 assert.ok(!session.includes('<LessonRenderer'), 'the session quiz does not render a lesson card outside the weekly-quiz wrapper');
-assert.match(session, /<QuizAnswerLock locked=\{answered\}>\s*<TaskRenderer/, 'hands-on quiz cards lock once answered');
+assert.match(session, /<QuizAnswerLock locked=\{answered\} onChoice=\{\(words\) => \{ quizTappedWordsRef\.current\[question\.id\] = words; \}\}>\s*<TaskRenderer/, 'hands-on quiz cards lock once answered');
 // An answered card stays mounted, hidden, while the child is on another question, so Back and Next show the answer.
 assert.equal((session.match(/if \(!isCurrent && !(result\?\.)?answered\) return null;/g) ?? []).length, 2, 'answered lesson and hands-on cards stay mounted for Back and Next');
 

@@ -18,6 +18,7 @@ import { practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/
 import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-module";
 import { typedQuantityWords } from "@/lib/typed-answers";
 import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
+import { reportedOrTapped } from "@/lib/tapped-choice";
 import { buildLevelOneVoyageQuiz } from "@/data/activities/starpath/level1/voyageQuiz";
 import { buildStatisticaLevel1WeeklyQuiz } from "@/data/activities/statistica/level1";
 
@@ -154,7 +155,16 @@ assert.ok(realmItems > 1000, `Only ${realmItems} realm quiz items were checked.`
 
 // 4. Every quiz component routes its review through the shared words-only helpers.
 const sessionSource = read("app/session/page.tsx");
-assert.match(sessionSource, /markWrong: \(studentAnswer, correctAnswer\) =>[\s\S]{0,200}review: recordReviewAnswer\(studentAnswer, correctAnswer\)/, "The session quiz drops the hands-on answer.");
+assert.match(sessionSource, /markWrong: \(studentAnswer, correctAnswer\) =>[\s\S]{0,200}review: recordReviewAnswer\(reportedOrTapped\(studentAnswer, quizTappedWordsRef\.current\[question\.id\] \?\? null\), correctAnswer\)/, "The session quiz drops the hands-on answer.");
+// A card that reports a wrong answer without saying what was picked (a bare onWrong()) still gets "Your
+// answer": the words of the choice the child tapped fill in, in the session quiz, the realm quizzes and lessons.
+assert.equal(reportedOrTapped(undefined, "Jug B"), "Jug B");
+assert.equal(reportedOrTapped(null, "Jug B"), "Jug B");
+assert.equal(reportedOrTapped("3 cm", "Jug B"), "3 cm", "the card's own report wins");
+assert.equal(reportedOrTapped("", "Jug B"), "", "an emptied typed box is not replaced");
+assert.equal(reportedOrTapped(undefined, null), undefined);
+assert.match(read("components/starpath/StarpathVoyageQuiz.tsx"), /const given = reportedOrTapped\(response, tapped\);\s*answer\(false, given == null \? undefined : String\(given\)\);/, "The realm quiz drops the tapped choice.");
+assert.match(read("components/PracticeRunner.tsx"), /const given = reportedOrTapped\(studentAnswer, tapped\);[\s\S]{0,900}chosenOptionLabel\(task, String\(given\)\)/, "Lesson wrong sheets drop the tapped choice.");
 assert.match(sessionSource, /practiceTaskReview\(task, quizLessonActivityResults\[question!\.id\]\?\.review\)/, "The session quiz review ignores the saved answer.");
 assert.doesNotMatch(sessionSource, /See the correct option/, "The session quiz review still says 'See the correct option'.");
 // The Ground and Level 1 Measurelands quiz cards (and Level 5 24-hour time) report what the child chose, in words.
@@ -166,6 +176,12 @@ for (const [file, report] of [
   ["components/measurelands/MeasurelandsDurationUnitCard.tsx", "onWrong(aboutLabel(u))"],
   ["components/measurelands/MeasurelandsDurationUnitCard.tsx", "onWrong(item.label)"],
 ] as const) assert.ok(read(file).includes(report), `${file} no longer reports the child's answer.`);
+// The lesson wrong sheet keeps "Your answer" readable (LATER-038, LATER-041): a long answer is 20px, never
+// 18px, and is not struck through; a short one keeps only a light strike line.
+const wrongSheet = read("components/lesson/LessonWrongSheet.tsx");
+assert.match(wrongSheet, /isLong\(value, text\) \? "text-xl leading-snug" : "text-2xl"/, "A long answer on the wrong sheet shrinks below 20px.");
+assert.match(wrongSheet, /strikeStudentAnswer && !isLong\(studentAnswer, longAnswerText\?\.student\) \? "line-through decoration-2 decoration-orange-200\/60" : ""/, "A long answer is struck through, or the strike line hides the letters.");
+assert.doesNotMatch(wrongSheet, /text-lg leading-snug|decoration-\[3px\]/, "The wrong sheet still has the small size or the heavy strike line.");
 const voyage = read("components/starpath/StarpathVoyageQuiz.tsx");
 const voyageWords = read("lib/voyage-review-answer.ts");
 assert.match(voyage, /import \{ correctAnswerForReview, studentAnswerForReview \} from "@\/lib\/voyage-review-answer";/, "The realm quiz review no longer uses the shared review words.");

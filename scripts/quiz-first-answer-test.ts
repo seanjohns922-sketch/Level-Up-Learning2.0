@@ -39,7 +39,7 @@ for (const callback of ["markCorrect", "markCorrectSoft", "markWrong"]) {
 }
 assert.match(block, /markAttempted: [^\n]*recordQuizInteraction\(/, "markAttempted must not count as an answer");
 assert.ok(!/\[currentQuiz\.id\]: \{ attempted: true, correct: (true|false)/.test(block), "no callback writes a result directly");
-assert.match(block, /const answered = quizLessonActivityResults\[question\.id\]\?\.answered === true;[\s\S]*<QuizAnswerLock locked=\{answered\}>\s*<TaskRenderer/, "an answered card takes no retry");
+assert.match(block, /const answered = quizLessonActivityResults\[question\.id\]\?\.answered === true;[\s\S]*<QuizAnswerLock locked=\{answered\} onChoice=\{\(words\) => \{ quizTappedWordsRef\.current\[question\.id\] = words; \}\}>\s*<TaskRenderer/, "an answered card takes no retry");
 assert.match(block, /assessmentMode\s+weeklyQuiz/, "the session quiz passes the weekly-quiz switch");
 
 console.log("PASS quiz first answer: a retry never replaces the first hands-on answer; the card locks once answered");

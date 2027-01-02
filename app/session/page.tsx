@@ -37,6 +37,7 @@ import {
   type Year2QuestionData,
 } from "@/data/activities/year2/lessonEngine";
 import QuizAnswerLock from "@/components/quiz/QuizAnswerLock";
+import { reportedOrTapped } from "@/lib/tapped-choice";
 import WeeklyQuizLessonActivity from "@/components/quiz/WeeklyQuizLessonActivity";
 import { TaskRenderer } from "@/components/TaskRenderer";
 import { NewLookScope } from "@/lib/level1-look";
@@ -8743,6 +8744,8 @@ function SessionPage({
   >({});
   // Work in progress on a hands-on quiz card (a sort's placements), so Back and Next keep it.
   const [quizCardWork, setQuizCardWork] = useState<Readonly<Record<string, unknown>>>({});
+  // The words of the choice last tapped on each hands-on card: "Your answer" when the card reports none.
+  const quizTappedWordsRef = useRef<Record<string, string | null>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const quizSavingRef = useRef(false);
   const [quizMistakeReviewItems, setQuizMistakeReviewItems] = useState<MistakeReviewItem[]>([]);
@@ -9735,7 +9738,7 @@ function SessionPage({
                         <QuizPicksContext.Provider value>
                           <QuizCardWorkContext.Provider value={{ saved: quizCardWork[question.id], save: (work) => setQuizCardWork((prev) => ({ ...prev, [question.id]: work })) }}>
                             <NewLookScope level={newLookLevel} realm={quizRealmId}>
-                              <QuizAnswerLock locked={answered}>
+                              <QuizAnswerLock locked={answered} onChoice={(words) => { quizTappedWordsRef.current[question.id] = words; }}>
                                 <TaskRenderer
                                   task={question.practiceTask}
                                   taskNonce={questionIndex}
@@ -9745,7 +9748,7 @@ function SessionPage({
                                     markCorrect: () => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, question.id, { correct: true })),
                                     markCorrectSoft: () => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, question.id, { correct: true })),
                                     markWrong: (studentAnswer, correctAnswer) =>
-                                      setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, question.id, { correct: false, review: recordReviewAnswer(studentAnswer, correctAnswer) })),
+                                      setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, question.id, { correct: false, review: recordReviewAnswer(reportedOrTapped(studentAnswer, quizTappedWordsRef.current[question.id] ?? null), correctAnswer) })),
                                     markAttempted: () => setQuizLessonActivityResults((prev) => recordQuizInteraction(prev, question.id)),
                                   }}
                                 />

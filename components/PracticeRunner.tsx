@@ -61,6 +61,7 @@ import ChanceTypedAnswer from "@/components/chance-hollow/ChanceTypedAnswer";
 import { chanceTypedKind } from "@/lib/chance-level4-6-hands-on";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
+import { choiceWords, reportedOrTapped, tappedChoice } from "@/lib/tapped-choice";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
 
 type McqTask = Extract<PracticeTask, { kind: "mcq" }>;
@@ -531,6 +532,8 @@ export function PracticeRunner({
   const [typed, setTyped] = useState("");
   const [hasPlayed, setHasPlayed] = useState(false);
   const [taskNonce, setTaskNonce] = useState(0);
+  // The words of the choice last tapped on this task (see the card wrapper below).
+  const tappedWordsRef = useRef<{ nonce: number; words: string | null } | null>(null);
   const elapsedSeconds = totalSeconds - secondsLeft;
   const finished = secondsLeft <= 0;
   const { autoReadEnabled } = useAutoReadSetting();
@@ -955,6 +958,8 @@ export function PracticeRunner({
     const questionNumber = questionsAnsweredRef.current + 1;
     // Cards whose correct answer only exists at runtime (e.g. a tally built from
     // random rolls) pass it in; otherwise derive it from the task definition.
+    const tapped = tappedWordsRef.current?.nonce === taskNonce ? tappedWordsRef.current.words : null;
+    const given = reportedOrTapped(studentAnswer, tapped);
     const resolvedCorrectAnswer =
       correctAnswerOverride != null && String(correctAnswerOverride).trim()
         ? String(correctAnswerOverride)
@@ -964,9 +969,9 @@ export function PracticeRunner({
       questionNumber,
       prompt: getPracticeTaskPrompt(task) || topicLabel,
       studentAnswer:
-        studentAnswer === undefined || studentAnswer === null || studentAnswer === ""
+        given === undefined || given === null || given === ""
           ? "Incorrect attempt"
-          : chosenOptionLabel(task, String(studentAnswer)),
+          : chosenOptionLabel(task, String(given)),
       correctAnswer: resolvedCorrectAnswer,
       explanation: explanationOverride?.trim() ? explanationOverride : getPracticeTaskWrongExplanation(task),
       taskId: `${resumeLessonKey ?? "lesson"}-q${questionNumber}`,
@@ -1666,8 +1671,15 @@ export function PracticeRunner({
         })()}
 
         {/* Delegate to TaskRenderer for complex component-based task kinds */}
+        {/* The choice a child taps is remembered, so a card that reports a wrong answer without saying
+            what was picked still shows "Your answer" on the sheet. */}
         {!isBuiltinKind && (
-          isIntroTask && levelNumber && levelNumber >= 1 && levelNumber <= 6 ? <NarratedLessonGuide title={lessonTitle}><TaskRenderer task={task} taskNonce={taskNonce} callbacks={callbacks} /></NarratedLessonGuide> : <TaskRenderer task={task} taskNonce={taskNonce} callbacks={callbacks} />
+          <div className="contents" onClickCapture={(event) => {
+            const choice = tappedChoice(event.currentTarget, event);
+            if (choice !== undefined) tappedWordsRef.current = { nonce: taskNonce, words: choiceWords(choice) };
+          }}>
+            {isIntroTask && levelNumber && levelNumber >= 1 && levelNumber <= 6 ? <NarratedLessonGuide title={lessonTitle}><TaskRenderer task={task} taskNonce={taskNonce} callbacks={callbacks} /></NarratedLessonGuide> : <TaskRenderer task={task} taskNonce={taskNonce} callbacks={callbacks} />}
+          </div>
         )}
         {awaitingWrongNext && currentWrongFeedback && alwaysSpeak ? (
           <LessonWrongSheet

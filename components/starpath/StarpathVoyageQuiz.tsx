@@ -5,9 +5,10 @@ import { MathFormattedText } from "@/components/FractionText";
 import { level7Answer } from "@/lib/level7-answer";
 import { getPracticeTaskWrongExplanation } from "@/lib/practice-task-answer";
 import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
+import { choiceWords, reportedOrTapped, tappedChoice } from "@/lib/tapped-choice";
 import { useBankedXp } from "@/components/lesson/useBankedXp";
 import { QUIZ_PASS_XP } from "@/lib/xp-rules";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {useDemoPreviewMode} from "@/lib/demo-mode";
 import {newLevel7QuizAttempt} from "@/lib/level7-quiz";
 import {markQuizComplete} from "@/lib/program-progress";
@@ -169,6 +170,8 @@ export default function StarpathVoyageQuiz({
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, boolean>>(() => Object.fromEntries((previewResults ?? []).map((ok, i) => [String(i), ok])));
   const [responses, setResponses] = useState<Record<string, string>>({});
+  // The words of the choice last tapped on the current question (see the card wrapper below).
+  const tappedWordsRef = useRef<{ question: string; words: string | null } | null>(null);
   const [nonce, setNonce] = useState(0);
   const [hasResume, setHasResume] = useState(false);
   const [finalScore, setFinalScore] = useState(() => previewResults?.filter(Boolean).length ?? 0);
@@ -521,7 +524,11 @@ export default function StarpathVoyageQuiz({
                   <NewLookScope level={levelNumber} realm={realm}>
                   {/* Level 1-3 Statistica quizzes show the child's picks only, never right or wrong (L1-9, L2-ST-J01). */}
                   <QuizPicksContext.Provider value={realm === "statistics" && levelNumber >= 1 && levelNumber <= 3}>
-                  <div data-premium-task>
+                  {/* The choice a child taps is remembered for "Your answer" when a card does not report it. */}
+                  <div data-premium-task onClickCapture={(event) => {
+                    const choice = tappedChoice(event.currentTarget, event);
+                    if (choice !== undefined) tappedWordsRef.current = { question: `${index}-${nonce}`, words: choiceWords(choice) };
+                  }}>
                   <TaskRenderer
                     key={`${index}-${nonce}`}
                     task={task}
@@ -533,7 +540,11 @@ export default function StarpathVoyageQuiz({
                     callbacks={{
                       markCorrect: () => answer(true),
                       markCorrectSoft: () => answer(true),
-                      markWrong: (response) => answer(false, response == null ? undefined : String(response)),
+                      markWrong: (response) => {
+                        const tapped = tappedWordsRef.current?.question === `${index}-${nonce}` ? tappedWordsRef.current.words : null;
+                        const given = reportedOrTapped(response, tapped);
+                        answer(false, given == null ? undefined : String(given));
+                      },
                       recordAssessmentAnswer: (correct, response) => answer(correct, response),
                     }}
                   />
