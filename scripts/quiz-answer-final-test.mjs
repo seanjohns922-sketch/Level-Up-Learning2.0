@@ -418,6 +418,25 @@ try {
     }
     passed++;
   }
+  // 4h. Level 3 Week 7 "Smaller, equal or larger?": the weekly quiz keeps the paper-corner tester but not the key
+  //     that reads it ("Inside = smaller turn…") (LATER-023); lessons keep the key, as they teach the method.
+  {
+    const {QuizPicksContext} = h.load('lib/quiz-picks.ts');
+    const {NewLookScope} = h.load('lib/level1-look.tsx');
+    const {MeasurelandsAngleCard} = h.load('components/measurelands/MeasurelandsAngleCard.tsx');
+    const compare = {kind: 'angleQuest', scene: 'compareRight', prompt: 'Smaller, equal or larger than a right angle?', angle: {turn: 60}, correctCompare: 'smaller'};
+    const key = () => root().textContent.includes('Inside = smaller turn');
+    for (const quiz of [true, false]) {
+      function Angle() {
+        return React.createElement(QuizPicksContext.Provider, {value: quiz},
+          React.createElement(NewLookScope, {level: 3, realm: 'measurement'},
+            React.createElement(MeasurelandsAngleCard, {task: compare, assessmentMode: quiz, onCorrect: () => {}, onWrong: () => {}})));
+      }
+      await h.render(Angle, {});
+      assert.equal(key(), !quiz, quiz ? 'angle tester: no key in the Level 3 weekly quiz' : 'angle tester: a lesson keeps its key');
+    }
+    passed++;
+  }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.
   {
     const marks = [];

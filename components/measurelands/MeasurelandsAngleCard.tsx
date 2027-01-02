@@ -180,8 +180,11 @@ function CompareRightScene({ task, onCorrect, onWrong, assessmentMode }: { task:
   const [cornerOn, setCornerOn] = useState(false);
   const a = task.angle ?? { turn: 45 };
   const asleep = tester && !cornerOn;
-  // A Level 4 quiz: the paper corner is the tool, but nothing says what it shows.
-  const quiet = assessmentMode && level === MEASURELANDS_L4_HANDS_ON_LEVEL;
+  // A Level 4 test or quiz, and a Level 3 weekly quiz: the paper corner is the tool, but nothing says what it shows
+  // (no "the green arm sits inside the corner", no "Inside = smaller turn" key; LATER-023). Week 7 teaches the
+  // method with them in its lessons; its quiz checks the child can read the tester alone.
+  const quiz = useQuizPicks();
+  const quiet = assessmentMode && (level === MEASURELANDS_L4_HANDS_ON_LEVEL || quiz);
   const pick = (choice: "smaller" | "equal" | "larger") => {
     if (choice === task.correctCompare) onCorrect();
     else { setWrong(choice); onWrong(RIGHT_ANGLE_COMPARE_WORDS[choice]); window.setTimeout(() => setWrong(null), 600); }
