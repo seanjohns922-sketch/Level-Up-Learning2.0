@@ -383,7 +383,7 @@ function IntroScene({ task, onCorrect }: { task: ToolTask; onCorrect: () => void
 }
 
 /* ── Choose the best tool (best / whyBest both pick a tool) ── */
-function ToolGrid({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: () => void }) {
+function ToolGrid({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Choose the Best Tool"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.object ? <ObjectCard object={task.object} /> : null}
@@ -392,7 +392,7 @@ function ToolGrid({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () 
           <button
             key={tool.id}
             type="button"
-            onClick={() => (tool.id === task.correctToolId ? onCorrect() : onWrong())}
+            onClick={() => (tool.id === task.correctToolId ? onCorrect() : onWrong(tool.label))}
             className="relative flex min-h-[110px] flex-col items-center justify-center gap-1.5 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 py-3 text-center text-sm font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={tool.focus ? `${tool.label}. ${tool.focus}` : tool.label} /></span>
@@ -406,7 +406,7 @@ function ToolGrid({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () 
   );
 }
 
-function MeasureUnitScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: () => void }) {
+function MeasureUnitScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.object ? <ObjectCard object={task.object} /> : null}
@@ -417,7 +417,7 @@ function MeasureUnitScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorr
             <button
               key={tool.id}
               type="button"
-              onClick={() => (tool.id === task.correctToolId ? onCorrect() : onWrong())}
+              onClick={() => (tool.id === task.correctToolId ? onCorrect() : onWrong(tool.label))}
               className="relative flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-2 text-center text-sm font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
             >
               <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={`${tool.label}${row ? `, ${row.count}` : ""}`} /></span>
@@ -432,7 +432,7 @@ function MeasureUnitScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorr
   );
 }
 
-function SameObjectScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: () => void }) {
+function SameObjectScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   // Level 2 on a wide screen: the object and the reasons sit beside the three measurements, so the last reason
   // and Next stay on an iPad screen.
   const beside = useLessonLevel() === 2;
@@ -462,7 +462,7 @@ function SameObjectScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorre
         <button
           key={value}
           type="button"
-          onClick={() => (value === task.correctReason ? onCorrect() : onWrong())}
+          onClick={() => (value === task.correctReason ? onCorrect() : onWrong(value))}
           className={`relative flex items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-base font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${beside ? "min-h-[64px] pr-9" : "min-h-[72px]"}`}
         >
           <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={value} /></span>
@@ -485,7 +485,7 @@ function SameObjectScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorre
   );
 }
 
-function CompleteMeasureScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: () => void }) {
+function CompleteMeasureScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const measure = task.completeMeasurement;
   const shown = measure?.shownCount ?? 0;
   const target = measure?.targetCount ?? task.correctCount ?? shown;
@@ -510,7 +510,7 @@ function CompleteMeasureScene({ task, onCorrect, onWrong }: { task: ToolTask; on
         <button type="button" onClick={() => setAdded((value) => Math.min(target - shown + 2, value + 1))} className="rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 py-4 font-black text-[#2c1c07]">
           Add {measure?.unitLabel ?? "Unit"}
         </button>
-        <button type="button" onClick={() => (total === target ? onCorrect() : onWrong())} className="rounded-[22px] bg-[#7c3aed] px-4 py-4 font-black text-white shadow-[0_12px_24px_rgba(124,58,237,0.22)]">
+        <button type="button" onClick={() => (total === target ? onCorrect() : onWrong(measure ? `${total} ${measure.unitLabel}` : String(total)))} className="rounded-[22px] bg-[#7c3aed] px-4 py-4 font-black text-white shadow-[0_12px_24px_rgba(124,58,237,0.22)]">
           Check
         </button>
       </div>
@@ -519,7 +519,7 @@ function CompleteMeasureScene({ task, onCorrect, onWrong }: { task: ToolTask; on
 }
 
 /* ── Text-reason questions (whyBad: object + a wrong tool) ── */
-function ReasonScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: () => void }) {
+function ReasonScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   // Level 2: the speaker sits in the top-right corner, like the other cards, so a tap in the middle answers (L2-ML-J02).
   const level = useLessonLevel();
   const speakerInCorner = level === 2;
@@ -557,7 +557,7 @@ function ReasonScene({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: 
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctReason ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctReason ? onCorrect() : onWrong(value))}
             className={`${speakerAside ? "relative px-12" : "px-4"} flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] py-3 text-center text-base font-black leading-tight text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]`}
           >
             <span>{value}</span>
@@ -728,7 +728,7 @@ function MeasureItScene({ task, onCorrect }: { task: ToolTask; onCorrect: () => 
   );
 }
 
-export function MeasurelandsToolChoiceCard({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsToolChoiceCard({ task, onCorrect, onWrong }: { task: ToolTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "estimateReveal") return <EstimateRevealScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "measureIt") return <MeasureItScene task={task} onCorrect={onCorrect} />;

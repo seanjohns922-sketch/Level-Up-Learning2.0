@@ -177,13 +177,21 @@ export function efficientSolve(): InvestigationTask {
     job.why);
 }
 
+/**
+ * A many-part investigation's review line names the maths and the answer for each part ("Area: 84 m². Perimeter:
+ * 40 m. Convert: 3000 m."), never only "Choose the right maths for each part." (LATER-043).
+ */
+function withPartReasons(task: InvestigationTask & { parts: NonNullable<InvestigationTask["parts"]>; feedback: { correct: string } }): InvestigationTask {
+  return { ...task, feedback: { correct: task.feedback.correct, wrong: `${task.parts.map((part) => `${part.strategy}: ${part.answer}`).join(". ")}.` } };
+}
+
 // ── L3 bespoke investigations ─────────────────────────────────────────────────
 // Area choices are all in m² (the wrong ones are the perimeter and the two sides
 // added), so the unit never gives the answer away.
 export function playgroundInvestigation(): InvestigationTask {
   const L = choose([10, 12, 14]), W = choose([6, 8]), area = L * W, per = 2 * (L + W);
   const pathKm = choose([2, 3]), pathM = pathKm * 1000;
-  return {
+  return withPartReasons({
     kind: "investigation", title: "Design the Community Playground", emoji: "🛝", badgeLabel: "Master Engineer Challenge",
     prompt: "Design the community playground.",
     facts: [`Play area: ${L} m × ${W} m rectangle`, `Walking path: ${pathKm} km`, "The play area needs a fence and soft-fall surface."],
@@ -192,14 +200,14 @@ export function playgroundInvestigation(): InvestigationTask {
       { q: "How much fencing goes around the play area?", strategy: "Perimeter", options: shuffle([`${per} m`, `${area} m`, `${L} m`]), answer: `${per} m` },
       { q: `How many metres long is the ${pathKm} km walking path?`, strategy: "Convert", options: shuffle([`${pathM} m`, `${pathKm * 100} m`, `${pathKm * 10} m`]), answer: `${pathM} m` },
     ],
-    feedback: { correct: "Playground designed!", wrong: "Choose the right maths for each part." },
-  };
+    feedback: { correct: "Playground designed!", wrong: "" },
+  });
 }
 export function campInvestigation(): InvestigationTask {
   const dep = 8 * 60 + choose([0, 30]), travel = choose([90, 120, 150]), arr = dep + travel;
   // Water is shared by a tent group (15–20 L), not carried by one student.
   const bottles = choose([3, 4]), litres = bottles * 5, km = choose([3, 4, 5]), m = km * 1000;
-  return {
+  return withPartReasons({
     kind: "investigation", title: "Plan the School Camp", emoji: "🏕️", badgeLabel: "Master Engineer Challenge",
     prompt: "Plan the school camp.",
     facts: [`Bus departs ${fmt12(dep)}, travels ${fmtDur(travel)}`, `Each tent group: ${bottles} water containers of 5 L`, `Bushwalk: ${km} km`],
@@ -208,12 +216,12 @@ export function campInvestigation(): InvestigationTask {
       { q: "How many litres of water does each tent group get?", strategy: "Capacity", options: shuffle([`${litres} L`, `${bottles + 5} L`, `${litres * 2} L`]), answer: `${litres} L` },
       { q: `The bushwalk is ${km} km. How many metres is that?`, strategy: "Convert", options: shuffle([`${m} m`, `${km * 100} m`, `${km * 10} m`]), answer: `${m} m` }, // ×100 and ×10 slips; m ÷ 10 was the same as km × 100
     ],
-    feedback: { correct: "Camp planned!", wrong: "Choose the right maths for each part." },
-  };
+    feedback: { correct: "Camp planned!", wrong: "" },
+  });
 }
 export function towerInvestigation(): InvestigationTask {
   const base = choose([5, 6]), barea = base * base, known = choose([120, 130, 140]), missing = 180 - known;
-  return {
+  return withPartReasons({
     kind: "investigation", title: "Build the Observation Tower", emoji: "🗼", badgeLabel: "Master Engineer Challenge",
     prompt: "Build the observation tower.",
     facts: [`Square base: ${base} m × ${base} m`, `A support brace and the deck meet on a straight line; one angle is ${known}°`, "The square base needs a border on all four sides."],
@@ -223,15 +231,15 @@ export function towerInvestigation(): InvestigationTask {
       { q: "What is the missing angle of the brace?", strategy: "Angle", options: shuffle([`${missing}°`, `${360 - known}°`, `${known}°`]), answer: `${missing}°` },
       { q: "How much border goes around the square base?", strategy: "Perimeter", options: shuffle([`${base * 4} m`, `${barea} m`, `${base * 2} m`]), answer: `${base * 4} m` },
     ],
-    feedback: { correct: "Tower complete — you're a Master of Measurelands!", wrong: "Choose the right maths for each part." },
-  };
+    feedback: { correct: "Tower complete — you're a Master of Measurelands!", wrong: "" },
+  });
 }
 // The School Garden and Sports Day also mix strands, so Lesson 3 and its quiz have five different
 // investigations and the quiz never repeats one.
 export function gardenInvestigation(): InvestigationTask {
   const [L, W] = choose([[4, 2], [4, 3], [5, 2], [5, 3], [7, 2], [7, 3]] as const), area = L * W, per = 2 * (L + W);
   const can = choose([8, 9, 10]), fills = choose([3, 4]), litres = can * fills, hose = choose([12, 15, 20]);
-  return {
+  return withPartReasons({
     kind: "investigation", title: "Plan the School Garden", emoji: "🌿", badgeLabel: "Master Engineer Challenge",
     prompt: "Plan the school garden.",
     facts: [`Garden bed: ${L} m × ${W} m rectangle`, `Watering can: ${can} L, filled ${fills} times a week`, `Hose: ${hose} m long`],
@@ -240,14 +248,14 @@ export function gardenInvestigation(): InvestigationTask {
       { q: "How many litres of water does the bed get each week?", strategy: "Capacity", options: shuffle([`${litres} L`, `${can + fills} L`, `${litres + can} L`]), answer: `${litres} L` },
       { q: `The hose is ${hose} m long. How many centimetres is that?`, strategy: "Convert", options: shuffle([`${hose * 100} cm`, `${hose * 10} cm`, `${hose * 1000} cm`]), answer: `${hose * 100} cm` },
     ],
-    feedback: { correct: "Garden planned!", wrong: "Choose the right maths for each part." },
-  };
+    feedback: { correct: "Garden planned!", wrong: "" },
+  });
 }
 export function sportsInvestigation(): InvestigationTask {
   const start = 9 * 60 + choose([0, 30]), dur = choose([150, 180, 210]), end = start + dur;
   const laps = choose([5, 10]), km = (laps * 400) / 1000;
   const bottles = choose([4, 6]), ml = 500, litres = (bottles * ml) / 1000;
-  return {
+  return withPartReasons({
     kind: "investigation", title: "Run the Sports Day", emoji: "🏅", badgeLabel: "Master Engineer Challenge",
     prompt: "Run the sports day.",
     facts: [`Races start at ${fmt12(start)} and run for ${fmtDur(dur)}`, `The track is 400 m around; the long run is ${laps} laps`, `Each team gets ${bottles} drink bottles of ${ml} mL`],
@@ -256,6 +264,6 @@ export function sportsInvestigation(): InvestigationTask {
       { q: "How many kilometres is the long run?", strategy: "Convert", options: shuffle([`${km} km`, `${km * 10} km`, `${laps} km`]), answer: `${km} km` },
       { q: "How many litres of drink does each team get?", strategy: "Capacity", options: shuffle([`${litres} L`, `${litres * 10} L`, `${bottles} L`]), answer: `${litres} L` },
     ],
-    feedback: { correct: "Sports day ready!", wrong: "Choose the right maths for each part." },
-  };
+    feedback: { correct: "Sports day ready!", wrong: "" },
+  });
 }

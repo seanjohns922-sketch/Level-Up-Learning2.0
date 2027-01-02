@@ -120,6 +120,8 @@ for (const year of ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Y
         const question = questions.find((candidate: { id: string }) => candidate.id === item.id);
         if (question?.kind !== "practiceTask" && question?.kind !== "lessonActivity") continue;
         assert.ok(item.correctAnswer, `${realmId} ${year} Week ${week} Q${item.questionNumber} "${question.prompt}": no "Correct answer", so the review says "See the worked example".`);
+        // A many-part investigation names the maths for each part, not one line for all (LATER-043).
+        assert.notEqual(item.explanation, "Choose the right maths for each part.", `${realmId} ${year} Week ${week} Q${item.questionNumber}: the reason does not say which maths each part needs.`);
         named += 1;
       }
     }
@@ -204,6 +206,8 @@ for (const [file, report] of [
   ["components/measurelands/MeasurelandsAreaCard.tsx", "onWrong(areaSplitWords({ orient, pos }))"],
   ["components/measurelands/MeasurelandsAreaCard.tsx", "onWrong(orderSoFarWords([...tapped, label]))"],
   ["components/measurelands/MeasurelandsTimetableCard.tsx", "onWrong(timetableRowWords(r))"],
+  ["components/measurelands/MeasurelandsToolChoiceCard.tsx", "onWrong(value)"],
+  ["components/measurelands/MeasurelandsToolChoiceCard.tsx", "onWrong(tool.label)"],
   ["components/measurelands/MeasurelandsTimeQuestCard.tsx", "onWrong(fmtDur(h * 60 + m))"],
   ["components/measurelands/MeasurelandsTimeQuestCard.tsx", "onWrong(fmtTime(toMin()))"],
   ["components/measurelands/MeasurelandsTimeQuestCard.tsx", "onWrong(fmtTime(finish))"],
