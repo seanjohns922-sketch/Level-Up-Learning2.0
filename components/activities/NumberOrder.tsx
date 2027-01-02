@@ -320,15 +320,12 @@ export default function NumberOrder({
             >
               Reset
             </button>
+            {submitted && quizFractionOrder ? (
+              <QuizOrderStatus text={selected.some((value) => !value) ? "Place every card, then check." : "✓ Order recorded."} />
+            ) : null}
           </div>
 
-          {submitted && quizFractionOrder ? (
-            <p role="status" className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
-              {selected.some((value) => !value)
-                ? "Place every card, then check."
-                : "✓ Order recorded."}
-            </p>
-          ) : submitted ? (
+          {submitted && !quizFractionOrder ? (
             <div
               className={[
                 "mt-5 rounded-2xl border px-4 py-3 text-sm font-bold",
@@ -371,7 +368,7 @@ export default function NumberOrder({
             ))}
           </div>
 
-          <div className="mt-8 rounded-2xl border border-teal-100 bg-teal-50 p-5">
+          <div className={`${quizTapOrder ? "mt-6" : "mt-8"} rounded-2xl border border-teal-100 bg-teal-50 p-5`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-sm font-bold uppercase tracking-wide text-teal-700">
                 Your order
@@ -382,7 +379,7 @@ export default function NumberOrder({
                 </div>
               ) : null}
             </div>
-            <div className="mt-4 flex flex-wrap gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               {selected.length > 0 ? (
                 selected.map((value, i) => (
                   <div
@@ -400,6 +397,25 @@ export default function NumberOrder({
                   {isFractionOrder ? "Place each fraction in order." : "Tap the cards in order."}
                 </div>
               )}
+              {/* A weekly quiz checks the order from this row: Check order and its one-line status sit beside the
+                  child's order, not in rows of their own, so Next stays on an iPad screen (1180 x 820). */}
+              {quizTapOrder ? (
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                  {submitted ? (
+                    <QuizOrderStatus text={selected.length < correctOrder.length ? "Place every card, then check." : "✓ Order recorded."} />
+                  ) : selected.length === correctOrder.length ? (
+                    // Next waits for Check order, so once every card is placed the card says so (LATER-092).
+                    <QuizOrderStatus text="Every card is placed. Tap Check order to record your order." />
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={submitQuizTapOrder}
+                    className="rounded-xl bg-teal-600 px-5 py-3 text-sm font-black text-white hover:bg-teal-500"
+                  >
+                    Check order
+                  </button>
+                </div>
+              ) : null}
             </div>
             {checkingComplete && isFractionOrder ? (
               <div className="mt-4 text-sm font-bold text-emerald-700">
@@ -412,32 +428,17 @@ export default function NumberOrder({
               </div>
             ) : null}
           </div>
-
-          {quizTapOrder ? (
-            <>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={submitQuizTapOrder}
-                  className="rounded-xl bg-teal-600 px-5 py-3 text-sm font-black text-white hover:bg-teal-500"
-                >
-                  Check order
-                </button>
-              </div>
-              {submitted ? (
-                <p role="status" className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
-                  {selected.length < correctOrder.length ? "Place every card, then check." : "✓ Order recorded."}
-                </p>
-              ) : selected.length === correctOrder.length ? (
-                // Next waits for Check order, so once every card is placed the card says so (LATER-092).
-                <p role="status" className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
-                  Every card is placed. Tap Check order to record your order.
-                </p>
-              ) : null}
-            </>
-          ) : null}
         </>
       )}
     </div>
+  );
+}
+
+/** A weekly-quiz order's one-line status ("✓ Order recorded."), drawn inside its Check order row. */
+function QuizOrderStatus({ text }: { text: string }) {
+  return (
+    <p role="status" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700">
+      {text}
+    </p>
   );
 }

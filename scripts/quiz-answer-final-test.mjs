@@ -48,6 +48,13 @@ async function type(input, value) {
   await h.act(async () => { setter.call(input, value); input.dispatchEvent(new win.Event('input', {bubbles: true})); });
 }
 const checkButton = () => [...root().querySelectorAll('button')].find((b) => /^Check (answer|order)$/i.test(b.textContent.trim()));
+// A quiz order's status line ("✓ Order recorded.") shares Check order's row: as a block of its own under the
+// button it put Next at 892 on an iPad screen (Level 6 Number Week 4).
+const statusBesideCheck = (label) => {
+  const line = root().querySelector('[role="status"]');
+  assert.ok(line, `${label}: the card shows a status line`);
+  assert.equal(line.parentElement, checkButton()?.parentElement, `${label}: the status line sits in Check order's row`);
+};
 const locked = () => root().querySelector('fieldset[data-quiz-answer-locked]');
 
 // The session quiz: results held the way app/session/page.tsx holds them (recordFirstQuizAnswer).
@@ -123,6 +130,7 @@ try {
     assert.equal(state.results.q1.response, '0 → -4 → 3', 'tap order: the review lists the child\'s whole order');
     assert.ok(locked(), 'tap order: the card locks once the order is recorded');
     assert.match(root().textContent, /✓ Order recorded\./);
+    statusBesideCheck('tap order: recorded');
     // The locked card can still be read aloud: its speaker is not disabled with the answer inputs.
     const speakers = [...root().querySelectorAll('[data-read-aloud-button]')];
     assert.ok(speakers.length > 0, 'tap order: the card has a read-aloud button');
@@ -157,6 +165,7 @@ try {
     assert.equal(state.results.q1?.correct, false, 'fraction order: 3/4, 1/4, 1/2 is recorded wrong');
     assert.ok(locked(), 'fraction order: the card locks once the order is recorded');
     assert.match(root().textContent, /Order recorded\./);
+    statusBesideCheck('fraction order: recorded');
     assert.doesNotMatch(root().textContent, /change it/i, 'fraction order: the card no longer offers a change');
     passed++;
   }
@@ -422,6 +431,7 @@ try {
     assert.equal(status(), '', 'integer order: no prompt while cards are still to place');
     await h.click(card('0'));
     assert.match(status(), /Every card is placed\. Tap Check order/, 'integer order: the card prompts Check order once every card is placed');
+    statusBesideCheck('integer order: every card placed');
     assert.equal(state.results.q1, undefined, 'integer order: nothing is recorded before Check order');
     passed++;
   }
