@@ -51,7 +51,7 @@ function objectName(index: number, target: number): PracticeTask {
     speakText: "Look at the object. What is it called?",
     scene: [{ ...scene(id), spaceName: undefined }],
     options: rotate([{ id, label: object.label }, ...alternatives.map((candidate) => ({ id: candidate, label: getL3Object(candidate).label }))], index),
-    correctOptionId: id, feedback: recorded(`This is a ${object.label}: it has ${l3FormalFeaturePhrase(object)}.`),
+    correctOptionId: id, feedback: recorded(`It has ${l3FormalFeaturePhrase(object)}.`),
   };
 }
 
@@ -91,7 +91,7 @@ function objectCompare(index: number, target: number): PracticeTask {
     kind: "starpathObject", mode: "compare", target, prompt: item.prompt, speakText: item.prompt,
     scene: item.ids.map((id) => scene(id as L3ObjectId)),
     options: rotate([{ id: "answer", label: item.correct }, ...item.wrong.map((label, i) => ({ id: `wrong-${i}`, label }))], index),
-    correctOptionId: "answer", feedback: recorded(`${item.correct}. Compare the faces, edges and vertices of both objects.`),
+    correctOptionId: "answer", feedback: recorded("Compare the faces, edges and vertices of both objects."),
   };
 }
 
@@ -142,7 +142,7 @@ function objectJob(index: number, target: number, context: "engineering" | "miss
     prompt, speakText: prompt,
     // Starpath names ("Rocket Nose", "Beacon Pyramid") echo the job, so the cards show pictures only.
     scene: rotate([answer, ...distractors].map((id) => ({ ...scene(id), spaceName: undefined })), index), correctObjectId: answer,
-    feedback: recorded(`The ${getL3Object(answer).label} suits it. ${item.reason}.`),
+    feedback: recorded(`It suits ${item.job}.`),
   };
 }
 
@@ -157,7 +157,7 @@ function objectReason(index: number, target: number): PracticeTask {
     options: rotate([
       { id: "answer", label: item.reason },
       ...rotate(JOBS.filter((other) => other !== item), index).slice(0, 2).map((other) => ({ id: other.answer, label: other.reason })),
-    ], index), correctOptionId: "answer", feedback: recorded(`${item.reason}.`),
+    ], index), correctOptionId: "answer", feedback: recorded(`That is why the ${object.label.toLowerCase()} suits ${item.job}.`),
   };
 }
 

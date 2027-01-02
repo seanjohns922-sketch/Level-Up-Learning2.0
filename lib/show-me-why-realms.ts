@@ -444,10 +444,10 @@ const starpathObject: Builder = (t, ctx) => {
   if (t.mode === "find" && t.correctObjectId) {
     const right = scene.find((s) => s.id === t.correctObjectId);
     const test = /stack/i.test(t.prompt) ? "stack" : "roll";
-    const say = rampTestTask(t as never) && right ? benchSentence(right.label, test, benchResult(right.id, test)) : right ? `A ${lower(right.spaceName ?? right.label)} is shaped like a ${right.label}.` : null;
+    const say = rampTestTask(t as never) && right ? benchSentence(right.label, test, benchResult(right.id, test)) : right ? `A ${(right.spaceName ?? right.label).toLowerCase()} is shaped like a ${right.label}.` : null;
     return pick({ label: t.prompt.replace(/^Find the (object|solid)?\s*/i, "").replace(/\.$/, "") }, scene.map((s) => s.label), right?.label ?? "", ctx, say);
   }
-  if ((t.mode === "name" || t.mode === "compare" || t.mode === "features" || t.mode === "count") && t.options?.length) { const right = optionLabel(t, t.correctOptionId); return pick({ label: scene.map((s) => s.label).join(" and ") || "Object" }, t.options.map((o: { label: string }) => o.label), right, ctx, t.mode === "name" ? `Look at its faces and edges: it is a ${right}.` : `Check each object's faces, edges and corners: ${right}.`); }
+  if ((t.mode === "name" || t.mode === "compare" || t.mode === "features" || t.mode === "count") && t.options?.length) { const right = optionLabel(t, t.correctOptionId); return pick({ label: scene.map((s) => s.label).join(" and ") || "Object" }, t.options.map((o: { label: string }) => o.label), right, ctx, t.mode === "name" && scene.some((s) => s.label === right) ? `Look at its faces and edges: it is a ${right}.` : `Check each object's faces, edges and corners: ${right}.`); }
   return null;
 };
 
