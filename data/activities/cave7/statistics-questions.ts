@@ -1,5 +1,5 @@
 import {cave7Guide} from './curriculum';
-import {isTidyNumber} from '@/lib/display-text';
+import {asSentence,isTidyNumber} from '@/lib/display-text';
 import {makeQuestion,numericWrong,random,round,type Cave7Role,type Cave7Visual} from './shared';
 import type {Level7AnswerRule} from '@/lib/level7-answer';
 
@@ -290,7 +290,7 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
   const before={visual,labels,answerRule};visual=undefined;labels=undefined;answerRule=undefined;
   switch(key){
   case 2:{const QS=[['How tall are the students in our class?',1],['What is your favourite colour?',0],['How many hours do students sleep on school nights?',1],['Which sport do you play?',0],['How far do students travel to school?',1],['What is your pet’s name?',0],['How many books did each student read this term?',1],['Which month were you born in?',0]] as const,four=shuffle([...QS]).slice(0,4),n=four.filter(q=>q[1]).length;
-   num(`How many of these survey questions give numerical data? ${four.map((q,i)=>`(${i+1}) ${q[0]}`).join(' ')}`,n,`Questions that measure or count give numbers: ${four.filter(q=>q[1]).map(q=>q[0]).join(' ')||'none of these'}.`,'',[4-n]);break;}
+   num(`How many of these survey questions give numerical data? ${four.map((q,i)=>`(${i+1}) ${q[0]}`).join(' ')}`,n,asSentence(`Questions that measure or count give numbers: ${four.filter(q=>q[1]).map(q=>q[0]).join(' ')||'none of these'}`),'',[4-n]);break;}
   case 3:{const mm=dataSet(3,90,400);several(`Group B recorded three lengths in mm: ${join(mm)}. Group A used cm. Type Group B’s lengths in cm, in the same order.`,mm.map(x=>x/10),['Length 1','Length 2','Length 3'],'10 mm = 1 cm, so divide each length by 10.','cm',[mm.map(x=>x*10)]);break;}
   case 5:{const m=int(140,160),d=int(1,4),left=5*m-4*(m-d);num(`Five friends have a mean height of ${m} cm. One friend leaves, and the mean height of the other four is ${m-d} cm. How tall is the friend who left?`,left,`Total for five = 5 × ${m} = ${5*m}. Total for four = 4 × ${m-d} = ${4*(m-d)}. The friend who left is ${5*m} − ${4*(m-d)} = ${left} cm.`,'cm',[m,m-d,m+d]);break;}
   case 6:{for(;;){const values=[0,1,2,3],counts=ints(3,1,8);counts.push(20-total(counts));if(counts[3]<1||counts[3]>9)continue;const m=total(values.map((x,i)=>x*counts[i]))/20,H=pick([200,500,1000]);table('Pets per household (20 households)',['Pets','Households'],values.map((x,i)=>[x,counts[i]]));num(`The council expects ${H} households like these. Using the mean, how many pets would it expect altogether?`,m*H,`Mean = ${round(m*20)} ÷ 20 = ${round(m)} pets per household. ${round(m)} × ${H} = ${round(m*H)}.`,'',[m,total(values)/4*H]);break;}break;}

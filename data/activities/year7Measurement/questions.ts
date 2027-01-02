@@ -36,11 +36,12 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
  const a=int(6,14),b=int(3,8),c=int(3,7),k=int(2,5),angle=int(8,15)*5,variant=int(0,5);
  const apply=role==='apply_create';const key=(week-1)*3+lesson;
  let prompt='',answer=0,unit='',formula='',explanation='',visual:Measurement7Visual|undefined,mis:number[]=[];
- let reason='',reasonAnswer='',reasonWrong:string[]=[],reasonVisual=false;
+ let reason='',reasonAnswer='',reasonSentence='',reasonWrong:string[]=[],reasonVisual=false;
  const v=(task:Measurement7Visual['task'],values:number[],extra:Partial<Measurement7Visual>={})=>{visual={type:'measurement_year7_panel',task,values,description:'Use the labelled measurements. Diagrams are not for measuring by eye.',...extra};};
  // Wrong choices come from real errors first (forgetting to halve, using a sloping side, radius for diameter…).
  const task=(p:string,n:number,u:string,f:string,e:string,errors:number[]=[])=>{prompt=p;answer=n;unit=u;formula=f;explanation=e;mis=errors;};
- const why=(p:string,right:string,wrong:string[])=>{reason=p;reasonAnswer=right;reasonWrong=wrong;};
+ // `sentence` explains a right choice that is only a phrase, so the explanation does not repeat a fragment.
+ const why=(p:string,right:string,wrong:string[],sentence=right)=>{reason=p;reasonAnswer=right;reasonSentence=sentence;reasonWrong=wrong;};
  // One of several right wordings, so a fixed sentence cannot be learned instead of the reason.
  const wording=(...ways:string[])=>ways[level7SeedInt(seed,key,0,ways.length-1)];
  const parallelText='The lines marked with arrows are parallel.';
@@ -76,7 +77,7 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
   const r=level7SeedInt(seed,13,3,40),grow=level7SeedInt(seed,131,1,10)*2;
   task(apply?`A circle has radius ${r} cm. Its diameter is increased by ${grow} cm. What is the new radius in cm?`:`A circle has radius ${r} cm. What is its diameter in cm?`,apply?r+grow/2:2*r,'cm',apply?`(2 × ${r} + ${grow}) ÷ 2`:`2 × ${r}`,'A diameter contains two radii. A change to diameter is shared equally between the two radii.',apply?[r+grow,2*r+grow,r+grow/4]:[r/2,r*r,3.14*r]);v('circle',[r],{circleMeasure:'radius',unit:'cm'});
   // Naming the parts of a circle (AC9M7M03 elaboration).
-  if(variant%3===1)why('What is the circumference of a circle?','The curved distance all the way around it.',['The straight distance across it, through the centre.','The straight distance from the centre to the circle.','The single point in the very middle of the circle.']);
+  if(variant%3===1)why('What is the circumference of a circle?','The curved distance all the way around the circle.',['The straight distance across it, through the centre.','The straight distance from the centre to the circle.','The single point in the very middle of the circle.'],'The circumference is the curved distance all the way around the circle.');
   else if(variant%3===2)why('A straight line joins the centre of a circle to a point on the circle. What is it called?','A radius.',['A diameter.','The circumference.','An arc.']);
   else why(`A student says a circle with diameter ${2*r} cm has radius ${4*r} cm. What is the radius in cm?`,String(r),[String(4*r),String(2*r),String(r+2)]);break;}
  case 14: {
@@ -240,7 +241,7 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
  }
  if(role!=='reasoning'&&Math.abs(answer-Number(fmt(answer)))>1e-7&&!prompt.includes('Round')&&!prompt.includes('round'))prompt+=' Round to 2 decimal places.';
  let options:string[],result:string;
- if(role==='reasoning'){prompt=reason;result=reasonAnswer;options=[result,...reasonWrong];explanation=guide.idea+' '+reasonAnswer;if(!reasonVisual)visual=undefined;}
+ if(role==='reasoning'){prompt=reason;result=reasonAnswer;options=[result,...reasonWrong];explanation=guide.idea+' '+reasonSentence;if(!reasonVisual)visual=undefined;}
  else {
   result=fmt(answer);const wrong:string[]=[];
   for(const x of [...mis,answer*2,answer/2,answer+10,answer*10,answer-10]){if(!Number.isFinite(x)||x<=0)continue;const s=fmt(x);if(s!==result&&!wrong.includes(s))wrong.push(s);if(wrong.length===3)break;}
@@ -249,7 +250,7 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
  if(!prompt||options.length!==4||new Set(options).size!==4)throw Error(`Invalid question ${key}/${role}`);
  // The order comes from its own mixed stream: this LCG's low bits would favour one slot.
  options=level7OptionShuffle(options,seed);
- const steps=role==='reasoning'?[guide.idea,reasonAnswer,'Check that the stated relationship applies to the given measurements.']:[guide.idea,`${formula} = ${fmt(answer)}${unit==='°'?'°':unit?' '+unit:''}.`,explanation];
+ const steps=role==='reasoning'?[guide.idea,reasonSentence,'Check that the stated relationship applies to the given measurements.']:[guide.idea,`${formula} = ${fmt(answer)}${unit==='°'?'°':unit?' '+unit:''}.`,explanation];
  return {readabilityRevision:MEASUREMENT7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),options:options.map(groupDigits),answer:groupDigits(result),explanation:tidyDisplayText(role==='reasoning'?explanation:`${formula} = ${fmt(answer)}${unit==='°'?'°':unit?' '+unit:''}. ${explanation}`),measurementVisual:withScene(visual??measurement7PromptVisual(prompt),prompt),lessonId:`y7-measurement-w${week}-l${lesson}`,version:1,tier:role,steps:steps.map(groupDigits),answerUnit:role==='reasoning'||!unit?undefined:unit};
 }
 export function generateMeasurement7Question(_level:unknown,lesson:Lesson,activity:LessonActivity) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {loadCave7 as load} from './cave7-loader.mjs';
 const {number7Question}=load('data/activities/year7Number/questions.ts');
 const generators={number:number7Question,measurement:load('data/activities/year7Measurement/questions.ts').measurement7Question,space:load('data/activities/year7Space/questions.ts').space7Question,...load('data/activities/cave7/questions.ts').CAVE7_GENERATORS};
-let count=0;
+let count=0,circumference=0;
 for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({space:10,statistics:10,chance:8}[realm]??12);week++)for(let lesson=1;lesson<=3;lesson++)for(let seed=1;seed<=20;seed++)for(const role of ['fast_thinking','reasoning','apply_create']){
  const q=generate(week,lesson,seed*7919,role),context=`${realm} ${week}/${lesson} ${role}`;
  assert.equal(q.readabilityRevision,realm==='number'?11:realm==='measurement'?11:realm==='pattern'?10:realm==='space'?15:realm==='statistics'?8:realm==='chance'?9:1,context);
@@ -10,6 +10,11 @@ for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({
  assert.ok(q.prompt.split(/\s+/).length<=50,`${context}: long prompt: ${q.prompt}`);
  for(const option of q.options)assert.ok(option.split(/\s+/).length<=25,`${context}: long choice: ${option}`);
  assert.ok(!q.prompt.includes('Which explanation correctly justifies the result'),context);
+ // Explanations and steps read as sentences: no "?." after a quoted question, no "Check: Check…" (must-fix 6).
+ for(const line of [q.explanation,...(q.steps??[])]){assert.ok(!/\?\./.test(line),`${context}: "?." in ${line}`);assert.ok(!/^Check: Check\b/.test(line),`${context}: ${line}`);}
+ // Measurelands W5 L1 "What is the circumference?": the right choice was the only short one (43 letters against 50-52)
+ // and its explanation ended on the answer as a fragment.
+ if(q.prompt==='What is the circumference of a circle?'){const others=q.options.filter(o=>o!==q.answer);assert.ok(others.every(o=>q.answer.length>=o.length*0.9),`${context}: short right choice ${q.answer}`);assert.ok(q.explanation.endsWith(' The circumference is the curved distance all the way around the circle.'),`${context}: ${q.explanation}`);circumference++;}
  if(realm==='number'&&week===6&&(lesson===1||lesson===2)&&role==='apply_create'){
   const v=q.visual,j=v.jumps;
   assert.ok(j,`${context}: missing movement diagram`);
@@ -36,4 +41,5 @@ for(let seed=1;seed<=100;seed++){
  assert.equal(Number(q.answer),lcm);
  assert.ok(number7Question(2,3,seed,'reasoning').options.every(s=>s.split(/\s+/).length<=6));
 }
+assert.ok(circumference>0,"No circumference question was drawn");
 console.log(`PASS ${count} Level 7 wording samples: prompt/choice reading budgets, refreshed resume content and single-unit common-multiple questions.`);
