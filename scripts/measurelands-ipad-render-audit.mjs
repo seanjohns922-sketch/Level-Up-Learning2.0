@@ -83,18 +83,27 @@ check(
 const calendarNav = read("components/measurelands/MeasurelandsCalendarNavigateCard.tsx");
 const eventMark = calendarNav.slice(calendarNav.indexOf("{event ? ("), calendarNav.indexOf("{EVENT_ICON[event.icon]"));
 check(
-  "Calendar event pictures sit inside their own date cell, above the date",
+  "Calendar event pictures sit inside their own date cell, above or beside the date",
   /className=\{`pointer-events-none order-first leading-none /.test(eventMark) && !/\babsolute\b/.test(eventMark)
-    && /\$\{inset \|\| event \? "flex-col gap-0\.5 leading-none" : ""\}/.test(calendarNav),
+    && /\$\{inset \|\| \(event && !eventBeside\) \? "flex-col gap-0\.5 leading-none" : eventBeside \? "gap-0\.5 leading-none" : ""\} \$\{tagged \? "pb-2" : ""\}/.test(calendarNav),
+);
+// A START or FINISH tag hangs over its cell's bottom edge. With an event drawn above the date it pushed the date down
+// under the tag (Level 2 Week 7 "Days until", where the event is always FINISH): a tagged date is lifted clear of the
+// tag, and its event sits beside the date.
+check(
+  "A START or FINISH tag never covers its date, with or without an event",
+  /const tagged = \(isStart && !inset\) \|\| isEnd;\s*const eventBeside = !!event && tagged;/.test(calendarNav),
 );
 // Level 2 Week 7 weekly quiz (count the days between / until / which count): the dashed path marked exactly the days to
-// count, which is the answer. A quiz draws no path; START and FINISH stay, as the question names those dates.
+// count, which is the answer. A quiz draws no path, and every date takes a tap, so those days look like the rest; START and
+// FINISH stay, as the question names those dates.
 check(
   "Count-the-days quizzes draw no dashed path of the days to count",
   /const pathShown = inPath && countingHelp;/.test(calendarNav)
     && /borderStyle: pathShown && !isTapped \? "dashed" : "solid"/.test(calendarNav)
     && !/: inPath\s*\?/.test(calendarNav)
     && /<CalendarBeside calendar=\{calendar\(!quiz\)\}>/.test(calendarNav)
+    && /const tappable = !!onTapDate && \(pathDates \? !isTapped && \(inPath \|\| !countingHelp\) : true\);/.test(calendarNav)
     && /pathDates=\{path\} countingHelp=\{!quiz\} events=\{task\.events\}/.test(calendarNav),
 );
 

@@ -145,9 +145,15 @@ function CalendarGrid({
           const event = eventByDate.get(date);
           const order = tappedOrder ? tappedOrder.indexOf(date) : -1;
           const isTapped = order >= 0;
-          // If pathDates is given we're in "count the jumps" mode: only path
-          // cells are tappable. Otherwise (explore) every cell is tappable.
-          const tappable = !!onTapDate && (pathDates ? inPath && !isTapped : true);
+          // If pathDates is given we're in "count the jumps" mode: in a lesson only path cells are tappable. A quiz
+          // (no counting help) lets every untapped date take a tap, so the days to count do not stand out; the scene
+          // still counts only the path. Otherwise (explore) every cell is tappable.
+          const tappable = !!onTapDate && (pathDates ? !isTapped && (inPath || !countingHelp) : true);
+          // A START or FINISH tag hangs over the cell's bottom edge: the date is lifted clear of it (pb-2), and an
+          // event on that date sits beside the date, a size smaller so both fit a small cell, not above it (above, it
+          // pushed the date down under the tag).
+          const tagged = (isStart && !inset) || isEnd;
+          const eventBeside = !!event && tagged;
           const border = isMarked
             ? "rgba(234,88,12,0.95)"
             : isPicked
@@ -180,7 +186,7 @@ function CalendarGrid({
               type="button"
               onClick={() => (tappable ? onTapDate?.(date) : undefined)}
               disabled={!tappable}
-              className={`relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default ${inset || event ? "flex-col gap-0.5 leading-none" : ""}`}
+              className={`relative flex aspect-square items-center justify-center rounded-[14px] border-2 ${eventBeside ? "text-base" : "text-lg"} font-black transition disabled:cursor-default ${inset || (event && !eventBeside) ? "flex-col gap-0.5 leading-none" : eventBeside ? "gap-0.5 leading-none" : ""} ${tagged ? "pb-2" : ""}`}
               style={{
                 borderColor: border,
                 background,
@@ -191,11 +197,12 @@ function CalendarGrid({
             >
               {date}
               {event ? (
-                // The event's picture sits inside its own date cell, just above the date (order-first), so it never
-                // covers a date and it is plain which date the event is on. Drawn on top of the cell it covered "12"
-                // and "15" on Level 2 Week 7 calendars; on the corner where four cells meet it belonged to none.
+                // The event's picture sits inside its own date cell, just above the date (order-first), or beside it
+                // on a START or FINISH date, so it never covers a date and it is plain which date the event is on.
+                // Drawn on top of the cell it covered "12" and "15" on Level 2 Week 7 calendars; on the corner where
+                // four cells meet it belonged to none.
                 <span
-                  className={`pointer-events-none order-first leading-none ${levelTwo ? "text-lg" : "text-sm"}`}
+                  className={`pointer-events-none order-first leading-none ${levelTwo && !eventBeside ? "text-lg" : "text-sm"}`}
                   aria-label={event.label}
                   title={event.label}
                 >
