@@ -147,8 +147,10 @@ function unitInQuestion(unit:string,spec:Pick<Level7Answer,'prompt'|'unit'>){
  if(unit==='%')return spec.unit==='%'||/per ?cent/.test(p);
  if(unit.startsWith('°')||/^degrees?$/i.test(unit))return /°|\bdegrees?\b|\bangles?\b|\btemperatures?\b/.test(p);
  const words=unit.toLowerCase().replace(/[²³.]/g,'').split(/[\s/]+/).filter(w=>w&&w!=='per');
- return !words.some(w=>CHANGES_THE_NUMBER.test(w))&&words.every(w=>{const one=w.replace(/s$/,''),short=LONG_UNITS[one];return has(w)||has(one)||(short!==undefined&&has(short));});
+ return !words.some(w=>CHANGES_THE_NUMBER.test(w))&&words.every(w=>{const one=w.replace(/s$/,''),short=LONG_UNITS[one],named=NAMED_BY.get(one);return has(w)||has(one)||(short!==undefined&&has(short))||(named!==undefined&&named.test(p));});
 }
+// A unit word the question names another way: scores are counted in points ("11 points" for a score of 11).
+const NAMED_BY=new Map<string,RegExp>([['point',/\bscores?\b/],['pt',/\bscores?\b/]]);
 /** Level 7 one-word answers in a sensible form: "Player A" for A, "fair" for Equal, "positive skew" for Positive, "Right" for right-angled. */
 function level7LooseWord(spec:Level7Answer,value:string){
  const y=spec.expected.trim().toLowerCase();

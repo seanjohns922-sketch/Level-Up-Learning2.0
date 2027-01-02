@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {loadCave7 as load} from './cave7-loader.mjs';
-const {level7Answer,markLevel7Answer:mark}=load('lib/level7-answer.ts');
+const {level7Answer,level7LooseNumber,markLevel7Answer:mark}=load('lib/level7-answer.ts');
 const spec=(kind,expected,format)=>({kind,expected,format,prompt:''});
 assert.ok(mark(spec('fraction','1/2'),'2/4'));assert.ok(mark(spec('fraction','1/2'),'0.5'));assert.ok(mark(spec('number','-1.5'),'−1.5'));
 assert.ok(!mark(spec('fraction','1/2','simplest'),'2/4'));assert.ok(mark(spec('fraction','1/2','simplest'),'1/2'));assert.ok(!mark(spec('number','0.5','decimal'),'1/2'));
@@ -74,6 +74,14 @@ console.log('PASS integer comparison givens remain visible in generated and rest
  // The same answers without the Level 7 flag (Level 8, frozen tests) mark exactly as before: no words are read away.
  for(const [spec,right,wrong] of cases)for(const r of [...right,...wrong])if(!/^[-−]?\$?[\d.]+$/.test(r)&&!r.startsWith('−$')&&!(spec.unit&&r.endsWith(spec.unit)))assert.ok(!mark({...spec,lessonLevel:undefined},r),`unflagged ${r}`);
  console.log('PASS Level 7 sensible forms: units the question uses are accepted; "not 16", "less than 16", "16%" and "16 cm" are never read as 16.');
+}
+// A score may be typed with "points" (LATER-032): "11 points" is 11 when the question is about scores, and
+// "points" is still not read as a unit where nothing in the question is scored.
+{
+ const scores={kind:'list',count:5,expected:'7, 9, 11, 11, 12',prompt:'Build a data set of five scores with a mode of 11.',lessonLevel:7};
+ assert.equal(level7LooseNumber('11 points',scores),'11');
+ assert.equal(level7LooseNumber('11 pts',scores),'11');
+ assert.equal(level7LooseNumber('11 points',{prompt:'How many tiles cover the floor?',lessonLevel:7}),'11 points');
 }
 // Method questions must show a method, not the value with padding (L7-NN-01 round 2).
 {
