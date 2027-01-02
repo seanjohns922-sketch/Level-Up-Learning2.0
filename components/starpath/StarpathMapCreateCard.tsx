@@ -52,13 +52,14 @@ export function StarpathMapCreateCard({ task, onComplete, onWrong }: { task: Map
               );
             })}
           </div>
-          <div className="grid aspect-[2/1] overflow-hidden border-2 border-cyan-300 bg-slate-950 p-1" style={{ gridTemplateColumns: `repeat(${task.cols}, minmax(0, 1fr))` }}>
+          {/* Equal rows, so placing a landmark never makes its row taller and moves the map (Level 3 Week 7 quiz). */}
+          <div className="grid aspect-[2/1] overflow-hidden border-2 border-cyan-300 bg-slate-950 p-1" style={{ gridTemplateColumns: `repeat(${task.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${task.rows}, minmax(0, 1fr))` }}>
             {cells.map((cell) => {
               const placedId = Object.entries(placements).find(([, value]) => value.r === cell.r && value.c === cell.c)?.[0];
               const landmark = task.landmarks.find((item) => item.id === placedId);
               return (
                 <button key={`${cell.r}-${cell.c}`} type="button" onClick={() => place(cell)} aria-label={`Row ${cell.r + 1}, column ${cell.c + 1}${landmark ? `, ${landmark.label}` : ""}`} className="min-h-0 min-w-0 border border-cyan-300/25 bg-white/5 p-0.5 transition hover:bg-cyan-300/15">
-                  {landmark ? <span className="flex h-full w-full flex-col items-center justify-center"><PositionObjectVisual objectId={landmark.object} className="h-3/5 w-3/5" /><span className="max-w-full truncate text-[7px] font-black text-cyan-100 sm:text-[9px]">{landmark.label}</span></span> : null}
+                  {landmark ? <span className="flex h-full w-full flex-col items-center justify-center"><PositionObjectVisual objectId={landmark.object} className="h-1/2 w-1/2" /><span className="max-w-full text-center text-[11px] font-black leading-[1.05] text-cyan-100 sm:text-xs">{landmark.label}</span></span> : null}
                 </button>
               );
             })}

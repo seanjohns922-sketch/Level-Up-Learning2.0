@@ -21,5 +21,10 @@ check(/const many = p\.groups > 6;\s+const ring = many \? \(p\.each > 6 \? 96 : 
 const session = read("app/session/page.tsx");
 check(!/>\s*Prompt\s*<\/div>/.test(session), "Session quiz questions must not carry a \"Prompt\" label");
 
+// Level 3 Starpath Week 7 quiz map (LATER-079): place names were 7-9 px and a placed landmark made its row taller.
+const mapCard = read("components/starpath/StarpathMapCreateCard.tsx");
+check(/gridTemplateRows: `repeat\(\$\{task\.rows\}, minmax\(0, 1fr\)\)`/.test(mapCard) && /text-\[11px\] font-black leading-\[1\.05\] text-cyan-100 sm:text-xs/.test(mapCard) && !/text-\[7px\]/.test(mapCard),
+  "Map landmarks must keep equal rows and readable (11-12 px) names");
+
 for (const [ok, message] of checks) assert.ok(ok, message);
 console.log(`PASS iPad height guards: ${checks.length} shared layout rules keep Check, Next and whole pictures on an 820-pixel screen.`);
