@@ -151,7 +151,7 @@ impact(17.9, .5);
 
 /* ===== 4. The realms, locked and waiting 24\u201331 ===== */
 scene("L-tour", 24, 31.2, .7, .6);
-REALMS.forEach(([, , , img]) => {
+REALMS.forEach(([, name, , img]) => {
   const it = document.createElement("div"); it.className = "tour-item";
   it.innerHTML = `<div class="card" style="background-image:url(${img})"><div class="art"></div></div><b>${name}</b>`;
   $("strip").appendChild(it);
