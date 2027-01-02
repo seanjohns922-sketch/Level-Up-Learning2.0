@@ -224,6 +224,9 @@ for (const level of [3, 4, 5, 6] as const) for (let week = 1; week <= 5; week +=
     const shown = task.options.join(numbered.length ? " | " : ", ");
     if (read !== shown) failures.push(`Level ${level} Week ${week} reads the choices as "${read}" but shows "${shown}": ${task.prompt}`);
     if (!numbered.length && task.options.some((option) => option.includes(","))) failures.push(`Level ${level} Week ${week} runs list choices together when read aloud: ${task.prompt}`);
+    // LATER-121: choices that are all counts of one thing read smallest to largest.
+    const counts = task.options.map((option) => /^(\d+)( [a-z]+)?$/.exec(option));
+    if (counts.every(Boolean) && new Set(counts.map((match) => match![2] ?? "")).size === 1 && counts.some((match, i) => i > 0 && Number(match![1]) < Number(counts[i - 1]![1]))) failures.push(`Level ${level} Week ${week} shows count choices out of order (${task.options.join(", ")}): ${task.prompt}`);
   }
 }
 
