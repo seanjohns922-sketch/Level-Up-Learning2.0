@@ -336,6 +336,14 @@ try {
     await h.click(root().querySelector('[aria-label="Jug B"]'));
     await h.click(button('Check answer'));
     assert.deepEqual(heard, ['crayon', 'Jug B', null], 'tapped words: a choice\'s words (no emoji), a picture\'s label, and nothing for Check');
+    // A keyboard user cannot nudge a locked card's picture (a ruler slides on the arrow keys; LATER-093).
+    const nudges = [];
+    function Ruler() {
+      return React.createElement(QuizAnswerLock, {locked: true}, React.createElement('svg', null, React.createElement('g', {tabIndex: 0, id: 'ruler', onKeyDown: (event) => nudges.push(event.key)})));
+    }
+    await h.render(Ruler, {});
+    await h.act(async () => root().querySelector('#ruler').dispatchEvent(new win.KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true, cancelable: true})));
+    assert.deepEqual(nudges, [], 'locked card: an arrow key does not reach its picture');
     const css = fs.readFileSync('app/globals.css', 'utf8');
     const rule = css.match(/\[data-quiz-answer-locked\] \[data-quiz-picked="true"\] \{([^}]*)\}/)?.[1] ?? '';
     assert.match(rule, /outline: 4px solid #1e1b4b/, 'chosen mark: the outline is plain ink');
