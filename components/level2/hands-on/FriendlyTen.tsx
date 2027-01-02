@@ -16,7 +16,8 @@ export default function FriendlyTen({ a, b, fill, onReady }: { a: number; b: num
   const cells: CounterPart[] = [...Array<CounterPart>(start).fill("a"), ...Array<CounterPart>(moved).fill("b")];
   return (
     <div className="flex flex-col gap-3">
-      <TenFrameBuilder cells={cells} parts={["b"]} capacity={10} max={10} onAdd={() => setMoved(Math.min(fill, moved + 1))} onRemove={(index) => { if (index >= start) setMoved(moved - 1); }} />
+      {/* The sum line below names every number, so the frame shows no unlabelled count ("5", then "10"). */}
+      <TenFrameBuilder cells={cells} parts={["b"]} capacity={10} max={10} showTotal={false} onAdd={() => setMoved(Math.min(fill, moved + 1))} onRemove={(index) => { if (index >= start) setMoved(moved - 1); }} />
       <div aria-live="polite" className="flex flex-wrap items-center justify-center gap-x-3 rounded-xl bg-[#f0fbf8] px-4 py-2.5 text-center">
         <span className="font-[family-name:var(--font-display)] text-[24px] font-black text-[#0f2f2a]">
           {a} + <span className="text-[#ea580c]">{moved}</span> = {a + moved}

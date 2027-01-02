@@ -323,7 +323,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const answer = total - known;
       return index < 3
         ? typed(questionId, lesson, `${total} game pieces include ${known} blue pieces. How many are another colour?`, answer)
-        : choice(questionId, lesson, `${total} game pieces include ${known} blue pieces and ${answer} another colour. Which inverse fact checks the missing part?`, `${known} + ${answer} = ${total}`, [`${total} + ${known} = ${answer}`, `${known} - ${answer} = ${total}`, `${total} - ${answer} = ${answer}`]);
+        : choice(questionId, lesson, `${total} game pieces include ${known} blue pieces and ${answer} of another colour. Which inverse fact checks the missing part?`, `${known} + ${answer} = ${total}`, [`${total} + ${known} = ${answer}`, `${known} - ${answer} = ${total}`, `${total} - ${answer} = ${answer}`]);
     }
 
     if (week === 8 && lesson === 1) {

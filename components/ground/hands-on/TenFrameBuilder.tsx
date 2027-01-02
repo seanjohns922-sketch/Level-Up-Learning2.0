@@ -79,11 +79,12 @@ export default function TenFrameBuilder({ cells, parts, capacity, max, showTotal
           ))}
         </div>
       </div>
-      <div aria-live="polite" className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-[#f0fbf8] px-4 py-2 font-[family-name:var(--font-display)] text-[28px] font-black text-[#0f2f2a]">
+      {/* One kind of counter with no total (Level 2's friendly ten writes its own sum) leaves no empty box. */}
+      {split || showTotal ? <div aria-live="polite" className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-[#f0fbf8] px-4 py-2 font-[family-name:var(--font-display)] text-[28px] font-black text-[#0f2f2a]">
         {split
           ? <span><span className={PART_STYLE.a.text}>{counts[0]}</span> and <span className={PART_STYLE.b.text}>{counts[1]}</span>{showTotal ? ` make ${cells.length}` : null}</span>
-          : showTotal ? <span>{cells.length}</span> : null}
-      </div>
+          : <span>{cells.length}</span>}
+      </div> : null}
     </div>
   );
 }

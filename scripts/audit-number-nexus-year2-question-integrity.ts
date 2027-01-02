@@ -161,5 +161,10 @@ console.log(`${handsOnChecked} hands-on division and count-up change questions a
   assert(!/rows of \$\{questionData\.columns\}/.test(arrays), "A repeated-addition array must not caption \"rows of\" (it names the sentence).");
   const takeAway = readFileSync(new URL("../components/level2/hands-on/JoinBlocks.tsx", import.meta.url), "utf8");
   assert(takeAway.includes('{ready ? "What is left?" : `Left: ${blocksLabel(blocks) || "nothing"}`}'), "The take-away board must stop naming what is left once the blocks are taken.");
+  // LATER-112: the friendly ten shows no unlabelled count under its frame; its sum line names every number.
+  const friendly = readFileSync(new URL("../components/level2/hands-on/FriendlyTen.tsx", import.meta.url), "utf8");
+  assert(/<TenFrameBuilder[^>]*showTotal=\{false\}/.test(friendly), "The friendly ten must not show a lone count under the frame.");
+  const quiz = readFileSync(new URL("../data/quizzes/year2NumberNexus.ts", import.meta.url), "utf8");
+  assert(!/\d+\} another colour/.test(quiz), "Write \"12 of another colour\", not \"12 another colour\".");
   console.log("Level 2 lesson screens: no caption names the repeated-addition sentence or what is left.");
 }
