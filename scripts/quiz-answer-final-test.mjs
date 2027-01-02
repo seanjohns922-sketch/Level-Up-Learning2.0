@@ -237,6 +237,16 @@ try {
     assert.equal(state.results.q1?.response, 'feather in Kilograms, bike in Kilograms', 'unit sort: the whole sort is recorded once');
     assert.ok(locked(), 'unit sort: the card locks once the sort is recorded');
 
+    // A Level 2 mass order keeps the child's order on the podium once it is recorded (it used to empty).
+    const {MeasurelandsMassMeasureCard} = h.load('components/measurelands/MeasurelandsMassMeasureCard.tsx');
+    const massItem = (id, cubes) => ({id, label: id, cubes, imageSrc: ''});
+    const level2Order = {kind: 'massMeasure', scene: 'order', prompt: 'Order them: lightest to heaviest.', items: [massItem('apple', 4), massItem('book', 9), massItem('cup', 2)], orderedIds: ['cup', 'apple', 'book']};
+    state = await handsOnCard(MeasurelandsMassMeasureCard, level2Order, 2);
+    for (const id of ['book', 'cup', 'apple']) await enter(byLabel(`Put ${id} on the podium`));
+    await h.flushTimers();
+    assert.equal(state.results.q1?.correct, false, 'Level 2 mass order: the order is recorded');
+    assert.equal(root().querySelector('[data-order-podium]')?.getAttribute('data-order-podium'), '3', 'Level 2 mass order: the podium keeps the order given');
+
     // Level 4 area order and angle order (Week 5 and Week 7 quizzes) take the whole order the same way.
     const {MeasurelandsAreaCard} = h.load('components/measurelands/MeasurelandsAreaCard.tsx');
     const {MeasurelandsAngleCard} = h.load('components/measurelands/MeasurelandsAngleCard.tsx');

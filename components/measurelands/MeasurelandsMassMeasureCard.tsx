@@ -5,7 +5,7 @@ import { Compass, Check, Scale } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { useEarlyHandsOn, useLessonLevel, useLevel1Look, useLevel1Pick } from "@/lib/level1-look";
-import { useKeptQuizWork, useLevel2ScreenFit, useLevelOneQuiz } from "@/lib/quiz-picks";
+import { useKeptQuizWork, useLevel2ScreenFit, useQuizPicks } from "@/lib/quiz-picks";
 import { savedOrder } from "@/lib/sort-placement";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
@@ -368,8 +368,9 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTa
   const items = task.items ?? [];
   const showCount = !assessmentMode;
   const expected = task.orderedIds ?? [];
-  // A Level 1 weekly quiz keeps the child's order on the podium once it is recorded, and after Back or Next.
-  const keep = useLevelOneQuiz();
+  // A weekly quiz keeps the child's order on the podium once it is recorded, and after Back or Next (Level 2
+  // emptied it after the last pick, so the child could not see the order given).
+  const keep = useQuizPicks();
   const [picked, setPicked] = useKeptQuizWork(keep, savedOrder, []);
   const [locked, setLocked] = useState(() => keep && expected.length > 0 && picked.length === expected.length);
   const handsOn = useEarlyHandsOn();

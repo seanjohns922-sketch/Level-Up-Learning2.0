@@ -6,7 +6,7 @@ import { Volume2, School, House, Sunrise, Sun, Sunset, Moon, Star, CalendarDays,
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
-import { useGroundQuiz, useKeptQuizWork } from "@/lib/quiz-picks";
+import { useKeptQuizWork, useQuizPicks } from "@/lib/quiz-picks";
 import { savedOrder } from "@/lib/sort-placement";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { measureObjectWords } from "@/lib/practice-task-answer";
@@ -650,8 +650,8 @@ function OrderScene({
             : ["Smallest Capacity", "Next", "Next", "Largest Capacity"]
           : orderedIds.map((_, i) => `#${i + 1}`);
 
-  // A Ground weekly quiz keeps the child's order in its slots after Back or Next.
-  const keep = useGroundQuiz();
+  // A weekly quiz keeps the child's order in its slots once it is recorded, and after Back or Next.
+  const keep = useQuizPicks();
   const [placed, setPlaced] = useKeptQuizWork(keep, savedOrder, []);
   const [locked, setLocked] = useState(() => keep && slotCount > 0 && placed.length === slotCount);
   const [shake, setShake] = useState(false);

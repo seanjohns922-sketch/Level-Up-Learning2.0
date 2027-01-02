@@ -1,7 +1,7 @@
 "use client";
 
 import { useEarlyHandsOn, useLessonLevel, useLevel1Look } from "@/lib/level1-look";
-import { savedPick, useKeptQuizWork, useLevelOneQuiz, useQuizPicks } from "@/lib/quiz-picks";
+import { savedPick, useKeptQuizWork, useQuizPicks } from "@/lib/quiz-picks";
 import { savedOrder } from "@/lib/sort-placement";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -604,8 +604,9 @@ function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: Measur
   const unitPx = commonPathUnit(task.paths ?? []);
   const paths = task.paths ?? [];
   const expected = task.correctOrderIds ?? [];
-  // A Level 1 weekly quiz keeps the child's order on the podium once it is recorded, and after Back or Next.
-  const keep = useLevelOneQuiz();
+  // A weekly quiz keeps the child's order on the podium once it is recorded, and after Back or Next (Level 2
+  // emptied it after the last pick, so the child could not see the order given).
+  const keep = useQuizPicks();
   const [selectedIds, setSelectedIds] = useKeptQuizWork(keep, savedOrder, []);
   const [locked, setLocked] = useState(() => keep && expected.length > 0 && selectedIds.length === expected.length);
   const handsOn = useEarlyHandsOn();
