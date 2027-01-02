@@ -510,12 +510,24 @@ for (let round = 0; round < 24; round += 1) {
   const skip = readFileSync("components/activities/SkipCount.tsx", "utf8");
   const sort = readFileSync("components/activities/OddEvenSort.tsx", "utf8");
   const sides: Array<[boolean, string]> = [
-    [/outlineFractionBoxes=\{isLevelSixNumber\}\s+sideBySide=\{isLevelFourNumber\}/.test(engine), "Level 4 Number Nexus lessons (only) must ask for the side-by-side cards"],
+    [/realmId=\{realmId\}\s+sideBySide=\{isLevelFourNumber\}/.test(engine), "Level 4 Number Nexus lessons (only) must ask for the side-by-side cards"],
     [/className=\{sideBySide \? "mt-5 grid items-start gap-4 md:grid-cols-2" : "contents"\}/.test(skip), "The Level 4 algorithm builder must set its instruction choices beside its instructions"],
     [/md:grid-cols-\[minmax\(0,1\.1fr\)_minmax\(0,1fr\)\]/.test(skip) && /\{algorithmOutputCorrect \? \(\s+<div className="grid gap-3">/.test(skip), "The Week 11 algorithm card must put its pattern question beside the steps once output 4 is right"],
     [/className=\{sideBySide \? "mt-6 grid items-start gap-4 md:grid-cols-2" : "contents"\}/.test(sort), "The Level 4 odd/even sort must set \"Choose the rule\" beside the hoops"],
   ];
   for (const [ok, message] of sides) assert(ok, message);
+}
+
+// Fraction boxes (LATER-105): empty fraction and mixed-number boxes were nearly invisible outside Level 6, where the
+// outline was switched on. Every level outlines an empty box, and a filled box keeps the same border width.
+{
+  const typed = readFileSync("components/activities/TypedResponseActivity.tsx", "utf8");
+  assert(!/outlineFractionBoxes/.test(typed), "Fraction box outlines must not be switched on for one level only");
+  assert(/const fractionBoxBorder = \(value: string\) =>\s+value \? "rounded-lg border-2 border-transparent bg-transparent" : "rounded-lg border-2 border-slate-400 bg-slate-50";/.test(typed),
+    "Every empty fraction box must have an outline, and a filled one the same border width");
+  // LATER-102: the "Your number" row appeared on the first keystroke, so the boxes jumped and the page shrank.
+  assert(/\{\/\* Shown from the start[^*]*\*\/\}\s+<div className="mt-3 flex min-h-\[3\.5rem\][^"]*">\s+Your number:/.test(typed),
+    "The fraction box's \"Your number\" row must be there before the first keystroke, tall enough for the fraction");
 }
 
 // Measurelands (round 4): tall pictures kept Next Question below a 1180 x 820 screen in Level 4 lessons and

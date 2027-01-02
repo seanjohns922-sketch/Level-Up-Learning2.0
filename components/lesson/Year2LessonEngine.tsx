@@ -1838,7 +1838,6 @@ export function Year2LessonEngine({
                     onCorrect={handleCorrect}
                     onWrong={handleWrong}
                     realmId={realmId}
-                    outlineFractionBoxes={isLevelSixNumber}
                     sideBySide={isLevelFourNumber}
                   />}
                 </fieldset>

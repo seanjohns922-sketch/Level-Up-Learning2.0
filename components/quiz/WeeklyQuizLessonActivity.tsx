@@ -44,7 +44,6 @@ export default function WeeklyQuizLessonActivity({
           prompt={prompt}
           questionData={questionData}
           renderMode="quiz"
-          outlineFractionBoxes={level === 6}
           onCorrect={(response) => record({ correct: true, response })}
           // An empty answer (a Level 7 box being edited before its first check) is not an answer.
           onWrong={(response) => {

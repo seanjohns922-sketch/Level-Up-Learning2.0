@@ -1730,7 +1730,6 @@ export default function TypedResponseActivity({
   renderMode = "lesson",
   realmId,
   assessmentMode = false,
-  outlineFractionBoxes = false,
 }: {
   questionData: TypedResponseQuestion;
   onCorrect?: (response?: string) => void;
@@ -1739,8 +1738,6 @@ export default function TypedResponseActivity({
   renderMode?: "lesson" | "quiz";
   realmId?: string;
   assessmentMode?: boolean;
-  /** Level 6: each empty fraction box gets an outline and a light fill, so a child can see where to type. */
-  outlineFractionBoxes?: boolean;
 }) {
   const isPattern = realmId === "pattern";
   // A Level 5 Pattern Peaks array is headed "Array" (PP5-26); "Grouped set model" names a different model.
@@ -1844,13 +1841,10 @@ export default function TypedResponseActivity({
   const [fractionNumeratorInput, setFractionNumeratorInput] = useState("");
   const [fractionDenominatorInput, setFractionDenominatorInput] = useState("");
   const [fractionFormMessage, setFractionFormMessage] = useState("");
-  // Level 6 outlines each empty fraction box so a child can see where to type. Other levels keep their checked look.
+  // Each empty fraction box has an outline and a light fill, so a child can see where to type; a filled box drops the
+  // outline but keeps its (transparent) border, so typing never moves the layout.
   const fractionBoxBorder = (value: string) =>
-    !outlineFractionBoxes
-      ? "border-0 bg-transparent"
-      : value
-        ? "rounded-lg border-2 border-transparent bg-transparent"
-        : "rounded-lg border-2 border-slate-400 bg-slate-50";
+    value ? "rounded-lg border-2 border-transparent bg-transparent" : "rounded-lg border-2 border-slate-400 bg-slate-50";
   const [conversionDecimalInput, setConversionDecimalInput] = useState("");
   const [conversionPercentInput, setConversionPercentInput] = useState("");
   const [percentMethodStep, setPercentMethodStep] = useState(0);
@@ -4042,23 +4036,22 @@ export default function TypedResponseActivity({
                             ? "Type the numerator for the equivalent fraction. The denominator stays fixed."
                             : "Type one fraction."}
                 </div>
-                {fractionWholeInput || fractionNumeratorInput || fractionDenominatorInput || (usesFixedDenominator && questionData.fixedDenominator) ? (
-                  <div className="mt-3 rounded-2xl bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700">
-                    Your number:{" "}
-                    {isFlexibleFractionInput && fractionWholeInput && !fractionNumeratorInput && !fractionDenominatorInput ? (
-                      <span>{fractionWholeInput}</span>
-                    ) : fractionNumeratorInput && (fractionDenominatorInput || questionData.fixedDenominator) ? (
-                      <Fraction
-                        whole={fractionWholeInput || undefined}
-                        numerator={fractionNumeratorInput}
-                        denominator={fractionDenominatorInput || String(questionData.fixedDenominator)}
-                        size="md"
-                      />
-                    ) : (
-                      <span className="text-slate-400">complete the fraction</span>
-                    )}
-                  </div>
-                ) : null}
+                {/* Shown from the start, tall enough for the finished fraction, so the first keystroke never moves the layout. */}
+                <div className="mt-3 flex min-h-[3.5rem] items-center gap-1 rounded-2xl bg-slate-50 px-3 py-1 text-sm font-semibold text-slate-700">
+                  Your number:{" "}
+                  {isFlexibleFractionInput && fractionWholeInput && !fractionNumeratorInput && !fractionDenominatorInput ? (
+                    <span>{fractionWholeInput}</span>
+                  ) : fractionNumeratorInput && (fractionDenominatorInput || questionData.fixedDenominator) ? (
+                    <Fraction
+                      whole={fractionWholeInput || undefined}
+                      numerator={fractionNumeratorInput}
+                      denominator={fractionDenominatorInput || String(questionData.fixedDenominator)}
+                      size="md"
+                    />
+                  ) : (
+                    <span className="text-slate-400">complete the fraction</span>
+                  )}
+                </div>
                 {fractionFormMessage ? (
                   <p role="status" className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
                     {fractionFormMessage}

@@ -71,8 +71,6 @@ type LessonRendererProps = {
   onWrong?: (studentAnswer?: string, step?: WrongStep) => void;
   renderMode?: "lesson" | "quiz";
   realmId?: string;
-  /** Level 6 outlines each empty fraction box (TypedResponseActivity). */
-  outlineFractionBoxes?: boolean;
   /**
    * Level 4 Number Nexus lessons: the algorithm builder and the odd/even sort set their choices beside
    * what they fill, so every choice and the test button stay on a 1180 x 820 screen.
@@ -280,7 +278,6 @@ function LessonRendererInner({
   onWrong,
   renderMode = "lesson",
   realmId,
-  outlineFractionBoxes,
   sideBySide = false,
 }: LessonRendererProps) {
   const safeQuestion = isLessonQuestionSafe(activity, questionData)
@@ -633,7 +630,6 @@ function LessonRendererInner({
             onWrong={onWrong}
             renderMode={renderMode}
             realmId={realmId}
-            outlineFractionBoxes={outlineFractionBoxes}
           />
         );
       }
@@ -674,7 +670,6 @@ function LessonRendererInner({
           onWrong={onWrong}
           renderMode={renderMode}
           realmId={realmId}
-          outlineFractionBoxes={outlineFractionBoxes}
         />
       );
     }
