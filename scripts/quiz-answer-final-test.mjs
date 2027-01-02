@@ -316,6 +316,33 @@ try {
     assert.doesNotMatch(rule, /green|red|#(?:16a34a|dc2626|22c55e|ef4444)/i, 'chosen mark: never right or wrong colours');
     passed++;
   }
+  // 4d. A Measurelands typed box shows as done once its answer is checked, right or wrong: the box keeps what
+  //     was typed and neither it nor Check can be used again (LATER-060; a retyped right answer after a wrong
+  //     one used to do nothing while the box looked live). A new question in the same box opens it again.
+  {
+    const {MeasureTypedNumber} = h.load('components/measurelands/MeasureTypedNumber.tsx');
+    const marks = [];
+    let askNext = () => {};
+    function Box() {
+      const [question, setQuestion] = React.useState({label: 'How long is the leaf?', answer: 7});
+      askNext = () => setQuestion({label: 'How long is the pond?', answer: 12});
+      return React.createElement(MeasureTypedNumber, {label: question.label, unit: 'cm', answer: question.answer, onCorrect: (r) => marks.push(`right ${r}`), onWrong: (r) => marks.push(`wrong ${r}`)});
+    }
+    await h.render(Box, {});
+    const box = () => root().querySelector('input');
+    const check = () => [...root().querySelectorAll('button')].find((b) => b.textContent.trim() === 'Check');
+    await type(box(), '6'); await h.click(check());
+    assert.deepEqual(marks, ['wrong 6 cm'], 'typed box: the wrong answer is reported once');
+    assert.ok(box().disabled && check().disabled, 'typed box: after a wrong answer the box and Check show as done');
+    assert.equal(box().value, '6', 'typed box: the box keeps what was typed');
+    assert.equal(root().querySelector('[data-typed-answer]').getAttribute('data-typed-answer'), 'done');
+    await h.render(Box, {});
+    await type(box(), '7'); await h.click(check());
+    assert.ok(box().disabled && check().disabled, 'typed box: after a right answer the box and Check show as done');
+    await h.act(async () => askNext());
+    assert.ok(!box().disabled, 'typed box: a new question in the same box opens it again');
+    passed++;
+  }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.
   {
     const marks = [];

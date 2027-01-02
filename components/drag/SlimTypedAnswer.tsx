@@ -30,6 +30,7 @@ export function SlimTypedAnswer({
   placeholder = "Type it",
   someBlank = false,
   allowSlash = false,
+  done = false,
   onSubmit,
 }: {
   tone: SlimTone;
@@ -44,12 +45,15 @@ export function SlimTypedAnswer({
   someBlank?: boolean;
   /** The box keeps a "/" so a mixed number can be typed ("12 1/2"). */
   allowSlash?: boolean;
+  /** The answer is in: the boxes keep what was typed, and neither they nor Check can be used again. */
+  done?: boolean;
   onSubmit: (typed: string[]) => void;
 }) {
   const [values, setValues] = useState<string[]>(() => units.map(() => ""));
   const filled = someBlank ? values.some((value) => value.trim()) : values.every((value) => value.trim());
+  const open = ready && !done;
   const submit = () => {
-    if (ready && filled) onSubmit(values.map((value) => value.trim()));
+    if (open && filled) onSubmit(values.map((value) => value.trim()));
   };
   const t = TONES[tone];
   // An area box keeps a typed "²" and has room for "17 1/2 square cm"; every other box is as before.
@@ -57,7 +61,7 @@ export function SlimTypedAnswer({
   // Level 6 labels keep their case: capitals would turn "mL" into "ML" (megalitres) and "t" into "T".
   const labelCase = useLessonLevel() === 6 ? "tracking-[0.04em]" : "uppercase tracking-[0.12em]";
   return (
-    <div className={`flex flex-col gap-2 ${t.card} px-4 py-3 shadow-sm transition-opacity ${ready ? "" : "opacity-60"}`} data-typed-answer={ready ? "ready" : "waiting"}>
+    <div className={`flex flex-col gap-2 ${t.card} px-4 py-3 shadow-sm transition-opacity ${ready ? "" : "opacity-60"}`} data-typed-answer={done ? "done" : ready ? "ready" : "waiting"}>
       <div className="flex items-start gap-2">
         <span className={`flex-1 text-[13px] font-black ${labelCase} ${t.label}`}>{label}</span>
         <ReadAloudBtn text={label} size="sm" className="shrink-0" />
@@ -73,7 +77,7 @@ export function SlimTypedAnswer({
               aria-label={unit ? `${label} (${unit})` : label}
               placeholder={placeholder}
               value={values[index]}
-              disabled={!ready}
+              disabled={!open}
               maxLength={squareUnit ? 20 : 12}
               onChange={(event) => {
                 const next = typedBoxText(event.target.value, { allowSlash, squareUnit });
@@ -89,12 +93,12 @@ export function SlimTypedAnswer({
       <button
         type="button"
         onClick={submit}
-        disabled={!ready || !filled}
+        disabled={!open || !filled}
         className={`min-h-[48px] rounded-[12px] px-5 text-[18px] font-black text-white shadow-sm transition active:scale-[0.98] disabled:opacity-45 ${t.button}`}
       >
         Check
       </button>
-      {!ready && waitingNote ? <p className={`m-0 text-[14px] font-bold leading-snug ${t.note}`}>{waitingNote}</p> : null}
+      {!ready && !done && waitingNote ? <p className={`m-0 text-[14px] font-bold leading-snug ${t.note}`}>{waitingNote}</p> : null}
     </div>
   );
 }

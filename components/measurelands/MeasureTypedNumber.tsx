@@ -6,6 +6,16 @@ import { useLessonLevel } from "@/lib/level1-look";
 import { halvesAsDecimal, typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 
 /**
+ * Once an answer is checked, right or wrong, the box and Check show as done: the card has taken its answer
+ * and Next Question is the way on (a lesson gives no second go, and a test or quiz draws the card afresh to
+ * change it). Keyed by the question, so a card that asks a second question in the same box opens again.
+ */
+function useAnswered(question: string) {
+  const [answered, setAnswered] = useState<string | null>(null);
+  return { is: answered === question, mark: () => setAnswered(question) };
+}
+
+/**
  * A measured number typed instead of picked from three (Levels 4-6 "typed, not picked"): "52",
  * "52 m" and "52 metres" are all the answer the choices marked as right; anything else is wrong.
  * The typed text goes to the card as the child's answer, as a tapped choice did; a wrong one carries its
@@ -23,15 +33,14 @@ export function MeasureTypedNumber({ label, unit, answer, ready = true, waitingN
   onCorrect: (response?: string) => void;
   onWrong: (response?: string) => void;
 }) {
-  // Part units: once marked right, the box and Check show as done, so Next Question is the only way on.
-  const [doneRight, setDoneRight] = useState(false);
+  const done = useAnswered(`${label}|${unit}|${answer}`);
   return (
-    <SlimTypedAnswer tone="measure" label={label} units={[unit]} ready={ready && !doneRight} waitingNote={waitingNote} allowSlash={halves}
+    <SlimTypedAnswer tone="measure" label={label} units={[unit]} ready={ready} done={done.is} waitingNote={waitingNote} allowSlash={halves}
       onSubmit={([typed]) => {
-        if (!ready || doneRight) return;
+        if (!ready || done.is) return;
         const text = typed ?? "";
+        done.mark();
         if (!typedQuantityMatches(halves ? halvesAsDecimal(text) : text, answer, unit)) { onWrong(typedQuantityWords(text, unit)); return; }
-        if (halves) setDoneRight(true);
         onCorrect(text);
       }} />
   );
@@ -68,9 +77,12 @@ export function MeasureTypedMixed({ label, units, ratio, answerSmall, onCorrect,
   onCorrect: (response?: string) => void;
   onWrong: (response?: string) => void;
 }) {
+  const done = useAnswered(`${label}|${units.join(" ")}|${answerSmall}`);
   return (
-    <SlimTypedAnswer tone="measure" label={label} units={units} someBlank ready waitingNote=""
+    <SlimTypedAnswer tone="measure" label={label} units={units} someBlank ready done={done.is} waitingNote=""
       onSubmit={(typed) => {
+        if (done.is) return;
+        done.mark();
         // A blank box is none of that unit; anything that is not a number (in the box's own unit) is wrong.
         const amount = (value: string, unit: string) => {
           if (!value.trim()) return 0;
