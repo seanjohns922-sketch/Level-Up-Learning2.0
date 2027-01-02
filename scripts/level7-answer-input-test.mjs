@@ -71,3 +71,10 @@ for(const [unit,spec] of rateCases){
  enter(0,`${Number(spec.expected)+1} ${unit}`);submit();assert.equal(answers.at(-1)[0],false);
 }
 console.log('PASS Level 7 rate units: five contexts show and narrate complete units; typed units accepted with correct values only.');
+// A typed expression shows maths symbols, but a slash between digits stays a fraction (3/4 ÷ 5/6, not 3÷4 ÷ 5÷6).
+{const {mathSymbols}=module.exports;
+ assert.equal(mathSymbols('3/4 / 5/6'),'3/4 ÷ 5/6');
+ assert.equal(mathSymbols('48 / 6'),'48 ÷ 6');
+ assert.equal(mathSymbols('(4+2)/3'),'(4+2)÷3');
+ assert.equal(mathSymbols('15^2 - 14*2'),'15² − 14×2');
+ console.log('PASS typed expressions: maths symbols shown, fractions kept as fractions.');}

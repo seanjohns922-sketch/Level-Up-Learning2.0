@@ -1,6 +1,7 @@
 // The correct answer and the written explanation on a Year 2 lesson engine task (Levels 2 to 8),
 // shared by the lesson card and the audit scripts. Pure: it only reads the question.
 import { level7Answer } from "@/lib/level7-answer";
+import { level7Shown, withMinusSigns } from "@/lib/level7-text";
 import { numberOrderCorrectOrder, type NumberLineQuestion, type Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fmt, numberLineDisplay, roundTo } from "@/lib/number-line-scale";
 
@@ -9,7 +10,9 @@ export const visualCompareAnswer = (question: { answer: string; leftFraction: st
   question.answer === ">" ? question.leftFraction : question.answer === "<" ? question.rightFraction : question.answer;
 
 export function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
-  if(question?.kind==='multiple_choice'){const spec=level7Answer(question);if(spec)return spec.expected;}
+  // A Level 7 answer reads as it was written (true minus signs, "30 304", "168 ÷ 24"), never as the marker's
+  // plain-keyboard copy ("180 - 70 - 45", "30304", "168 / 24"). Level 8 states its own expected answer.
+  if(question?.kind==='multiple_choice'){const spec=level7Answer(question);if(spec)return question.lessonId?.startsWith('y7-')&&typeof question.answer==='string'?withMinusSigns(question.answer):spec.expected;}
   if (!question) return null;
   if (question.kind === "fraction_compare" && question.mode === "visual_compare") return visualCompareAnswer(question);
   if ("correctAnswers" in question && Array.isArray(question.correctAnswers)) {
@@ -138,7 +141,7 @@ export function getQuestionExplanation(question: Year2QuestionData | null, corre
   // A dedicated wrong-answer explanation (e.g. the hidden rule) wins over the
   // helper, which stays the always-visible subtitle.
   if ("explanation" in question && typeof question.explanation === "string" && question.explanation.trim()) {
-    return question.explanation;
+    return level7Shown((question as { lessonId?: unknown }).lessonId, question.explanation);
   }
   if ("helper" in question && typeof question.helper === "string" && question.helper.trim()) {
     return question.helper;

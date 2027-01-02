@@ -7,6 +7,7 @@ import { quizLineLabelled } from "@/lib/number-line-scale";
 import Number7AccessGate from "@/components/lesson/Number7AccessGate";
 import { measurement7Quiz } from "@/data/activities/year7Measurement/questions";
 import { number7Quiz } from "@/data/activities/year7Number/questions";
+import { withMinusSigns } from "@/lib/level7-text";
 import { newLevel7QuizAttempt } from "@/lib/level7-quiz";
 import { cavernWeekHref } from "@/lib/world3d/shattered-realms";
 import { LEVEL7_LIVE, level7LiveHref } from "@/lib/level7-release";
@@ -8226,7 +8227,7 @@ function SessionPage({
     if (isFinalProgramWeek(isMeasurementRealm ? "measurement" : "number", year, week)) return [];
     const questionsPerLesson = WEEKLY_QUIZ_QUESTIONS_PER_LESSON;
     const weekPlan = quizWeekPlan;
-    if(year==='Year 7')return (isMeasurementRealm?measurement7Quiz(Number(week),year7QuizAttempt):number7Quiz(Number(week),year7QuizAttempt)).map(q=>({id:q.id,lessonTag:q.lessonTag,sourceLessonId:q.lessonId,activityType:'multiple_choice' as const,prompt:q.prompt,feedbackCorrect:q.explanation??'Correct.',feedbackIncorrect:q.explanation??'Review this skill and try again.',...({kind:'lessonActivity' as const,activity:{activityType:'multiple_choice' as const,weight:1,config:{}},questionData:q})}));
+    if(year==='Year 7')return (isMeasurementRealm?measurement7Quiz(Number(week),year7QuizAttempt):number7Quiz(Number(week),year7QuizAttempt)).map(q=>({id:q.id,lessonTag:q.lessonTag,sourceLessonId:q.lessonId,activityType:'multiple_choice' as const,prompt:q.prompt,feedbackCorrect:q.explanation?withMinusSigns(q.explanation):'Correct.',feedbackIncorrect:q.explanation?withMinusSigns(q.explanation):'Review this skill and try again.',...({kind:'lessonActivity' as const,activity:{activityType:'multiple_choice' as const,weight:1,config:{}},questionData:q})}));
 
     if (isMeasurementRealm && year === "Year 1" && Number(week) === 1) {
       return buildY1MeasurelandsWeek1WeeklyQuizQuestions(questionsPerLesson);

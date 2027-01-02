@@ -17,7 +17,7 @@ import {level7Answer} from '@/lib/level7-answer';
 import { useEffect, useState, type ReactNode } from "react";
 import type { MultipleChoiceQuestion } from "@/data/activities/year2/lessonEngine";
 import Cave7Visual from "@/components/lesson/cave7/Cave7Visual";
-import { withMinusSigns } from "@/lib/level7-text";
+import { level7Shown } from "@/lib/level7-text";
 import Space7LessonVisual from "@/components/starpath/Space7LessonVisual";
 import Year7MeasurementAssessmentVisual from "@/components/assessment/Year7MeasurementAssessmentVisual";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
@@ -170,13 +170,13 @@ function VisualAnswerLayout({visual,children,even=false,besideWhenNarrow=false}:
 }
 
 /**
- * Level 7 headings write negative numbers with a true minus sign (P(−4, −1), not P(-4, -1)), and Measurelands
+ * Level 7 headings and choices write negative numbers with a true minus sign (P(−4, −1), not P(-4, -1)), and Measurelands
  * keeps a number with its unit ("13 m" never wraps to "13 / m").
  */
 function level7Heading(question: MultipleChoiceQuestion, text: string) {
   const id = "lessonId" in question ? String(question.lessonId) : "";
   if (!/^y7-/.test(id)) return text;
-  const signed = withMinusSigns(text);
+  const signed = level7Shown(id, text);
   return /^y7-measurement-/.test(id) ? signed.replace(/(\d) (?=(?:cm|mm|km|kg|mL|m|g|L)(?:[²³]|\b))/g, "$1\u00a0") : signed;
 }
 
@@ -596,7 +596,7 @@ export default function MultipleChoiceActivity({
               />
               {isCoreHunt && <span data-core-answer-letter aria-hidden="true">{String.fromCharCode(65 + index)}</span>}
               <div className="pr-10">
-                <MathFormattedText text={prefixedOption(option, optionPrefix, optionCents)} fractionSize="md" />
+                <MathFormattedText text={level7Heading(questionData, prefixedOption(option, optionPrefix, optionCents))} fractionSize="md" />
               </div>
             </button>
           );

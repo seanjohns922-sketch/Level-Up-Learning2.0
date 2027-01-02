@@ -3,7 +3,8 @@
 // distinct givens, conventional prime order, tidy numbers and sorter wording.
 import assert from 'node:assert/strict';
 import {loadCave7 as load} from './cave7-loader.mjs';
-const {indefiniteArticle}=load('lib/level7-text.ts');
+const {indefiniteArticle,level7Shown}=load('lib/level7-text.ts');
+const {getQuestionCorrectAnswer,getQuestionExplanation}=load('lib/lesson-answer.ts');
 const {level7Answer,markLevel7Answer}=load('lib/level7-answer.ts');
 const {number7Picture}=load('data/activities/year7Number/pictures.ts');
 const generators={number:load('data/activities/year7Number/questions.ts').number7Question,measurement:load('data/activities/year7Measurement/questions.ts').measurement7Question,space:load('data/activities/year7Space/questions.ts').space7Question,...load('data/activities/cave7/questions.ts').CAVE7_GENERATORS};
@@ -64,3 +65,12 @@ for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({
 }
 for(const family of ['empty expanded-form chart','root bound without squares','unfinished factor tree','spaced large number','distinct HCF/LCM','prime order','stem range claim','frequency claim','quoted mean','mean spend in cents','exact coin frequency','exact spinner frequency','different prices','sorter feedback','sorter boxes','division calculation','variable context','whole predicted count'])assert.ok(counts[family]>0,`No ${family} questions were sampled`);
 console.log(`PASS ${sampled} Level 7 samples: articles, mistaken claims, distinct givens, prime order, tidy means, exact decimals, prices, sorter wording, typed calculations, answer-free Number pictures and spaced large numbers.`,JSON.stringify(counts));
+
+// Children read Level 7 negatives with a true minus sign, and the correct answer as it was written, not the marker's copy.
+assert.equal(level7Shown('y7-space-w7-l1','P(-4, 1) and P(-5, -1)'),'P(−4, 1) and P(−5, −1)');
+assert.equal(level7Shown('y7-w6-l2','-1 < -0.75'),'−1 < −0.75');
+assert.equal(level7Shown('y6-number-w1-l1','-4'),'-4');
+{const q={kind:'multiple_choice',lessonId:'y7-measurement-w9-l1',prompt:'Which calculation gives the third angle?',options:['180 − 70 − 45','180 − 40 − 25','180 + 70 − 45','70 + 45'],answer:'180 − 70 − 45',explanation:'A point at (-2, 3) moves.'};
+ assert.equal(getQuestionCorrectAnswer(q),'180 − 70 − 45');assert.equal(getQuestionExplanation(q,'x'),'A point at (−2, 3) moves.');
+ assert.equal(getQuestionCorrectAnswer({...q,lessonId:'y7-w3-l2',prompt:'Which number is it?',options:['30 304','3 304','303 040','30 340'],answer:'30 304'}),'30 304');
+ console.log('PASS Level 7 shown text: true minus signs, answers as written.');}

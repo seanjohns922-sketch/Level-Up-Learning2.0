@@ -8,8 +8,11 @@ import {getRealmTheme} from '@/lib/useRealmTheme';
 import {markLevel7Answer,scalarAnswer,stripAnswerUnit,level7LooseNumber,level7SimplificationTip,type SimplificationTip,type Level7Answer} from '@/lib/level7-answer';
 /** Keys shown under an expression answer, with the names read to screen-reader users. */
 const MATH_KEYS:[string,string][]=[['×','times'],['÷','divided by'],['+','plus'],['−','minus'],['²','squared'],['³','cubed'],['√','square root'],['(','open bracket'],[')','close bracket']];
-/** Shows typed computer symbols as maths: 15^2 - 14*2 → 15² − 14×2. Marking accepts both forms. */
-export const mathSymbols=(v:string)=>v.replace(/\^2/g,'²').replace(/\^3/g,'³').replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−');
+/**
+ * Shows typed computer symbols as maths: 15^2 - 14*2 → 15² − 14×2, 48 / 6 → 48 ÷ 6. A slash between two digits is a
+ * fraction and stays one (3/4 ÷ 5/6 is not shown back as 3÷4 ÷ 5÷6). Marking accepts every form.
+ */
+export const mathSymbols=(v:string)=>v.replace(/\^2/g,'²').replace(/\^3/g,'³').replace(/\*/g,'×').replace(/(?<!\d)\/|\/(?!\d)/g,'÷').replace(/-/g,'−');
 // Building tasks use their own input; every other answer kind uses the typed boxes below.
 export default function Level7AnswerInput(props:{spec:Level7Answer;onAnswer:(correct:boolean,response:string)=>void;realm?:string;disabled?:boolean;initialValue?:string;onEditing?:()=>void;/** A Level 7 weekly quiz note ('Answer recorded') shown beside Check answer, so it adds no height. */recorded?:ReactNode}){return props.spec.kind==='build'?<Level7BuildInput {...props} realm={props.realm??'space'}/>:props.spec.kind==='place'?<Level7PlaceInput {...props} realm={props.realm??'space'}/>:props.spec.kind==='sorter'?<Level7SorterInput {...props} realm={props.realm??'space'}/>:<Level7TypedInput {...props}/>;}
 function Level7TypedInput({spec,onAnswer,realm='number',disabled=false,initialValue='',onEditing,recorded}:{spec:Level7Answer;onAnswer:(correct:boolean,response:string)=>void;realm?:string;disabled?:boolean;initialValue?:string;onEditing?:()=>void;recorded?:ReactNode}){

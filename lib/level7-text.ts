@@ -23,3 +23,8 @@ export function withArticle(phrase: string, capital = false) {
 export function withMinusSigns(text: string) {
   return text.replace(/(^|[\s(,:[])-(?=\$?\d)/g, "$1−");
 }
+
+/** Text a child reads on a Level 7 task (lesson id "y7-…") takes true minus signs; every other level's text is left as it is. */
+export function level7Shown(lessonId: unknown, text: string) {
+  return typeof lessonId === "string" && lessonId.startsWith("y7-") ? withMinusSigns(text) : text;
+}
