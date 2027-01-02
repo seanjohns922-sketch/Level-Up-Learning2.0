@@ -546,8 +546,9 @@ function level6(week: number, lesson: number, variant: number): QuizTask {
     if (lesson === 1) {
       const answer = `An equal ${total}-part spinner with ${parts(winning)}`;
       const options = [answer, `An equal ${total}-part spinner with ${parts(total - winning === winning ? winning + 1 : total - winning)}`, `An equal ${total + 1}-part spinner with ${parts(winning)}`, "Choose whichever model wins most often"];
-      // It shows the event on the scale, not the tool (the tool would be the answer).
-      const scaleVisual: ChanceVisual = { type: "scale", highlight: percent < 50 ? "unlikely" : percent === 50 ? "even" : "likely", value: decimal };
+      // It shows the event on the scale, not the tool (the tool would be the answer), and no percent marker: turning
+      // the fraction into a percent is work the quiz leaves to the child (LATER-026).
+      const scaleVisual: ChanceVisual = { type: "scale", highlight: percent < 50 ? "unlikely" : percent === 50 ? "even" : "likely" };
       return question({ prompt: `Which simulator models a ${winning}/${total} event?`, answer, options, correct: "A valid simulation keeps the same probabilities for every independent trial.", wrong: "Check the outcomes and the winning share.", visual: scaleVisual }, variant, false);
     }
     if (lesson === 2) {

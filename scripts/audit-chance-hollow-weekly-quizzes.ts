@@ -199,6 +199,12 @@ if (!/chance:\s*\{[\s\S]*?hasWeeklyQuiz:\s*true/.test(registrySource)) {
   failures.push("The realm registry does not advertise Chance Hollow weekly quiz support.");
 }
 
+// Level 6 Week 5 "Which simulator models a w/t event?": the scale shows no percent marker (LATER-026), so turning
+// the fraction into a percent stays the child's work.
+for (const task of (getChanceHollowWeeklyQuizTasks(6, 5) ?? []).slice(0, 5)) {
+  const visual = (task as { visual?: { type?: string; value?: number } }).visual;
+  if (visual?.type === "scale" && visual.value !== undefined) failures.push(`Level 6 Week 5 shows the chance as a percent on the scale: ${(task as { prompt: string }).prompt}`);
+}
 // Level 3 chance words must match the spinner: never exactly half, 8 of 8 is certain, 0 of 8 impossible.
 for (const task of getChanceHollowWeeklyQuizTasks(3, 1) ?? []) {
   if (task.kind !== "chanceQuizQuestion") continue;
