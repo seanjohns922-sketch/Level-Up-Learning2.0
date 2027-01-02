@@ -3,6 +3,7 @@
 import VaultHeader from "@/components/legends/VaultHeader";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { readProgress, type StudentProgress } from "@/data/progress";
@@ -74,13 +75,14 @@ export default function StarpathCollectionPage() {
             WebkitMaskImage: "linear-gradient(180deg, black 0%, black 76%, transparent 100%)",
           }}
         >
-          <img
+          <Image
             src="/images/starpath-home-bg-ground.png"
             alt=""
             aria-hidden="true"
-            width={1920}
-            height={1080}
-            className="h-full w-full object-cover"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
             style={{
               filter: "contrast(1.08) saturate(1.06) brightness(0.88)",
               objectPosition: "center center",

@@ -213,6 +213,7 @@ function StudentQRSection({ student, classCode, className2, schoolName, schoolLo
       </div>
       {qrDataUrl ? (
         <div className="flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the QR code is a data URL drawn in the browser, so there is nothing for next/image to optimise */}
           <img src={qrDataUrl} alt="Student QR Code" className="w-32 h-32 rounded-lg" />
         </div>
       ) : token ? (

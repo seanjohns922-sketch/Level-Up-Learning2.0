@@ -3,6 +3,7 @@
 import VaultHeader from "@/components/legends/VaultHeader";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { readProgress, type StudentProgress } from "@/data/progress";
@@ -60,13 +61,14 @@ export default function NumbotCollectionPage() {
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, hsl(176, 58%, 8%) 0%, hsl(170, 58%, 6%) 46%, hsl(164, 52%, 4%) 100%)" }} />
         <div className="absolute inset-x-0 top-0 h-[500px] overflow-hidden">
-          <img
+          <Image
             src="/images/lesson-hero-number-nexus.jpg"
             alt=""
             aria-hidden="true"
-            width={1920}
-            height={1080}
-            className="h-full w-full object-cover"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
             style={{
               filter: "contrast(1.2) saturate(1.12) brightness(1.08) hue-rotate(-4deg)",
               opacity: 1,

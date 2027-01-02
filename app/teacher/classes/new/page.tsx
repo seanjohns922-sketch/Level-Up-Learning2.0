@@ -296,6 +296,7 @@ export default function NewClassPage() {
               </div>
               {qrDataUrl && (
                 <div className="flex justify-center mb-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the QR code is a data URL drawn in the browser, so there is nothing for next/image to optimise */}
                   <img src={qrDataUrl} alt="QR code to log in to this class" className="rounded-xl w-40 h-40" />
                 </div>
               )}
