@@ -7,6 +7,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsObjectArt } from "@/components/measurelands/MeasurelandsObjectArt";
 import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { orderSoFarWords } from "@/lib/practice-task-answer";
 import { useLessonLevel } from "@/lib/level1-look";
 import { estimateLineUpTask, MEASURELANDS_HANDS_ON_LEVEL, rulerLineUpHint, rulerLineUpTask, rulerStartOffset, settleQuizRuler, settleRuler } from "@/lib/measurelands-level3-hands-on";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, rulerTypedTask } from "@/lib/measurelands-level4-6-hands-on";
@@ -1096,7 +1097,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: 
     const idx = next.length - 1;
     if (target[idx] !== label) {
       setBad(true);
-      onWrong(`${idx === 0 ? "Started with" : "Then"} the ${label}`);
+      onWrong(orderSoFarWords(next));
       setTimeout(() => { setPicked([]); setBad(false); }, 700);
       return;
     }

@@ -8,6 +8,7 @@ import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { orderSoFarWords } from "@/lib/practice-task-answer";
 import { MeasurelandsScale } from "@/components/measurelands/MeasurelandsScale";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import DragPiece from "@/components/drag/DragPiece";
@@ -562,7 +563,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
       return;
     }
     setWrong(label);
-    onWrong(`${label} next`);
+    onWrong(orderSoFarWords([...placed, label]));
     window.setTimeout(() => setWrong(null), 650);
   };
 

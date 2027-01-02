@@ -9,6 +9,7 @@ import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { orderSoFarWords } from "@/lib/practice-task-answer";
 import { UNIT_WORD, durationAmount, toSeconds, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 
 type DurTask = Extract<PracticeTask, { kind: "duration" }>;
@@ -206,7 +207,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: ()
     const item = items.find((i) => i.label === label)!;
     const smallest = remaining.reduce((a, b) => (toSeconds(a.value, a.unit) <= toSeconds(b.value, b.unit) ? a : b));
     if (item.label === smallest.label) { const next = [...tapped, label]; setTapped(next); setWrong(null); if (next.length === items.length) onCorrect(); }
-    else { setWrong(label); onWrong(`${label} next`); window.setTimeout(() => setWrong(null), 600); }
+    else { setWrong(label); onWrong(orderSoFarWords([...tapped, label])); window.setTimeout(() => setWrong(null), 600); }
   };
   return (
     <Shell badge={task.badgeLabel ?? "Order by Duration"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>

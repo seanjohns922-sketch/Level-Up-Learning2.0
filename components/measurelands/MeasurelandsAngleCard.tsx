@@ -4,6 +4,7 @@ import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { orderSoFarWords } from "@/lib/practice-task-answer";
 import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
 import { useQuizPicks } from "@/lib/quiz-picks";
@@ -263,6 +264,11 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
   const quiz = useQuizPicks();
   const level = useLessonLevel();
   const quizOrder = quiz && level === MEASURELANDS_L4_HANDS_ON_LEVEL;
+  // A lettered angle (Level 3) is named by its letter, so two angles of one kind still read apart.
+  const angleName = (id: string) => {
+    const fig = figs.find((f) => f.id === id);
+    return fig?.label ? `angle ${fig.label}` : angleTurnWords(fig?.turn ?? 0);
+  };
   const tap = (id: string) => {
     if (picked.includes(id)) return;
     const next = [...picked, id];
@@ -274,10 +280,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: 
       }
       return;
     }
-    const fig = figs.find((f) => f.id === id);
-    // A lettered angle (Level 3) is named by its letter, so two angles of one kind still read apart.
-    const named = fig?.label ? `angle ${fig.label}` : angleTurnWords(fig?.turn ?? 0);
-    if (target[next.length - 1] !== id) { setBad(true); onWrong(`${next.length === 1 ? "Started with" : "Then"} ${named}`); window.setTimeout(() => { setPicked([]); setBad(false); }, 700); return; }
+    if (target[next.length - 1] !== id) { setBad(true); onWrong(orderSoFarWords(next.map(angleName))); window.setTimeout(() => { setPicked([]); setBad(false); }, 700); return; }
     setPicked(next);
     if (next.length === figs.length) onCorrect();
   };

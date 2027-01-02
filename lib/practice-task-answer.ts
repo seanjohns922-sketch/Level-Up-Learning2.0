@@ -247,6 +247,15 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
   return statisticaChoiceAnswer(task);
 }
 
+/**
+ * A lesson order marked tap by tap, as "Your answer" when a tap is wrong: the order the child had built,
+ * ending with the wrong pick ("Angle B first", "Pencil, then crayon"), never "Then angle A" (LATER-039).
+ */
+export function orderSoFarWords(picks: readonly string[]): string {
+  const words = picks.length === 1 ? `${picks[0]} first` : picks.join(", then ");
+  return capitalised(words);
+}
+
 const SIZE_WORDS: Record<string, readonly [string, string]> = {
   length: ["short", "long"], height: ["short", "tall"], mass: ["light", "heavy"], capacity: ["small", "big"],
 };

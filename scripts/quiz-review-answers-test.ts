@@ -14,7 +14,7 @@ import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/w
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { getLastProgramWeek } from "@/lib/program-weeks";
-import { measureObjectWords, practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
+import { measureObjectWords, orderSoFarWords, practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
 import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-module";
 import { typedQuantityWords } from "@/lib/typed-answers";
 import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
@@ -259,6 +259,12 @@ assert.equal(measureObjectWords([{ id: "a", label: "Robot", compareValue: 6, axi
 assert.equal(measureObjectWords([{ id: "a", label: "Snake", compareValue: 3, axis: "length" }, { id: "b", label: "Snake", compareValue: 6, axis: "length" }, { id: "c", label: "Snake", compareValue: 6, axis: "length" }], "b"), "Long snake", "two the same share a size word");
 assert.equal(practiceTaskReview({ kind: "measurementCompare", scene: "order", prompt: "Put them in order.", objects: vines, orderedIds: ["s", "m", "l"] } as unknown as PracticeTask).correctAnswer, "Short vine, then medium vine, then long vine");
 assert.equal(practiceTaskReview({ kind: "measurePath", scene: "count", prompt: "Count the footsteps.", unitLabel: "footsteps", pathLength: 7, correctAnswer: 7 } as unknown as PracticeTask).correctAnswer, "7 footsteps", "a path is counted in its own units");
+// A lesson order marked tap by tap shows the order the child built (LATER-039), never "Then angle A" or "school day next".
+assert.equal(orderSoFarWords(["angle B"]), "Angle B first");
+assert.equal(orderSoFarWords(["pencil", "crayon"]), "Pencil, then crayon");
+for (const file of fs.readdirSync(path.join(root, "components/measurelands")).filter((name) => name.endsWith(".tsx"))) {
+  assert.doesNotMatch(read(`components/measurelands/${file}`), /onWrong\(`[^`]*(?:Started with|\bThen\b|\bnext)`\)/, `${file} reports a wrong order tap as a fragment ("Then …", "… next").`);
+}
 const drive = getStarpathQuizTasks("level-3", 6)!.find((task) => task.kind === "starpathSteer" && task.mode === "drive")!;
 assert.equal(studentAnswerForReview(drive, "left,forward,forward"), "Turn left, Go forward, Go forward", "A rover drive reads in the card's words.");
 assert.ok(upperItems > 400, `Only ${upperItems} Level 2-6 Starpath quiz items were checked.`);

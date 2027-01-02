@@ -13,6 +13,7 @@ import DragPiece from "@/components/drag/DragPiece";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, pourTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import { typedQuantityMatches, typedQuantityWords } from "@/lib/typed-answers";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { orderSoFarWords } from "@/lib/practice-task-answer";
 import { jugMinorStep } from "@/lib/measuring-scales";
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 
@@ -343,7 +344,8 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
       if (next.length === items.length) onCorrect();
     } else {
       setWrong(label);
-      onWrong(`${item.value} ${item.unit} next`);
+      // The cards show amounts, so the order reads in amounts too: "500 mL, then 1 L".
+      onWrong(orderSoFarWords([...tapped, label].map((picked) => { const it = items.find((c) => c.label === picked)!; return `${it.value} ${it.unit}`; })));
       window.setTimeout(() => setWrong(null), 600);
     }
   };
