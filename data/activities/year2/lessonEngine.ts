@@ -487,6 +487,8 @@ export type NumberLinePlaceQuestion = {
    * stay unlabelled, so placing the fraction is still the child's work, in lessons and quizzes alike.
    */
   labelWholeNumbers?: boolean;
+  /** The wrong-answer sheet's worked line: where the target sits, counted in parts. */
+  explanation?: string;
 };
 
 export type FractionCompareQuestion = {
@@ -1296,6 +1298,7 @@ function year5RemainderMeaning(): MultipleChoiceQuestion {
       answer,
       options: shuffle([answer, `${remainderCount(groups, REMAINDER_GROUPS)}, 1 left over`, remainderCount(groups + 1, REMAINDER_GROUPS), `${remainderCount(groups - 1, REMAINDER_GROUPS)}, ${size} left over`]),
       helper: "The quotient tells how many full groups there are. The remainder tells what is left over.",
+      explanation: `${groups} full groups of ${size} make ${total}, with nothing left over.`,
     };
   }
   const answer = `${remainderCount(groups, REMAINDER_GROUPS)}, ${left} left over`;
@@ -1306,6 +1309,7 @@ function year5RemainderMeaning(): MultipleChoiceQuestion {
     answer,
     options: shuffle([answer, remainderCount(groups + 1, REMAINDER_GROUPS), `${remainderCount(groups, REMAINDER_GROUPS)} exactly`, swapped]),
     helper: "The quotient tells how many full groups there are. The remainder tells what is left over.",
+    explanation: `${groups} full groups of ${size} make ${groups * size}, and ${total} − ${groups * size} = ${left} left over.`,
   };
 }
 
@@ -5523,10 +5527,17 @@ function buildYear4FractionLineQuestion(mode: "place_fraction" | "pick_point"): 
   const marks = Array.from({ length: denominator * maxWhole - 1 }, (_, index) => index + 1).filter((step) => step % denominator !== 0);
   const label = (step: number) => mixedNumeralLabel(Math.floor(step / denominator), step % denominator, denominator);
   const line = { denominator, partitionDenominator: denominator, maxWhole, showPartitions: true, ...(mixed ? { labelWholeNumbers: true } : {}) };
+  // Where the target sits, counted in parts: "1 3/4 is 1 and 3/4 more. Each whole has 4 equal parts, so count 3 parts past 1."
+  const counted = (step: number) => {
+    const whole = Math.floor(step / denominator), parts = step % denominator, plural = parts === 1 ? "part" : "parts";
+    return whole
+      ? `${label(step)} is ${whole} and ${parts}/${denominator} more. Each whole has ${denominator} equal parts, so count ${parts} ${plural} past ${whole}`
+      : `Each whole has ${denominator} equal parts, so count ${parts} ${plural} from 0 to reach ${label(step)}`;
+  };
   if (mode === "place_fraction") {
     const step = pickOne(mixed ? marks.filter((value) => value > denominator) : marks);
     const target = label(step);
-    return { kind: "number_line_place", prompt: `Place ${target} on the number line.`, mode, ...line, targetFraction: target, answer: target };
+    return { kind: "number_line_place", prompt: `Place ${target} on the number line.`, mode, ...line, targetFraction: target, answer: target, explanation: `${counted(step)}.` };
   }
   const steps = shuffle(mixed ? marks.filter((value) => value > denominator) : marks).slice(0, 3).sort((a, b) => a - b);
   const ids = ["A", "B", "C"] as const;
@@ -5541,6 +5552,7 @@ function buildYear4FractionLineQuestion(mode: "place_fraction" | "pick_point"): 
     pointOptions: points,
     answer: target.id,
     showSupportModel: false,
+    explanation: `${counted(steps[points.indexOf(target)]!)}: point ${target.id}.`,
   };
 }
 
@@ -5586,6 +5598,10 @@ function buildYear4TwoStepQuestion(): MixedWordProblemQuestion {
     groupThousands: true,
     operationLabel: "Two-step add/subtract",
     helper: story.addFirst ? "Work through the story in order: add first, then subtract." : "Work through the story in order: subtract first, then add.",
+    // The wrong sheet works both steps with the story's numbers, not the helper again.
+    explanation: story.addFirst
+      ? `Add first: ${comma(start)} + ${comma(add)} = ${comma(start + add)}. Then subtract: ${comma(start + add)} − ${comma(remove)} = ${comma(answer)}.`
+      : `Subtract first: ${comma(start)} − ${comma(remove)} = ${comma(start - remove)}. Then add: ${comma(start - remove)} + ${comma(add)} = ${comma(answer)}.`,
     mode: "two_step_add_sub",
     showStrategyClue: true,
   };
@@ -9943,6 +9959,7 @@ function generateInteractiveQuestion(
         options: uniqueNumberOptions(answer, 8).map(Number),
         operationLabel: "Two-step add/subtract",
         helper: "Work through the story in order: add first, then subtract.",
+        explanation: `Add first: ${start} + ${add} = ${start + add}. Then subtract: ${start + add} − ${remove} = ${answer}.`,
         mode,
         showStrategyClue: true,
       };
@@ -17104,12 +17121,14 @@ function generateGenericQuestion(
 
   if (explicitMode === "pattern_apply_create") {
     const ordinals = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
-    const typed = (prompt: string, answer: number, helper: string, placeholder: string, visual?: TypedResponseQuestion["visual"]): TypedResponseQuestion => ({
+    // Each task carries its worked line, so the wrong sheet shows the working, not the helper again.
+    const typed = (prompt: string, answer: number, helper: string, placeholder: string, explanation: string, visual?: TypedResponseQuestion["visual"]): TypedResponseQuestion => ({
       kind: "typed_response",
       prompt,
       answer: String(answer),
       helper,
       placeholder,
+      explanation,
       ...(visual ? { visual } : {}),
     });
     const builders = [
@@ -17117,18 +17136,18 @@ function generateGenericQuestion(
         const step = randInt(3, 12);
         const terms = arithmeticTerms(step * randInt(1, 6), step, 3);
         // Week 4 Lesson 3 asks children to identify the pattern, so the helper is the method, not the step.
-        return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[2]! + step, "Find the difference between the terms, then add it to the last term.", "Type the next number", {
+        return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[2]! + step, "Find the difference between the terms, then add it to the last term.", "Type the next number", `Each term is ${step} more than the one before: ${terms[2]} + ${step} = ${terms[2]! + step}.`, {
           type: "rule_box",
           title: "Create the Pattern",
           steps: ["Find the constant increase.", "Use the same increase to find the next term."],
         });
       },
-      () => typed("The ones digits of consecutive multiples of 5 alternate between 5 and what digit?", 0, "Write the first few multiples of 5 and look at their ones digits.", "Type the digit"),
+      () => typed("The ones digits of consecutive multiples of 5 alternate between 5 and what digit?", 0, "Write the first few multiples of 5 and look at their ones digits.", "Type the digit", "The multiples of 5 are 5, 10, 15, 20, 25: their ones digits go 5, 0, 5, 0, 5, so the other digit is 0."),
       () => {
         const step = randInt(6, 12);
         const position = randInt(3, 9);
         // The rule box and the helper both start at 0, so following them lands on the multiple, not one jump past it.
-        return typed(`What is the ${ordinals[position]} positive multiple of ${step}?`, step * position, `Start at 0 and make ${position} equal jumps of ${step}.`, "Type the number", {
+        return typed(`What is the ${ordinals[position]} positive multiple of ${step}?`, step * position, `Start at 0 and make ${position} equal jumps of ${step}.`, "Type the number", `${position} jumps of ${step} from 0: ${position} × ${step} = ${step * position}.`, {
           type: "rule_box",
           title: "Build a Pattern",
           steps: ["Start at 0.", `Keep adding ${step}: each jump lands on the next multiple.`],
@@ -17137,7 +17156,7 @@ function generateGenericQuestion(
       () => {
         const step = pickOne([5, 10, 15, 20, 25, 50]);
         const terms = arithmeticTerms(randInt(1, 9) * 10, step, 4);
-        return typed(`How much does this pattern increase each time: ${terms.join(", ")}?`, step, "Compare two consecutive terms.", "Type the increase", {
+        return typed(`How much does this pattern increase each time: ${terms.join(", ")}?`, step, "Compare two consecutive terms.", "Type the increase", `${terms[1]} − ${terms[0]} = ${step}, so the pattern increases by ${step} each time.`, {
           type: "pattern_sequence_strip",
           title: "Number sequence",
           terms: terms.map(String),
@@ -17146,7 +17165,7 @@ function generateGenericQuestion(
       () => {
         const step = randInt(13, 25);
         const terms = arithmeticTerms(step * randInt(1, 4), step, 4);
-        return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[3]! + step, "The terms increase by the same amount each time.", "Type the next number");
+        return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[3]! + step, "The terms increase by the same amount each time.", "Type the next number", `Each term is ${step} more than the one before: ${terms[3]} + ${step} = ${terms[3]! + step}.`);
       },
     ];
     return pickOne(builders)();
@@ -20085,6 +20104,7 @@ function generateGenericQuestion(
     const standardTemplates = [
       {
         prompt: "How many groups are needed if 34 people are put into groups of 5?",
+        explanation: "34 ÷ 5 = 6 r4. The 4 people left over need a group too, so 6 + 1 = 7 groups.",
         answer: "7 groups",
         options: [
           "6 groups, 4 left over",
@@ -20096,6 +20116,7 @@ function generateGenericQuestion(
       },
       {
         prompt: "34 apples are packed into bags of 5. How many full bags, and how many are left over?",
+        explanation: "34 ÷ 5 = 6 r4: 6 full bags of 5 use 30 apples, and 4 are left over.",
         answer: "6 bags, 4 left over",
         options: [
           "6 bags",
@@ -20107,6 +20128,7 @@ function generateGenericQuestion(
       },
       {
         prompt: "How many lollies does each child get when 34 lollies are shared equally between 5 children?",
+        explanation: "34 ÷ 5 = 6 r4. Each child gets 6; the 4 left over cannot be shared out whole.",
         answer: "6 each",
         // Only one choice answers "how many does each child get": "6 each, 4 left over" was true too.
         options: [
@@ -20119,6 +20141,7 @@ function generateGenericQuestion(
       },
       {
         prompt: "How many rows are needed if 47 students are seated in rows of 6?",
+        explanation: "47 ÷ 6 = 7 r5. The 5 students left over need a row too, so 7 + 1 = 8 rows.",
         answer: "8 rows",
         options: [
           "7 rows",
@@ -20130,6 +20153,7 @@ function generateGenericQuestion(
       },
       {
         prompt: "68 oranges are packed into crates of 6. How many full crates, and how many are left over?",
+        explanation: "68 ÷ 6 = 11 r2: 11 full crates of 6 use 66 oranges, and 2 are left over.",
         answer: "11 crates, 2 left over",
         options: [
           "11 crates",
@@ -20140,6 +20164,7 @@ function generateGenericQuestion(
       },
       {
         prompt: "How many stickers does each child get when 91 stickers are shared equally between 4 children?",
+        explanation: "91 ÷ 4 = 22 r3. Each child gets 22; the 3 left over cannot be shared out whole.",
         answer: "22 each",
         options: [
           "22 each",
@@ -20151,26 +20176,31 @@ function generateGenericQuestion(
       // A remainder shared out as a fraction or a decimal (AC9M5N07).
       {
         prompt: "13 pizzas are shared equally between 4 families. How much pizza does each family get?",
+        explanation: "13 ÷ 4 = 3 r1. The 1 pizza left over is shared into quarters, so each family gets 3 1/4 pizzas.",
         answer: "3 1/4 pizzas",
         options: ["3 1/4 pizzas", "3 1/2 pizzas", "4 pizzas", "1/4 pizza"],
       },
       {
         prompt: "$13 is shared equally between 4 friends. How much does each friend get?",
+        explanation: "13 ÷ 4 = 3 r1, so each friend gets $3 and $1 is left over. $1 is 100 cents, and 100 ÷ 4 = 25 cents, so each friend gets $3.25.",
         answer: "$3.25",
         options: ["$3.25", "$3.20", "$3.40", "$4"],
       },
       {
         prompt: "7 metres of ribbon is cut into 2 equal pieces. How long is each piece?",
+        explanation: "7 ÷ 2 = 3 r1. The 1 metre left over is cut in half, so each piece is 3 1/2 m.",
         answer: "3 1/2 m",
         options: ["3 1/2 m", "3 m", "4 m", "3 1/4 m"],
       },
       {
         prompt: "$22 is shared equally between 4 children. How much does each child get?",
+        explanation: "22 ÷ 4 = 5 r2, so each child gets $5 and $2 is left over. $2 is 200 cents, and 200 ÷ 4 = 50 cents, so each child gets $5.50.",
         answer: "$5.50",
         options: ["$5.50", "$5.20", "$6", "$5.40"],
       },
       {
         prompt: "How many teams are needed if 125 players are put into teams of 8?",
+        explanation: "125 ÷ 8 = 15 r5. The 5 players left over need a team too, so 15 + 1 = 16 teams.",
         answer: "16 teams",
         options: [
           "15 teams",
@@ -20181,6 +20211,7 @@ function generateGenericQuestion(
       },
       {
         prompt: "How many boxes are needed for 72 books if each box holds 9 books?",
+        explanation: "72 ÷ 9 = 8 with nothing left over, so exactly 8 boxes are needed.",
         answer: "8 boxes",
         options: [
           "8 boxes",
@@ -20197,6 +20228,7 @@ function generateGenericQuestion(
       options: shuffle([...chosen.options]),
       answer: chosen.answer,
       helper: "Choose the answer that matches the situation.",
+      explanation: chosen.explanation,
       visual: "visual" in chosen ? chosen.visual : undefined,
     };
   }
@@ -21107,6 +21139,7 @@ function generateGenericQuestion(
         acceptedAnswers: [`${shaded * 10}%`],
         // The method, never the answer: one shaded part's percentage would be the answer (ALL-J01).
         helper: "Share 100% equally between all the equal parts, then count the shaded parts.",
+        explanation: `100% ÷ 10 = 10%, so each part is 10%. ${shaded} shaded ${shaded === 1 ? "part is" : "parts are"} ${shaded} × 10% = ${shaded * 10}%.`,
         placeholder: "Type the percentage",
         visual: { type: "decimal_model", model: "tenths_bar", numerator: shaded, denominator: 10 },
       };
@@ -21121,6 +21154,7 @@ function generateGenericQuestion(
         answer: String(count),
         // The method, never one part's size: with the size given, the count is a single division (L5 round 4).
         helper: "Share 100% equally between the parts to find one part, then count how many parts make the percentage.",
+        explanation: `100% ÷ ${parts} = ${each}%, so each part is ${each}%. ${count * each}% ÷ ${each}% = ${count} ${count === 1 ? "part" : "parts"}.`,
         placeholder: "Type the number of parts",
       };
     }
@@ -21130,6 +21164,7 @@ function generateGenericQuestion(
       answer: String(count * each),
       acceptedAnswers: [`${count * each}%`],
       helper: "The whole pizza is 100%. Share 100% equally between all the slices.",
+      explanation: `100% ÷ ${parts} = ${each}%, so each slice is ${each}%. ${count} ${count === 1 ? "slice is" : "slices are"} ${count} × ${each}% = ${count * each}%.`,
       placeholder: "Type the percentage",
     };
   }
