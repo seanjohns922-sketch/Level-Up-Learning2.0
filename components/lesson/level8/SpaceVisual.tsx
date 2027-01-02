@@ -7,11 +7,13 @@ import {
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import CoordinateDiagram from './CoordinateDiagram';
 import type { QuestionDraft } from "@/data/activities/level8/shared";
+import { useSvgIds } from "@/lib/svg-ids";
 export default function SpaceVisual({
   visual,
 }: {
   visual: NonNullable<QuestionDraft["spaceVisual"]>;
 }) {
+  const svg = useSvgIds();
   const polys=visual.polygons??[],many=polys.length>4;
   // Shapes share one scale so a larger shape looks larger, but none is shrunk below 70% of its own fitted size:
   // at a true 1 : 4 scale the small shape is a speck and its labels pile on top of each other.
@@ -20,8 +22,8 @@ export default function SpaceVisual({
   const maxR=Math.max(1,...(visual.circles??[]).map(c=>c.radius));
   return (
     <div className="rounded-2xl p-3 text-slate-900 sm:p-4" style={{background:"#f6f3fb"}}>
-      {visual.circles && <><svg viewBox="0 0 560 280" className="mx-auto w-full max-w-xl" role="img" aria-label="Two circles at the same scale"><defs><linearGradient id="s8c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#9a6cf0"/><stop offset="1" stopColor="#5a2fc2"/></linearGradient></defs>
-        {visual.circles.map((c,i)=><g key={c.label}><circle cx={150+i*260} cy={118} r={c.radius/maxR*104} fill="url(#s8c)" stroke="#3c2a63" strokeWidth={3}/><text x={150+i*260} y={262} textAnchor="middle" fontSize={24} fontWeight={700} fill="#3c2a63">{c.label}</text></g>)}
+      {visual.circles && <><svg viewBox="0 0 560 280" className="mx-auto w-full max-w-xl" role="img" aria-label="Two circles at the same scale"><defs><linearGradient id={svg.id("circle")} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#9a6cf0"/><stop offset="1" stopColor="#5a2fc2"/></linearGradient></defs>
+        {visual.circles.map((c,i)=><g key={c.label}><circle cx={150+i*260} cy={118} r={c.radius/maxR*104} fill={svg.url("circle")} stroke="#3c2a63" strokeWidth={3}/><text x={150+i*260} y={262} textAnchor="middle" fontSize={24} fontWeight={700} fill="#3c2a63">{c.label}</text></g>)}
       </svg><ReadAloudBtn text={visual.circles.map(c=>c.label).join('. ')+'. Two circles of different sizes, drawn at the same scale.'} label="Read diagram"/></>}
       {visual.coordinate && <CoordinateDiagram scene={visual.coordinate}/>}
       {polys.length>0 && (

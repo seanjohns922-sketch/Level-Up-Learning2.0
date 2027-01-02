@@ -4,6 +4,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { Algebra8Visual, GraphLine } from "@/data/activities/level8/algebra-visual";
 import { algebra8VisualSpeech } from "@/data/activities/level8/algebra-visual";
 import { graphAxisTicks, inequalityLineTicks } from "@/lib/number-line-scale";
+import { useSvgIds } from "@/lib/svg-ids";
 
 // Level 8 Algebra diagrams. Each one supports the question without showing its answer.
 const INK = "#3c2a63", MUTED = "#5b5078", GRID = "#ddd6f3", LINES = ["#7c3aed", "#c2410c", "#0f766e"], NEG = "#dc2626";
@@ -156,16 +157,17 @@ function placeLabels(v: Extract<Algebra8Visual, { kind: "graph" }>, f: Frame) {
 }
 
 function Inequality({ v }: { v: Extract<Algebra8Visual, { kind: "inequality" }> }) {
+  const svg = useSvgIds();
   const W = 360, L = 24, R = 336, X = (n: number) => L + ((n - v.min) / (v.max - v.min)) * (R - L), y = 52;
   const { ticks, labelled } = inequalityLineTicks(v), numbered = new Set(labelled);
   const a = v.from ? X(v.from.value) : L - 12, b = v.to ? X(v.to.value) : R + 12, colour = LINES[0];
   const dot = (e: { value: number; closed: boolean }) => <circle cx={X(e.value)} cy={y} r={7} fill={e.closed ? colour : "#fff"} stroke={colour} strokeWidth={3} />;
   return (
     <svg viewBox={`0 0 ${W} 96`} className="mx-auto w-full max-w-lg" role="img" aria-label={algebra8VisualSpeech(v)}>
-      <defs><marker id="a8-arrow" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill={colour} /></marker></defs>
+      <defs><marker id={svg.id("arrow")} viewBox="0 0 10 10" refX="2" refY="5" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill={colour} /></marker></defs>
       <line x1={L - 14} x2={R + 14} y1={y} y2={y} stroke={INK} strokeWidth={2} />
       {ticks.map((n) => <g key={n}><line x1={X(n)} x2={X(n)} y1={y - 7} y2={y + 7} stroke={INK} strokeWidth={1.4} />{numbered.has(n) && <text x={X(n)} y={y + 30} textAnchor="middle" fontSize={20} fill={INK}>{minus(n)}</text>}</g>)}
-      <line x1={a} x2={b} y1={y} y2={y} stroke={colour} strokeWidth={6} markerEnd={v.to ? undefined : "url(#a8-arrow)"} markerStart={v.from ? undefined : "url(#a8-arrow)"} />
+      <line x1={a} x2={b} y1={y} y2={y} stroke={colour} strokeWidth={6} markerEnd={v.to ? undefined : svg.url("arrow")} markerStart={v.from ? undefined : svg.url("arrow")} />
       {v.from && dot(v.from)}
       {v.to && dot(v.to)}
     </svg>

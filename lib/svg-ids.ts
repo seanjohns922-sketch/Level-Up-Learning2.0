@@ -14,3 +14,6 @@ export function useSvgIds() {
     url: (name: string) => `url(#${prefix}-${name})`,
   };
 }
+
+/** The ids of one drawing, handed to a part of it drawn by another component. */
+export type SvgIds = ReturnType<typeof useSvgIds>;

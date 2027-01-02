@@ -8,6 +8,7 @@ import { getTile } from "@/data/activities/starpath/level6/tessellation";
 import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
 import { PATCH_MIN_TILES, patchTask, STARPATH_TESSELLATION_LEVEL } from "@/lib/starpath-level5-6-hands-on";
+import { useSvgIds } from "@/lib/svg-ids";
 
 type Task = Extract<PracticeTask, { kind: "starpathTessellation" }>;
 type P = [number, number];
@@ -78,6 +79,7 @@ function TileShape({ n, faint = false }: { n: Node; faint?: boolean }) {
 }
 
 export default function StarpathTessellationCard({ task, onCorrect, onWrong, weeklyQuiz = false }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void; weeklyQuiz?: boolean }) {
+  const svg = useSvgIds();
   const tile = getTile(task.tileId);
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
@@ -114,8 +116,8 @@ export default function StarpathTessellationCard({ task, onCorrect, onWrong, wee
         <div className="mx-auto grid max-w-3xl items-center gap-4 md:grid-cols-[minmax(0,1fr)_210px]">
           <div className="mx-auto w-fit rounded-2xl border border-cyan-300/25 bg-slate-950 p-2 shadow-[0_16px_40px_-20px_rgba(8,145,178,0.5)]">
             <svg ref={svgRef} viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-[min(24rem,82vw)]" role="img" aria-label={`A patch of ${placed.length} ${tile.name} tiles`} data-drop-target="tess-patch" data-tess-patch={placed.length}>
-              <clipPath id="tessclip"><rect x="0" y="0" width={VW} height={VH} rx="10" /></clipPath>
-              <g clipPath="url(#tessclip)">
+              <clipPath id={svg.id("clip")}><rect x="0" y="0" width={VW} height={VH} rx="10" /></clipPath>
+              <g clipPath={svg.url("clip")}>
                 {/* The dashed places show the whole tiling (and its gaps) before a tile is laid, so a weekly quiz's "will it tessellate?"
                     leaves them out: copies still snap to the nearest place. A rule or reason question keeps them: the pattern is its question. */}
                 {weeklyQuiz && task.mode === "will" ? null : slots.filter((i) => !placed.includes(i)).map((i) => <TileShape key={`o${i}`} n={nodes[i]!} faint />)}
@@ -143,8 +145,8 @@ export default function StarpathTessellationCard({ task, onCorrect, onWrong, wee
       ) : (
       <div className="mx-auto w-fit rounded-2xl border border-cyan-300/25 bg-slate-950 p-2 shadow-[0_16px_40px_-20px_rgba(8,145,178,0.5)]">
         <svg viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-[min(21rem,82vw)]" role="img" aria-label={`${tile.name} tiling`}>
-          <clipPath id="tessclip"><rect x="0" y="0" width={VW} height={VH} rx="10" /></clipPath>
-          <g clipPath="url(#tessclip)">
+          <clipPath id={svg.id("clip")}><rect x="0" y="0" width={VW} height={VH} rx="10" /></clipPath>
+          <g clipPath={svg.url("clip")}>
             {nodes.map((n, i) => n.pts
               ? <polygon key={i} points={ptsStr(n.pts)} fill={n.fill} fillOpacity={0.82} stroke="rgba(11,10,36,0.55)" strokeWidth={1.1} strokeLinejoin="round" />
               : <circle key={i} cx={n.cx} cy={n.cy} r={n.r} fill={n.fill} fillOpacity={0.82} stroke="rgba(11,10,36,0.5)" strokeWidth={1.1} />)}

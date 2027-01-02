@@ -3,18 +3,20 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { Number8Visual } from "@/data/activities/level8/number-visual";
 import { number8VisualSpeech } from "@/data/activities/level8/number-visual";
 import { level8LineTicks } from "@/lib/number-line-scale";
+import { useSvgIds } from "@/lib/svg-ids";
 
 // Level 8 Number diagrams. Each one supports the question without showing its answer.
 const INK = "#3c2a63", MUTED = "#5b5078", ACCENT = "#0f766e", WARM = "#c2410c";
 
 function NumberLine({ v }: { v: Extract<Number8Visual, { kind: "numberline" }> }) {
+  const svg = useSvgIds();
   const W = 360, L = 24, R = 336, span = v.max - v.min, x = (n: number) => L + ((n - v.min) / span) * (R - L);
   const { ticks, labelled } = level8LineTicks(v);
   const numbered = new Set(labelled);
   return (
     <svg viewBox={`0 0 ${W} 112`} className="mx-auto w-full max-w-lg" role="img" aria-label={number8VisualSpeech(v)}>
-      <line x1={L - 14} x2={R + 14} y1={70} y2={70} stroke={INK} strokeWidth={2.5} markerEnd="url(#n8-arrow)" markerStart="url(#n8-arrow)" />
-      <defs><marker id="n8-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill={INK} /></marker></defs>
+      <line x1={L - 14} x2={R + 14} y1={70} y2={70} stroke={INK} strokeWidth={2.5} markerEnd={svg.url("arrow")} markerStart={svg.url("arrow")} />
+      <defs><marker id={svg.id("arrow")} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill={INK} /></marker></defs>
       {v.interval && <rect x={x(v.interval[0])} y={63} width={x(v.interval[1]) - x(v.interval[0])} height={14} rx={4} fill={ACCENT} opacity={0.22} />}
       {ticks.map((n) => (
         <g key={n}>

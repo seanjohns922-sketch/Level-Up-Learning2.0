@@ -5,6 +5,7 @@ import { Check, RotateCcw, RotateCw } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { isSymmetricDesign, transformCell, type SymmetryCell } from "@/data/activities/starpath/level4/symmetry";
+import { useSvgIds } from "@/lib/svg-ids";
 
 type Task = Extract<PracticeTask, { kind: "starpathSymmetry" }>;
 const COLOURS = ["#7c3aed", "#0891b2", "#f59e0b"];
@@ -34,6 +35,7 @@ function MirrorLine({ task }: { task: Task }) {
 // The turn made visible: a pin on the centre and an arc arrow showing how far the
 // pattern spins (a quarter or a half turn), so rotational symmetry is concrete.
 function RotationGuide({ task }: { task: Task }) {
+  const svg = useSvgIds();
   if (task.rotation === undefined) return null;
   const R = 27;
   const half = task.rotation === 180;
@@ -42,11 +44,11 @@ function RotationGuide({ task }: { task: Task }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-0 h-full w-full">
       <defs>
-        <marker id="l4turn-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+        <marker id={svg.id("arrow")} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
           <path d="M0 0 L10 5 L0 10 z" fill="#67e8f9" />
         </marker>
       </defs>
-      <path d={arc} fill="none" stroke="#67e8f9" strokeWidth="2.4" strokeLinecap="round" markerEnd="url(#l4turn-arrow)" style={{ filter: "drop-shadow(0 0 3px #67e8f9)" }} />
+      <path d={arc} fill="none" stroke="#67e8f9" strokeWidth="2.4" strokeLinecap="round" markerEnd={svg.url("arrow")} style={{ filter: "drop-shadow(0 0 3px #67e8f9)" }} />
       <circle cx="50" cy="50" r="3.6" fill="#0b0a24" stroke="#fcd34d" strokeWidth="2" />
     </svg>
   );

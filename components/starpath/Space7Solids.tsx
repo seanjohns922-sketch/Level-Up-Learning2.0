@@ -1,5 +1,6 @@
 // Level 7 Space drawings that the assessment renderer does not cover: a right prism,
 // flat nets made of polygons, and a footprint grid. Drawn to suggest shape, not to measure.
+import { useSvgIds } from "@/lib/svg-ids";
 export type Space7SolidNet = 'squarePyramid' | 'triangularPrism' | 'rectangularPrism' | 'triangularPyramid' | 'pentagonalPrism';
 
 const STROKE = '#67419a', FILL = '#ddd0f6', BACK = '#9b86bd';
@@ -37,6 +38,7 @@ export function PrismNetDrawing({ sides }: { sides: number }) {
 
 /** Flat nets for the pyramids and prisms named in Week 1. */
 export function SolidNetDrawing({ net }: { net: Space7SolidNet }) {
+  const svg = useSvgIds();
   const shapes: [number, number][][] = [];
   if (net === 'squarePyramid') {
     shapes.push([[120, 80], [180, 80], [180, 140], [120, 140]], [[120, 80], [180, 80], [150, 28]], [[180, 80], [180, 140], [232, 110]], [[120, 140], [180, 140], [150, 192]], [[120, 80], [120, 140], [68, 110]]);
@@ -62,10 +64,10 @@ export function SolidNetDrawing({ net }: { net: Space7SolidNet }) {
     <svg viewBox="0 0 300 220" role="img" aria-label="Flat net of a solid">
       {/* Premium net: shaded card faces with a soft shadow; inner edges read as folds, outer edges as cuts. */}
       <defs>
-        <linearGradient id="s7-solid-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d9c8fa" /><stop offset="1" stopColor="#a98be8" /></linearGradient>
-        <filter id="s7-solid-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#2a1a4a" floodOpacity=".25" /></filter>
+        <linearGradient id={svg.id("face")} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d9c8fa" /><stop offset="1" stopColor="#a98be8" /></linearGradient>
+        <filter id={svg.id("shadow")} x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#2a1a4a" floodOpacity=".25" /></filter>
       </defs>
-      <g filter="url(#s7-solid-shadow)">{shapes.map((s, i) => <polygon key={i} points={poly(s)} fill="url(#s7-solid-face)" />)}</g>
+      <g filter={svg.url("shadow")}>{shapes.map((s, i) => <polygon key={i} points={poly(s)} fill={svg.url("face")} />)}</g>
       {shapes.map((s, i) => <polygon key={`f${i}`} points={poly(s)} fill="none" stroke="#fff" strokeWidth="1.6" strokeDasharray="5 4" strokeLinejoin="round" />)}
       {shapes.map((s, i) => <polygon key={`o${i}`} points={poly(s)} fill="none" stroke={STROKE} strokeWidth="1.6" strokeLinejoin="round" opacity=".85" />)}
     </svg>

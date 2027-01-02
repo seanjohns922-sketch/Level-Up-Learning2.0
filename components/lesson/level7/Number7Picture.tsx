@@ -1,6 +1,7 @@
 "use client";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { groupDigits } from "@/lib/display-text";
+import { type SvgIds, useSvgIds } from "@/lib/svg-ids";
 import { number7PictureSpeech, type Number7Material, type Number7Picture as Picture } from "@/data/activities/year7Number/pictures";
 
 // Level 7 Number pictures (approved mockup, 24 Nov 2026): teal for what is given, one orange accent for the unknown.
@@ -14,17 +15,19 @@ function Chip({ x, y, text, size = 16 }: { x: number; y: number; text: string; s
     <text x={x} y={y + size * 0.18} textAnchor="middle" fontSize={size} fill={unknown ? UNKNOWN_INK : INK} {...FONT} fontWeight={unknown ? 800 : 700}>{text}</text></g>;
 }
 
-function Materials() {
+/** The plot materials, as patterns named for the material (timber, grass, tiles) and the path strip. */
+function Materials({ svg }: { svg: SvgIds }) {
   return <defs>
-    <pattern id="n7-timber" width="36" height="12" patternUnits="userSpaceOnUse"><rect width="36" height="12" fill="#d9a86c" /><rect width="36" height="1.2" y="11" fill="#b9864c" /><rect width="1.2" height="12" x="22" fill="#c4935a" /><path d="M2 4h14M24 7h10" stroke="#e7bd86" strokeWidth="1" /></pattern>
-    <pattern id="n7-grass" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#6cc46a" /><path d="M3 11l1-5M7 12l1-6M11 10l1-4" stroke="#3f9c45" strokeWidth="1.2" /></pattern>
-    <pattern id="n7-tiles" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#e6d3bb" /><circle cx="8" cy="10" r="1.6" fill="#c9b293" /><circle cx="27" cy="6" r="1.2" fill="#cdb79a" /><circle cx="33" cy="29" r="1.8" fill="#c4ac8c" /><circle cx="14" cy="31" r="1.3" fill="#d1bca0" /></pattern>
-    <pattern id="n7-strip" width="36" height="12" patternUnits="userSpaceOnUse"><rect width="36" height="12" fill="#f5c27a" /><rect width="36" height="1.2" y="11" fill="#d39a48" /><rect width="1.2" height="12" x="14" fill="#dca85c" /></pattern>
+    <pattern id={svg.id("timber")} width="36" height="12" patternUnits="userSpaceOnUse"><rect width="36" height="12" fill="#d9a86c" /><rect width="36" height="1.2" y="11" fill="#b9864c" /><rect width="1.2" height="12" x="22" fill="#c4935a" /><path d="M2 4h14M24 7h10" stroke="#e7bd86" strokeWidth="1" /></pattern>
+    <pattern id={svg.id("grass")} width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#6cc46a" /><path d="M3 11l1-5M7 12l1-6M11 10l1-4" stroke="#3f9c45" strokeWidth="1.2" /></pattern>
+    <pattern id={svg.id("tiles")} width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#e6d3bb" /><circle cx="8" cy="10" r="1.6" fill="#c9b293" /><circle cx="27" cy="6" r="1.2" fill="#cdb79a" /><circle cx="33" cy="29" r="1.8" fill="#c4ac8c" /><circle cx="14" cy="31" r="1.3" fill="#d1bca0" /></pattern>
+    <pattern id={svg.id("strip")} width="36" height="12" patternUnits="userSpaceOnUse"><rect width="36" height="12" fill="#f5c27a" /><rect width="36" height="1.2" y="11" fill="#d39a48" /><rect width="1.2" height="12" x="14" fill="#dca85c" /></pattern>
   </defs>;
 }
-const FILL: Record<Number7Material, string> = { timber: "url(#n7-timber)", grass: "url(#n7-grass)", tiles: "url(#n7-tiles)", plain: "#ccfbf1" };
+const materialFill = (svg: SvgIds, material: Number7Material) => (material === "plain" ? "#ccfbf1" : svg.url(material));
 
 function Plots({ p }: { p: Extract<Picture, { kind: "plots" }> }) {
+  const svg = useSvgIds();
   const units = p.plots.reduce((sum, q) => sum + q.w, 0) + (p.joined ? 0 : (p.plots.length - 1) * Math.max(...p.plots.map((q) => q.w)) * 0.25);
   const tallest = Math.max(...p.plots.map((q) => q.h)), scale = Math.min(360 / units, 200 / tallest);
   const top = p.ask || p.note ? 52 : 16, base = top + tallest * scale;
@@ -32,13 +35,13 @@ function Plots({ p }: { p: Extract<Picture, { kind: "plots" }> }) {
   const placed = p.plots.map((q, i) => ({ ...q, i, at: 30 + p.plots.slice(0, i).reduce((sum, r) => sum + r.w * scale + space, 0) }));
   const width = Math.max(420, 60 + p.plots.reduce((sum, r) => sum + r.w * scale, 0) + space * (p.plots.length - 1));
   return <svg viewBox={`0 0 ${width} ${base + 48}`} className="mx-auto block h-auto max-h-[300px] w-full" role="img" aria-label={number7PictureSpeech(p)}>
-    <Materials />
+    <Materials svg={svg} />
     {p.note && <Chip x={width / 2} y={26} text={p.note} />}
     {p.ask && !p.note && <Chip x={width / 2} y={26} text={`? ${p.ask}`} />}
     {placed.map((q) => {
       const w = q.w * scale, h = q.h * scale, y = base - h;
       return <g key={q.i}>
-        <rect x={q.at} y={y} width={w} height={h} fill={q.strip ? "url(#n7-strip)" : FILL[q.material]} stroke="#5b3a17" strokeWidth={q.material === "plain" ? 0 : 4} />
+        <rect x={q.at} y={y} width={w} height={h} fill={q.strip ? svg.url("strip") : materialFill(svg, q.material)} stroke="#5b3a17" strokeWidth={q.material === "plain" ? 0 : 4} />
         {q.material === "plain" && <rect x={q.at} y={y} width={w} height={h} fill="none" stroke={TEAL} strokeWidth={3} />}
         {q.centre && <Chip x={q.at + w / 2} y={y + h / 2 + 5} text={q.centre} size={Math.min(18, Math.max(13, w / 6))} />}
         {q.bottom && <g><line x1={q.at} y1={base + 14} x2={q.at + w} y2={base + 14} stroke={TEAL} strokeWidth={2} /><path d={`M${q.at} ${base + 7}v14M${q.at + w} ${base + 7}v14`} stroke={TEAL} strokeWidth={2} /><Chip x={q.at + w / 2} y={base + 19} text={q.bottom} size={15} /></g>}
@@ -214,10 +217,11 @@ function FractionBar({ p }: { p: Extract<Picture, { kind: "fractionbar" }> }) {
 }
 
 function Tank({ p }: { p: Extract<Picture, { kind: "tank" }> }) {
+  const svg = useSvgIds();
   const top = 30, h = 170, part = h / p.parts, water = h - p.used * part;
   return <svg viewBox="0 0 380 230" className="mx-auto block h-auto max-h-[250px] w-full max-w-md" role="img" aria-label={number7PictureSpeech(p)}>
-    <defs><linearGradient id="n7-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7dd3fc" /><stop offset="1" stopColor="#0284c7" /></linearGradient></defs>
-    <rect x={110} y={top + h - water} width={140} height={water} fill="url(#n7-water)" />
+    <defs><linearGradient id={svg.id("water")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7dd3fc" /><stop offset="1" stopColor="#0284c7" /></linearGradient></defs>
+    <rect x={110} y={top + h - water} width={140} height={water} fill={svg.url("water")} />
     {Array.from({ length: p.parts - 1 }, (_, i) => <line key={i} x1={110} x2={250} y1={top + (i + 1) * part} y2={top + (i + 1) * part} stroke="#475569" strokeDasharray="4 4" opacity={0.5} />)}
     <rect x={110} y={top} width={140} height={h} rx={10} fill="none" stroke="#334155" strokeWidth={5} />
     <rect x={160} y={top - 14} width={40} height={14} rx={3} fill="#64748b" />
@@ -229,13 +233,14 @@ function Tank({ p }: { p: Extract<Picture, { kind: "tank" }> }) {
 }
 
 function Lengths({ p }: { p: Extract<Picture, { kind: "lengths" }> }) {
+  const svg = useSvgIds();
   const total = p.pieces.reduce((s, q) => s + q.length, 0), scale = 340 / total;
   const colours = ["#f472b6", "#a78bfa", "#38bdf8"];
   const placed = p.pieces.map((q, i) => ({ ...q, i, at: 20 + p.pieces.slice(0, i).reduce((s, r) => s + r.length * scale, 0) }));
   return <svg viewBox="0 0 380 130" className="mx-auto block h-auto max-h-[170px] w-full" role="img" aria-label={number7PictureSpeech(p)}>
-    <defs><pattern id="n7-rope" width="12" height="16" patternUnits="userSpaceOnUse"><rect width="12" height="16" fill="#c8a165" /><path d="M0 16L12 0" stroke="#a67c3d" strokeWidth="3" /></pattern><linearGradient id="n7-pipe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e2e8f0" /><stop offset=".5" stopColor="#94a3b8" /><stop offset="1" stopColor="#64748b" /></linearGradient></defs>
+    <defs><pattern id={svg.id("rope")} width="12" height="16" patternUnits="userSpaceOnUse"><rect width="12" height="16" fill="#c8a165" /><path d="M0 16L12 0" stroke="#a67c3d" strokeWidth="3" /></pattern><linearGradient id={svg.id("pipe")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e2e8f0" /><stop offset=".5" stopColor="#94a3b8" /><stop offset="1" stopColor="#64748b" /></linearGradient></defs>
     {placed.map((q) => <g key={q.i}>
-      <rect x={q.at} y={44} width={q.length * scale - (p.object === "ribbon" ? 3 : 0)} height={p.object === "ribbon" ? 20 : 16} rx={p.object === "ribbon" ? 2 : p.object === "pipe" ? 3 : 8} fill={p.object === "rope" ? "url(#n7-rope)" : p.object === "pipe" ? "url(#n7-pipe)" : colours[q.i % 3]} opacity={q.cut ? 0.55 : 1} />
+      <rect x={q.at} y={44} width={q.length * scale - (p.object === "ribbon" ? 3 : 0)} height={p.object === "ribbon" ? 20 : 16} rx={p.object === "ribbon" ? 2 : p.object === "pipe" ? 3 : 8} fill={p.object === "rope" ? svg.url("rope") : p.object === "pipe" ? svg.url("pipe") : colours[q.i % 3]} opacity={q.cut ? 0.55 : 1} />
       {q.cut && <path d={`M${q.at + q.length * scale} 36v40`} stroke="#334155" strokeWidth={2} strokeDasharray="4 3" />}
       <Chip x={q.at + (q.length * scale) / 2} y={q.label.includes("?") ? 98 : 26} text={q.label} size={14} />
     </g>)}
@@ -280,19 +285,20 @@ function Vertical({ p }: { p: Extract<Picture, { kind: "vertical" }> }) {
 }
 
 function Moves({ p }: { p: Extract<Picture, { kind: "moves" }> }) {
+  const svg = useSvgIds();
   const stops = p.moves.reduce<number[]>((acc, m) => [...acc, acc[acc.length - 1] + m], [p.start]);
   const lo = Math.min(...stops, 0), hi = Math.max(...stops, 0), pad = Math.max(1, (hi - lo) * 0.08), X = (v: number) => 30 + ((v - lo + pad) / (hi - lo + 2 * pad)) * 340;
   const rise = 36;
   // The extra height keeps the orange ask chip under the line inside the picture.
   return <svg viewBox={`0 0 400 ${146 + p.moves.length * rise}`} className="mx-auto block h-auto max-h-[260px] w-full" role="img" aria-label={number7PictureSpeech(p)}>
-    <defs><marker id="n7-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d48a10" /></marker></defs>
+    <defs><marker id={svg.id("arrow")} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d48a10" /></marker></defs>
     {(() => { const y = 70 + p.moves.length * rise; return <g>
       <line x1={20} y1={y} x2={380} y2={y} stroke={INK} strokeWidth={2.5} />
       <line x1={X(0)} y1={y - 9} x2={X(0)} y2={y + 9} stroke={INK} strokeWidth={2.5} /><text x={X(0)} y={y + 28} textAnchor="middle" fontSize={15} fill={INK} {...FONT}>0</text>
       <circle cx={X(p.start)} cy={y} r={7} fill={TEAL} /><Chip x={X(p.start)} y={y + 30} text={p.startLabel} size={13} />
       <circle cx={X(stops[stops.length - 1])} cy={y} r={7} fill={UNKNOWN} stroke="#b86e00" />
       {p.moves.map((m, i) => { const yy = 40 + i * rise; return <g key={i}>
-        <line x1={X(stops[i])} y1={yy} x2={X(stops[i + 1])} y2={yy} stroke="#d48a10" strokeWidth={3} markerEnd="url(#n7-arrow)" />
+        <line x1={X(stops[i])} y1={yy} x2={X(stops[i + 1])} y2={yy} stroke="#d48a10" strokeWidth={3} markerEnd={svg.url("arrow")} />
         <text x={(X(stops[i]) + X(stops[i + 1])) / 2} y={yy - 13} textAnchor="middle" fontSize={12} fill="#7a3e00" {...FONT}>{p.moveLabels[i]}</text>
       </g>; })}
       <Chip x={200} y={y + 58} text={`? ${p.ask}`} size={13} />
@@ -313,11 +319,12 @@ function Receipt({ p }: { p: Extract<Picture, { kind: "receipt" }> }) {
 }
 
 function Jugs({ p }: { p: Extract<Picture, { kind: "jugs" }> }) {
+  const svg = useSvgIds();
   const cap = Math.max(1, ...p.jugs.map((j) => j.amount)), H = 140, W = 90, gap = 40, total = p.jugs.length * W + (p.jugs.length - 1) * gap, x0 = (380 - total) / 2;
   return <svg viewBox="0 0 380 240" className="mx-auto block h-auto max-h-[260px] w-full" role="img" aria-label={number7PictureSpeech(p)}>
-    <defs><linearGradient id="n7-juice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7dd3fc" /><stop offset="1" stopColor="#0284c7" /></linearGradient></defs>
+    <defs><linearGradient id={svg.id("juice")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7dd3fc" /><stop offset="1" stopColor="#0284c7" /></linearGradient></defs>
     {p.jugs.map((j, i) => { const x = x0 + i * (W + gap), fill = (j.amount / cap) * (H - 10); return <g key={i}>
-      <rect x={x} y={30 + H - fill} width={W} height={fill} fill={j.role === "use" ? "#fca5a5" : "url(#n7-juice)"} opacity={0.9} />
+      <rect x={x} y={30 + H - fill} width={W} height={fill} fill={j.role === "use" ? "#fca5a5" : svg.url("juice")} opacity={0.9} />
       <path d={`M${x} 30v${H}h${W}V30`} fill="none" stroke="#334155" strokeWidth={4} strokeLinejoin="round" />
       <path d={`M${x + W} 50q22 0 22 30t-22 30`} fill="none" stroke="#334155" strokeWidth={4} />
       <Chip x={x + W / 2} y={30 + H + 26} text={j.label} size={13} />

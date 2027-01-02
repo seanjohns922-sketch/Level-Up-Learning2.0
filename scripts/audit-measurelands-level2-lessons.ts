@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import {
   resetY2MeasurelandsLessonSessionState,
   resolveY2MeasurelandsLessonTask,
@@ -369,6 +369,36 @@ assert(unequalItems > 0 && fractionItems > unequalItems, "No Week 5 Lesson 3 fra
   const tool = readFileSync("components/measurelands/MeasurelandsToolChoiceCard.tsx", "utf8");
   assert.match(tool, /function SameObjectScene[\s\S]{0,300}const beside = useLessonLevel\(\) === 2;/, "Level 2 \"Why did the count change?\" must set its reasons beside the measurements.");
   assert.match(tool, /<div className="grid items-center gap-4 lg:grid-cols-\[minmax\(0,1fr\)_300px\]">\n\s+\{rows\}\n\s+<div className="space-y-3">\{object\}\{reasons\}<\/div>/, "The object and reasons must sit in one column beside the three measurements.");
+}
+
+// Week 4 weekly quiz "Best guess", "Guess & check" and "Which is longer?" (must-fix 6): after an answer the quiz card
+// showed "Correct: about 8 small blocks." or "Correct answer: … Your guess was …" and coloured the choices green and red.
+// In a weekly quiz (QuizPicksContext) the card records the pick, keeps it after Back or Next and shows it as chosen only;
+// lessons keep their answer and colours.
+{
+  const path = readFileSync("components/measurelands/MeasurelandsPathTaskCard.tsx", "utf8");
+  for (const scene of ["EstimateGuessScene", "EstimateSliderScene", "EstimateLongerScene"]) {
+    const body = path.slice(path.indexOf(`function ${scene}(`), path.indexOf("\n}\n", path.indexOf(`function ${scene}(`)));
+    assert.match(body, /const quiz = useQuizPicks\(\);/, `${scene} must know a weekly quiz from a lesson.`);
+    assert.match(body, /useKeptQuizWork<[^>]+>\(quiz, /, `${scene} must keep the child's answer in a weekly quiz.`);
+  }
+  assert.equal(path.match(/const reveal = isAnswered && !quiz;/g)?.length, 2, "Best guess and Which is longer? must show the answer only in a lesson.");
+  assert.equal(path.match(/\{reveal && /g)?.length, 2, "The answer messages must be shown only when revealed.");
+  assert.match(path, /\{!checked \|\| quiz \? \(/, "Guess & check must keep its slider, not the real length, in a weekly quiz.");
+  assert.equal(path.match(/if \(quiz && (value|id) === selected\) return /g)?.length, 2, "A weekly quiz must colour the pick as chosen, never right or wrong.");
+}
+
+// Quiz card drawings keep ids unique to each drawing (must-fix 5 and 6): a weekly quiz keeps answered cards on the page,
+// hidden, and a fixed id points every copy at the first, hidden one, which draws nothing (blocks, rods, stars, the jug's
+// clip and the clock face went blank). Every quiz-reachable folder is checked.
+{
+  const FOLDERS = ["components/measurelands", "components/starpath", "components/chance-hollow", "components/statistica", "components/activities", "components/assessment", "components/lesson", "components/quiz", "components/show-me-why", "components/drag"];
+  const files = FOLDERS.flatMap((folder) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".tsx")).map((name) => `${folder}/${name}`));
+  for (const file of files) {
+    const source = readFileSync(file, "utf8");
+    assert.doesNotMatch(source, /url\(#[A-Za-z][\w-]*\)/, `${file} fills from a fixed SVG id; use useSvgIds (lib/svg-ids).`);
+  }
+  assert.ok(files.length > 200, `Only ${files.length} quiz card files were checked.`);
 }
 
 console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats in ${QUIZ_DRAWS} draws each, clock answers in ${readClockAnswerSlots.size} slots; ${guideCounts} guide counts match the lessons; ${fractionItems} Week 5 fraction items (${unequalItems} unequal wholes) never shade a choice.`);

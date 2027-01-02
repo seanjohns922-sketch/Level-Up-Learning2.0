@@ -1,6 +1,7 @@
 "use client";
 
 import AustralianCoin from "./AustralianCoin";
+import { useSvgIds } from "@/lib/svg-ids";
 
 import type { ChanceToolVisual, ChanceVisual as ChanceVisualData } from "@/data/activities/year1/practice-task";
 
@@ -183,6 +184,7 @@ function ExpectedObserved({
   /** Drawn on a light card (the Level 6 quiz): the names, axis and guide use dark ink so they read. */
   onLight?: boolean;
 }) {
+  const svg = useSvgIds();
   const ink = onLight ? { name: "#2b1730", sub: "#6b4f86", guide: "#0e8fa6", axis: "#9c86bd", track: "#5b3a8a" } : { name: "#ffffff", sub: "#c7b8e8", guide: "#7fe7ff", axis: "#ffffff", track: "#ffffff" };
   // Both counts live on one shared 0..total axis so the prediction and the
   // real result can be read against each other. A dotted guide line marks the
@@ -207,7 +209,7 @@ function ExpectedObserved({
     <div className="w-full max-w-md" role="img" aria-label={`Expected ${expected} versus observed ${observed} out of ${total} trials`}>
       <svg viewBox="0 0 420 168" className="w-full">
         <defs>
-          <linearGradient id="eo-observed" x1="0" y1="0" x2="1" y2="0">
+          <linearGradient id={svg.id("observed")} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#e64bd8" />
             <stop offset="1" stopColor="#38d9f0" />
           </linearGradient>
@@ -233,7 +235,7 @@ function ExpectedObserved({
                 width={Math.max(6, row.endX - x0)}
                 height="30"
                 rx="9"
-                fill={isObserved ? "url(#eo-observed)" : "none"}
+                fill={isObserved ? svg.url("observed") : "none"}
                 stroke={isObserved ? "none" : ink.guide}
                 strokeWidth={isObserved ? 0 : 2.5}
                 strokeDasharray={isObserved ? undefined : "6 5"}
@@ -273,6 +275,7 @@ function Convergence({
   samples: { trials: number; value: number }[];
   eventLabel?: string;
 }) {
+  const svg = useSvgIds();
   // Relative frequency (y) plotted against a growing number of trials (x). A
   // dashed line marks the expected probability; the observed line swings wide
   // at small trial counts and hugs the expected line as trials grow — the
@@ -294,7 +297,7 @@ function Convergence({
     <div className="w-full max-w-md" role="img" aria-label={`Relative frequency settling toward ${expPct}% as trials increase`}>
       <svg viewBox="0 0 420 184" className="w-full">
         <defs>
-          <linearGradient id="cv-line" x1="0" y1="0" x2="1" y2="0">
+          <linearGradient id={svg.id("line")} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#e64bd8" />
             <stop offset="1" stopColor="#38d9f0" />
           </linearGradient>
@@ -313,7 +316,7 @@ function Convergence({
         <text x={x1} y={expY - 6} textAnchor="end" fontSize="11" fontWeight="800" fill="#7fe7ff">expected {expPct}%</text>
 
         {/* observed relative-frequency path */}
-        <path d={line} fill="none" stroke="url(#cv-line)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line} fill="none" stroke={svg.url("line")} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         {pts.map((p, i) => {
           const last = i === pts.length - 1;
           return (
@@ -356,6 +359,7 @@ const SCALE_STOPS: ReadonlyArray<{ key: string; label: string; colour: string }>
 ];
 
 function Scale({ highlight, value }: { highlight?: string; value?: number }) {
+  const svg = useSvgIds();
   // Wide horizontal padding so the end labels ("Impossible", "Certain") sit
   // fully inside the viewBox instead of being clipped at the edges.
   const x0 = 52;
@@ -363,14 +367,14 @@ function Scale({ highlight, value }: { highlight?: string; value?: number }) {
   return (
     <svg viewBox="0 0 372 72" width="360" height="70" style={{ maxWidth: "100%", height: "auto" }} role="img" aria-label="Likelihood scale">
       <defs>
-        <linearGradient id="chance-scale" x1="0" x2="1" y1="0" y2="0">
+        <linearGradient id={svg.id("scale")} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#dc2626" />
           <stop offset="0.4" stopColor="#f59e0b" />
           <stop offset="0.7" stopColor="#84cc16" />
           <stop offset="1" stopColor="#16a34a" />
         </linearGradient>
       </defs>
-      <rect x={x0} y={20} width={barW} height={14} rx={7} fill="url(#chance-scale)" />
+      <rect x={x0} y={20} width={barW} height={14} rx={7} fill={svg.url("scale")} />
       {SCALE_STOPS.map((s, i) => {
         const x = x0 + (i / (SCALE_STOPS.length - 1)) * barW;
         const on = highlight === s.key;

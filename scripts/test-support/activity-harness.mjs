@@ -18,6 +18,8 @@ export function activityHarness(file, props, exportName = 'default', { context }
       return [slots[index], value => { slots[index] = typeof value === 'function' ? value(slots[index]) : value; }];
     },
     useRef(value) { const index = cursor++; return slots[index] ??= { current: value }; },
+    // An id stable across renders, as React's useId gives (SVG gradients name themselves with it, lib/svg-ids).
+    useId() { const index = cursor++; return slots[index] ??= `:r${index}:`; },
     useMemo(fn) { return fn(); }, useCallback(fn) { return fn; }, useEffect(fn) { effects.push(fn); },
     // An effect event always calls the latest render's function, as React's does.
     useEffectEvent(fn) { return fn; },

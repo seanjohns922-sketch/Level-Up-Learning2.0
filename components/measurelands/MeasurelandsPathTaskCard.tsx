@@ -1,7 +1,7 @@
 "use client";
 
 import { useEarlyHandsOn, useLessonLevel, useLevel1Look } from "@/lib/level1-look";
-import { useKeptQuizWork, useLevelOneQuiz } from "@/lib/quiz-picks";
+import { savedPick, useKeptQuizWork, useLevelOneQuiz, useQuizPicks } from "@/lib/quiz-picks";
 import { savedOrder } from "@/lib/sort-placement";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -17,6 +17,7 @@ import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import { estimateSlider } from "@/lib/measuring-scales";
+import { useSvgIds } from "@/lib/svg-ids";
 
 /** The intro helper's words when a lesson gives none of its own (task.introLines). */
 const DEFAULT_INTRO_LINES = ["We can measure things using equal blocks.", "We line them up end-to-end and count the blocks."];
@@ -39,6 +40,7 @@ function unitKindFromHints(label?: string, emoji?: string): UnitKind {
 }
 
 function UnitGlyph({ kind, size = 42 }: { kind: UnitKind; size?: number }) {
+  const svg = useSvgIds();
   if (kind === "footstep") {
     return (
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
@@ -54,12 +56,12 @@ function UnitGlyph({ kind, size = 42 }: { kind: UnitKind; size?: number }) {
     return (
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
         <defs>
-          <linearGradient id="u-star" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={svg.id("u-star")} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#ffd75e" />
             <stop offset="100%" stopColor="#f5a623" />
           </linearGradient>
         </defs>
-        <path d="M24 6l5.3 11.7 12.7 1-9.6 8.5 2.9 12.6L24 33.6 12.7 40.4l2.9-12.6L6 19.3l12.7-1Z" fill="url(#u-star)" stroke="#c97f12" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M24 6l5.3 11.7 12.7 1-9.6 8.5 2.9 12.6L24 33.6 12.7 40.4l2.9-12.6L6 19.3l12.7-1Z" fill={svg.url("u-star")} stroke="#c97f12" strokeWidth="1.6" strokeLinejoin="round" />
       </svg>
     );
   }
@@ -85,22 +87,22 @@ function UnitGlyph({ kind, size = 42 }: { kind: UnitKind; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
       <defs>
-        <linearGradient id="blk-top" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={svg.id("blk-top")} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#7fd3f2" />
           <stop offset="100%" stopColor="#5cb6e0" />
         </linearGradient>
-        <linearGradient id="blk-left" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={svg.id("blk-left")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#3f93bd" />
           <stop offset="100%" stopColor="#2f7aa0" />
         </linearGradient>
-        <linearGradient id="blk-right" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={svg.id("blk-right")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#54aad6" />
           <stop offset="100%" stopColor="#3f93bd" />
         </linearGradient>
       </defs>
-      <path d="M24 7l15 8.5-15 8.5-15-8.5Z" fill="url(#blk-top)" stroke="#2c6a8c" strokeWidth="1.3" strokeLinejoin="round" />
-      <path d="M9 15.5l15 8.5v15l-15-8.5Z" fill="url(#blk-left)" stroke="#2c6a8c" strokeWidth="1.3" strokeLinejoin="round" />
-      <path d="M39 15.5l-15 8.5v15l15-8.5Z" fill="url(#blk-right)" stroke="#2c6a8c" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M24 7l15 8.5-15 8.5-15-8.5Z" fill={svg.url("blk-top")} stroke="#2c6a8c" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M9 15.5l15 8.5v15l-15-8.5Z" fill={svg.url("blk-left")} stroke="#2c6a8c" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M39 15.5l-15 8.5v15l15-8.5Z" fill={svg.url("blk-right")} stroke="#2c6a8c" strokeWidth="1.3" strokeLinejoin="round" />
       <path d="M13 17.7l11 6.3" stroke="#bfe8fa" strokeWidth="1.1" strokeLinecap="round" opacity="0.6" />
     </svg>
   );
@@ -187,6 +189,7 @@ function visibleRatioForImage(imageSrc: string) {
 
 /* ── A connected MAB-style rod: N unit cubes joined end-to-end ── */
 export function BlockRod({ length, unitPx = UNIT_PX }: { length: number; unitPx?: number }) {
+  const svg = useSvgIds();
   if (length <= 0) return null;
   const u = unitPx;
   const d = rodDepth(u);
@@ -196,19 +199,19 @@ export function BlockRod({ length, unitPx = UNIT_PX }: { length: number; unitPx?
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="max-w-full" style={{ height: "auto" }} aria-hidden>
       <defs>
-        <linearGradient id="rod-front" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={svg.id("rod-front")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#7fd3f2" />
           <stop offset="100%" stopColor="#54aad6" />
         </linearGradient>
-        <linearGradient id="rod-top" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={svg.id("rod-top")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#bfe8fa" />
           <stop offset="100%" stopColor="#8fd0ef" />
         </linearGradient>
       </defs>
       {/* top face */}
-      <path d={`M0 ${d} L${length * u} ${d} L${length * u + d} 0 L${d} 0 Z`} fill="url(#rod-top)" stroke="#2c6a8c" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d={`M0 ${d} L${length * u} ${d} L${length * u + d} 0 L${d} 0 Z`} fill={svg.url("rod-top")} stroke="#2c6a8c" strokeWidth="1.6" strokeLinejoin="round" />
       {/* front face */}
-      <rect x="0" y={d} width={length * u} height={u} fill="url(#rod-front)" stroke="#2c6a8c" strokeWidth="1.6" />
+      <rect x="0" y={d} width={length * u} height={u} fill={svg.url("rod-front")} stroke="#2c6a8c" strokeWidth="1.6" />
       {/* right end cap */}
       <path d={`M${length * u} ${d} L${length * u + d} 0 L${length * u + d} ${u} L${length * u} ${u + d} Z`} fill="#3f93bd" stroke="#2c6a8c" strokeWidth="1.6" strokeLinejoin="round" />
       {/* seams between joined cubes */}
@@ -1468,10 +1471,17 @@ function EstimateDebugOverlay({ task }: { task: MeasurePathTask }) {
   );
 }
 
+/** A weekly quiz shows the child's pick as chosen (violet), never as right or wrong. */
+const QUIZ_PICK = "border-[#7c3aed] bg-[#ede9fe] ring-4 ring-[rgba(124,58,237,0.25)]";
+
 // Best guess — pick the sensible estimate (magnitude sense).
+// A lesson then shows the answer in green or red; a weekly quiz only records the pick and keeps it.
 function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
-  const [selected, setSelected] = useState<number | null>(null);
+  const quiz = useQuizPicks();
+  const options = task.options ?? [];
+  const [selected, setSelected] = useKeptQuizWork<number | null>(quiz, (saved) => savedPick(saved, options), null);
   const isAnswered = selected !== null;
+  const reveal = isAnswered && !quiz;
   const isCorrect = selected === task.correctAnswer;
   const correctAnswer = typeof task.correctAnswer === "number" ? task.correctAnswer : null;
 
@@ -1479,7 +1489,14 @@ function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTas
     if (isAnswered) return;
     setSelected(value);
     if (value === task.correctAnswer) onCorrect();
-    else onWrong();
+    else onWrong(String(value));
+  }
+
+  function optionLook(value: number) {
+    if (quiz && value === selected) return `${QUIZ_PICK} text-[#2c1c07]`;
+    if (reveal && value === task.correctAnswer) return "border-emerald-300 bg-emerald-50 text-emerald-700";
+    if (reveal && value === selected) return "border-red-300 bg-red-50 text-red-700";
+    return "border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-[#2c1c07]";
   }
 
   return (
@@ -1487,7 +1504,7 @@ function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTas
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-5 shadow-sm">
         <EstObjectImage src={task.objectImageSrc} label={task.objectLabel} units={task.estimateMeasurement?.objectLengthUnits ?? task.correctAnswer} />
         <div className="mt-3 text-center text-base font-bold text-[#5f4725]">Don&apos;t measure — have a guess!</div>
-        {isAnswered && correctAnswer !== null ? (
+        {reveal && correctAnswer !== null ? (
           <div className={`mt-3 rounded-2xl px-4 py-3 text-center text-sm font-black ${isCorrect ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
             {isCorrect
               ? `Correct: about ${correctAnswer} small blocks.`
@@ -1497,14 +1514,8 @@ function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTas
         <EstimateDebugOverlay task={task} />
       </div>
       <div className="grid grid-cols-3 gap-3">
-        {(task.options ?? []).map((v) => (
-          <button key={v} type="button" disabled={isAnswered} onClick={() => chooseEstimate(v)} className={`relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 text-5xl font-black shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-default ${
-            isAnswered && v === task.correctAnswer
-              ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-              : isAnswered && v === selected
-                ? "border-red-300 bg-red-50 text-red-700"
-                : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-[#2c1c07]"
-          }`}>
+        {options.map((v) => (
+          <button key={v} type="button" disabled={isAnswered} aria-pressed={quiz ? selected === v : undefined} onClick={() => chooseEstimate(v)} className={`relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 text-5xl font-black shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-default ${optionLook(v)}`}>
             <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(v)} /></span>
             {v}
           </button>
@@ -1515,39 +1526,45 @@ function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTas
 }
 
 // Guess & check — drag a slider to your estimate, then reveal the real length.
+// A weekly quiz records the checked guess and keeps the slider showing it; the real length is not shown.
 function EstimateSliderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const { actual, min, max, tolerance, start } = estimateSlider(task);
-  const [guess, setGuess] = useState(start);
-  const [checked, setChecked] = useState(false);
+  const quiz = useQuizPicks();
+  const [checkedGuess, setCheckedGuess] = useKeptQuizWork<number | null>(quiz, (saved) => (typeof saved === "number" && saved >= min && saved <= max ? saved : null), null);
+  const [guess, setGuess] = useState(checkedGuess ?? start);
+  const checked = checkedGuess !== null;
   const wonRef = useRef(false);
   const close = Math.abs(guess - actual) <= tolerance;
   const completionTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(completionTimer.current), []);
   function check() {
     if (checked) return;
-    setChecked(true);
-    if (!wonRef.current) {
-      wonRef.current = true;
-      completionTimer.current = window.setTimeout(() => (close ? onCorrect() : onWrong()), 1500);
-    }
+    setCheckedGuess(guess);
+    if (wonRef.current) return;
+    wonRef.current = true;
+    const record = () => (close ? onCorrect() : onWrong(String(guess)));
+    if (quiz) record();
+    else completionTimer.current = window.setTimeout(record, 1500);
   }
   return (
     <PathShell badge={task.badgeLabel ?? "Guess & Check"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-5 shadow-sm">
         <EstObjectImage src={task.objectImageSrc} label={task.objectLabel} max={120} units={task.estimateMeasurement?.objectLengthUnits ?? actual} />
-        {!checked ? (
+        {!checked || quiz ? (
           <div className="mt-4">
             <div className="mb-2 text-center text-lg font-black text-[#2c1c07]">Your guess: {guess} blocks</div>
-            <input type="range" min={min} max={max} value={guess} onChange={(e) => setGuess(Number(e.target.value))} className="w-full" style={{ accentColor: "#b4540c" }} />
+            <input type="range" min={min} max={max} value={guess} disabled={checked} aria-label="Your guess in blocks" onChange={(e) => setGuess(Number(e.target.value))} className="w-full" style={{ accentColor: "#b4540c" }} />
             <div className="mt-1 flex justify-between text-xs font-black uppercase tracking-[0.12em] text-[#8a6a35]">
               <span>{min}</span>
               <span>{max}</span>
             </div>
-            <div className="mt-4 flex justify-center">
-              <button type="button" onClick={check} className="rounded-full px-8 py-3 text-lg font-black uppercase tracking-[0.12em] text-[#fff8e1] shadow-[0_16px_32px_rgba(180,120,20,0.22)]" style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96), rgba(214,184,108,0.92))" }}>
-                Check it →
-              </button>
-            </div>
+            {checked ? null : (
+              <div className="mt-4 flex justify-center">
+                <button type="button" onClick={check} className="rounded-full px-8 py-3 text-lg font-black uppercase tracking-[0.12em] text-[#fff8e1] shadow-[0_16px_32px_rgba(180,120,20,0.22)]" style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96), rgba(214,184,108,0.92))" }}>
+                  Check it →
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="mt-4 flex flex-col items-center gap-2">
@@ -1564,35 +1581,39 @@ function EstimateSliderScene({ task, onCorrect, onWrong }: { task: MeasurePathTa
 }
 
 // Which is longer — estimate by eye, tap the longer object.
+// A lesson then shows the answer in green or red; a weekly quiz only records the pick and keeps it.
 function EstimateLongerScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const pair = task.estimatePair ?? [];
-  const [selected, setSelected] = useState<string | null>(null);
+  const quiz = useQuizPicks();
+  const [selected, setSelected] = useKeptQuizWork<string | null>(quiz, (saved) => savedPick(saved, pair.map((item) => item.id)), null);
   const isAnswered = selected !== null;
+  const reveal = isAnswered && !quiz;
   const correctItem = pair.find((item) => item.id === task.correctItemId);
 
   function chooseItem(id: string) {
     if (isAnswered) return;
     setSelected(id);
     if (id === task.correctItemId) onCorrect();
-    else onWrong();
+    else onWrong(pair.find((item) => item.id === id)?.label);
+  }
+
+  function itemLook(id: string) {
+    if (quiz && id === selected) return QUIZ_PICK;
+    if (reveal && id === task.correctItemId) return "border-emerald-300 bg-emerald-50";
+    if (reveal && id === selected) return "border-red-300 bg-red-50";
+    return "border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)]";
   }
 
   return (
     <PathShell badge={task.badgeLabel ?? "Which Is Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-2 gap-4">
         {pair.map((it) => (
-          <button key={it.id} type="button" disabled={isAnswered} onClick={() => chooseItem(it.id)} className={`rounded-[26px] border p-4 transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)] disabled:cursor-default ${
-            isAnswered && it.id === task.correctItemId
-              ? "border-emerald-300 bg-emerald-50"
-              : isAnswered && it.id === selected
-                ? "border-red-300 bg-red-50"
-                : "border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)]"
-          }`}>
+          <button key={it.id} type="button" disabled={isAnswered} aria-pressed={quiz ? selected === it.id : undefined} onClick={() => chooseItem(it.id)} className={`rounded-[26px] border p-4 transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)] disabled:cursor-default ${itemLook(it.id)}`}>
             <EstObjectImage src={it.imageSrc} label={it.label} max={130} units={it.blocks} />
           </button>
         ))}
       </div>
-      {isAnswered && correctItem ? (
+      {reveal && correctItem ? (
         <div className={`rounded-2xl px-4 py-3 text-center text-sm font-black ${selected === task.correctItemId ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
           {selected === task.correctItemId
             ? `Correct: ${correctItem.label} is longer.`

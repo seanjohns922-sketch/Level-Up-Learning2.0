@@ -2,6 +2,7 @@
 
 import type { StreakStyle } from "@/lib/audio/streak-sfx";
 import styles from "./StreakBurst.module.css";
+import { useSvgIds } from "@/lib/svg-ids";
 
 /**
  * Each realm's own backdrop behind the streak number. All artwork is fixed,
@@ -29,15 +30,16 @@ function gearPath(r: number, teeth: number) {
 }
 
 function NexusScene({ power }: { power: number }) {
+  const svg = useSvgIds();
   return (
     <>
       <svg className={styles.hexGrid} viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden>
         <defs>
-          <pattern id="streak-hex" width="24" height="41.57" patternUnits="userSpaceOnUse" patternTransform="scale(0.8)">
+          <pattern id={svg.id("hex")} width="24" height="41.57" patternUnits="userSpaceOnUse" patternTransform="scale(0.8)">
             <path d="M12 0 L24 6.93 L24 20.78 L12 27.71 L0 20.78 L0 6.93 Z M12 27.71 L12 41.57 M0 20.78 L-12 27.71 M24 20.78 L36 27.71" fill="none" stroke="var(--a)" strokeWidth="0.8" opacity="0.7" />
           </pattern>
         </defs>
-        <rect width="400" height="400" fill="url(#streak-hex)" />
+        <rect width="400" height="400" fill={svg.url("hex")} />
       </svg>
       <svg className={styles.hexFrame} style={{ left: -200, top: -200, width: 400, height: 400 }} viewBox="-200 -200 400 400" aria-hidden>
         <g className={styles.spinSlow}><polygon points={hexPoints(185)} strokeWidth="3" /></g>
@@ -49,17 +51,18 @@ function NexusScene({ power }: { power: number }) {
   );
 }
 
-function BrassGear({ id, r, teeth, size, left, top, spin }: { id: string; r: number; teeth: number; size: number; left: number; top: number; spin: string }) {
+function BrassGear({ r, teeth, size, left, top, spin }: { r: number; teeth: number; size: number; left: number; top: number; spin: string }) {
+  const svg = useSvgIds();
   return (
     <svg className={styles.gear} style={{ left, top, width: size, height: size }} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} aria-hidden>
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={svg.id("brass")} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#fff1b8" />
           <stop offset="45%" stopColor="#d4a243" />
           <stop offset="100%" stopColor="#6b4712" />
         </linearGradient>
       </defs>
-      <g className={spin}><path d={gearPath(r, teeth)} fillRule="evenodd" fill={`url(#${id})`} /></g>
+      <g className={spin}><path d={gearPath(r, teeth)} fillRule="evenodd" fill={svg.url("brass")} /></g>
     </svg>
   );
 }
@@ -67,9 +70,9 @@ function BrassGear({ id, r, teeth, size, left, top, spin }: { id: string; r: num
 function MeasureScene({ power }: { power: number }) {
   return (
     <>
-      <BrassGear id="streak-gear-a" r={140} teeth={14} size={300} left={-340} top={-200} spin={styles.spinSlow} />
-      <BrassGear id="streak-gear-b" r={100} teeth={10} size={220} left={60} top={-10} spin={styles.spinReverse} />
-      {power >= 3 ? <BrassGear id="streak-gear-c" r={62} teeth={8} size={140} left={110} top={-220} spin={styles.spinFast} /> : null}
+      <BrassGear r={140} teeth={14} size={300} left={-340} top={-200} spin={styles.spinSlow} />
+      <BrassGear r={100} teeth={10} size={220} left={60} top={-10} spin={styles.spinReverse} />
+      {power >= 3 ? <BrassGear r={62} teeth={8} size={140} left={110} top={-220} spin={styles.spinFast} /> : null}
       <svg className={styles.clockFace} viewBox="0 0 350 350" aria-hidden>
         <circle cx="175" cy="175" r="168" fill="#1c1208b3" stroke="#f6dd96" strokeWidth="4" />
         <circle cx="175" cy="175" r="150" fill="none" stroke="#c99a3c" strokeWidth="1.5" />
@@ -105,6 +108,7 @@ function StarScene({ power }: { power: number }) {
 }
 
 function PatternScene() {
+  const svg = useSvgIds();
   // A tessellation of triangles; each lights up after a delay set by its distance from the centre.
   const size = 46;
   const h = r2(size * 0.866);
@@ -123,14 +127,14 @@ function PatternScene() {
   return (
     <svg style={{ position: "absolute", left: -480, top: -300, width: 960, height: 600 }} viewBox="-480 -300 960 600" aria-hidden>
       <defs>
-        <radialGradient id="streak-tile-fade">
+        <radialGradient id={svg.id("fade")}>
           <stop offset="0%" stopColor="#fff" />
           <stop offset="70%" stopColor="#fff" stopOpacity="0.4" />
           <stop offset="100%" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
-        <mask id="streak-tile-mask"><rect x="-480" y="-300" width="960" height="600" fill="url(#streak-tile-fade)" /></mask>
+        <mask id={svg.id("mask")}><rect x="-480" y="-300" width="960" height="600" fill={svg.url("fade")} /></mask>
       </defs>
-      <g mask="url(#streak-tile-mask)">
+      <g mask={svg.url("mask")}>
         {tiles.map((tile, i) => (
           <path key={i} d={tile.d} className={styles.tile} style={{ animationDelay: `${tile.delay}s` }} fill={tile.up ? "var(--a)" : "var(--b)"} fillOpacity={tile.up ? 0.32 : 0.22} stroke="var(--a)" strokeWidth="1.2" />
         ))}

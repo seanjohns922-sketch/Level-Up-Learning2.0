@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { fmt } from "@/data/activities/year6Measurelands/metricLadders";
 import { labScale } from "@/lib/measuring-scales";
+import { useSvgIds } from "@/lib/svg-ids";
 
 // Measurement Lab instruments — a jug (capacity), dial scale (mass) and tape
 // (length). The scale is marked in the SMALL unit (mL / g / cm), so a task given
@@ -25,6 +26,7 @@ export function MeasurelandsLabInstrument({
   size?: number;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const svg = useSvgIds();
   const dragging = useRef(false);
   const { marks, snap } = labScale(max, step); // about 4 numbered values
   const rel = (e: React.PointerEvent) => { const r = svgRef.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, vb: r }; };
@@ -64,8 +66,8 @@ export function MeasurelandsLabInstrument({
       <div className="mx-auto" style={{ maxWidth: size }}>
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ touchAction: "none" }} onPointerDown={onChange ? (e) => startDrag(e, move) : undefined} onPointerMove={onChange ? move : undefined} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
           <rect x={jx} y={jTop} width={jw} height={jh} rx={14} fill="rgba(255,255,255,0.7)" stroke="#7c3aed" strokeWidth={3} />
-          <clipPath id="jugclip"><rect x={jx} y={jTop} width={jw} height={jh} rx={14} /></clipPath>
-          <g clipPath="url(#jugclip)"><rect x={jx} y={lvl(value)} width={jw} height={jBot - lvl(value)} fill="rgba(59,130,246,0.45)" /><rect x={jx} y={lvl(value)} width={jw} height={6} fill="rgba(59,130,246,0.8)" /></g>
+          <clipPath id={svg.id("jug")}><rect x={jx} y={jTop} width={jw} height={jh} rx={14} /></clipPath>
+          <g clipPath={svg.url("jug")}><rect x={jx} y={lvl(value)} width={jw} height={jBot - lvl(value)} fill="rgba(59,130,246,0.45)" /><rect x={jx} y={lvl(value)} width={jw} height={6} fill="rgba(59,130,246,0.8)" /></g>
           {target != null ? <><line x1={jx - 6} y1={lvl(target)} x2={jx + jw + 6} y2={lvl(target)} stroke="#16a34a" strokeWidth={3} strokeDasharray="7 5" /><text x={jx - 8} y={lvl(target) + 4} textAnchor="end" fontSize={12} fontWeight={900} fill="#16a34a">target</text></> : null}
           {ticks}
           {onChange ? <circle cx={jx + jw / 2} cy={lvl(value)} r={13} fill="#7c3aed" stroke="#fff" strokeWidth={3} {...handleProps} /> : null}

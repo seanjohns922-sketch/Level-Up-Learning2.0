@@ -9,6 +9,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
 import { clockBuildSteps, clockHandAngles, clockMinuteStops, clockReading, grabbedHand, hourFromHandAngle, minuteStopNames, snapMinute } from "@/lib/measurelands-level2-hands-on";
 import { useQuizPicks } from "@/lib/quiz-picks";
+import { useSvgIds } from "@/lib/svg-ids";
 
 type AnalogClockTask = Extract<PracticeTask, { kind: "analogClock" }>;
 type ClockMinute = 0 | 15 | 30 | 45;
@@ -65,6 +66,7 @@ export function ClockFace({
   /** Drawn on the face, under the hands. */
   underlay?: React.ReactNode;
 }) {
+  const svg = useSvgIds();
   const center = size / 2;
   const radius = size * 0.43;
   const hourAngle = angles?.hour ?? (normalizeHour(hour) % 12) * 30 + minute * 0.5;
@@ -92,22 +94,22 @@ export function ClockFace({
       aria-label={`Analog clock showing ${normalizeHour(hour)}:${String(minute).padStart(2, "0")}`}
     >
       <defs>
-        <radialGradient id="ml-clock-face" cx="42%" cy="32%" r="70%">
+        <radialGradient id={svg.id("face")} cx="42%" cy="32%" r="70%">
           <stop offset="0%" stopColor="#fff9e9" />
           <stop offset="62%" stopColor="#f6dfaa" />
           <stop offset="100%" stopColor="#b77a23" />
         </radialGradient>
-        <linearGradient id="ml-clock-rim" x1="12%" y1="12%" x2="88%" y2="92%">
+        <linearGradient id={svg.id("rim")} x1="12%" y1="12%" x2="88%" y2="92%">
           <stop offset="0%" stopColor="#ffeab2" />
           <stop offset="45%" stopColor="#b7791f" />
           <stop offset="100%" stopColor="#5a3210" />
         </linearGradient>
-        <filter id="ml-clock-inner-shadow">
+        <filter id={svg.id("shadow")}>
           <feDropShadow dx="0" dy="7" stdDeviation="7" floodColor="#7c4a12" floodOpacity="0.22" />
         </filter>
       </defs>
-      <circle cx={center} cy={center} r={size * 0.47} fill="url(#ml-clock-rim)" />
-      <circle cx={center} cy={center} r={size * 0.415} fill="url(#ml-clock-face)" filter="url(#ml-clock-inner-shadow)" />
+      <circle cx={center} cy={center} r={size * 0.47} fill={svg.url("rim")} />
+      <circle cx={center} cy={center} r={size * 0.415} fill={svg.url("face")} filter={svg.url("shadow")} />
       <circle cx={center} cy={center} r={size * 0.365} fill="rgba(255,255,255,0.58)" stroke="rgba(92,56,14,0.14)" strokeWidth="2" />
 
       {Array.from({ length: 60 }, (_, index) => {

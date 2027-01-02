@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { CartesianGridVisualData } from "@/data/activities/year2/lessonEngine";
 import { integerTicks } from "@/lib/number-line-scale";
+import { useSvgIds } from "@/lib/svg-ids";
 
 const SIZE = 320;
 const PADDING = 28;
@@ -36,6 +37,7 @@ export default function CartesianGridVisual({
   selectedPoint?: { x: number; y: number } | null;
   onPointSelect?: (point: { x: number; y: number }) => void;
 }) {
+  const svg = useSvgIds();
   // Keyboard plotting: the arrow keys move a ring from point to point, Enter or Space places it.
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const xTicks = integerTicks(visual.xMin, visual.xMax);
@@ -149,7 +151,7 @@ export default function CartesianGridVisual({
               >
             <defs>
               <pattern
-                id="gridPattern"
+                id={svg.id("grid")}
                 width={(SIZE - PADDING * 2) / (visual.xMax - visual.xMin)}
                 height={(SIZE - PADDING * 2) / (visual.yMax - visual.yMin)}
                 patternUnits="userSpaceOnUse"
@@ -162,7 +164,7 @@ export default function CartesianGridVisual({
                 />
               </pattern>
               <marker
-                id="axisArrow"
+                id={svg.id("axis-arrow")}
                 markerWidth="8"
                 markerHeight="8"
                 refX="6"
@@ -173,7 +175,7 @@ export default function CartesianGridVisual({
                 <path d="M0,0 L0,6 L6,3 z" fill="rgba(103,232,249,0.58)" />
               </marker>
               <marker
-                id="movementArrow"
+                id={svg.id("move-arrow")}
                 markerWidth="10"
                 markerHeight="10"
                 refX="8"
@@ -185,7 +187,7 @@ export default function CartesianGridVisual({
               </marker>
             </defs>
 
-            <rect x={PADDING} y={PADDING} width={SIZE - PADDING * 2} height={SIZE - PADDING * 2} fill="url(#gridPattern)" rx="18" />
+            <rect x={PADDING} y={PADDING} width={SIZE - PADDING * 2} height={SIZE - PADDING * 2} fill={svg.url("grid")} rx="18" />
             {interactive ? (
               <rect
                 x={PADDING}
@@ -207,7 +209,7 @@ export default function CartesianGridVisual({
               y2={zeroY}
               stroke="rgba(103,232,249,0.96)"
               strokeWidth="3"
-              markerEnd="url(#axisArrow)"
+              markerEnd={svg.url("axis-arrow")}
             />
             <line
               x1={zeroX}
@@ -216,7 +218,7 @@ export default function CartesianGridVisual({
               y2={PADDING}
               stroke="rgba(103,232,249,0.96)"
               strokeWidth="3"
-              markerEnd="url(#axisArrow)"
+              markerEnd={svg.url("axis-arrow")}
             />
 
             {xTicks.map((tick) => {
@@ -310,7 +312,7 @@ export default function CartesianGridVisual({
                   strokeWidth="4"
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  markerEnd={visual.movementArrow ? "url(#movementArrow)" : undefined}
+                  markerEnd={visual.movementArrow ? svg.url("move-arrow") : undefined}
                 />
               </>
             ) : null}
