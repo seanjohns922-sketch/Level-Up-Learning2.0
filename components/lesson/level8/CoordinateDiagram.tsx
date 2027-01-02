@@ -1,12 +1,12 @@
 import ReadAloudBtn from '@/components/ReadAloudBtn';
-import {chipWidth,coordinateLayout,COORDINATE_VIEW as VIEW,type CoordinateScene as Scene} from '@/lib/level8-coordinate-layout';
+import {chipWidth,coordinateLayout,type CoordinateScene as Scene} from '@/lib/level8-coordinate-layout';
 export default function CoordinateDiagram({scene}:{scene:Scene}) {
-  const {dims,min,max,step,ticks,pos,axisPoint,floorPoints,dropped,marks,axisNames,tickLabels,chips}=coordinateLayout(scene);
+  const {dims,min,max,step,ticks,pos,axisPoint,floorPoints,dropped,marks,axisNames,tickLabels,chips,view}=coordinateLayout(scene);
   const line=(a:number[],b:number[],colour='#ddd0f6',dash?:string)=>{const p=pos(a),q=pos(b);return <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={colour} strokeDasharray={dash}/>;};
   const speech=scene.caption+` Axes ${dims===2?'x and y':'x, y and z'} run from ${min} to ${max} in steps of ${step}. `+scene.points.map(p=>scene.showCoordinates===false?`Marker ${p.label}.`:p.label+': ('+p.values.join(', ')+').').join(' ');
   const ink='#3c2a63';
   const chip=(x:number,y:number,t:string)=>{const w=chipWidth(t);return <g><rect x={x-w/2} y={y-15} width={w} height={30} rx="7" fill="#fff"/><text x={x} y={y+7} textAnchor="middle" fontSize="20" fontWeight="700" fill={ink}>{t}</text></g>;};
-  return <div className="text-slate-900"><svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} role="img" aria-label={speech} className="mx-auto w-full max-w-xl">
+  return <div className="text-slate-900"><svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label={speech} className="mx-auto w-full max-w-xl">
     {dims===3&&<polygon points={[[min,min,0],[max,min,0],[max,max,0],[min,max,0]].map(c=>{const q=pos(c);return `${q.x},${q.y}`;}).join(' ')} fill="#e7e0f5"/>}
     {ticks.map(t=><g key={t}>{line([min,t,0],[max,t,0],'#cdbff0')}{line([t,min,0],[t,max,0],'#cdbff0')}</g>)}
     {Array.from({length:dims},(_,axis)=><g key={axis}>{line(axisPoint(axis,min),axisPoint(axis,max),ink)}</g>)}

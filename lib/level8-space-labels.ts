@@ -80,6 +80,23 @@ export function spaceScene(spec:Space8,placed:Point3|null,turn:number){
 }
 export type SpaceScene=ReturnType<typeof spaceScene>;
 
+/** Room kept above the highest thing drawn when the picture drops its empty top band. */
+const TOP_MARGIN=12;
+/**
+ * The viewBox a view is drawn in: `view` with the empty band at the top cut away. The box is fitted to the whole 0–4
+ * cube, but its top far corners are drawn only for a box, so a single point leaves a band of nothing above the z-axis
+ * that pushed the quiz's Next button off an iPad screen (Level 8 Starpath Week 7). Only the top moves; the labels are
+ * laid out (and checked) against the full `view`, so nothing they measure changes.
+ */
+export function drawnSpaceView(scene:SpaceScene,layout:ReturnType<typeof layoutSpaceLabels>|null):Rect{
+  const {view,segments,markers,project}=scene;
+  const tops=[...segments.flatMap(g=>[g.a.y,g.b.y]),
+    // Without a layout a point's letter sits 8 units above it and the z letter just past the axis end.
+    ...(layout?[...layout.letters,...layout.all.map(l=>l.box)].map(b=>b.y):[...markers.map(m=>m.y-8-TEXT_H),project(at('z',4.6)).y-TEXT_H])];
+  const top=Math.max(view.y,Math.min(...tops)-TOP_MARGIN);
+  return {...view,y:top,h:view.h-(top-view.y)};
+}
+
 
 /** A number closer than this to a point's marker or beside its drop line could be read as that point's coordinate. */
 export const BESIDE=10;

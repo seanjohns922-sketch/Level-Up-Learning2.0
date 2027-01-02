@@ -105,7 +105,27 @@ export function coordinateLayout(scene:CoordinateScene){
   const chips=dims===3?placeChips3D(marks,rings,[...shown.map(t=>t.box),...axisNameBoxes],lines,o):placeChips(marks,[
     ...shown.map(l=>l.box),...axisNameBoxes,...marks.map(m=>({x:m.x-10,y:m.y-10,w:20,h:20})),
   ]);
-  return {...geometry,tickLabels,chips,offsets};
+  return {...geometry,tickLabels,chips,offsets,view:drawnView(geometry,shown,chips)};
+}
+
+/** Space kept round the drawing when the picture is cropped to it. */
+const VIEW_MARGIN=10;
+/**
+ * The band of the picture that is drawn on: the full width (so the drawing keeps its size), cropped to the top and
+ * bottom of everything drawn plus a margin. The 3D view fits its box to the corner straight above the floor's far
+ * corner, which is never drawn, so without the crop a flat picture leaves an empty band above it and pushes the
+ * quiz's Next button off an iPad screen (Level 8 Starpath Week 7). Nothing moves: only the empty band is cut away.
+ */
+function drawnView(geometry:ReturnType<typeof coordinateGeometry>,numbers:Tick[],chips:Chip[]){
+  const {dims,min,max,pos,axisPoint,marks,rings,axisNameBoxes,lines,tickDots}=geometry;
+  const around=(p:XY,r:number):Rect=>({x:p.x-r,y:p.y-r,w:2*r,h:2*r});
+  // The grid (or the 3D floor) reaches its four corners; every other line ends at an axis end, a point or the floor.
+  const corners=[[min,min],[max,min],[max,max],[min,max]].map(([x,y])=>around(pos(dims===3?[x,y,0]:[x,y]),1));
+  const axisEnds=Array.from({length:dims},(_,axis)=>[min,max].map(n=>around(pos(axisPoint(axis,n)),1))).flat();
+  const boxes=[...corners,...axisEnds,...lines.flatMap(l=>[around(l.a,1),around(l.b,1)]),...tickDots.map(d=>around(d.p,3)),
+    ...[...marks,...rings].map(m=>around(m,MARKER_R+3)),...axisNameBoxes,...numbers.map(t=>t.box),...chips.map(c=>c.box)];
+  const top=Math.max(0,Math.min(...boxes.map(b=>b.y))-VIEW_MARGIN),bottom=Math.min(COORDINATE_VIEW.h,Math.max(...boxes.map(b=>b.y+b.h))+VIEW_MARGIN);
+  return {x:0,y:top,w:COORDINATE_VIEW.w,h:bottom-top};
 }
 
 const overlap=(a:Rect,b:Rect)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));

@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import { level8Question } from "../data/activities/level8/questions.ts";
 import { LEVEL8_TEACHING } from "../data/activities/level8/teaching/guides.ts";
-import { spaceScene, layoutSpaceLabels, lessonViews, frontViewClear, segmentRectGap, rectGap, pointRect, acrossAxis, BESIDE, BESIDE_FIXED, LETTER_GAP } from "../lib/level8-space-labels.ts";
+import { spaceScene, layoutSpaceLabels, drawnSpaceView, lessonViews, frontViewClear, segmentRectGap, rectGap, pointRect, acrossAxis, BESIDE, BESIDE_FIXED, LETTER_GAP } from "../lib/level8-space-labels.ts";
 import { coordinateLayout, numberedNearOrigin } from "../lib/level8-coordinate-layout.ts";
 
 const DRAWS = Number(process.env.DRAWS ?? 4000), LESSONS = [[7, 1], [7, 2], [7, 3], [8, 1], [8, 2], [8, 3], [10, 1], [10, 2], [10, 3]];
@@ -50,6 +50,20 @@ function measure(where, { numbers, labels, lines, markers, markerRadius, dots, d
   markers.forEach((m, i) => { for (const g of lines) if (!endsAt(g, m) && !onIt(i, g) && pointSegment(m, g) < markerRadius + 1.5) fail(where, `a marker sits on a ${g.kind} line`); });
 }
 
+/**
+ * Rule 5: the picture is cropped to what it draws. Every box lies inside the viewBox, and the highest (and, for the fixed
+ * view, lowest) box sits no more than `margin` units from the viewBox edge, so no empty band pushes the quiz's Next
+ * button off an iPad screen (Level 8 Starpath Week 7).
+ */
+function croppedToDrawing(where, view, boxes, margin, { bottom = true } = {}) {
+  const top = Math.min(...boxes.map((b) => b.y)), low = Math.max(...boxes.map((b) => b.y + b.h));
+  if (boxes.some((b) => b.x < view.x - 0.01 || b.x + b.w > view.x + view.w + 0.01 || b.y < view.y - 0.01 || b.y + b.h > view.y + view.h + 0.01)) fail(where, "something drawn falls outside the cropped picture");
+  if (top - view.y > margin + 0.5) fail(where, `an empty band of ${(top - view.y).toFixed(1)} units sits above the drawing`);
+  if (bottom && view.y + view.h - low > margin + 0.5) fail(where, `an empty band of ${(view.y + view.h - low).toFixed(1)} units sits below the drawing`);
+}
+const pointBox = (p, r) => ({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r });
+const segmentBoxes = (lines) => lines.flatMap((g) => [pointBox(g.a, 0), pointBox(g.b, 0)]);
+
 // Rotatable grid: every view the lesson offers.
 let views = 0;
 function rotatable(spec, where) {
@@ -57,6 +71,8 @@ function rotatable(spec, where) {
     views++;
     const scene = spaceScene(spec, null, turn), L = layoutSpaceLabels(scene), at = (axis, n) => scene.project({ x: 0, y: 0, z: 0, [axis]: n });
     const lines = scene.segments.filter((g) => g.kind !== "grid");
+    // The top is cropped only while the full-cube view still holds everything below it (it keeps a margin for the numbers).
+    croppedToDrawing(`${where} view ${turn}`, drawnSpaceView(scene, L), [...segmentBoxes(scene.segments), ...L.letters, ...L.all.map((l) => l.box), ...scene.markers.map((m) => pointBox(m, 5))], 12, { bottom: false });
     measure(`${where} view ${turn} ${JSON.stringify(spec.point ?? spec.box?.max)}`, {
       numbers: [...["x", "y", "z"].flatMap((axis) => L.ticks[axis]), L.origin].map((l) => ({ text: l.text, box: l.box, tick: l.anchor })),
       labels: [...L.letters.map((box, i) => ({ text: "xyz"[i], box, isLetter: true })), ...L.pointLabels.map((l) => ({ text: l.text, box: l.box, own: l.anchor }))],
@@ -106,6 +122,7 @@ function fixed(scene, where) {
     });
     if (L.axisNameBoxes.some((b) => pointRect(m, b) < 14)) fail(here, "a marker is by an axis letter");
   });
+  croppedToDrawing(here, L.view, [...segmentBoxes(L.lines), ...numbers.map((t) => t.box), ...L.axisNameBoxes, ...L.chips.map((c) => c.box), ...points.map((m) => pointBox(m, 8))], 14);
   // Chips: on no line, number, letter, marker, other chip or the origin, and clearly nearest their own point.
   L.chips.forEach((c, i) => {
     const label = `the "${L.marks[i].label}" chip`, own = L.marks[i];
@@ -166,4 +183,4 @@ LEVEL8_TEACHING.space.forEach((week, w) => week.forEach((guide, l) => {
 if (process.env.LIST) console.log(failures.join("\n"));
 assert.deepEqual(failures.slice(0, 12), [], `${failures.length} label failures`);
 assert(views > 500 && diagrams > 1000, `too few diagrams were laid out (${views} rotatable views, ${diagrams} fixed)`);
-console.log(`PASS: ${views} rotatable views and ${diagrams} fixed 3D diagrams (${printers} 3D printer routes); every number at its fixed place by its own tick, nothing touching or beside a point, markers clear of the axes and each other, chips clearly nearest their own point.`);
+console.log(`PASS: ${views} rotatable views and ${diagrams} fixed 3D diagrams (${printers} 3D printer routes); every number at its fixed place by its own tick, nothing touching or beside a point, markers clear of the axes and each other, chips clearly nearest their own point, every picture cropped to what it draws.`);
