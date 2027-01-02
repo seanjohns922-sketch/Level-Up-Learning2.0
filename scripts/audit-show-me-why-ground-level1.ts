@@ -38,6 +38,8 @@ function audit(where: string, level: "ground" | "level1", task: PracticeTask) {
   if (why.plan) { const problem = planProblem(why.plan); if (problem) fail(`${key}: ${problem}`); }
   if (line && RETRY.test(line.replace(CONTENT_AGAIN, ""))) fail(`${key}: asks for a retry: "${line}"`);
   if (saysCyan(`${line} ${JSON.stringify(why.plan)}`)) fail(`${key}: says cyan`);
+  // LATER-052: the sheet is one worked line, not the replay line and the tip both naming today.
+  if (line && (line.match(/\bToday is \w+day\b/g) ?? []).length > 1) fail(`${key}: says today twice: "${line}"`);
 }
 
 const levelOf = (id: string): "ground" | "level1" => (/^(y0|ground)/.test(id) ? "ground" : "level1");

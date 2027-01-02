@@ -440,7 +440,8 @@ const sequenceTrain: Builder = (t, ctx) => {
 const timeSequence: Builder = (t) => {
   if (!t.today) return null;
   const days = { yesterday: dayFrom(t.today, -1), today: t.today, tomorrow: dayFrom(t.today, 1) };
-  const around = `Today is ${t.today}, so yesterday was ${days.yesterday} and tomorrow is ${days.tomorrow}.`;
+  // Two sentences, so a task tip that opens "Today is Saturday." is not said twice on the sheet.
+  const around = `Today is ${t.today}. Yesterday was ${days.yesterday} and tomorrow is ${days.tomorrow}.`;
   const order = ["yesterday", "today", "tomorrow"];
   if (t.scene === "build" && t.buildItems) {
     const ordered = [...t.buildItems].sort((a: { when: string }, b: { when: string }) => order.indexOf(a.when) - order.indexOf(b.when));
