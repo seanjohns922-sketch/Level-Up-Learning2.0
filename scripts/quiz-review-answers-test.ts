@@ -238,6 +238,23 @@ for (const [where, tasks] of earlyBanks) for (const [index, task] of tasks.entri
   earlyItems += 1;
 }
 assert.ok(earlyItems > 500, `Only ${earlyItems} Ground and Level 1 realm quiz items were checked.`);
+// Levels 2-6 Starpath: every question names its right answer (a route that works, a grid reference, a repaired
+// tile, the fewest cubes), never "See the data model shown in the question" (LATER-034), and a Level 3 reason
+// is about the question's own object or map, not one line pasted on every card.
+let upperItems = 0;
+for (const level of ["level-2", "level-3", "level-4", "level-5", "level-6"]) for (let week = 1; week <= 8; week += 1) {
+  for (const [index, task] of (getStarpathQuizTasks(level, week) ?? []).entries()) {
+    const correct = correctAnswerForReview(task);
+    assert.ok(!/See the data model/.test(correct), `Starpath ${level} W${week} Q${index + 1} (${task.kind}): "Correct answer" is the old placeholder.`);
+    assert.doesNotMatch(correct, /cyan/i, `Starpath ${level} W${week} Q${index + 1}: a colour reads "cyan".`);
+    const why = practiceTaskReview(task).explanation;
+    if (level === "level-3" && task.kind !== "starpathMapCreate") assert.doesNotMatch(why, /Check each position word/, `Starpath Level 3 W${week} Q${index + 1} (${task.kind}): the reason is the map line, not about this question.`);
+    upperItems += 1;
+  }
+}
+const drive = getStarpathQuizTasks("level-3", 6)!.find((task) => task.kind === "starpathSteer" && task.mode === "drive")!;
+assert.equal(studentAnswerForReview(drive, "left,forward,forward"), "Turn left, Go forward, Go forward", "A rover drive reads in the card's words.");
+assert.ok(upperItems > 400, `Only ${upperItems} Level 2-6 Starpath quiz items were checked.`);
 for (const file of ["app/level8/quiz/page.tsx", "app/level7/quiz/page.tsx"]) assert.ok(fs.existsSync(path.join(root, file)));
 assert.match(read("components/lesson/level8/QuizClient.tsx"), /StarpathVoyageQuiz/, "Level 8 quizzes no longer use the shared quiz review.");
 assert.match(read("components/lesson/cave7/Cave7QuizClient.tsx"), /StarpathVoyageQuiz/, "Level 7 quizzes no longer use the shared quiz review.");

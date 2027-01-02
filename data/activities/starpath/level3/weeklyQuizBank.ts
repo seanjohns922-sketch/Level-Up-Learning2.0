@@ -1,11 +1,13 @@
 import { assertWeeklyQuizQuestionCount } from "@/lib/weekly-quiz-contract";
 import type { PracticeTask, StarpathObjectSceneItem } from "@/data/activities/year1/practice-task";
-import { getL3Object, l3ObjectSvg, type L3ObjectId } from "./l3-objects";
+import { getL3Object, l3FormalFeaturePhrase, l3ObjectSvg, type L3ObjectId } from "./l3-objects";
 
 type Facing = "N" | "E" | "S" | "W";
 type Relation = "above" | "below" | "leftOf" | "rightOf";
 
-const FEEDBACK = { correct: "Answer recorded.", wrong: "Check each position word: it tells you which way to look on the map." } as const;
+// The quiz says only "Answer recorded."; the wrong line is the review's reason, about the question's own object or map.
+const recorded = (wrong: string) => ({ correct: "Answer recorded.", wrong });
+const POSITION_WORDS = recorded("Check each position word: it tells you which way to look on the map.");
 // The lesson's map symbols, one per quiz landmark in QUIZ_MAP order, with the names said aloud. The
 // star symbol belongs to Star Garden, so the key never contradicts a landmark's picture.
 const SYMBOLS = ["▲", "●", "■", "◆", "☾", "✦"] as const;
@@ -49,7 +51,7 @@ function objectName(index: number, target: number): PracticeTask {
     speakText: "Look at the object. What is it called?",
     scene: [{ ...scene(id), spaceName: undefined }],
     options: rotate([{ id, label: object.label }, ...alternatives.map((candidate) => ({ id: candidate, label: getL3Object(candidate).label }))], index),
-    correctOptionId: id, feedback: FEEDBACK,
+    correctOptionId: id, feedback: recorded(`This is a ${object.label}: it has ${l3FormalFeaturePhrase(object)}.`),
   };
 }
 
@@ -68,7 +70,8 @@ function objectFeature(index: number, target: number): PracticeTask {
   return {
     kind: "starpathObject", mode: "find", target,
     prompt: `Tap the object with ${clue.text}.`, speakText: `Tap the object with ${clue.text}.`,
-    scene: rotate([scene(answer), ...distractors.map(scene)], index + 1), correctObjectId: answer, feedback: FEEDBACK,
+    scene: rotate([scene(answer), ...distractors.map(scene)], index + 1), correctObjectId: answer,
+    feedback: recorded(`The ${getL3Object(answer).label} has ${clue.text}.`),
   };
 }
 
@@ -88,7 +91,7 @@ function objectCompare(index: number, target: number): PracticeTask {
     kind: "starpathObject", mode: "compare", target, prompt: item.prompt, speakText: item.prompt,
     scene: item.ids.map((id) => scene(id as L3ObjectId)),
     options: rotate([{ id: "answer", label: item.correct }, ...item.wrong.map((label, i) => ({ id: `wrong-${i}`, label }))], index),
-    correctOptionId: "answer", feedback: FEEDBACK,
+    correctOptionId: "answer", feedback: recorded(`${item.correct}. Compare the faces, edges and vertices of both objects.`),
   };
 }
 
@@ -112,7 +115,8 @@ function objectClassify(index: number, target: number, context: "detective" | "e
       ? `Sort every construction piece into ${rule.a}, or ${rule.b}.`
       : `Sort every object into ${rule.a}, or ${rule.b}.`,
     scene: ids.map(scene), groups: [{ id: "a", label: rule.a, speakText: rule.a }, { id: "b", label: rule.b, speakText: rule.b }],
-    assignments: Object.fromEntries(ids.map((id) => [id, rule.group(id) ? "a" : "b"])), feedback: FEEDBACK,
+    assignments: Object.fromEntries(ids.map((id) => [id, rule.group(id) ? "a" : "b"])),
+    feedback: recorded(`${rule.a}: ${ids.filter(rule.group).map((id) => getL3Object(id).label).join(", ")}. ${rule.b}: ${ids.filter((id) => !rule.group(id)).map((id) => getL3Object(id).label).join(", ")}.`),
   };
 }
 
@@ -137,7 +141,8 @@ function objectJob(index: number, target: number, context: "engineering" | "miss
     kind: "starpathObject", mode: "find", target,
     prompt, speakText: prompt,
     // Starpath names ("Rocket Nose", "Beacon Pyramid") echo the job, so the cards show pictures only.
-    scene: rotate([answer, ...distractors].map((id) => ({ ...scene(id), spaceName: undefined })), index), correctObjectId: answer, feedback: FEEDBACK,
+    scene: rotate([answer, ...distractors].map((id) => ({ ...scene(id), spaceName: undefined })), index), correctObjectId: answer,
+    feedback: recorded(`The ${getL3Object(answer).label} suits it. ${item.reason}.`),
   };
 }
 
@@ -152,7 +157,7 @@ function objectReason(index: number, target: number): PracticeTask {
     options: rotate([
       { id: "answer", label: item.reason },
       ...rotate(JOBS.filter((other) => other !== item), index).slice(0, 2).map((other) => ({ id: other.answer, label: other.reason })),
-    ], index), correctOptionId: "answer", feedback: FEEDBACK,
+    ], index), correctOptionId: "answer", feedback: recorded(`${item.reason}.`),
   };
 }
 
@@ -176,7 +181,7 @@ function mapSymbol(index: number, target: number): PracticeTask {
     kind: "starpathMapLocate", mode: "symbol", target, mapId: `quiz-symbol-${index}`, cols: 8, rows: 4,
     prompt: `Use the key. Which place uses the ${wanted.symbol} symbol?`, speakText: `Use the map key. Which place uses the ${SYMBOL_NAMES[at]} symbol?`,
     landmarks: [...QUIZ_MAP], legend, options: mapOptions(wanted.landmarkId, index),
-    correctOptionId: wanted.landmarkId, feedback: FEEDBACK,
+    correctOptionId: wanted.landmarkId, feedback: recorded(`In the key, the ${SYMBOL_NAMES[at]} symbol is ${wanted.label}.`),
   };
 }
 
@@ -191,7 +196,10 @@ function mapRelative(index: number, target: number): PracticeTask {
   ] as const;
   const item = cases[index % cases.length]!;
   const options = mapOptions(item.answer, index, item.named);
-  return { kind: "starpathMapLocate", mode: "relative", target, mapId: `quiz-relative-${index}`, cols: 8, rows: 4, prompt: item.prompt, speakText: item.prompt, landmarks: [...QUIZ_MAP], options, correctOptionId: item.answer, feedback: FEEDBACK };
+  const answer = QUIZ_MAP.find((landmark) => landmark.id === item.answer)!.label;
+  // "Which place is directly below Solar Lab?" → "Rover Bay is directly below Solar Lab."
+  const reason = `${item.prompt.replace(/^Which place is/, `${answer} is`).replace(/\?$/, ".")}`;
+  return { kind: "starpathMapLocate", mode: "relative", target, mapId: `quiz-relative-${index}`, cols: 8, rows: 4, prompt: item.prompt, speakText: item.prompt, landmarks: [...QUIZ_MAP], options, correctOptionId: item.answer, feedback: recorded(reason) };
 }
 
 function mapClues(index: number, target: number): PracticeTask {
@@ -203,7 +211,9 @@ function mapClues(index: number, target: number): PracticeTask {
     { answer: "rover-bay", clues: ["It is below Solar Lab.", "It is left of Star Garden."] },
   ] as const;
   const item = cases[index % cases.length]!;
-  return { kind: "starpathMapLocate", mode: "clues", target, mapId: `quiz-clues-${index}`, cols: 8, rows: 4, prompt: "Which place matches both clues?", speakText: `Which place matches both clues? ${item.clues.join(" ")}`, landmarks: [...QUIZ_MAP], clues: [...item.clues], options: mapOptions(item.answer, index), correctOptionId: item.answer, feedback: FEEDBACK };
+  // "Lunar Dome is below Comet Camp and above Signal Tower."
+  const reason = `${QUIZ_MAP.find((landmark) => landmark.id === item.answer)!.label} is ${item.clues.map((clue) => clue.replace(/^It is /, "").replace(/\.$/, "")).join(" and ")}.`;
+  return { kind: "starpathMapLocate", mode: "clues", target, mapId: `quiz-clues-${index}`, cols: 8, rows: 4, prompt: "Which place matches both clues?", speakText: `Which place matches both clues? ${item.clues.join(" ")}`, landmarks: [...QUIZ_MAP], clues: [...item.clues], options: mapOptions(item.answer, index), correctOptionId: item.answer, feedback: recorded(reason) };
 }
 
 function mapCreate(index: number, target: number, count: 1 | 2 | 3): PracticeTask {
@@ -214,7 +224,7 @@ function mapCreate(index: number, target: number, count: 1 | 2 | 3): PracticeTas
   ];
   const shifted = rotate(relations, index).slice(0, count);
   const used = new Set(shifted.flatMap((constraint) => [constraint.subjectId, constraint.referenceId]));
-  return { kind: "starpathMapCreate", target, mapId: `quiz-create-${count}-${index}`, cols: 8, rows: 4, prompt: count === 1 ? "Place the two landmarks to match the clue." : "Create a map that makes every clue true.", speakText: `Place every landmark. ${shifted.map((item) => item.text).join(" ")}`, landmarks: CREATE_LANDMARKS.filter((landmark) => used.has(landmark.id)), constraints: shifted, feedback: FEEDBACK };
+  return { kind: "starpathMapCreate", target, mapId: `quiz-create-${count}-${index}`, cols: 8, rows: 4, prompt: count === 1 ? "Place the two landmarks to match the clue." : "Create a map that makes every clue true.", speakText: `Place every landmark. ${shifted.map((item) => item.text).join(" ")}`, landmarks: CREATE_LANDMARKS.filter((landmark) => used.has(landmark.id)), constraints: shifted, feedback: POSITION_WORDS };
 }
 
 const FACING_WORD: Record<Facing, string> = { N: "north", E: "east", S: "south", W: "west" };
@@ -224,6 +234,16 @@ function turn(facing: Facing, direction: "left" | "right"): Facing {
 }
 
 const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
+
+/** "The rover faces east. Turn right: south. Turn right: west." */
+function headingReason(start: Facing, turns: readonly ("left" | "right")[]) {
+  let facing = start;
+  const steps = turns.map((direction) => {
+    facing = turn(facing, direction);
+    return `Turn ${direction}: ${FACING_WORD[facing]}.`;
+  });
+  return `The rover faces ${FACING_WORD[start]}. ${steps.join(" ")}`;
+}
 
 // Five different starts and turn lists; the answers are W, N, N, E, S, and only one is the start.
 const HEADING_ITEMS: Array<{ start: Facing; turns: Array<"left" | "right"> }> = [
@@ -238,7 +258,7 @@ function steerHeading(index: number, target: number): PracticeTask {
   const { start, turns } = HEADING_ITEMS[index % HEADING_ITEMS.length]!;
   const answer = turns.reduce((facing, direction) => turn(facing, direction), start);
   // Compass order every time; the answer moves because the heading does.
-  return { kind: "starpathSteer", mode: "heading", target, mapId: `quiz-heading-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start: { r: 2, c: 2, facing: start }, turns: [...turns], prompt: `The rover faces ${FACING_WORD[start]}. Track the turns. Which way does it face now?`, speakText: `The rover faces ${FACING_WORD[start]}. It turns ${turns.join(", then ")}. Which way does it face now?`, options: FACINGS.map((id) => ({ id, label: capital(FACING_WORD[id]) })), correctOptionId: answer, feedback: FEEDBACK };
+  return { kind: "starpathSteer", mode: "heading", target, mapId: `quiz-heading-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start: { r: 2, c: 2, facing: start }, turns: [...turns], prompt: `The rover faces ${FACING_WORD[start]}. Track the turns. Which way does it face now?`, speakText: `The rover faces ${FACING_WORD[start]}. It turns ${turns.join(", then ")}. Which way does it face now?`, options: FACINGS.map((id) => ({ id, label: capital(FACING_WORD[id]) })), correctOptionId: answer, feedback: recorded(headingReason(start, turns)) };
 }
 
 const FIRST_MOVES: Array<"left" | "forward" | "right"> = ["right", "forward", "left", "left", "right"];
@@ -252,7 +272,8 @@ function steerFirst(index: number, target: number): PracticeTask {
   };
   const start = { r: 2, c: 3, facing };
   const move = delta[targetFacing];
-  return { kind: "starpathSteer", mode: "firstMove", target, mapId: `quiz-first-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start, goal: { r: start.r + move.r, c: start.c + move.c, object: "star", label: "Target Beacon" }, prompt: `The rover faces ${FACING_WORD[facing]}. What should it do first to reach the Target Beacon?`, speakText: `The rover faces ${FACING_WORD[facing]}. What should it do first to reach the Target Beacon?`, options: [{ id: "left", label: "Turn left" }, { id: "forward", label: "Go forward" }, { id: "right", label: "Turn right" }], correctOptionId: correct, feedback: FEEDBACK };
+  return { kind: "starpathSteer", mode: "firstMove", target, mapId: `quiz-first-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start, goal: { r: start.r + move.r, c: start.c + move.c, object: "star", label: "Target Beacon" }, prompt: `The rover faces ${FACING_WORD[facing]}. What should it do first to reach the Target Beacon?`, speakText: `The rover faces ${FACING_WORD[facing]}. What should it do first to reach the Target Beacon?`, options: [{ id: "left", label: "Turn left" }, { id: "forward", label: "Go forward" }, { id: "right", label: "Turn right" }], correctOptionId: correct,
+    feedback: recorded(correct === "forward" ? "The Target Beacon is straight ahead of the rover, so it goes forward." : `The Target Beacon is on the rover's ${correct}, so it turns ${correct} first.`) };
 }
 
 function steerDrive(index: number, target: number): PracticeTask {
@@ -260,13 +281,15 @@ function steerDrive(index: number, target: number): PracticeTask {
   const goals = QUIZ_MAP.filter((landmark) => landmark.id === "lunar-dome" || landmark.id === "star-garden" || landmark.id === "signal-tower" || landmark.id === "solar-lab");
   const start = starts[index % starts.length]!;
   const goal = goals[index % goals.length]!;
-  return { kind: "starpathSteer", mode: "drive", target, mapId: `quiz-drive-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start: { ...start }, goal: { r: goal.r, c: goal.c, object: goal.object, label: goal.label }, palette: ["left", "right", "forward"], maxSteps: 14, prompt: `Drive the rover to ${goal.label}.`, speakText: `Drive the rover to ${goal.label}. Turn to change direction, then move forward.`, feedback: FEEDBACK };
+  return { kind: "starpathSteer", mode: "drive", target, mapId: `quiz-drive-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start: { ...start }, goal: { r: goal.r, c: goal.c, object: goal.object, label: goal.label }, palette: ["left", "right", "forward"], maxSteps: 14, prompt: `Drive the rover to ${goal.label}.`, speakText: `Drive the rover to ${goal.label}. Turn to change direction, then move forward.`,
+    feedback: recorded("Left and right turn the rover where it stands; forward moves it one square the way it faces.") };
 }
 
 function routeGive(index: number, target: number): PracticeTask {
   const goals = [QUIZ_MAP[0]!, QUIZ_MAP[2]!, QUIZ_MAP[3]!, QUIZ_MAP[4]!, QUIZ_MAP[5]!];
   const goal = goals[index % goals.length]!;
-  return { kind: "starpathMapRoute", mode: "give", target, mapId: `quiz-route-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start: { r: 2, c: 2 }, goal: { r: goal.r, c: goal.c, object: goal.object, label: goal.label }, palette: ["up", "down", "left", "right"], maxSteps: 12, prompt: `Write a route from Mission Start to ${goal.label}.`, speakText: `Use the arrow commands to write a route from Mission Start to ${goal.label}.`, feedback: FEEDBACK };
+  return { kind: "starpathMapRoute", mode: "give", target, mapId: `quiz-route-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start: { r: 2, c: 2 }, goal: { r: goal.r, c: goal.c, object: goal.object, label: goal.label }, palette: ["up", "down", "left", "right"], maxSteps: 12, prompt: `Write a route from Mission Start to ${goal.label}.`, speakText: `Use the arrow commands to write a route from Mission Start to ${goal.label}.`,
+    feedback: recorded(`Count the squares up or down, then left or right, from Mission Start to ${goal.label}.`) };
 }
 
 function section(factory: (index: number, target: number) => PracticeTask, offset: number): PracticeTask[] {

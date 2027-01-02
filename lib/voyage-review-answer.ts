@@ -4,6 +4,7 @@ import { compositeAnswerWords } from "@/data/activities/starpath/level4/composit
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { getPracticeTaskCorrectAnswer, readableOptionLabel, reviewAnswerText } from "@/lib/practice-task-answer";
 import { isStarpathGridTask, starpathGridAnswer } from "@/lib/starpath-answer-words";
+import { starpathUpperAnswer } from "@/lib/starpath-upper-answer-words";
 
 /*
  * "Your answer" and "Correct answer" on a realm weekly quiz's review (Starpath, Statistica and the
@@ -119,7 +120,15 @@ function groundCorrectWords(task: PracticeTask): string | null {
 
 /** The child's answer in words: option and category ids become labels, and a raw code is never shown. */
 export function studentAnswerForReview(task: PracticeTask, response?: string) {
-  return (response ? groundChoiceWords(task, response) : null) ?? reviewAnswerText(response, task) ?? "Incorrect attempt";
+  return (response ? groundChoiceWords(task, response) ?? steerCommandWords(task, response) : null) ?? reviewAnswerText(response, task) ?? "Incorrect attempt";
+}
+
+const STEER_WORDS: Record<string, string> = { left: "Turn left", right: "Turn right", forward: "Go forward" };
+/** A rover drive the child ran ("left,forward,forward") in the card's own words: "Turn left, Go forward, Go forward". */
+function steerCommandWords(task: PracticeTask, response: string): string | null {
+  if (task.kind !== "starpathSteer" || task.mode !== "drive") return null;
+  const commands = response.split(",");
+  return commands.every((command) => command in STEER_WORDS) ? commands.map((command) => STEER_WORDS[command]).join(", ") : null;
 }
 
 /** The real answer to a star-map question: the place to find, the moves to follow, or the step that breaks a route. */
@@ -137,7 +146,8 @@ function starMapAnswer(task: PracticeTask): string | null {
 }
 
 export function correctAnswerForReview(task: PracticeTask) {
-  return groundCorrectWords(task) ?? reviewAnswerText(taskCorrectAnswer(task), task) ?? reviewAnswerText(getPracticeTaskCorrectAnswer(task), task) ?? "See the data model shown in the question";
+  // Level 3-5 answers are already words; a grid reference ("E2") must not be dropped as a code.
+  return groundCorrectWords(task) ?? starpathUpperAnswer(task) ?? reviewAnswerText(taskCorrectAnswer(task), task) ?? reviewAnswerText(getPracticeTaskCorrectAnswer(task), task) ?? "See the data model shown in the question";
 }
 
 function taskCorrectAnswer(task: PracticeTask): string | null {
