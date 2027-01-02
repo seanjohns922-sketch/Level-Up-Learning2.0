@@ -3756,7 +3756,7 @@ export default function TypedResponseActivity({
                           onClick={() => handleCarryChoice("no_carry")}
                           className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-black text-slate-900 hover:bg-slate-50"
                         >
-                          {writtenMethod?.regroupWords ? "No regroup needed" : "No carry needed"}
+                          {writtenMethod?.regroupWords ? "No regrouping needed" : "No carry needed"}
                         </button>
                         <button
                           type="button"
@@ -3773,7 +3773,7 @@ export default function TypedResponseActivity({
                           onClick={() => handleRegroupChoice("no_regroup")}
                           className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-black text-slate-900 hover:bg-slate-50"
                         >
-                          No regroup needed
+                          No regrouping needed
                         </button>
                         <button
                           type="button"
