@@ -13,6 +13,7 @@ import {
   singularPlace,
   startColumn,
   tradeColumn,
+  tradedFrom,
   writeDigit,
   type ColumnPlace,
   type ColumnPlan,
@@ -192,7 +193,7 @@ export default function ColumnTrade({ plan, onCorrect, onWrong }: {
   const tradeButtons: Array<{ from: number; label: string }> = subtracting
     ? places.slice(0, -1).map((place, from) => ({ from, label: `Trade a ${singularPlace(place)}` }))
     : places.slice(1).map((place, index) => ({ from: index + 1, label: `Trade 10 ${place}` }));
-  const traded = (from: number) => (subtracting ? state.history[from]!.length > 1 : state.carries[from - 1]! > 0);
+  const traded = (from: number) => (subtracting ? tradedFrom(state, from) : state.carries[from - 1]! > 0);
 
   const caption = (index: number, place: ColumnPlace) => {
     const count = state.mat[index]!;

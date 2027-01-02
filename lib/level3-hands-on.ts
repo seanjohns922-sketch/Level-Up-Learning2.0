@@ -474,6 +474,14 @@ export function expectedDigit(plan: ColumnPlan, state: ColumnState, column: numb
   return plan.operation === "-" ? state.mat[column]! - plan.bottom[column]! : state.mat[column]!;
 }
 
+/**
+ * Whether a subtraction column has been traded from: its count went down. A trade into it from the column on its left
+ * also adds to its history, and does not count (503 − 178: trading a hundred has not yet traded a ten).
+ */
+export function tradedFrom(state: ColumnState, from: number) {
+  return state.history[from]!.some((value, i, values) => i > 0 && value < values[i - 1]!);
+}
+
 export type TradeResult = { ok: true; state: ColumnState; from: number } | { ok: false; reason: string; glow?: number };
 
 /**

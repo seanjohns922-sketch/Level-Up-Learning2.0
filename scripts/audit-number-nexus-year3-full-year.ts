@@ -27,6 +27,7 @@ import {
   stoppingRule,
   startColumn,
   tradeColumn,
+  tradedFrom,
   writeDigit,
   writtenAnswer,
   type ColumnPlan,
@@ -77,6 +78,11 @@ function workColumn(plan: ColumnPlan) {
       const froms = plan.operation === "-" ? [column - 1, column - 2] : [column];
       const result = froms.map((from) => tradeColumn(plan, state, from)).find((attempt) => attempt.ok);
       assert(result?.ok, `No trade helps column ${column} of ${plan.top.join("")} ${plan.operation} ${plan.bottom.join("")}.`);
+      // LATER-114: only the column traded from is ticked; the column that took the 10 is not, until it is traded from.
+      if (plan.operation === "-") {
+        const before = plan.top.map((_, at) => tradedFrom(state, at));
+        plan.top.forEach((_, at) => assert.equal(tradedFrom(result.state, at), before[at] || at === result.from, `${plan.top.join("")} − ${plan.bottom.join("")}: column ${at} ticked wrongly after trading from ${result.from}.`));
+      }
       state = result.state;
       trades += 1;
     }
