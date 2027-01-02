@@ -321,7 +321,9 @@ function Receipt({ p }: { p: Extract<Picture, { kind: "receipt" }> }) {
 function Jugs({ p }: { p: Extract<Picture, { kind: "jugs" }> }) {
   const svg = useSvgIds();
   const cap = Math.max(1, ...p.jugs.map((j) => j.amount)), H = 140, W = 90, gap = 40, total = p.jugs.length * W + (p.jugs.length - 1) * gap, x0 = (380 - total) / 2;
-  return <svg viewBox="0 0 380 240" className="mx-auto block h-auto max-h-[260px] w-full" role="img" aria-label={number7PictureSpeech(p)}>
+  // The view starts just above the jugs' rims (y 30), not at 0: the band above them was empty, and cost a Level 7 quiz its
+  // Next button's place on an iPad screen.
+  return <svg viewBox="0 22 380 216" className="mx-auto block h-auto max-h-[260px] w-full" role="img" aria-label={number7PictureSpeech(p)}>
     <defs><linearGradient id={svg.id("juice")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7dd3fc" /><stop offset="1" stopColor="#0284c7" /></linearGradient></defs>
     {p.jugs.map((j, i) => { const x = x0 + i * (W + gap), fill = (j.amount / cap) * (H - 10); return <g key={i}>
       <rect x={x} y={30 + H - fill} width={W} height={fill} fill={j.role === "use" ? "#fca5a5" : svg.url("juice")} opacity={0.9} />

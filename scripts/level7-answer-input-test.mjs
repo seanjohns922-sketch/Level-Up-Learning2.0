@@ -91,3 +91,20 @@ setup('fraction','1/2');enter(0,'1');submit();
  for(const l of labels)assert.match(l.props.className,/\bflex items-center\b/,'a fraction box name sits beside its box');
 }
 console.log('PASS Level 7 fraction answers add no height: box names beside the boxes, the blank-box note and decimal switch beside Check answer.');
+// iPad height (Level 7 Week 8 Number quiz, "One jug holds 1/4 L … and another holds 1/5 L"): a two-line question with its
+// jugs picture beside the typed answer put Next at 799-841. Beside a quiz picture the answer box is spaced tighter, the
+// picture is capped at 208 px (not 260), and the jugs drawing has no empty band above the rims.
+setup('fraction','1/2');props.compact=true;
+{
+ const form=render();
+ assert.match(form.props.className,/\bp-4\b/,'a compact answer box has tighter padding');
+ assert.equal(walk(form.props.children,e=>e.type==='div'&&/\bmt-5\b/.test(e.props.className??'')).length,0,'a compact answer box keeps its rows close');
+}
+{
+ const card=fs.readFileSync('components/activities/MultipleChoiceActivity.tsx','utf8'),picture=fs.readFileSync('components/lesson/level7/Number7Picture.tsx','utf8');
+ assert.match(card,/const level7QuizTypedBesidePicture = renderMode === "quiz" && !!constructed && !!number7Pic;/);
+ assert.match(card,/level7QuizTypedBesidePicture\?"\[&_svg\]:!max-h-\[208px\]":"\[&_svg\]:!max-h-\[260px\]"/,'a quiz picture beside a typed answer is capped at 208 px');
+ assert.match(card,/compact=\{level7QuizTypedBesidePicture\}/,'the typed answer beside a quiz picture is compact');
+ assert.match(picture.slice(picture.indexOf('function Jugs(')),/^[\s\S]*?viewBox="0 22 380 216"/,'the jugs drawing starts just above the rims');
+}
+console.log('PASS Level 7 quiz typed answers beside a picture stay on an iPad screen: compact answer box, 208 px picture, jugs without an empty band.');
