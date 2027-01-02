@@ -55,12 +55,11 @@ export default function Arrays({
           ))}
         </div>
 
-        <div className="mt-4 text-sm text-teal-800">
-          {questionData.mode === "repeated_addition"
-            ? `${questionData.rows} rows of ${questionData.columns}`
-            : `${questionData.rows} rows × ${questionData.columns} columns`}
-        </div>
-        {/* No "Think: 5 added 10 times" line: it said the sentence the child is asked to find (L2-NN-J02). */}
+        {/* No "5 rows of 2" under a repeated-addition array, nor "Think: 5 added 10 times": each says the sentence the
+            child is asked to find (L2-NN-J02, LATER-086). The child counts the rows and the dots in a row. */}
+        {questionData.mode === "repeated_addition" ? null : (
+          <div className="mt-4 text-sm text-teal-800">{`${questionData.rows} rows × ${questionData.columns} columns`}</div>
+        )}
       </div>
 
       {/* Level 2 sets the choices two by two (app/level1-look.css), so the last one fits an iPad screen. */}

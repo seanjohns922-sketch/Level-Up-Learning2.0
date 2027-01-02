@@ -131,7 +131,8 @@ export function TakeAwayBlocks({ total, remove, onReady }: { total: number; remo
               <MabArt place={place} />
             </DragPiece>
           )} />
-          <div className="text-[16px] font-extrabold text-[#134e4a]">Left: {blocksLabel(blocks) || "nothing"}</div>
+          {/* Once every block is taken away the child reads what is left from the blocks, so the board stops naming it. */}
+          <div className="text-[16px] font-extrabold text-[#134e4a]">{ready ? "What is left?" : `Left: ${blocksLabel(blocks) || "nothing"}`}</div>
         </div>
         <div data-drop-target="take-away" className={`${panel} border-dashed border-[#fdba74] bg-[#fff7ed] data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300`}>
           <div className="text-[15px] font-extrabold uppercase tracking-[0.12em] text-[#c2410c]">Take away {remove}</div>
