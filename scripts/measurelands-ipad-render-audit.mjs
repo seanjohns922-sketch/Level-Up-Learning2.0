@@ -102,6 +102,16 @@ check(
   /md:grid-cols-\[minmax\(0,1fr\)_minmax\(280px,380px\)\]">\s*\{instrument\}\s*<SlimTypedAnswer/.test(labRead),
 );
 
+// Level 1-2 balance intros (LATER-013): each scale prints "TEDDY BEAR · 3 CUBES", and the caption under it said
+// "Teddy Bear = 3 cubes" again, which pushed the page past an iPad screen. The caption keeps only what the scale does not say.
+const massCard = read("components/measurelands/MeasurelandsMassMeasureCard.tsx");
+check(
+  "Balance intros never repeat the scale's own label and count in a caption",
+  /function captionBeyondCount\(/.test(massCard)
+    && /const caption = captionBeyondCount\(item\.caption, item\.label, item\.cubes\);/.test(massCard)
+    && !/\{item\.caption\}/.test(massCard),
+);
+
 const failures = results.filter((result) => !result.ok);
 console.log("\nMeasurelands iPad Render Audit\n" + "=".repeat(72));
 for (const result of results) {

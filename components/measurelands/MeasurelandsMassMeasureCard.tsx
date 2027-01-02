@@ -203,6 +203,19 @@ function BalanceScale({
 const scaleSpeech = (item: { label: string; cubes: number }, withCount: boolean) => (withCount ? `${item.label}, ${item.cubes} cubes` : item.label);
 
 /* ── Intro / teaching ── */
+/**
+ * The part of a teaching caption the scale does not already show. The scale prints "TEDDY BEAR · 3 CUBES", so a caption
+ * "Teddy Bear = 3 cubes" would say it twice (and push Start Measuring off an iPad screen, Level 2 Week 2): only what
+ * follows, such as "small but heavy", is kept.
+ */
+function captionBeyondCount(caption: string | undefined, label: string, cubes: number) {
+  if (!caption) return null;
+  const count = `${label} = ${cubes} cube`;
+  if (!caption.toLowerCase().startsWith(count.toLowerCase())) return caption;
+  const rest = caption.slice(count.length).replace(/^s\b/, "").trim().replace(/^\((.*)\)$/, "$1");
+  return rest || null;
+}
+
 function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void }) {
   // Level 2 sets the teaching scales side by side, so Start Measuring fits an iPad screen.
   const besideScales = useLessonLevel() === 2 && (task.teachingItems?.length ?? 0) > 1;
@@ -222,16 +235,19 @@ function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void
         </div>
 
         <div className={besideScales ? "grid gap-4 sm:grid-cols-2" : "space-y-4"}>
-          {(task.teachingItems ?? []).map((item, idx) => (
-            <div key={idx} className="rounded-[26px] border border-[rgba(214,184,108,0.28)] bg-[rgba(255,252,245,0.92)] p-3">
-              {besideScales ? (
-                <div className="mx-auto max-w-[280px]"><BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact /></div>
-              ) : (
-                <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
-              )}
-              {item.caption ? <div className="mt-2 text-center text-sm font-bold text-[#5f4725]">{item.caption}</div> : null}
-            </div>
-          ))}
+          {(task.teachingItems ?? []).map((item, idx) => {
+            const caption = captionBeyondCount(item.caption, item.label, item.cubes);
+            return (
+              <div key={idx} className="rounded-[26px] border border-[rgba(214,184,108,0.28)] bg-[rgba(255,252,245,0.92)] p-3">
+                {besideScales ? (
+                  <div className="mx-auto max-w-[280px]"><BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact /></div>
+                ) : (
+                  <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
+                )}
+                {caption ? <div className="mt-2 text-center text-sm font-bold text-[#5f4725]">{caption}</div> : null}
+              </div>
+            );
+          })}
         </div>
 
         <div data-intro-start className="mt-5 flex justify-center">
