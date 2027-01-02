@@ -131,6 +131,7 @@ try{
  components.space=h.load('components/lesson/Space7SkillGuide.tsx').default;
  components.cave=h.load('components/lesson/cave7/Cave7SkillGuide.tsx').default;
  let continued=0;
+ let besideChecked=0;
  for(const r of rows){
   const Component=r.level===8?components[8]:components[r.realm]??components.cave;
   await h.render(Component,{key:r.key,realm:r.realm,week:r.week,lesson:r.lesson,onContinue:()=>continued++});
@@ -142,7 +143,11 @@ try{
   assert(spoken.includes(r.check),`${r.key}: check/caution missing from read-aloud`);
   if(r.level===8){
    assert(page.includes('The key idea')&&page.includes('Check and use it again'));
-
+   // Beside a worked example's picture, "Check and use it again" shares the "How to solve it" column, so "Let's
+   // practise" stays on an iPad screen (Starpath Week 7 put it at 789-870 below a full-width box).
+   const heading=text=>[...h.document.querySelectorAll('h3')].find(e=>e.textContent===text);
+   const besidePicture=heading('How to solve it').closest('[class*="lg:grid-cols-2"]');
+   if(besidePicture){besideChecked++;assert.ok(besidePicture.contains(heading('Check and use it again')),`${r.key}: "Check and use it again" must sit under "How to solve it" beside the picture`);}
   }
   // Choices are shown (and read) only where practice is multiple choice; typed Level 7 questions show none.
   if((r.level===8||(['pattern','statistics','chance'].includes(r.realm)&&!level7Answer(r.example)))&&r.example.options?.length>1)for(const option of r.example.options)assert(spoken.includes(option),`${r.key}: choice missing from read-aloud`);
@@ -150,5 +155,6 @@ try{
   await h.click(button);
  }
  assert.equal(continued,390,'All guides still enter practice only through the continuation control');
+ assert.ok(besideChecked>50,`Level 8 guides with a picture checked for the column rule: ${besideChecked}`);
  console.log(`PASS: ${rows.length} guide examples pinned to reviewed facts; 198 authored Level 8 methods and ${Object.keys(LEVEL7_WORKED_STEPS).length} expanded Level 7 methods; rendered guidance, read-aloud text and continuation checked.`);
 }finally{await h.close();}

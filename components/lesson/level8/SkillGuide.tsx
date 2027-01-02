@@ -40,6 +40,14 @@ export default function SkillGuide({
     : unit === '¥' ? `${negative ? '-' : ''}¥${raw.replace(/^-/, '')}`
     : `${raw}${unit ? (unit === '%' || unit.startsWith('°') ? unit : ` ${unit}`) : ''}`)
     .replace(/(^|[\s(,])-(?=[\d$])/g, '$1−');
+  // Beside a worked example's picture, "Check and use it again" sits under "How to solve it" (the column beside the
+  // picture had room), so "Let's practise" stays on an iPad screen: Starpath Week 7 put it at 789-870.
+  const checkAgain = (
+    <div className={`${hasVisual ? "" : "mt-5 "}flex items-start justify-between gap-3 rounded-xl border p-4`} style={{borderColor: theme.ctaFrom}}>
+      <div><h3 className="font-bold">Check and use it again</h3><p className="mt-2 leading-relaxed"><MathFormattedText text={teaching.check} /></p></div>
+      <ReadAloudBtn text={`Check and use it again. ${teaching.check}`} />
+    </div>
+  );
   return (
     <section
       className="rounded-2xl border bg-[#fffdf8] p-5 text-slate-900 sm:p-7"
@@ -77,6 +85,7 @@ export default function SkillGuide({
             {q.chance8Visual && <ChanceVisual visual={q.chance8Visual} />}
           </div>
         </div>
+        <div className="space-y-5">
         <div
           className="rounded-xl border bg-white p-5"
           style={{ borderColor: theme.ctaFrom }}
@@ -102,11 +111,10 @@ export default function SkillGuide({
             />
           </div>
         </div>
+        {hasVisual ? checkAgain : null}
+        </div>
       </div>
-      <div className="mt-5 flex items-start justify-between gap-3 rounded-xl border p-4" style={{borderColor: theme.ctaFrom}}>
-        <div><h3 className="font-bold">Check and use it again</h3><p className="mt-2 leading-relaxed"><MathFormattedText text={teaching.check} /></p></div>
-        <ReadAloudBtn text={`Check and use it again. ${teaching.check}`} />
-      </div>
+      {hasVisual ? null : checkAgain}
       <Investigation realm={realm} week={week} />
       <div className="mt-6 text-center">
         <button
