@@ -73,7 +73,12 @@ function buildColumnsTask(ctx: Ctx): AreaTask {
   };
 }
 
-function buildArrayTask(ctx: Ctx): AreaTask {
+/**
+ * Each square stands for 1 m², and the question says so, so the count of squares and the area in m² are one
+ * answer (Sean, LATER-042): "Each square is 1 m². What is the area of the playground?", answered in m². A weekly
+ * quiz does not read "Use the rows and columns" aloud: that is the method.
+ */
+function buildArrayTask(ctx: Ctx, { quiz = false }: { quiz?: boolean } = {}): AreaTask {
   // At least 3 by 4, so multiplying beats counting at Level 5.
   const { w, h } = rectDims(4, 8);
   const { options, correct } = areaOptions(w, h);
@@ -85,9 +90,9 @@ function buildArrayTask(ctx: Ctx): AreaTask {
     context: ctx.label,
     emoji: ctx.emoji,
     areaUnit: "m²",
-    prompt: `How many squares cover the ${ctx.label}?`,
-    speakText: `Use the rows and columns. How many squares cover the ${ctx.label}?`,
-    badgeLabel: "How Many Squares?",
+    prompt: `Each square is 1 m². What is the area of the ${ctx.label}?`,
+    speakText: `${quiz ? "" : "Use the rows and columns. "}Each square is 1 square metre. What is the area of the ${ctx.label}?`,
+    badgeLabel: "Find the Area",
     options,
     correctNumber: correct,
     feedback: { correct: `Yes — ${h} rows × ${w} columns = ${correct} m².`, wrong: `Multiply the rows by the columns — ${h} × ${w} = ${correct}.` },
@@ -113,5 +118,6 @@ export function resetY5MeasurelandsWeek4Lesson1TaskSessionState() {
 // uses the array MCQ).
 export function buildY5MeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => [buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS))]);
+  const quizTask = () => buildArrayTask(choose(CONTEXTS), { quiz: true });
+  return withoutRepeats(() => [quizTask(), quizTask(), quizTask(), quizTask(), quizTask()]);
 }
