@@ -99,8 +99,35 @@ console.log('PASS integer comparison givens remain visible in generated and rest
   assert.ok(mark(s,s.expected),s.prompt);
   const v=value(s),e=s.expected;
   const timesOne=/[*×]\s*1(?![\d.])/.test(e); // A ratio model "39 ÷ 3 × 1" already has its own × 1.
-  // A pair that cancels is padding too (LATER-030): "v × 2/2" multiplies by 1 and "v + 1 − 1" adds 0.
-  for(const r of [`${e} + 0.0`,`${e} + 00`,`${e} − 0.0`,`0 + ${e}`,`0 − (−${v})`,`--${v}`,`−(−${v})`,`${v} + 0.0`,`${v} + 00`,`${v} × 2/2`,`${v} + 1 − 1`,`${v} − 3 + 3`,`${v} × 5 ÷ 5`,...(timesOne?[]:[`(${e}) × 1.0`,`(${e}) ÷ 1`,`1.0 × (${e})`,`${v} × 1.0`])])assert.ok(!mark(s,r),`${s.prompt}: ${r}`);
+  // A pair that cancels is padding too (LATER-030) when the question never gives its number: "v × k/k" multiplies
+  // by 1 and "v + k − k" adds 0. k is a number that appears in neither the prompt nor the expected calculation.
+  const given=new Set(`${s.prompt.replace(/−/g,'-')} ${e}`.match(/\d+(?:\.\d+)?/g)??[]);
+  const k=[2,3,5,7,11,13,17,19,23,29].find(n=>!given.has(String(n)));
+  for(const r of [`${e} + 0.0`,`${e} + 00`,`${e} − 0.0`,`0 + ${e}`,`0 − (−${v})`,`--${v}`,`−(−${v})`,`${v} + 0.0`,`${v} + 00`,`${v} × ${k}/${k}`,`${v} + ${k} − ${k}`,`${v} − ${k} + ${k}`,`${v} × ${k} ÷ ${k}`,...(timesOne?[]:[`(${e}) × 1.0`,`(${e}) ÷ 1`,`1.0 × (${e})`,`${v} × 1.0`])])assert.ok(!mark(s,r),`${s.prompt}: ${r}`);
  }
- console.log(`PASS ${methods.length} method questions reject "+ 0.0", "+ 00", "× 1.0", "÷ 1", "0 − (−v)", "--v", "× 2/2" and "+ 1 − 1" padding; unit fractions such as 1/3 × 39 stay valid.`);
+ // NEW-1: a mixture's price may equal its number of parts (1:4 is 5 parts, B at $5/kg). Multiplying by the price and
+// then dividing by the parts ("70 × 5 ÷ 5 × 4") is a right method, never padding, in every mixture variant.
+{
+ const mix={kind:'expression',expected:'70 / 5 * 1 * 4 + 70 / 5 * 4 * 5',prompt:'A 1 : 4 mixture of A and B totals 70 kg. A costs $4 per kg and B costs $5 per kg. Which calculation gives the total cost?',lessonLevel:7};
+ for(const r of ['70 × 5 ÷ 5 × 4 + 70 ÷ 5 × 1 × 4','70 ÷ 5 × 1 × 4 + 70 × 5 ÷ 5 × 4','70 × 1 ÷ 5 × 4 + 70 × 4 ÷ 5 × 5'])assert.ok(mark(mix,r),r);
+ for(const r of ['70 ÷ 5 × 1 × 4 + 70 ÷ 5 × 4 × 5 × 2/2','70 ÷ 5 × 1 × 4 + 70 ÷ 5 × 4 × 5 + 3 − 3'])assert.ok(!mark(mix,r),r);
+ const share={kind:'expression',expected:'35 / (3 + 2) * 3',prompt:'Share $35 in the ratio 3:2. Which model correctly finds the first share?',lessonLevel:7};
+ for(const r of ['21 × 4/4','21 + 1 − 1','35 ÷ 5 × 3 × 7 ÷ 7'])assert.ok(!mark(share,r),r);
+ // Every mixture variant: many seeds of the Level 7 Measurement reasoning questions, each prompt once.
+ const mixtures=new Map();
+ for(let w=1;w<=12;w++)for(let l=1;l<=3;l++)for(let seed=1;seed<=400;seed++){let q;try{q=gs.measurement(w,l,seed*7919,'reasoning');}catch{continue;}const sp=q&&level7Answer(q);if(sp?.kind==='expression'&&/mixture of A and B/.test(sp.prompt))mixtures.set(sp.prompt,sp);}
+ const mixtureList=[...mixtures.values()];
+ let swept=0;
+ for(const s of mixtureList){
+  const m=s.expected.replace(/\s+/g,' ').match(/^(\d+) \/ (\d+) \* (\d+) \* (\d+) \+ \1 \/ \2 \* (\d+) \* (\d+)$/);
+  if(!m)continue;
+  const [,total,parts,a,pa,b,pb]=m;
+  // The price before the divide in both terms: total × price ÷ parts × share.
+  const r=`${total} × ${pa} ÷ ${parts} × ${a} + ${total} × ${pb} ÷ ${parts} × ${b}`;
+  assert.ok(mark(s,r),`${s.prompt}: ${r}`);swept++;
+ }
+ assert.ok(swept>=20,`only ${swept} mixture methods swept`);
+ console.log(`PASS ${swept} mixture methods accept the price before the divide; padding pairs with numbers the question never gives are refused.`);
+}
+console.log(`PASS ${methods.length} method questions reject "+ 0.0", "+ 00", "× 1.0", "÷ 1", "0 − (−v)", "--v", "× 2/2" and "+ 1 − 1" padding; unit fractions such as 1/3 × 39 stay valid.`);
 }
