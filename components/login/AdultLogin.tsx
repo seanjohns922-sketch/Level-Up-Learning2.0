@@ -1,4 +1,5 @@
 import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
+import CurrentYear from "@/components/CurrentYear";
 import { brandFontScope } from "@/lib/brand-fonts";
 import type { LoginAudience } from "@/lib/login-audience";
 import { WEBSITE_URL } from "@/lib/website";
@@ -106,7 +107,7 @@ export function AdultLoginShell({ audience, title, onSwitch, grownUp, children }
       </main>
 
       <footer className="mx-auto w-full max-w-[1100px] px-6 pb-8 text-xs text-[#666666]">
-        © {new Date().getFullYear()} Reliq. All rights reserved.{" "}
+        © <CurrentYear /> RELIQ. All rights reserved.{" "}
         <a href={`${WEBSITE_URL}/terms`} className="hover:text-[#4F8A00]">Terms of Use</a>.{" "}
         <a href={`${WEBSITE_URL}/privacy`} className="hover:text-[#4F8A00]">Privacy Policy</a>
       </footer>
