@@ -105,6 +105,9 @@ setup('fraction','1/2');props.compact=true;
  assert.match(card,/const level7QuizTypedBesidePicture = renderMode === "quiz" && !!constructed && !!number7Pic;/);
  assert.match(card,/level7QuizTypedBesidePicture\?"\[&_svg\]:!max-h-\[208px\]":"\[&_svg\]:!max-h-\[260px\]"/,'a quiz picture beside a typed answer is capped at 208 px');
  assert.match(card,/compact=\{level7QuizTypedBesidePicture\}/,'the typed answer beside a quiz picture is compact');
+ // Week 11's receipts ("Which model gives the final cost?"): beside the picture the answer takes half the card, so its
+ // instructions and maths keys each fit one line (Next was at 791-833).
+ assert.match(card,/<VisualAnswerLayout even=\{level7QuizSentences\|\|level7QuizTypedBesidePicture\}/,'a typed answer beside a quiz picture takes half the card');
  assert.match(picture.slice(picture.indexOf('function Jugs(')),/^[\s\S]*?viewBox="0 22 380 216"/,'the jugs drawing starts just above the rims');
 }
 console.log('PASS Level 7 quiz typed answers beside a picture stay on an iPad screen: compact answer box, 208 px picture, jugs without an empty band.');
