@@ -18,6 +18,10 @@ export function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
   if ("correctAnswers" in question && Array.isArray(question.correctAnswers)) {
     return question.correctAnswers.join(", ");
   }
+  // "Build an algorithm": the right answer is its instructions in order, not output 4.
+  if (question.kind === "skip_count" && question.mode === "algorithm_create" && question.expectedInstructions?.length) {
+    return question.expectedInstructions.join(" → ");
+  }
   if (question.kind === "number_order") {
     return numberOrderCorrectOrder(question).join(" → ");
   }

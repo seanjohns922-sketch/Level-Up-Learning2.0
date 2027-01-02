@@ -55,7 +55,8 @@ export default function SkipCount({
       builtInstructions.length === expected.length &&
       builtInstructions.every((instruction, index) => instruction === expected[index]);
     if (correct) onCorrect?.();
-    else onWrong?.(builtInstructions.join(" -> "));
+    // The sheet shows the instructions the child built beside the right ones, in order (not output 4's number).
+    else onWrong?.(builtInstructions.join(" → "), { entered: builtInstructions.join(" → "), correct: expected.join(" → ") });
   }
 
   function chooseAlgorithmOutput(option: number) {

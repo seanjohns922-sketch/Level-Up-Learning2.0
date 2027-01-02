@@ -19,6 +19,7 @@ import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-mo
 import { typedQuantityWords } from "@/lib/typed-answers";
 import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
 import { reportedOrTapped } from "@/lib/tapped-choice";
+import { getQuestionCorrectAnswer } from "@/lib/lesson-answer";
 import { buildLevelOneVoyageQuiz } from "@/data/activities/starpath/level1/voyageQuiz";
 import { buildStatisticaLevel1WeeklyQuiz } from "@/data/activities/statistica/level1";
 
@@ -265,6 +266,10 @@ assert.equal(orderSoFarWords(["pencil", "crayon"]), "Pencil, then crayon");
 for (const file of fs.readdirSync(path.join(root, "components/measurelands")).filter((name) => name.endsWith(".tsx"))) {
   assert.doesNotMatch(read(`components/measurelands/${file}`), /onWrong\(`[^`]*(?:Started with|\bThen\b|\bnext)`\)/, `${file} reports a wrong order tap as a fragment ("Then …", "… next").`);
 }
+// Level 4 Number "Build an algorithm": the right answer is the instructions in order, not output 4 ("54").
+const algorithm = { kind: "skip_count", mode: "algorithm_create", prompt: "Build an algorithm.", sequence: [6, 12, 18, 24], answer: 24, options: [], step: 6, expectedInstructions: ["Start with 6 as output 1.", "Add 6 to make the next output.", "Stop after output 4."] };
+assert.equal(getQuestionCorrectAnswer(algorithm as never), "Start with 6 as output 1. → Add 6 to make the next output. → Stop after output 4.");
+assert.match(read("components/activities/SkipCount.tsx"), /onWrong\?\.\(builtInstructions\.join\(" → "\), \{ entered: builtInstructions\.join\(" → "\), correct: expected\.join\(" → "\) \}\)/, "The algorithm builder's sheet drops the right instruction order.");
 const drive = getStarpathQuizTasks("level-3", 6)!.find((task) => task.kind === "starpathSteer" && task.mode === "drive")!;
 assert.equal(studentAnswerForReview(drive, "left,forward,forward"), "Turn left, Go forward, Go forward", "A rover drive reads in the card's words.");
 assert.ok(upperItems > 400, `Only ${upperItems} Level 2-6 Starpath quiz items were checked.`);
