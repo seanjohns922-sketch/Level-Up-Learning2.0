@@ -786,7 +786,7 @@ function TaskRendererInner({
     case "starpathSteer":
       return <StarpathSteerCard key={k} task={t} onCorrect={onC} onWrong={onW} editableAssessmentMode={editableAssessmentMode} assessmentAnswer={assessmentAnswer} onAssessmentAnswer={recordAssessmentAnswer} />;
     case "starpathGridReference":
-      return <StarpathGridReferenceCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+      return <StarpathGridReferenceCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentAnswer={assessmentAnswer} />;
     case "starpathGridRoute":
       return <StarpathGridRouteCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathComposite":
@@ -796,11 +796,11 @@ function TaskRendererInner({
     case "starpathSymmetry":
       return <StarpathSymmetryCard key={k} assessmentMode={assessmentMode} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathNet":
-      return <StarpathNetCard key={k} assessmentMode={assessmentMode} task={t} onCorrect={onC} onWrong={onW} />;
+      return <StarpathNetCard key={k} assessmentMode={assessmentMode} task={t} onCorrect={onC} onWrong={onW} assessmentAnswer={assessmentAnswer} />;
     case "starpathCrossSection":
       return <StarpathCrossSectionCard key={k} assessmentMode={assessmentMode} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathCartesian":
-      return <StarpathCartesianCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+      return <StarpathCartesianCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentAnswer={assessmentAnswer} />;
     case "starpathTessellation":
       return <StarpathTessellationCard key={k} task={t} onCorrect={onC} onWrong={onW} weeklyQuiz={weeklyQuiz} />;
     case "chanceSpinTally":
@@ -864,7 +864,7 @@ function TaskRendererInner({
     case "statisticaTable":
       return <StatisticaTableCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathCoordinate":
-      return <StarpathCoordinateCard key={k} assessmentMode={assessmentMode} task={t} onCorrect={onC} onWrong={onW} />;
+      return <StarpathCoordinateCard key={k} assessmentMode={assessmentMode} task={t} onCorrect={onC} onWrong={onW} assessmentAnswer={assessmentAnswer} />;
     case "starpathTransform":
       return <StarpathTransformCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathLevel6Assessment":

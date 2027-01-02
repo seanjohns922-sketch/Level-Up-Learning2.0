@@ -28,7 +28,7 @@ function StarMark({ cx, cy, colour = "#fcd34d" }: { cx: number; cy: number; colo
   return <polygon points={pts} fill={colour} stroke="#fff7d6" strokeWidth="1" style={{ filter: "drop-shadow(0 0 5px rgba(252,211,77,0.8))" }} />;
 }
 
-export default function StarpathCoordinateCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; assessmentMode?: boolean; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function StarpathCoordinateCard({ task, onCorrect, onWrong, assessmentMode = false, assessmentAnswer }: { task: Task; assessmentMode?: boolean; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void; assessmentAnswer?: string }) {
   const { bounds } = task;
   // Typed axis labels need room on every side: a box sits half past the last tick on each axis.
   const PAD_L = task.buildAxes ? 44 : 30, PAD_B = task.buildAxes ? 40 : 28, PAD_T = task.buildAxes ? 18 : 14, PAD_R = task.buildAxes ? 22 : 14;
@@ -169,7 +169,7 @@ export default function StarpathCoordinateCard({ task, onCorrect, onWrong, asses
       </div>
 
       {typedPoint ? (
-        <StarpathTypedChoice kind="point" options={task.options ?? []} locked={settled}
+        <StarpathTypedChoice kind="point" options={task.options ?? []} locked={settled} saved={assessmentAnswer}
           onAnswer={(id, typed) => { setSettled(true); if (id && (task.correctOptionIds ?? []).includes(id)) onCorrect(id); else onWrong(id ? choiceWords(task, id) : typed); }} />
       ) : task.render === "options" ? (
         <>

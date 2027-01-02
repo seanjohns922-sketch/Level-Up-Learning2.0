@@ -39,9 +39,25 @@ export function typedCountTask(level: number | null, task: TaskLike & { textOpti
 }
 const countKey = (label: string) => /^\s*(\d+)\b/.exec(label)?.[1] ?? null;
 
+export type StarpathTypedKind = "reference" | "point" | "count";
+
 /** The choice the typed boxes name (its id), or null: "c2" is C2; "-2" and "1" are (−2, 1); "5" is "5 faces". */
-export function optionForTyped(kind: "reference" | "point" | "count", typed: string[], options: Option[]): string | null {
+export function optionForTyped(kind: StarpathTypedKind, typed: string[], options: Option[]): string | null {
   const keyOf = (label: string) => (kind === "reference" ? normaliseGridReference(label) : kind === "point" ? pointKey(label) : countKey(label));
   const key = kind === "point" ? pointKey(`(${typed[0] ?? ""}, ${typed[1] ?? ""})`) : keyOf(typed[0] ?? "");
   return key === null ? null : options.find((o) => keyOf(o.label) === key)?.id ?? null;
+}
+
+
+// What each kind reports when the child's typing names no choice: "(3, -2)", "C2", "6 faces".
+const TYPED = { point: /^\((-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)\)$/, reference: /^([A-Za-z]+\d+)$/, count: /^(\d+) faces?$/ } as const;
+
+/**
+ * The boxes' text for an answer the quiz already holds (an option id, or what was typed), so Back shows it
+ * again. Anything else (a test's stored record) gives nothing, and the boxes open empty.
+ */
+export function typedBoxesFor(kind: StarpathTypedKind, saved: string | undefined, options: Option[]): string[] | undefined {
+  if (!saved) return undefined;
+  const text = (options.find((option) => option.id === saved)?.label ?? saved).replace(/\u2212/g, "-").replace(/\s+/g, " ").trim();
+  return text.match(TYPED[kind])?.slice(1);
 }

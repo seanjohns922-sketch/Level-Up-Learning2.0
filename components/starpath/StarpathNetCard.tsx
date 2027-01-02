@@ -227,7 +227,7 @@ const FoldButton = ({ folded, onClick, disabled = false }: { folded: boolean; on
   </button>
 );
 
-export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; assessmentMode?: boolean; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMode = false, assessmentAnswer }: { task: Task; assessmentMode?: boolean; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void; assessmentAnswer?: string }) {
   const [folded, setFolded] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const [tapped, setTapped] = useState<string | null>(null);
@@ -270,7 +270,7 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
       <div className="flex justify-center"><SubmitButton disabled={settled || !chosen.length} onClick={submitText} /></div>
     </>
   );
-  const answer = typedCount ? <StarpathTypedChoice kind="count" options={task.textOptions ?? []} locked={settled} onAnswer={answerTyped} /> : textChoices;
+  const answer = typedCount ? <StarpathTypedChoice kind="count" options={task.textOptions ?? []} locked={settled} saved={assessmentAnswer} onAnswer={answerTyped} /> : textChoices;
 
   function submitCell() {
     if (settled || !tapped) return;

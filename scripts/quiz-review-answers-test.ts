@@ -20,6 +20,7 @@ import { typedQuantityWords } from "@/lib/typed-answers";
 import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
 import { reportedOrTapped } from "@/lib/tapped-choice";
 import { getQuestionCorrectAnswer } from "@/lib/lesson-answer";
+import { typedBoxesFor } from "@/lib/starpath-level4-6-hands-on";
 import { buildLevelOneVoyageQuiz } from "@/data/activities/starpath/level1/voyageQuiz";
 import { buildStatisticaLevel1WeeklyQuiz } from "@/data/activities/statistica/level1";
 
@@ -270,6 +271,19 @@ for (const file of fs.readdirSync(path.join(root, "components/measurelands")).fi
 const algorithm = { kind: "skip_count", mode: "algorithm_create", prompt: "Build an algorithm.", sequence: [6, 12, 18, 24], answer: 24, options: [], step: 6, expectedInstructions: ["Start with 6 as output 1.", "Add 6 to make the next output.", "Stop after output 4."] };
 assert.equal(getQuestionCorrectAnswer(algorithm as never), "Start with 6 as output 1. → Add 6 to make the next output. → Stop after output 4.");
 assert.match(read("components/activities/SkipCount.tsx"), /onWrong\?\.\(builtInstructions\.join\(" → "\), \{ entered: builtInstructions\.join\(" → "\), correct: expected\.join\(" → "\) \}\)/, "The algorithm builder's sheet drops the right instruction order.");
+// Levels 4-6 Starpath typed boxes show the answer the quiz holds after Back (the L6 Week 3 report: "Answer
+// recorded" over empty, open boxes); a test's stored record is not read as an answer.
+const typedOptions = [{ id: "a", label: "(3, \u22122)" }, { id: "n1", label: "1 face" }, { id: "c", label: "C2" }];
+assert.deepEqual(typedBoxesFor("point", "a", typedOptions), ["3", "-2"]);
+assert.deepEqual(typedBoxesFor("point", "(4, \u22121)", typedOptions), ["4", "-1"]);
+assert.deepEqual(typedBoxesFor("count", "n1", typedOptions), ["1"]);
+assert.deepEqual(typedBoxesFor("reference", "D4", typedOptions), ["D4"]);
+assert.equal(typedBoxesFor("point", "assessment-v1:q3:starpathCoordinate:0", typedOptions), undefined);
+assert.equal(typedBoxesFor("point", undefined, typedOptions), undefined);
+for (const card of ["StarpathCartesianCard", "StarpathCoordinateCard", "StarpathGridReferenceCard", "StarpathNetCard"]) {
+  assert.match(read("components/TaskRenderer.tsx"), new RegExp(`<${card} [^\\n]*assessmentAnswer=\\{assessmentAnswer\\}`), `${card} is not given the answer the quiz holds.`);
+  assert.match(read(`components/starpath/${card}.tsx`), /saved=\{assessmentAnswer\}/, `${card} does not show the answer the quiz holds.`);
+}
 const drive = getStarpathQuizTasks("level-3", 6)!.find((task) => task.kind === "starpathSteer" && task.mode === "drive")!;
 assert.equal(studentAnswerForReview(drive, "left,forward,forward"), "Turn left, Go forward, Go forward", "A rover drive reads in the card's words.");
 assert.ok(upperItems > 400, `Only ${upperItems} Level 2-6 Starpath quiz items were checked.`);

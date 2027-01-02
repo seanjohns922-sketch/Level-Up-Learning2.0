@@ -21,7 +21,7 @@ function StarMark({ cx, cy, colour = "#fcd34d" }: { cx: number; cy: number; colo
   return <polygon points={pts} fill={colour} stroke="#fff7d6" strokeWidth="1" style={{ filter: "drop-shadow(0 0 4px rgba(252,211,77,0.8))" }} />;
 }
 
-export default function StarpathCartesianCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function StarpathCartesianCard({ task, onCorrect, onWrong, assessmentAnswer }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void; assessmentAnswer?: string }) {
   const R = task.range;
   const span = 2 * R;
   const W = PAD * 2 + span * STEP;
@@ -152,7 +152,7 @@ export default function StarpathCartesianCard({ task, onCorrect, onWrong }: { ta
       </div>
 
       {typedPoint ? (
-        <StarpathTypedChoice kind="point" options={task.options ?? []} locked={settled}
+        <StarpathTypedChoice kind="point" options={task.options ?? []} locked={settled} saved={assessmentAnswer}
           onAnswer={(id, typed) => { setSettled(true); if (id && (task.correctOptionIds ?? []).includes(id)) onCorrect(id); else onWrong(id ?? typed); }} />
       ) : task.render === "options" ? (
         <>

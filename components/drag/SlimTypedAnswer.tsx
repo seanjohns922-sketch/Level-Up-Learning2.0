@@ -31,6 +31,7 @@ export function SlimTypedAnswer({
   someBlank = false,
   allowSlash = false,
   done = false,
+  initialValues,
   onSubmit,
 }: {
   tone: SlimTone;
@@ -47,9 +48,11 @@ export function SlimTypedAnswer({
   allowSlash?: boolean;
   /** The answer is in: the boxes keep what was typed, and neither they nor Check can be used again. */
   done?: boolean;
+  /** What the boxes show when the card opens: an answer given earlier, shown again after Back. */
+  initialValues?: readonly string[];
   onSubmit: (typed: string[]) => void;
 }) {
-  const [values, setValues] = useState<string[]>(() => units.map(() => ""));
+  const [values, setValues] = useState<string[]>(() => units.map((_, index) => initialValues?.[index] ?? ""));
   const filled = someBlank ? values.some((value) => value.trim()) : values.every((value) => value.trim());
   const open = ready && !done;
   const submit = () => {

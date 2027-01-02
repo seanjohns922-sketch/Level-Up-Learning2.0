@@ -21,10 +21,13 @@ export function StarpathGridReferenceCard({
   task,
   onCorrect,
   onWrong,
+  assessmentAnswer,
 }: {
   task: GridTask;
   onCorrect: (response?: string) => void;
   onWrong: (response?: string) => void;
+  /** The answer a quiz already holds for this question, shown again after Back. */
+  assessmentAnswer?: string;
 }) {
   // Level 4: a highlighted cell's or a landmark's reference is typed, not picked.
   const typedRef = typedReferenceTask(useLessonLevel(), task);
@@ -192,7 +195,7 @@ export function StarpathGridReferenceCard({
 
         {typedRef ? (
           <div className="mt-4 lg:mt-0">
-            <StarpathTypedChoice kind="reference" options={task.options ?? []} locked={typedDone}
+            <StarpathTypedChoice kind="reference" options={task.options ?? []} locked={typedDone} saved={assessmentAnswer}
               onAnswer={(id, typed) => { setTypedDone(true); if (id && id === task.correctOptionId) onCorrect(id); else onWrong(id ?? typed); }} />
           </div>
         ) : null}
