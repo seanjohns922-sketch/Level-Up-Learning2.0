@@ -10,7 +10,7 @@ import {
 import FinishCard from "@/components/finish/FinishCard";
 import { RealmBadge } from "@/components/quests/RealmBadge";
 import {
-  REALM_QUEST_PANEL_CSS, RealmBadgeStrip, RealmQuestSection, RealmQuestsOverview, questsDoneIn, realmSectionSpoken,
+  REALM_QUEST_PANEL_CSS, RealmBadgeStrip, RealmQuestSection, RealmQuestsOverview, realmSectionSpoken,
 } from "@/components/quests/RealmQuestParts";
 import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
@@ -140,7 +140,7 @@ function FoldSection({ label, count, children, spoken }: { label: string; count?
 /**
  * The quest log under the top bar's QUESTS chip. Folds to the chip (remembered for the day). Rows with an `actions`
  * handler open what they need (a lesson, Battles, Friends, building).
- * In a realm with realm quests (`realmId`), the chip shows that realm's quests ("NEXUS 1/3") and the panel opens on
+ * In a realm with realm quests (`realmId`), the chip shows that realm's quest for today ("NEXUS 0/1") and the panel opens on
  * them, with the daily quests folded below. In the hub it opens on the daily quests, with the six realms folded below
  * (`onGoRealm` goes to one). Before the realm quests migration runs, only the daily quests show, as before.
  */
@@ -169,12 +169,13 @@ export function HubQuestCard({ actions = {}, realmId, onGoRealm }: { actions?: Q
     return run ? () => { fold(true); run(); } : undefined;
   };
 
-  const realmDone = realmEntry ? questsDoneIn(realmEntry) : 0;
-  const realmTotal = realmEntry?.quests.length ?? 0;
+  // One realm quest a day in each realm: the chip counts today's one.
+  const realmDone = realmEntry?.claimedToday ? 1 : 0;
+  const realmTotal = realmEntry?.quests.length ? 1 : 0;
   const realmColour = realm ? REALM_BADGES[realm].colour : undefined;
   const found = realm && realmQuests ? huntFoundIn(hunt, realm, realmQuests.day) : 0;
   const chip = realmFirst && realm
-    ? { word: REALM_BADGES[realm].short.toUpperCase(), count: `${realmDone}/${realmTotal}`, all: realmTotal > 0 && realmDone === realmTotal, fresh: realmDone === 0, label: `${REALM_BADGES[realm].name} quests, ${realmDone} of ${realmTotal} done` }
+    ? { word: REALM_BADGES[realm].short.toUpperCase(), count: `${realmDone}/${realmTotal}`, all: realmTotal > 0 && realmDone === realmTotal, fresh: realmDone === 0, label: `${REALM_BADGES[realm].name} quests, ${realmDone ? "today's quest done" : "today's quest not done yet"}` }
     : { word: "QUESTS", count: `${done}/${total}`, all, fresh: done === 0, label: `Quests, ${done} of ${total} done` };
   const dailySpoken = quests ? questsSpoken(quests, done) : "";
 

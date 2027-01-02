@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { claimXpRewards } from "@/lib/xp-quests";
 import { BATTLE_REALMS, type BattleRealm } from "@/lib/battle-questions";
 
-/** XP set by the server (shown here): for playing, and for winning. */
+/** XP set by the server (shown here): for playing, and for winning. Both are paid once both players have finished. */
 export const BATTLE_PLAY_XP = 15;
 export const BATTLE_WIN_XP = 60;
 /** How long a friend has to play their turn. */
@@ -20,6 +20,8 @@ export type Battle = {
   status: "invited" | "active" | "finished" | "declined" | "expired";
   seed: number; iChallenged: boolean; friendId: string; friendName: string;
   myScore: number | null; friendScore: number | null; won: boolean | null; draw: boolean;
+  /** XP this battle has paid me (playing + winning). Paid only once both of us have finished. */
+  xp: number;
   expiresAt: string; createdAt: string;
 };
 /** A battle about to be played: which, against whom. */
@@ -64,7 +66,7 @@ export async function fetchBattles(studentId: string | null, demo: boolean): Pro
 }
 export async function createBattle(studentId: string | null, demo: boolean, friend: { id: string; name: string }, realm: BattleRealm, mode: BattleMode): Promise<{ id: string; seed: number; status: string }> {
   if (demo || !studentId) {
-    const battle: Battle = { id: `demo-${Date.now()}`, realm, mode, status: "active", seed: Math.floor(Math.random() * 1e9), iChallenged: true, friendId: friend.id, friendName: friend.name, myScore: null, friendScore: null, won: null, draw: false, expiresAt: new Date(Date.now() + 864e5).toISOString(), createdAt: new Date().toISOString() };
+    const battle: Battle = { id: `demo-${Date.now()}`, realm, mode, status: "active", seed: Math.floor(Math.random() * 1e9), iChallenged: true, friendId: friend.id, friendName: friend.name, myScore: null, friendScore: null, won: null, draw: false, xp: 0, expiresAt: new Date(Date.now() + 864e5).toISOString(), createdAt: new Date().toISOString() };
     demoBattles = [battle, ...demoBattles];
     return { id: battle.id, seed: battle.seed, status: "active" };
   }
@@ -78,8 +80,9 @@ export async function submitBattleScore(studentId: string | null, demo: boolean,
   if (demo || !studentId) {
     const friendScore = demoFriendScore ?? Math.max(0, Math.min(20, correct + Math.round(Math.random() * 6 - 3)));
     const won = correct > friendScore, draw = correct === friendScore;
-    demoBattles = demoBattles.map((b) => (b.id === battleId ? { ...b, status: "finished", myScore: correct, friendScore, won, draw } : b));
-    return { status: "finished", xp: BATTLE_PLAY_XP + (won ? BATTLE_WIN_XP : 0), myScore: correct, friendScore, won, draw };
+    const xp = BATTLE_PLAY_XP + (won ? BATTLE_WIN_XP : 0);
+    demoBattles = demoBattles.map((b) => (b.id === battleId ? { ...b, status: "finished", myScore: correct, friendScore, won, draw, xp } : b));
+    return { status: "finished", xp, myScore: correct, friendScore, won, draw };
   }
   const result = await call<BattleResult>("submit_battle_score_secure", { p_student_id: studentId, p_battle_id: battleId, p_correct: correct, p_level: level });
   // A finished battle can complete today's battle quest.

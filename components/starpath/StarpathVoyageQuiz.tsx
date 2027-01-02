@@ -5,7 +5,7 @@ import { MathFormattedText } from "@/components/FractionText";
 import { level7Answer } from "@/lib/level7-answer";
 import { getPracticeTaskWrongExplanation } from "@/lib/practice-task-answer";
 import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
-import { useBankedXp } from "@/components/lesson/useBankedXp";
+import { NO_NEW_XP_LABEL, useBankedXp } from "@/components/lesson/useBankedXp";
 import { QUIZ_PASS_XP } from "@/lib/xp-rules";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {useDemoPreviewMode} from "@/lib/demo-mode";
@@ -157,7 +157,7 @@ export default function StarpathVoyageQuiz({
   const [phase, setPhase] = useState<QuizPhase>(previewResults ? "results" : "home");
   const quizXp = useBankedXp("quiz");
   // What passing banked: the quiz's XP on a first pass, nothing on a later pass.
-  const passXpText = quizXp.banked > 0 ? `earned ${quizXp.banked} XP` : quizXp.label === "XP already earned" ? "already have this quiz's XP" : `earn ${QUIZ_PASS_XP} XP`;
+  const passXpText = quizXp.banked > 0 ? `earned ${quizXp.banked} XP` : quizXp.label === NO_NEW_XP_LABEL ? "got no new XP this time" : `earn ${QUIZ_PASS_XP} XP`;
   // Each new attempt gets its own questions; the attempt number is saved so a resume shows the same ones.
   const [attempt, setAttempt] = useState(0);
   const tasks = useMemo(() => (buildTasks ? buildTasks(attempt) : fixedTasks ?? []), [buildTasks, attempt, fixedTasks]);

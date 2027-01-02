@@ -27,7 +27,6 @@ export const QUEST_ICONS: Record<RealmQuestIcon, LucideIcon> = {
   ruler: Ruler, hammer: Hammer, clipboard: ClipboardList, coin: Coins, telescope: Telescope,
 };
 
-export const questsDoneIn = (entry: RealmQuestRealm) => entry.quests.filter((quest) => quest.done).length;
 const badgeCount = (state: RealmQuestState) => QUEST_REALMS.filter((realm) => state.realms[realm].total > 0).length;
 
 function QuestIcon({ realm, quest, done, size = 40 }: { realm: QuestRealm; quest: RealmQuestDef; done?: boolean; size?: number }) {
@@ -50,32 +49,43 @@ export function badgeLine(realm: QuestRealm, total: number) {
   return next ? `${name} badge: ${stage}. ${toNext} more ${toNext === 1 ? "quest" : "quests"} to ${next.name}.` : `${name} badge: ${stage}! The highest stage.`;
 }
 
+/** One realm quest a day in each realm (Sean, 2 Jan 2027): the words the panel and cards use. */
+const LOCKED_LINE = "Finish a lesson here to unlock today's realm quest. Pick one of these:";
+const PICK_LINE = "Pick one quest for today.";
+const DONE_TODAY_LINE = "That's today's realm quest here. New quests at midnight.";
+
 export function realmSectionSpoken(realm: QuestRealm, entry: RealmQuestRealm, found: number) {
   const name = REALM_BADGES[realm].name;
   const quests = realmQuestsFor(realm);
   if (!entry.unlocked) {
-    return `${name} quests. Finish a lesson here to unlock today's ${quests.length} realm quests. ${quests.map((q) => `${q.title}: ${q.line}.`).join(" ")} Plus ${REALM_QUEST_XP} X P each. ${badgeLine(realm, entry.total)}`;
+    return `${name} quests. ${LOCKED_LINE} ${quests.map((q) => `${q.title}: ${q.line}.`).join(" ")} ${REALM_QUEST_XP} X P. ${badgeLine(realm, entry.total)}`;
   }
-  return `${name} quests. ${questsDoneIn(entry)} of ${quests.length} done. ${entry.quests.map((row) => {
+  if (entry.claimedToday) {
+    const done = entry.quests.find((row) => row.done);
+    const def = done ? realmQuestDef(realm, done.id) : undefined;
+    return `${name} quests. ${def?.rowTitle ?? def?.title ?? "Today's quest"}: done! ${DONE_TODAY_LINE} ${badgeLine(realm, entry.total)}`;
+  }
+  return `${name} quests. ${PICK_LINE} ${entry.quests.map((row) => {
     const def = realmQuestDef(realm, row.id);
-    const progress = def?.count && !row.done && found > 0 ? ` ${found} of ${def.count} ${def.unit} found.` : "";
-    return `${def?.rowTitle ?? def?.title}. ${REALM_QUEST_XP} X P.${row.done ? " Done!" : progress}`;
+    const progress = def?.count && found > 0 ? ` ${found} of ${def.count} ${def.unit} found.` : "";
+    return `${def?.rowTitle ?? def?.title}. ${REALM_QUEST_XP} X P.${progress}`;
   }).join(" ")} ${badgeLine(realm, entry.total)}`;
 }
 
-/** The realm's part of the quest panel: locked (what finishing a lesson opens) or today's three quests. */
+/** The realm's part of the quest panel: locked (what finishing a lesson opens), today's three to pick one from,
+ *  or today's done quest with the other two waiting for tomorrow. */
 export function RealmQuestSection({ realm, entry, day, onStart }: { realm: QuestRealm; entry: RealmQuestRealm; day: string; onStart: (quest: RealmQuestDef) => void }) {
   const hunt = useHunt();
   const active = useActiveRealmQuest();
   const quests = realmQuestsFor(realm);
   const found = huntFoundIn(hunt, realm, day);
   if (!entry.unlocked) {
-    const spoken = `Finish a lesson here to unlock today's ${quests.length} realm quests. ${quests.map((q) => `${q.title}: ${q.line}.`).join(" ")} Plus ${REALM_QUEST_XP} X P each. ${entry.total ? badgeLine(realm, entry.total) : "The first one wins the badge."}`;
+    const spoken = `${LOCKED_LINE} ${quests.map((q) => `${q.title}: ${q.line}.`).join(" ")} ${REALM_QUEST_XP} X P. ${entry.total ? badgeLine(realm, entry.total) : "The first one wins the badge."}`;
     return (
       <div className="rqLocked">
         <div className="rqLockedHead">
           <span className="rqLockIcon" aria-hidden="true"><Lock size={18} strokeWidth={2.6} /></span>
-          <strong>Finish a lesson here to unlock today&apos;s {quests.length} realm quests</strong>
+          <strong>Finish a lesson here to unlock today&apos;s realm quest (pick 1 of {quests.length})</strong>
           <ReadAloudBtn text={spoken} />
         </div>
         <ul className="rqPreview">
@@ -83,15 +93,31 @@ export function RealmQuestSection({ realm, entry, day, onStart }: { realm: Quest
             <li key={quest.id}><QuestIcon realm={realm} quest={quest} size={28} /><span><b>{quest.title}:</b> {quest.line}</span></li>
           ))}
         </ul>
-        <div className="rqChips"><span>+{REALM_QUEST_XP} XP each</span><span>{entry.total ? `Badge: ${badgeStage(entry.total).stage}` : "First one wins the badge"}</span></div>
+        <div className="rqChips"><span>+{REALM_QUEST_XP} XP</span><span>{entry.total ? `Badge: ${badgeStage(entry.total).stage}` : "First one wins the badge"}</span></div>
       </div>
     );
   }
   return (
     <ul className="hubQuestsList">
+      <li className="rqPickNote">{entry.claimedToday ? DONE_TODAY_LINE : PICK_LINE}</li>
       {entry.quests.map((row) => {
         const def = realmQuestDef(realm, row.id);
         if (!def) return null;
+        // Once today's quest here is done, the other two wait for tomorrow.
+        if (entry.claimedToday && !row.done) {
+          return (
+            <li key={row.id}>
+              <div className="hubQuestRow" data-waiting>
+                <QuestIcon realm={realm} quest={def} />
+                <span className="hubQuestText">
+                  <span className="hubQuestTitle">{def.rowTitle ?? def.title}</span>
+                  <span className="hubQuestNote rqNote">Back tomorrow</span>
+                </span>
+                <Lock size={15} aria-hidden="true" className="rqWaitLock" />
+              </div>
+            </li>
+          );
+        }
         const playing = active?.realm === realm && active.quest === row.id;
         const count = def.count ?? 0, hunting = count > 0 && !row.done && found > 0;
         const body = (
@@ -139,16 +165,15 @@ function overviewStatus(state: RealmQuestState, realm: QuestRealm) {
   const entry = state.realms[realm];
   if (realmQuestsComingSoon(entry)) return { text: "Coming soon", spoken: "Coming soon" };
   if (!entry.unlocked) return { text: "Locked · do a lesson", spoken: "Locked. Do a lesson there to unlock." };
-  const done = questsDoneIn(entry), total = entry.quests.length;
-  return { text: `${done}/${total}${done === total ? " ✓" : ""}`, spoken: `${done} of ${total} done` };
+  return entry.claimedToday ? { text: "Done today ✓", spoken: "Today's quest done" } : { text: "Pick 1 quest", spoken: "Open. Pick one quest" };
 }
 
 /** The hub's look at all six realms: each realm's quests today; tapping one goes there. */
 export function RealmQuestsOverview({ state, onGoRealm }: { state: RealmQuestState; onGoRealm?: (realm: QuestRealm) => void }) {
-  const spoken = `Realm quests. Do a lesson in a realm to unlock its 3 quests. ${QUEST_REALMS.map((realm) => `${REALM_BADGES[realm].name}: ${overviewStatus(state, realm).spoken}.`).join(" ")} You have ${badgeCount(state)} of 6 realm badges.`;
+  const spoken = `Realm quests. Do a lesson in a realm to unlock its quest for today: pick one of 3. ${QUEST_REALMS.map((realm) => `${REALM_BADGES[realm].name}: ${overviewStatus(state, realm).spoken}.`).join(" ")} You have ${badgeCount(state)} of 6 realm badges.`;
   return (
     <div className="rqOverview">
-      <div className="rqOverviewHead"><span>Do a lesson in a realm to unlock its 3 quests.</span><ReadAloudBtn text={spoken} /></div>
+      <div className="rqOverviewHead"><span>Do a lesson in a realm to unlock its quest for today (pick 1 of 3).</span><ReadAloudBtn text={spoken} /></div>
       <ul className="rqOverviewList">
         {QUEST_REALMS.map((realm) => {
           const entry = state.realms[realm], soon = realmQuestsComingSoon(entry), status = overviewStatus(state, realm);
@@ -182,6 +207,9 @@ export const REALM_QUEST_PANEL_CSS = `
   .rqChips{display:flex;flex-wrap:wrap;gap:6px}
   .rqChips span{padding:4px 10px;border-radius:99px;font:900 11px ${HEADING};letter-spacing:.04em;color:${LILAC};background:rgba(201,77,242,.16);border:1px solid rgba(233,184,250,.3)}
   .rqNote{color:rgba(255,255,255,.6)!important}
+  .rqPickNote{padding:0 4px;font-size:12.5px;font-weight:700;color:${LILAC}}
+  .hubQuestRow[data-waiting]{opacity:.6}
+  .rqWaitLock{flex:none;color:rgba(255,255,255,.6)}
   .rqBadgeStrip{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:15px;border:1px solid color-mix(in srgb,var(--rq-colour) 40%,transparent);background:rgba(0,0,0,.22)}
   .rqBadgeText{flex:1;min-width:0;font-size:12px;font-weight:700;line-height:1.25}
   .rqBadgesBtn,.hubQuests .rqBadgesBtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 11px;border-radius:12px;border:1px solid rgba(255,207,74,.55);background:rgba(255,207,74,.12);color:${GOLD};font:900 12px ${HEADING};letter-spacing:.05em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
@@ -208,14 +236,14 @@ export const REALM_QUEST_PANEL_CSS = `
 function UnlockedCard({ realm, entry, onClose }: { realm: QuestRealm; entry: RealmQuestRealm; onClose: () => void }) {
   const name = REALM_BADGES[realm].name;
   const quests = realmQuestsFor(realm);
-  const line = entry.total ? `Pick one. Each is +${REALM_QUEST_XP} XP and grows your ${name} badge.` : `Pick one. Each is +${REALM_QUEST_XP} XP. Finish one to win the ${name} badge!`;
+  const line = entry.total ? `Pick one for today: +${REALM_QUEST_XP} XP, and it grows your ${name} badge.` : `Pick one for today: +${REALM_QUEST_XP} XP, and it wins the ${name} badge!`;
   const start = (quest: RealmQuestDef) => { onClose(); startRealmQuest(realm, quest.id); };
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${quests.length} realm quests unlocked`} className="fixed inset-0 z-[2147482980]">
-      <FinishCard tone="best" accent={realm} speech={`${name}. ${quests.length} realm quests unlocked! ${line.replace(/XP/g, "X P")} ${quests.map((q) => `${q.title}. ${q.line}.`).join(" ")}`}>
+    <div role="dialog" aria-modal="true" aria-label="Realm quest unlocked" className="fixed inset-0 z-[2147482980]">
+      <FinishCard tone="best" accent={realm} speech={`${name}. Realm quest unlocked! ${line.replace(/XP/g, "X P")} ${quests.map((q) => `${q.title}. ${q.line}.`).join(" ")}`}>
         <RealmBadge realm={realm} total={entry.total} size={84} />
         <FinishKicker>{name}</FinishKicker>
-        <FinishTitle size="md">{quests.length} REALM QUESTS UNLOCKED!</FinishTitle>
+        <FinishTitle size="md">REALM QUEST UNLOCKED!</FinishTitle>
         <p className="flex items-center gap-2 text-base font-bold text-white/90">{line}<ReadAloudBtn text={line.replace(/XP/g, "X P")} /></p>
         <ul className="flex w-full flex-col gap-2 text-left">
           {quests.map((quest) => (
@@ -247,7 +275,7 @@ function BadgeRow({ state }: { state: RealmQuestState }) {
   );
 }
 
-function CompleteCard({ state, onNext, onBadges, onClose }: { state: RealmQuestState; onNext?: () => void; onBadges: () => void; onClose: () => void }) {
+function CompleteCard({ state, onBadges, onClose }: { state: RealmQuestState; onBadges: () => void; onClose: () => void }) {
   const award = useRealmQuestAward();
   if (!award) return null;
   const name = REALM_BADGES[award.realm].name;
@@ -256,7 +284,7 @@ function CompleteCard({ state, onNext, onBadges, onClose }: { state: RealmQuestS
   const message = reached === "Explorer"
     ? `You earned the ${name} badge! It is on your badge wall. Do more quests to make it grow.`
     : reached ? `Your ${name} badge grew to ${reached}!` : badgeLine(award.realm, award.total);
-  const spoken = `${def?.title ?? "Realm quest"}. Quest complete! ${award.xp ? `You earned ${award.xp} X P.` : "Already done today."} ${message}`;
+  const spoken = `${def?.title ?? "Realm quest"}. Quest complete! ${award.xp ? `You earned ${award.xp} X P.` : "Already done today."} ${message} ${DONE_TODAY_LINE}`;
   return (
     <div role="dialog" aria-modal="true" aria-label="Quest complete" className="fixed inset-0 z-[2147482980]">
       <FinishCard tone="best" accent={award.realm} speech={spoken}>
@@ -265,10 +293,11 @@ function CompleteCard({ state, onNext, onBadges, onClose }: { state: RealmQuestS
         <FinishTitle size="md">QUEST COMPLETE!</FinishTitle>
         {award.xp ? <FinishReward amount={award.xp} size="lg" delay={0.4} /> : <p className="font-bold text-white/80">Already done today</p>}
         <p className="flex items-center gap-3 rounded-2xl bg-black/25 px-4 py-3 text-left text-base font-bold text-white">{message}<ReadAloudBtn text={message} /></p>
+        <p className="text-sm font-semibold text-white/75">{DONE_TODAY_LINE}</p>
         <BadgeRow state={state} />
         <FinishActions
           delay={0.7}
-          primary={onNext ? { label: "Next quest", onClick: () => { onClose(); onNext(); } } : { label: "Keep exploring", onClick: onClose }}
+          primary={{ label: "Keep exploring", onClick: onClose }}
           secondary={[{ label: "See my badges", icon: Medal, onClick: () => { onClose(); onBadges(); } }]}
         />
       </FinishCard>
@@ -368,7 +397,7 @@ export function BadgeWall({ state, onClose }: { state: RealmQuestState; onClose:
 
 /**
  * Everything realm quests open over a world: the badge wall, a quest's celebration (then Realm Master), and in a
- * realm with quests the "3 realm quests unlocked" card, once a day after the lesson that opened them.
+ * realm with quests the "realm quest unlocked" card, once a day after the lesson that opened them.
  * `hold` keeps the unlocked card back while the realm's arrival flyover plays.
  */
 export function RealmQuestOverlays({ realm, hold = false }: { realm?: QuestRealm | null; hold?: boolean }) {
@@ -382,13 +411,11 @@ export function RealmQuestOverlays({ realm, hold = false }: { realm?: QuestRealm
   if (wallOpen) return <BadgeWall state={state} onClose={closeBadgeWall} />;
   if (master) return <RealmMasterCard onClose={() => setMaster(false)} />;
   if (award) {
-    const entry = state.realms[award.realm];
-    const next = entry.quests.find((row) => !row.done);
     const finish = () => { if (award.realmMaster) setMaster(true); dismissRealmQuestAward(); };
-    return <CompleteCard state={state} onClose={finish} onBadges={openBadgeWall} onNext={next ? () => startRealmQuest(award.realm, next.id) : undefined} />;
+    return <CompleteCard state={state} onClose={finish} onBadges={openBadgeWall} />;
   }
   const entry = realm ? state.realms[realm] : null;
-  if (realm && entry && !hold && !active && entry.unlocked && entry.quests.length && questsDoneIn(entry) === 0 && closedDay !== state.day && !unlockedCardSeen(realm, state.day)) {
+  if (realm && entry && !hold && !active && entry.unlocked && entry.quests.length && !entry.claimedToday && closedDay !== state.day && !unlockedCardSeen(realm, state.day)) {
     return <UnlockedCard realm={realm} entry={entry} onClose={() => { markUnlockedCardSeen(realm, state.day); setClosedDay(state.day); }} />;
   }
   return null;

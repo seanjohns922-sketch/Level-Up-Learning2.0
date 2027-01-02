@@ -1,7 +1,7 @@
 "use client";
 
 /** What the last lesson or quiz save actually banked, so finish screens show the
- *  real XP (or "already earned" on a replay) instead of a made-up number. */
+ *  real XP (or "no new XP" on a replay or a parent-skipped week) instead of a made-up number. */
 
 export type XpAwardKind = "lesson" | "quiz";
 export type XpAward = { kind: XpAwardKind; status: "saving" | "done" | "failed"; xp: number; at: number };

@@ -6,4 +6,5 @@
  *    Taming Rex  50 XP (lib/rex.ts), up to 8 times a day */
 export const LESSON_XP = 40;
 export const QUIZ_PASS_XP = 60;
+/** Most XP one brain break pays (the server caps it too). */
 export const BRAIN_BREAK_XP_CAP = 10;

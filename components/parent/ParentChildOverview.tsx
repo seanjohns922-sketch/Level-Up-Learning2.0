@@ -5,7 +5,7 @@ import { childAccessLabel } from "@/lib/billing/parent-billing";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Gem, ShieldCheck } from "lucide-react";
 import { StreakFlame } from "@/components/streak/StreakParts";
-import { DEMO_STREAK, fetchLearningStreak, STREAK_SHIELD_LIMIT, type LearningStreak } from "@/lib/learning-streak";
+import { DEMO_STREAK, fetchLearningStreak, STREAK_REWARDS, STREAK_SHIELD_LIMIT, type LearningStreak } from "@/lib/learning-streak";
 import { DEMO_QUESTS, fetchDailyQuests, type DailyQuests } from "@/lib/xp-quests";
 import { ParentQuestCard } from "@/components/quests/QuestParts";
 import GemIcon, { cutForGem, GEM_RARITY } from "@/components/gems/GemIcon";
@@ -309,13 +309,16 @@ function HeroStat({ label, value }: { label: string; value: string }) {
 /** The child's learning streak, from the same server rules that pay their rewards. */
 function ParentStreakCard({ firstName, streak }: { firstName: string; streak: LearningStreak }) {
   const nextIsToday = streak.nextDay !== null && streak.nextDay - streak.streak === 1 && !streak.todayDone;
+  // A learning day is a new lesson or a first weekly-quiz pass (the server's rule); replays don't count.
+  const counts = "A new lesson or a first quiz pass";
+  const [first, second] = STREAK_REWARDS;
   const line = streak.streak === 0
-    ? `A lesson or quiz today starts ${firstName}'s streak. Day 3 earns +100 XP and day 5 earns +500 XP.`
+    ? `${counts} today starts ${firstName}'s streak. Day ${first.day} earns +${first.xp.toLocaleString()} XP and day ${second.day} earns +${second.xp.toLocaleString()} XP.`
     : nextIsToday
-      ? `One more lesson today unlocks ${firstName}'s ${streak.nextDay}-day reward (+${streak.nextXp.toLocaleString()} XP).`
+      ? `${counts} today unlocks ${firstName}'s ${streak.nextDay}-day reward (+${streak.nextXp.toLocaleString()} XP).`
       : streak.todayDone
         ? `${firstName} has learned today.${streak.nextDay ? ` Next reward on day ${streak.nextDay} (+${streak.nextXp.toLocaleString()} XP).` : ""}`
-        : `A lesson or quiz today keeps ${firstName}'s streak going.`;
+        : `${counts} today keeps ${firstName}'s streak going.`;
   return (
     <section aria-label="Learning streak" className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:p-6">
       <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#121314] text-[var(--reliq-lime)]">

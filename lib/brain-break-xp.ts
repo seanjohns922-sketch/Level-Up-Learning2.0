@@ -3,9 +3,7 @@
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { supabase } from "@/lib/supabase";
-
-/** Hard cap on brain-break XP per break (also enforced server-side). */
-export const BRAIN_BREAK_XP_CAP = 10;
+import { BRAIN_BREAK_XP_CAP } from "@/lib/xp-rules";
 
 /**
  * Award a small, capped brain-break reward to the Explorer economy wallet. This

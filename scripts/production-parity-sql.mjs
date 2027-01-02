@@ -1,7 +1,8 @@
 // Writes supabase/manual/production-parity/check.sql: a read-only check to paste into the production SQL
 // Editor. It covers what can't be seen from outside the database: migrations not (fully) pasted, and
 // permissions, e.g. 15 Dec 2026, when a realtime policy named a function students may not run, so every
-// student was refused. Every row it returns is a problem; no rows means all clear.
+// student was refused; and internal XP helpers a browser role could run. Every row it returns is a problem; no rows
+// means all clear.
 // Usage: npm run qa:production-parity-sql   (then paste the file, or: pbcopy < supabase/manual/production-parity/check.sql)
 import fs from "node:fs";
 import path from "node:path";
@@ -9,6 +10,19 @@ import { ROOT, appDatabaseNeeds, migrationObjects } from "./production-parity-in
 
 const app = appDatabaseNeeds();
 const repo = migrationObjects();
+// Internal XP and progress writers: called only from inside security-definer functions. A browser role that can
+// run one can pay itself XP or write progress directly (20270102100000_xp_integrity.sql revokes them all).
+const internalFunctions = [
+  'apply_completion_xp', 'award_student_economy_xp', 'battle_xp_open', 'battles_allowed', 'chronorok_buy_xp', 'gem_award_core',
+  'is_parent_skipped_week', 'learning_streak_milestone_xp', 'learning_streak_state', 'learning_streak_summary',
+  'open_level_after_posttest', 'pay_battle_xp', 'realm_quest_lesson', 'realm_quest_list', 'realm_quest_state',
+  'save_lesson_completion', 'save_lesson_progress', 'save_posttest_progress', 'save_pretest_progress', 'save_realm_assessment',
+  'save_realm_lesson_attempt', 'save_realm_weekly_quiz_attempt', 'save_student_progress_state', 'save_student_realm_progress',
+  'save_weekly_quiz_progress', 'upsert_student_activity_daily', 'xp_accuracy_bonus', 'xp_daily_quest_list', 'xp_daily_quests',
+  'xp_first_lesson_attempts', 'xp_quest_progress', 'xp_quest_reward', 'xp_quest_target', 'xp_quest_visit_from', 'xp_reward_pay',
+];
+const calledByApp = internalFunctions.filter((name) => app.functions.has(name));
+if (calledByApp.length) throw Error(`The app calls internal functions directly: ${calledByApp.join(', ')}`);
 const list = (names) => `array[${[...names].sort().map((name) => `'${name}'`).join(", ")}]::text[]`;
 
 const sql = `-- Production parity check. READ-ONLY: catalog metadata only, no student data, no changes.
@@ -17,6 +31,7 @@ const sql = `-- Production parity check. READ-ONLY: catalog metadata only, no st
 with
 app_functions(name) as (select unnest(${list(app.functions)})),
 app_tables(name) as (select unnest(${list(app.tables)})),
+internal_functions(name) as (select unnest(${list(internalFunctions)})),
 repo_functions(name) as (select unnest(${list(repo.functions)})),
 repo_tables(name) as (select unnest(${list(repo.tables)})),
 public_functions as (select p.oid, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace),
@@ -57,6 +72,16 @@ problems(area, item, detail) as (
   select 'app table without row security', a.name, null from app_tables a
   join pg_class c on c.oid = to_regclass('public.' || quote_ident(a.name))
   where not c.relrowsecurity
+  union all
+  -- 7. Internal XP and progress helpers that must NOT be executable by anon or authenticated (a browser session
+  --    could pay itself XP or write progress directly). Fix: 20270102100000_xp_integrity.sql step 1.
+  select 'internal function a browser role can run', p.oid::regprocedure::text,
+         string_agg(r.rolname, ', ' order by r.rolname)
+  from internal_functions i
+  join pg_proc p on p.pronamespace = 'public'::regnamespace and p.proname = i.name
+  join pg_roles r on r.rolname in ('anon', 'authenticated')
+  where has_function_privilege(r.oid, p.oid, 'execute')
+  group by p.oid
 )
 select area, item, detail from problems order by area, item;
 `;

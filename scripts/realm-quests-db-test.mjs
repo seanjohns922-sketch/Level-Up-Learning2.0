@@ -4,7 +4,8 @@
 // real can_write_student / can_access_student_read bodies (copied from their migrations).
 // Covers: locked until a lesson in that realm today, each quest paid once, a quest from another day refused,
 // another student's session or no session refused, parents read but never write, Realm Master paid once; then,
-// for every realm, its own three quests only, each opened only by a lesson in that realm and paid once.
+// for every realm, its own three quests only, each opened only by a lesson in that realm and paid once; then, from
+// 20270102100000_xp_integrity.sql, one realm quest a day in each realm (Sean, 2 Jan 2027).
 //
 // Runs in Docker (postgres:17-alpine). Where Docker does not answer, set PGLITE_MODULE to an installed
 // @electric-sql/pglite (its dist/index.js) to run the same SQL in-process instead.
@@ -313,6 +314,35 @@ DO $$BEGIN
 END$$;
 `;
 
+// After 20270102100000 (Sean, 2 Jan 2027): one realm quest a day in each realm; the other two wait for tomorrow.
+const oneADayTests = `
+INSERT INTO students(id, class_id) VALUES (kid(7), NULL);
+INSERT INTO student_access_sessions(student_id, token_hash, expires_at) VALUES (kid(7), encode(sha256(convert_to('tok-7', 'UTF8')), 'hex'), now() + interval '1 day');
+-- Yesterday's Number Nexus quest doesn't count against today.
+INSERT INTO student_realm_quest_completions(student_id, realm_id, quest_id, quest_day) VALUES (kid(7), 'number', 'banish_fog', mel_today() - 1);
+INSERT INTO student_lesson_attempts(student_id, realm_id, working_level, week, lesson) VALUES (kid(7), 'number', 'Year 3', 1, 1), (kid(7), 'measurement', 'Year 3', 1, 1);
+SELECT set_config('request.headers', '{"x-student-session":"tok-7"}', false);
+SET ROLE anon;
+DO $$DECLARE r jsonb; BEGIN
+  r := complete_realm_quest_secure(kid(7), 'number', 'banish_fog', mel_today());
+  IF (r->'awarded'->>'xp')::int <> 25 THEN RAISE EXCEPTION 'first number quest %', r->'awarded'; END IF;
+  -- The same quest again: nothing more, no error.
+  IF (complete_realm_quest_secure(kid(7), 'number', 'banish_fog', mel_today())->'awarded'->>'xp')::int <> 0 THEN RAISE EXCEPTION 'same quest paid twice'; END IF;
+  -- The realm's other quests are refused until tomorrow.
+  BEGIN PERFORM complete_realm_quest_secure(kid(7), 'number', 'crystal_hunt', mel_today()); RAISE EXCEPTION 'second number quest allowed'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM complete_realm_quest_secure(kid(7), 'number', 'help_villager', mel_today()); RAISE EXCEPTION 'third number quest allowed'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  -- Another realm still has its own quest today.
+  IF (complete_realm_quest_secure(kid(7), 'measurement', 'help_villager', mel_today())->'awarded'->>'xp')::int <> 25 THEN RAISE EXCEPTION 'measurement quest'; END IF;
+  BEGIN PERFORM complete_realm_quest_secure(kid(7), 'measurement', 'beat_the_clock', mel_today()); RAISE EXCEPTION 'second measurement quest allowed'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+END$$;
+RESET ROLE;
+DO $$BEGIN
+  IF (SELECT count(*) FROM student_economy_transactions WHERE student_id = kid(7) AND source_type = 'realm_quest') <> 2 THEN RAISE EXCEPTION 'student 7 ledger rows'; END IF;
+  IF (SELECT xp_earned FROM student_economy_wallets WHERE student_id = kid(7)) <> 50 THEN RAISE EXCEPTION 'student 7 wallet'; END IF;
+  IF (SELECT count(*) FROM student_realm_quest_completions WHERE student_id = kid(7) AND quest_day = mel_today()) <> 2 THEN RAISE EXCEPTION 'student 7 completions'; END IF;
+END$$;
+`;
+
 const steps = [
   ['fixture', fixture],
   ['migration', migration('20261208120000_realm_quests')],
@@ -322,6 +352,10 @@ const steps = [
   ['all realms migration', migration('20261208150000_realm_quests_all_realms')],
   ['all realms migration again', migration('20261208150000_realm_quests_all_realms')],
   ['all realms tests', allRealmTests],
+  // The one-a-day rule, exactly as the XP integrity migration writes it (twice: a re-run must be harmless).
+  ['one a day', fn('20270102100000_xp_integrity', 'complete_realm_quest_secure')],
+  ['one a day again', fn('20270102100000_xp_integrity', 'complete_realm_quest_secure')],
+  ['one a day tests', oneADayTests],
 ];
 
 function dockerUp() {
@@ -365,4 +399,4 @@ async function runPglite(modulePath) {
 if (dockerUp()) await runDocker();
 else if (process.env.PGLITE_MODULE) await runPglite(process.env.PGLITE_MODULE);
 else throw Error('Docker is not answering. Set PGLITE_MODULE to @electric-sql/pglite/dist/index.js to run in-process.');
-console.log('PASS realm quests: locked until a lesson in that realm today (not yesterday, not another realm, not unfinished), each quest paid +25 once, another day refused, unknown and coming-soon quests refused, no session / expired / revoked / archived / another student refused, parents read only, no direct table or helper access, Realm Master +500 once, teachers can complete; then all six realms: each its own three quests, opened only by a lesson in that realm today, each paid once.');
+console.log('PASS realm quests: locked until a lesson in that realm today (not yesterday, not another realm, not unfinished), each quest paid +25 once, another day refused, unknown and coming-soon quests refused, no session / expired / revoked / archived / another student refused, parents read only, no direct table or helper access, Realm Master +500 once, teachers can complete; then all six realms: each its own three quests, opened only by a lesson in that realm today, each paid once; then one realm quest a day in each realm (the others refused until tomorrow).');

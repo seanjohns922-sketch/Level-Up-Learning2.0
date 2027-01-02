@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  BADGE_STAGES, EXPLORE_QUEST_IDS, QUEST_REALMS, REALM_BADGES, REALM_MASTER_XP, REALM_QUEST_XP, badgeStage, realmExploreQuest, realmQuestsComingSoon, realmQuestsFor,
+  BADGE_STAGES, EXPLORE_QUEST_IDS, QUEST_REALMS, REALM_BADGES, REALM_MASTER_XP, REALM_QUESTS_PER_DAY, REALM_QUEST_XP, badgeStage, realmExploreQuest, realmQuestsComingSoon, realmQuestsFor,
   realmVillager, stageReached,
 } from "../lib/realm-quest-config.ts";
 import { GATE_ROUNDS, RUNES, gateRounds } from "../lib/realm-quest-puzzles.ts";
@@ -21,6 +21,10 @@ assert.ok(migration.includes(`'realm_master', 'realm_master', ${REALM_MASTER_XP}
 assert.ok(migration.includes(`when 'number' then array[${realmQuestsFor("number").map((q) => `'${q.id}'`).join(", ")}]`), "Number Nexus quest ids match");
 assert.ok(migration.includes(`array[${QUEST_REALMS.map((r) => `'${r}'`).join(", ")}]`), "the same six realms, in the same order");
 // Every realm: its own explore quest, Banish the Fog and a villager, and the same ids the server pays.
+// One realm quest a day in each realm (Sean, 2 Jan 2027): the screen and the server agree.
+const oneADay = read("supabase/migrations/20270102100000_xp_integrity.sql");
+assert.equal(REALM_QUESTS_PER_DAY, 1);
+assert.ok(oneADay.includes("c.quest_day = v_today and c.quest_id <> p_quest") && oneADay.includes(`'realm_quest:%s:%s:%s', v_today, p_realm, p_quest), ${REALM_QUEST_XP},`), "the server pays one realm quest a day per realm, +25");
 const allRealms = read("supabase/migrations/20261208150000_realm_quests_all_realms.sql");
 for (const realm of QUEST_REALMS) {
   const quests = realmQuestsFor(realm);
@@ -150,7 +154,7 @@ const hud = read("components/world3d/WorldHUD.tsx");
 assert.ok(/<HubQuestCard[^>]*realmId=/.test(hud), "the realm top bar has the quests chip");
 assert.ok(hud.includes("UNLOCKS THE REALM QUESTS"), "the lesson button says it unlocks the realm quests");
 const parts = read("components/quests/RealmQuestParts.tsx");
-for (const text of ["REALM QUESTS UNLOCKED!", "QUEST COMPLETE!", "MY REALM BADGES", "Realm quests coming soon", "REALM MASTER"]) assert.ok(parts.includes(text), `cards include ${text}`);
+for (const text of ["REALM QUEST UNLOCKED!", "Back tomorrow", "QUEST COMPLETE!", "MY REALM BADGES", "Realm quests coming soon", "REALM MASTER"]) assert.ok(parts.includes(text), `cards include ${text}`);
 assert.ok((parts.match(/<ReadAloudBtn/g) ?? []).length >= 8, "read-aloud on the realm quest cards");
 // Each realm world plays its quests with the shared play, and shows their cards and prompts.
 const WORLDS = {

@@ -10,9 +10,10 @@ import { QUEST_REALMS, REALM_QUEST_XP, realmQuestsFor, type QuestRealm, type Rea
 export * from "@/lib/realm-quest-config";
 
 /**
- * Realm quests on screen. The server decides and pays everything (migration 20261208120000_realm_quests.sql):
- * a realm's three quests open after a lesson in that realm that Melbourne day and pay +25 XP once each; a badge
- * in all six realms pays the Realm Master +500 once. Before that migration runs the RPCs are missing, and
+ * Realm quests on screen. The server decides and pays everything (migrations 20261208120000_realm_quests.sql
+ * and 20270102100000_xp_integrity.sql): a realm's three quests open after a lesson in that realm that Melbourne
+ * day; the student picks ONE of them a day per realm (+25 XP), and the other two wait for tomorrow. A badge in
+ * all six realms pays the Realm Master +500 once. Before that migration runs the RPCs are missing, and
  * realm quests stay hidden (`useRealmQuests` returns null).
  */
 
@@ -22,6 +23,8 @@ export type RealmQuestRealm = {
   quests: { id: RealmQuestId; done: boolean }[];
   /** Open today: a lesson in this realm was finished today. */
   unlocked: boolean;
+  /** Today's realm quest here is done: the realm's other quests wait for tomorrow. */
+  claimedToday: boolean;
   /** The lesson that opened it (its level and week choose the Fog's questions). Demo has none. */
   lesson: RealmQuestLesson | null;
   /** Realm quests ever done here: the badge stage. */
@@ -54,14 +57,14 @@ export function parseRealmQuestState(value: unknown): RealmQuestState | null {
         .map((quest) => ({ id: quest.id as RealmQuestId, done: quest.done === true }))
       : [];
     const lesson = parseLesson(entry.lesson);
-    realms[entry.realm] = { realm: entry.realm, quests, unlocked: lesson !== null, lesson, total: Math.max(0, Number(entry.total) || 0) };
+    realms[entry.realm] = { realm: entry.realm, quests, unlocked: lesson !== null, claimedToday: quests.some((quest) => quest.done), lesson, total: Math.max(0, Number(entry.total) || 0) };
   }
   return { day: String(row.day ?? ""), realms, realmMaster: row.realmMaster === true };
 }
 
 function emptyRealms(): Record<QuestRealm, RealmQuestRealm> {
   const realms = {} as Record<QuestRealm, RealmQuestRealm>;
-  for (const realm of QUEST_REALMS) realms[realm] = { realm, quests: [], unlocked: false, lesson: null, total: 0 };
+  for (const realm of QUEST_REALMS) realms[realm] = { realm, quests: [], unlocked: false, claimedToday: false, lesson: null, total: 0 };
   return realms;
 }
 
@@ -82,7 +85,7 @@ function demoState(): RealmQuestState {
   try { locked = window.sessionStorage.getItem(DEMO_LOCKED_KEY) === "1"; } catch { /* open */ }
   const realms = emptyRealms();
   for (const realm of QUEST_REALMS) {
-    realms[realm] = { realm, quests: realmQuestsFor(realm).map((quest) => ({ id: quest.id, done: false })), unlocked: !locked && realmQuestsFor(realm).length > 0, lesson: null, total: 0 };
+    realms[realm] = { realm, quests: realmQuestsFor(realm).map((quest) => ({ id: quest.id, done: false })), unlocked: !locked && realmQuestsFor(realm).length > 0, claimedToday: false, lesson: null, total: 0 };
   }
   return { day: melbourneDay(), realms, realmMaster: false };
 }
@@ -137,8 +140,9 @@ export function loadRealmQuests(): Promise<RealmQuestState | null> {
 }
 
 /**
- * Finishes one of today's quests: the server checks it and pays it once. The reward is queued for the
- * celebration. Returns false when the server refused it (another day, still locked).
+ * Finishes today's quest in a realm: the server checks it and pays it once. The reward is queued for the
+ * celebration. Returns false when it was refused (another day, still locked, or the realm's quest for today
+ * was already a different one).
  */
 export async function completeRealmQuest(realm: QuestRealm, quest: RealmQuestId): Promise<boolean> {
   if (active?.realm === realm && active.quest === quest) active = null;
@@ -146,8 +150,9 @@ export async function completeRealmQuest(realm: QuestRealm, quest: RealmQuestId)
     const state = current ?? demoState();
     const entry = state.realms[realm];
     const already = entry.quests.find((row) => row.id === quest)?.done ?? false;
+    if (entry.claimedToday && !already) { emit(); return false; }
     const total = already ? entry.total : entry.total + 1;
-    current = { ...state, realms: { ...state.realms, [realm]: { ...entry, total, quests: entry.quests.map((row) => (row.id === quest ? { ...row, done: true } : row)) } } };
+    current = { ...state, realms: { ...state.realms, [realm]: { ...entry, total, claimedToday: true, quests: entry.quests.map((row) => (row.id === quest ? { ...row, done: true } : row)) } } };
     awards = [...awards, { realm, quest, xp: already ? 0 : REALM_QUEST_XP, total, realmMaster: false, masterXp: 0 }];
     emit();
     return true;
@@ -157,7 +162,7 @@ export async function completeRealmQuest(realm: QuestRealm, quest: RealmQuestId)
   const { data, error } = await supabase.rpc("complete_realm_quest_secure", { p_student_id: studentId, p_realm: realm, p_quest: quest, p_day: current.day });
   if (error) {
     console.warn("[RealmQuests] complete failed:", error);
-    // Most likely the day ended: show the new day's quests.
+    // Most likely the day ended, or today's quest here was already done elsewhere: show the server's state.
     void loadRealmQuests();
     emit();
     return false;
@@ -174,7 +179,12 @@ export async function completeRealmQuest(realm: QuestRealm, quest: RealmQuestId)
   return true;
 }
 
-export function startRealmQuest(realm: QuestRealm, quest: RealmQuestId) { active = { realm, quest }; emit(); }
+/** Starts a quest, unless today's realm quest in that realm is already done (then the rest wait for tomorrow). */
+export function startRealmQuest(realm: QuestRealm, quest: RealmQuestId) {
+  if (current?.realms[realm].claimedToday) return;
+  active = { realm, quest };
+  emit();
+}
 export function stopRealmQuest() { if (active) { active = null; emit(); } }
 /** Removes the celebration on screen; the next one (if any) shows after it. */
 export function dismissRealmQuestAward() { awards = awards.slice(1); emit(); }

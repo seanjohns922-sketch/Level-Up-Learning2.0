@@ -6,8 +6,8 @@
 
 export const REALM_QUEST_XP = 25;
 export const REALM_MASTER_XP = 500;
-/** Quests per realm per day. */
-export const REALM_QUESTS_PER_DAY = 3;
+/** Realm quests each realm pays a day (Sean, 2 Jan 2027): pick one of its three; the others wait for tomorrow. */
+export const REALM_QUESTS_PER_DAY = 1;
 
 /** The six maths realms with realm quests and badges, in the order they are shown. */
 export const QUEST_REALMS = ["number", "measurement", "pattern", "statistics", "chance", "space"] as const;

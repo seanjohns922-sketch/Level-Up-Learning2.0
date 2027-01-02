@@ -97,7 +97,7 @@ export function FinishReward({ amount, label = "XP", delay = 1.1, size = "md" }:
   return <RewardChip delay={delay} size={size}>+{amount.toLocaleString("en-AU")} {label}</RewardChip>;
 }
 
-/** The XP chip for what the save really banked (useBankedXp): "+40 XP", or "XP already earned" on a replay. */
+/** The XP chip for what the save really banked (useBankedXp): "+40 XP", or "Saved · no new XP" when nothing new was banked. */
 export function FinishXp({ xp, delay = 1.1, size = "md" }: { xp: Pick<BankedXp, "value" | "label">; delay?: number; size?: ChipSize }) {
   return <RewardChip delay={delay} size={size}>{xp.value.startsWith("+") ? `${xp.value} XP` : xp.label}</RewardChip>;
 }

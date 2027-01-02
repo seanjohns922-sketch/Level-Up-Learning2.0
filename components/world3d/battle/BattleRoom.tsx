@@ -19,7 +19,7 @@ import { POWER_UP_STREAK, useBattleGame } from "@/components/world3d/battle/useB
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { battleSounds, battleSoundsOn, setBattleMuted, subscribeBattleMute } from "@/lib/audio/battle-sfx";
 import { BATTLE_QUESTIONS } from "@/lib/battle-questions";
-import { BATTLE_WIN_XP, clashPoint, fetchBattles, rematchHref, type BattleResult, type BattleToPlay } from "@/lib/battles";
+import { clashPoint, fetchBattles, rematchHref, type BattleResult, type BattleToPlay } from "@/lib/battles";
 import { getRealmDefinition } from "@/lib/realms/realm-registry";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
@@ -190,8 +190,8 @@ export function BattleRoom({ battle, level, studentId, myName, demo, friendLook 
         const mine = list.find((b) => b.id === battle.id);
         if (mine?.status === "finished") {
           window.clearInterval(poll);
-          // The win XP is paid when the second score comes in, if I'd earned XP for playing.
-          setFinal({ status: "finished", xp: result.xp + (mine.won && result.xp > 0 ? BATTLE_WIN_XP : 0), myScore: mine.myScore ?? result.myScore, friendScore: mine.friendScore, won: mine.won, draw: mine.draw });
+          // All battle XP is paid when the second score comes in; the server says what I got.
+          setFinal({ status: "finished", xp: mine.xp, myScore: mine.myScore ?? result.myScore, friendScore: mine.friendScore, won: mine.won, draw: mine.draw });
         } else if (tries > 75) { window.clearInterval(poll); setFinal(result); }
       }).catch(() => undefined);
     }, 2000);

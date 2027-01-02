@@ -298,16 +298,18 @@ export async function saveStudentProgressState(
 
   const studentRow = await getStudentRuntimeContext(studentId);
 
-  const payload = {
-    status: data.status ?? "ASSIGNED_PROGRAM",
-    current_week: data.week ?? null,
-    assigned_week: data.assigned_week ?? data.week ?? null,
-    placement_complete: data.placement_complete ?? false,
-    pretest_score: data.pretest_score ?? null,
-    required_weeks: data.required_weeks ?? [],
-    optional_weeks: data.optional_weeks ?? [],
-    unlocked_legends: data.unlocked_legends ?? [],
+  // Only the fields given. The server keeps placement, the week plan and test results to itself: it refuses a
+  // value that differs from its own row, so nothing here may fill one in with a default.
+  const fields: Record<string, unknown> = {
+    status: data.status,
+    current_week: data.week,
+    assigned_week: data.assigned_week ?? data.week,
+    placement_complete: data.placement_complete,
+    required_weeks: data.required_weeks,
+    optional_weeks: data.optional_weeks,
+    unlocked_legends: data.unlocked_legends,
   };
+  const payload = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined && value !== null));
 
   const { error } = await supabase.rpc("save_student_realm_progress_secure", {
     p_student_id: studentId,
