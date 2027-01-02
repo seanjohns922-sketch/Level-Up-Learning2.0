@@ -131,7 +131,7 @@ try{
  components.space=h.load('components/lesson/Space7SkillGuide.tsx').default;
  components.cave=h.load('components/lesson/cave7/Cave7SkillGuide.tsx').default;
  let continued=0;
- let besideChecked=0;
+ let besideChecked=0,cappedChecked=0;
  for(const r of rows){
   const Component=r.level===8?components[8]:components[r.realm]??components.cave;
   await h.render(Component,{key:r.key,realm:r.realm,week:r.week,lesson:r.lesson,onContinue:()=>continued++});
@@ -147,6 +147,9 @@ try{
    // practise" stays on an iPad screen (Starpath Week 7 put it at 789-870 below a full-width box).
    const heading=text=>[...h.document.querySelectorAll('h3')].find(e=>e.textContent===text);
    const besidePicture=heading('How to solve it').closest('[class*="lg:grid-cols-2"]');
+   // A measurement drawing is capped at 280 px tall: Measurelands Week 3 Lesson 2's shed beside a two-line example put
+   // "Let's practise" at 808-844.
+   if(r.realm==='measurement'&&r.example.measurement8Visual){cappedChecked++;assert.ok([...h.document.querySelectorAll('div')].some(d=>d.className.includes('[&_svg]:!max-h-[280px]')),`${r.key}: the worked example's measurement drawing must be capped at 280 px`);}
    if(besidePicture){besideChecked++;assert.ok(besidePicture.contains(heading('Check and use it again')),`${r.key}: "Check and use it again" must sit under "How to solve it" beside the picture`);}
   }
   // Choices are shown (and read) only where practice is multiple choice; typed Level 7 questions show none.
@@ -155,6 +158,7 @@ try{
   await h.click(button);
  }
  assert.equal(continued,390,'All guides still enter practice only through the continuation control');
+ assert.ok(cappedChecked>5,`Level 8 measurement drawings checked for the height cap: ${cappedChecked}`);
  assert.ok(besideChecked>50,`Level 8 guides with a picture checked for the column rule: ${besideChecked}`);
  console.log(`PASS: ${rows.length} guide examples pinned to reviewed facts; 198 authored Level 8 methods and ${Object.keys(LEVEL7_WORKED_STEPS).length} expanded Level 7 methods; rendered guidance, read-aloud text and continuation checked.`);
 }finally{await h.close();}

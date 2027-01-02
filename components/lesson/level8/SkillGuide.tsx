@@ -76,8 +76,10 @@ export default function SkillGuide({
             {q.cave7Visual && (
               <Cave7Visual realm={realm} visual={q.cave7Visual} />
             )}
+            {/* A measurement drawing is capped at 280 px tall (its own cap is 320-400), so a tall drawing beside a two-line
+                example keeps "Let's practise" on an iPad screen: Measurelands Week 3 Lesson 2's shed put it at 808-844. */}
             {q.measurement8Visual && (
-              <Year8MeasurementAssessmentVisual visual={q.measurement8Visual} />
+              <div className="[&_svg]:!max-h-[280px]"><Year8MeasurementAssessmentVisual visual={q.measurement8Visual} /></div>
             )}
             {q.space8Visual && <SpaceVisual visual={q.space8Visual} />}
             {q.number8Visual && <NumberVisual visual={q.number8Visual} />}
