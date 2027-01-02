@@ -497,5 +497,10 @@ assert.match(session, /<QuizAnswerLock locked=\{answered\} onChoice=\{\(words\) 
 // An answered card stays mounted, hidden, while the child is on another question, so Back and Next show the answer.
 assert.equal((session.match(/if \(!isCurrent && !(result\?\.)?answered\) return null;/g) ?? []).length, 2, 'answered lesson and hands-on cards stay mounted for Back and Next');
 
+// L5 Chance Week 4 Lesson 3 (Sean, LATER-091): a wrong first comparison ends the card with the worked line from
+// the child's own trials; the later step is not asked.
+const autoTally = fs.readFileSync('components/chance-hollow/ChanceAutoTallyCard.tsx', 'utf8');
+assert.match(autoTally, /setSettled\(true\);\s*onWrong\(frequencyOptions\.find\(\(option\) => option\.id === id\)\?\.label \?\? id, frequencyCorrectLabel, frequencyWorkedLine\);/, 'chance: a wrong first step ends the card with its worked line');
+
 console.log(`PASS quiz answer final: ${passed} weekly-quiz cases keep the first checked answer and lock; a lesson still retries`);
 process.exit(0);

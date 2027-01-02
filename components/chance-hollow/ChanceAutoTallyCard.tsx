@@ -162,7 +162,7 @@ function runTopLine(labels: Task["labels"], tally: Tally): string {
   return top.length === 1 ? `In this run, ${top[0]} came up most.` : `In this run, ${top.join(" and ")} tied for most.`;
 }
 
-export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string) => void; assessmentMode?: boolean }) {
+export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string, explanation?: string) => void; assessmentMode?: boolean }) {
   const { tool, draw, labels, spins, mode } = task;
   const trials = mode === "compareTrials" || mode === "compareFrequencies" || mode === "predictMatch" ? 2 : 1;
 
@@ -303,8 +303,10 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
       setPhase("interpret");
       return;
     }
+    // A wrong first step ends the card (Sean, LATER-091): the sheet shows the right comparison and the worked
+    // line from the child's own two trials, then Next. The later step is not asked.
     setSettled(true);
-    onWrong(frequencyOptions.find((option) => option.id === id)?.label ?? id, frequencyCorrectLabel);
+    onWrong(frequencyOptions.find((option) => option.id === id)?.label ?? id, frequencyCorrectLabel, frequencyWorkedLine);
   }
 
   function answerInterpretation(id: string) {
@@ -357,6 +359,8 @@ export default function ChanceAutoTallyCard({ task, onCorrect, onWrong, assessme
     ? `${trialOneCount}/${spins} = ${trialTwoCount}/${spins}`
     : frequencyComparisonId === "trial-1" ? `${trialOneCount}/${spins} > ${trialTwoCount}/${spins}` : `${trialTwoCount}/${spins} > ${trialOneCount}/${spins}`;
   const frequencyCorrectLabel = `${frequencyOptions.find((option) => option.id === frequencyComparisonId)?.label}${level5 ? `: ${frequencyWorking}` : ""}`;
+  // "Heads came up 7 times out of 20 in Trial 1 (7/20) and 4 times out of 20 in Trial 2 (4/20), so Trial 1's is greater."
+  const frequencyWorkedLine = `${comparisonOutcome.name} came up ${trialOneCount} times out of ${spins} in Trial 1 (${trialOneCount}/${spins}) and ${trialTwoCount} times out of ${spins} in Trial 2 (${trialTwoCount}/${spins}), so ${frequencyComparisonId === "equal" ? "the two relative frequencies are equal" : `Trial ${frequencyComparisonId === "trial-1" ? 1 : 2}'s relative frequency is greater`}.`;
   const question = mode === "least"
     ? "Which came up the fewest times?"
     : mode === "compareTrials"
