@@ -49,7 +49,7 @@ function buildIntroTask(): CapTask {
     speakText:
       "Professor Gauge says: just like a ruler, every line on a measuring jug has meaning. Watch the water level and read it where it meets the marking — even between the numbered lines.",
     badgeLabel: "Meazurex Mission",
-    object: { label: "measuring jug", emoji: "🏺" },
+    object: { label: "measuring jug", emoji: "🏺", image: "/images/measurelands/containers-3d/measuring-jug.png" },
     feedback: { correct: "Let's read!", wrong: "Let's read!" },
   };
 }

@@ -7,9 +7,10 @@
 import { spreadOptions } from "@/data/activities/year4Measurelands/week1Common";
 
 export type MassItem = { label: string; emoji: string; mass: number; unit: "g" | "kg" };
-export type CapItem = { label: string; emoji: string; value: number; unit: "mL" | "L" };
+export type CapItem = { label: string; emoji: string; image?: string; value: number; unit: "mL" | "L" };
 type MassSpec = { label: string; emoji: string; masses: readonly number[]; unit: "g" | "kg" };
-type CapSpec = { label: string; emoji: string; values: readonly number[]; unit: "mL" | "L" };
+/** A container with no fitting emoji carries its picture in `image`, and the card shows the picture instead. */
+type CapSpec = { label: string; emoji: string; image?: string; values: readonly number[]; unit: "mL" | "L" };
 
 // Grams (analog dial reads to 50 g; values ≤ 950 g stay off the 0/top point).
 export const MASS_G: readonly MassSpec[] = [
@@ -47,19 +48,21 @@ export const CAP_ML: readonly CapSpec[] = [
   { label: "glass", emoji: "🥛", values: [250], unit: "mL" },
   { label: "can", emoji: "🥫", values: [250], unit: "mL" },
   { label: "small bottle", emoji: "🧴", values: [250, 500, 750], unit: "mL" },
-  { label: "yoghurt tub", emoji: "🍦", values: [250, 500], unit: "mL" },
+  { label: "milkshake", emoji: "🥤", values: [250, 500], unit: "mL" },
   { label: "bowl", emoji: "🥣", values: [500, 750], unit: "mL" },
   { label: "juice box", emoji: "🧃", values: [250], unit: "mL" },
 ];
 
+const CONTAINERS = "/images/measurelands/containers-3d";
+
 // Litres (jug reads to 0.5 L; values ≤ 2.5 L).
 export const CAP_L: readonly CapSpec[] = [
-  { label: "water bottle", emoji: "🍶", values: [0.5, 1, 1.5], unit: "L" },
-  { label: "milk carton", emoji: "🥛", values: [1, 2], unit: "L" },
-  { label: "kettle", emoji: "🫖", values: [1, 1.5, 2], unit: "L" },
-  { label: "watering can", emoji: "🪣", values: [1.5, 2, 2.5], unit: "L" },
-  { label: "saucepan", emoji: "🍲", values: [1.5, 2, 2.5], unit: "L" },
-  { label: "jug", emoji: "🏺", values: [1, 1.5, 2, 2.5], unit: "L" },
+  { label: "water bottle", emoji: "🍶", image: `${CONTAINERS}/bottle.png`, values: [0.5, 1, 1.5], unit: "L" },
+  { label: "storage tub", emoji: "🥡", image: `${CONTAINERS}/storage-tub.png`, values: [1, 2], unit: "L" },
+  { label: "kettle", emoji: "🫖", image: `${CONTAINERS}/kettle.png`, values: [1, 1.5, 2], unit: "L" },
+  { label: "watering can", emoji: "🪣", image: `${CONTAINERS}/watering-can.png`, values: [1.5, 2, 2.5], unit: "L" },
+  { label: "saucepan", emoji: "🍲", image: `${CONTAINERS}/pot.png`, values: [1.5, 2, 2.5], unit: "L" },
+  { label: "jug", emoji: "🏺", image: `${CONTAINERS}/jug.png`, values: [1, 1.5, 2, 2.5], unit: "L" },
 ];
 
 export function randInt(maxExclusive: number) {
@@ -91,7 +94,7 @@ export function weigh(spec: MassSpec): MassItem {
 
 /** One of the container's believable amounts, drawn fresh. */
 export function fill(spec: CapSpec): CapItem {
-  return { label: spec.label, emoji: spec.emoji, value: choose(spec.values), unit: spec.unit };
+  return { label: spec.label, emoji: spec.emoji, ...(spec.image ? { image: spec.image } : {}), value: choose(spec.values), unit: spec.unit };
 }
 
 export const MASS_STEP = { g: 50, kg: 0.5 } as const;

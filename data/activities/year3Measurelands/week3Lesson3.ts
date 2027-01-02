@@ -20,7 +20,7 @@ const GRAM_ITEMS: MassItem[] = [
 ];
 
 const KG_ITEMS: MassItem[] = [
-  { label: "bag of sugar", emoji: "🛍️", mass: 1, unit: "kg" },
+  { label: "pineapple", emoji: "🍍", mass: 1, unit: "kg" },
   { label: "rock", emoji: "🪨", mass: 2, unit: "kg" },
   { label: "pumpkin", emoji: "🎃", mass: 5, unit: "kg" },
   { label: "backpack", emoji: "🎒", mass: 6, unit: "kg" },

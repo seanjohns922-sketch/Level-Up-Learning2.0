@@ -38,7 +38,7 @@ export const Y3_GRAM_MASS_OBJECTS: Y3MassObject[] = [
 ];
 
 export const Y3_KILOGRAM_MASS_OBJECTS: Y3MassObject[] = [
-  { label: "bag of sugar", emoji: "🛍️", unit: "kg", sensibleMass: "1 kg", distractorMass: "1 g", benchmark: "about" },
+  { label: "pineapple", emoji: "🍍", unit: "kg", sensibleMass: "1 kg", distractorMass: "1 g", benchmark: "about" },
   { label: "lunchbox", emoji: "🍱", unit: "kg", sensibleMass: "1 kg", distractorMass: "1 g", benchmark: "about" },
   { label: "rock", emoji: "🪨", unit: "kg", sensibleMass: "2 kg", distractorMass: "2 g", benchmark: "heavier" },
   { label: "brick", emoji: "🧱", unit: "kg", sensibleMass: "3 kg", distractorMass: "3 g", benchmark: "heavier" },

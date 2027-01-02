@@ -45,12 +45,12 @@ function checkTask(where: string, task: Task) {
     assert(!optionLabels(task).some((label) => label.startsWith(`No — ${named}`)), `${where} offers ${named} for "${task.statement}".`);
   }
   // LATER-047/048/050: a picture shows the object named. A log is not a table, a sofa not a desk, a drop not a
-  // cup, and the thing measured against the ruler is never itself a ruler.
+  // cup, shopping bags not sugar, and the thing measured against the ruler is never itself a ruler.
   const objects = [task.object, ...(Array.isArray(task.items) ? task.items : [])].filter((o): o is Record<string, unknown> => Boolean(o && typeof o === "object"));
   for (const object of objects) {
     const label = String(object.label ?? "");
     const picture = typeof object.imageSrc === "string" || typeof object.image === "string";
-    assert(picture || !/^(?:🪵|🛋️|💧)$/.test(String(object.emoji ?? object.icon ?? "")) || /^(?:stick|plank|log|sofa|couch|water|drop)/.test(label), `${where}: "${label}" is drawn as ${String(object.emoji ?? object.icon)}.`);
+    assert(picture || !/^(?:🪵|🛋️|💧|🛍️)$/.test(String(object.emoji ?? object.icon ?? "")) || /^(?:stick|plank|log|sofa|couch|water|drop|shopping)/.test(label), `${where}: "${label}" is drawn as ${String(object.emoji ?? object.icon)}.`);
     assert(!(task.kind === "rulerMeasure" && label === "ruler"), `${where}: the object measured with the ruler is a ruler.`);
   }
   // Year 3 compares angles with a right angle; naming them (acute, obtuse, reflex) is Year 4.

@@ -28,7 +28,7 @@ const BETWEEN_MARK_OBJECTS: MassItem[] = [
 // The lesson's warm-up reading sits on a numbered mark, so the child first sees how a number is read.
 const ON_NUMBER_OBJECTS: MassItem[] = [
   { label: "packet of pasta", emoji: "🍝", mass: 500, unit: "g" },
-  { label: "bag of flour", emoji: "🛍️", mass: 750, unit: "g" },
+  { label: "pineapple", emoji: "🍍", mass: 750, unit: "g" },
   { label: "bag of dog food", emoji: "🦴", mass: 15, unit: "kg" },
 ];
 
