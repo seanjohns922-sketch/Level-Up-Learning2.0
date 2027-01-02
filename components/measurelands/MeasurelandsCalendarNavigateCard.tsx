@@ -680,6 +680,8 @@ function WeekdayScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: 
 /* ── W7 L3-B: missing date clues. Students tap the target date on the calendar
  * after reasoning about before/after. ── */
 function MissingDateScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  // The tapped date stays marked, right or wrong, so the child sees which date they gave (LATER-064).
+  const [picked, setPicked] = useState<number | null>(null);
   return (
     <Shell badge={task.badgeLabel ?? "Missing Date"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <CalendarBeside
@@ -690,7 +692,8 @@ function MissingDateScene({ task, onCorrect, onWrong }: { task: NavTask; onCorre
             monthLabel={task.monthLabel}
             start={task.fromDate}
             events={task.events}
-            onTapDate={(date) => (date === task.targetDate ? onCorrect() : onWrong(theDate(date)))}
+            pickedDate={picked ?? undefined}
+            onTapDate={(date) => { setPicked(date); if (date === task.targetDate) onCorrect(); else onWrong(theDate(date)); }}
           />
         }
       >

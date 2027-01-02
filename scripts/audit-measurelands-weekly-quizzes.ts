@@ -224,6 +224,8 @@ assert.equal(addUnitsHint("cup", 4, 4, "Kettle", true), "Full! Count the cups, t
 assert.equal(addUnitsHint("cube", 5, 5, "Teddy"), "Level! Count the cubes, then tap the number.");
 assert.match(readFileSync("components/measurelands/MeasurelandsMeasureStage.tsx", "utf8"), /addUnitsHint\(kind, count, target, objectLabel, typedCount\)/, "The Level 2 count scene says to tap a typed count.");
 
+// The Level 2 missing-date calendar keeps the tapped date marked (LATER-064).
+assert.match(readFileSync("components/measurelands/MeasurelandsCalendarNavigateCard.tsx", "utf8"), /pickedDate=\{picked \?\? undefined\}\s*onTapDate=\{\(date\) => \{ setPicked\(date\);/, "The missing-date calendar does not mark the tapped date.");
 // A locked Ground measuring card does not keep saying "Now tap your answer." (LATER-088).
 assert.match(readFileSync("components/measurelands/MeasurelandsMeasureStage.tsx", "utf8"), /const answered = picked !== null && \(quiz \|\| picked\.look === "right"\);\s*const hint = watching \? "Watch…" : answered \? null :/, "The measuring stage keeps its answer hint once the answer is in.");
 
