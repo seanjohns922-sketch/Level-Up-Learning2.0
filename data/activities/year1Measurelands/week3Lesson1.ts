@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 1 · Week 3 · Lesson 1 — "Fill with Cups" ──
 // AC9M1M01: measure & compare capacity using uniform informal units (cups).
@@ -138,10 +138,7 @@ function buildCompareTask(memory: LessonMemory): CapacityTask {
   };
 }
 
-export function generateY1MeasurelandsWeek3Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek3Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

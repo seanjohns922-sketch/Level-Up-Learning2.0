@@ -35,9 +35,6 @@ function getMemory(lessonId: string): LessonMemory {
   return created;
 }
 
-function randInt(maxExclusive: number) {
-  return Math.floor(Math.random() * maxExclusive);
-}
 function shuffle<T>(items: T[]): T[] {
   const next = [...items];
   for (let i = next.length - 1; i > 0; i -= 1) {
@@ -111,7 +108,7 @@ function buildFind(memory: LessonMemory, diff: Difficulty): BalanceTask {
 
 // B · Match the Object — PREDICT. Left has an object; pick the SAME object so
 // the scale balances. (Distractors are different objects → they tip.)
-function buildMatch(memory: LessonMemory, _diff: Difficulty): BalanceTask {
+function buildMatch(memory: LessonMemory): BalanceTask {
   const [target, d1, d2] = pickDistinct(3);
   memory.lastKey = `B-${target!.id}`;
   const candidates = shuffle([item(target!, "-ok"), item(d1!, "-d1"), item(d2!, "-d2")]);
@@ -131,7 +128,7 @@ function buildMatch(memory: LessonMemory, _diff: Difficulty): BalanceTask {
 
 // C · Fix the Scale — PROBLEM-SOLVE. One side matches; the other has the same
 // object PLUS an extra. Choose the action that balances it (take off the extra).
-function buildFix(memory: LessonMemory, _diff: Difficulty): BalanceTask {
+function buildFix(memory: LessonMemory): BalanceTask {
   const [base, extra, other] = pickDistinct(3);
   memory.lastKey = `C-${base!.id}-${extra!.id}`;
 
@@ -156,10 +153,7 @@ function buildFix(memory: LessonMemory, _diff: Difficulty): BalanceTask {
   };
 }
 
-export function generatePrepMeasurelandsWeek2Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generatePrepMeasurelandsWeek2Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;
@@ -172,8 +166,8 @@ export function generatePrepMeasurelandsWeek2Lesson3Task(
   memory.cursor += 1;
 
   if (rotation === "A") return buildFind(memory, diff);
-  if (rotation === "B") return buildMatch(memory, diff);
-  return buildFix(memory, diff);
+  if (rotation === "B") return buildMatch(memory);
+  return buildFix(memory);
 }
 
 export function resetPrepMeasurelandsWeek2Lesson3TaskSessionState() {

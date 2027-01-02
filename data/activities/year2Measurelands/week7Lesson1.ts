@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
@@ -138,7 +138,7 @@ function buildWhichCountTask(memory: LessonMemory): NavTask {
 }
 
 // Activity 3 — months of the year / days in each month.
-function buildMonthsTask(_memory: LessonMemory): NavTask {
+function buildMonthsTask(): NavTask {
   const nextMode = randInt(2) === 0;
   if (nextMode) {
     const i = randInt(MONTHS.length);
@@ -182,10 +182,7 @@ function buildMonthsTask(_memory: LessonMemory): NavTask {
   };
 }
 
-export function generateY2MeasurelandsWeek7Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY2MeasurelandsWeek7Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;
@@ -194,7 +191,7 @@ export function generateY2MeasurelandsWeek7Lesson1Task(
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
   if (activity === "whichCount") return buildWhichCountTask(memory);
-  if (activity === "months") return buildMonthsTask(memory);
+  if (activity === "months") return buildMonthsTask();
   return buildBetweenTask(memory);
 }
 
@@ -207,7 +204,7 @@ export function buildY2MeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
   return [
     buildBetweenTask(seed),
     buildWhichCountTask(seed),
-    buildMonthsTask(seed),
+    buildMonthsTask(),
     buildBetweenTask(seed),
     buildWhichCountTask(seed),
   ];

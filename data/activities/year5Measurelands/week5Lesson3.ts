@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { decisionTask, choose, withoutDefinitions, type Scenario } from "@/data/activities/year5Measurelands/week5Common";
 import { rectDims, areaOptions } from "@/data/activities/year5Measurelands/week4Common";
 import { perimeterOptions } from "@/data/activities/year5Measurelands/week3Common";
@@ -79,7 +79,7 @@ function jobTasks(job: Job): PracticeTask[] {
 
 const lessonQueue = new Map<string, PracticeTask[]>();
 
-export function generateY5MeasurelandsWeek5Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY5MeasurelandsWeek5Lesson3Task(lessonId: string): PracticeTask {
   const queue = lessonQueue.get(lessonId) ?? [];
   // Each step is marked inSequence so the lesson shows it in order instead of rerolling it as a repeat.
   if (queue.length === 0) queue.push(...jobTasks(choose(JOBS)).map((task) => ({ ...task, inSequence: true })));

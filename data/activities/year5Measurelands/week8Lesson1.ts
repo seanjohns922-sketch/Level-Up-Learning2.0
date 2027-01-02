@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { toolDecision, measurementDecision, pullFrom, briefingIntro, parkMission, PERIMETER, AREA, AREA_OR_PERIM } from "@/data/activities/year5Measurelands/week8Common";
 
 // ── Measurelands · Level 5 · Week 8 · Lesson 1 — "Design the Adventure Park" ──
@@ -20,7 +20,7 @@ function getMemory(lessonId: string): LessonMemory {
   return created;
 }
 
-export function generateY5MeasurelandsWeek8Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY5MeasurelandsWeek8Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

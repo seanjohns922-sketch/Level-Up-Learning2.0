@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { MASS_OBJECTS, type MassObject } from "@/data/activities/year1Measurelands/week2Lesson1";
 
 // ── Measurelands · Level 2 (Year 2) · Week 2 · Lesson 1 — "Count the Weights" ──
@@ -157,10 +157,7 @@ function buildDifferenceTask(memory: LessonMemory): MassTask {
   };
 }
 
-export function generateY2MeasurelandsWeek2Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY2MeasurelandsWeek2Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

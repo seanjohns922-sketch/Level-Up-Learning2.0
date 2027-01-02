@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ACTIVITY_BY_ID, type DayActivity } from "@/data/activities/prepMeasurelands/week6TimesOfDay";
 
 // ── Measurelands · Ground Level · Week 6 · Lesson 3 — "My Daily Routine" ──
@@ -52,10 +52,6 @@ function shuffle<T>(items: T[]): T[] {
     [next[i], next[j]] = [next[j]!, next[i]!];
   }
   return next;
-}
-
-function choose<T>(items: T[]): T {
-  return items[randInt(items.length)]!;
 }
 
 function routineIndex(act: DayActivity) {
@@ -218,10 +214,7 @@ export function buildMeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
   ];
 }
 
-export function generatePrepMeasurelandsWeek6Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generatePrepMeasurelandsWeek6Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

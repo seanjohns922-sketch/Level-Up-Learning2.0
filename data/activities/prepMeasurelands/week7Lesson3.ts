@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { WEEK5_DAYS, nextDay, type DayOfWeek } from "@/data/activities/prepMeasurelands/week5Days";
 
 // ── Measurelands · Ground Level · Week 7 · Lesson 3 — "What Day Comes Next?" ──
@@ -215,10 +215,7 @@ export function buildMeasurelandsWeek7Lesson3QuizTasks(): PracticeTask[] {
   ];
 }
 
-export function generatePrepMeasurelandsWeek7Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generatePrepMeasurelandsWeek7Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

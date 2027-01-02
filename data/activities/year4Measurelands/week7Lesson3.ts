@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
 import { angleFigure, turnForType, typeOf, pickObjectForType, ANGLE_TYPES, shuffle, choose, randInt, randRange, type AngleType } from "@/data/activities/year4Measurelands/week7Common";
 
@@ -113,7 +113,7 @@ function buildChallengeTask(): AngleTask {
   return buildHuntTask();
 }
 
-export function generateY4MeasurelandsWeek7Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY4MeasurelandsWeek7Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) { memory.introShown = true; return buildIntroTask(); }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;

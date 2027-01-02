@@ -75,16 +75,16 @@ function buildWeek8Tasks(mode: "pre" | "post"): AssessmentTaskSpec[] {
 
   // First call is each lesson's teaching scene. Subsequent calls are the same
   // interactive practice scenes students already use in Week 8.
-  generateY1MeasurelandsWeek8Lesson1Task(l1Id, "easy");
-  const firstRoutine = generateY1MeasurelandsWeek8Lesson1Task(l1Id, "easy");
+  generateY1MeasurelandsWeek8Lesson1Task(l1Id);
+  const firstRoutine = generateY1MeasurelandsWeek8Lesson1Task(l1Id);
 
-  generateY1MeasurelandsWeek8Lesson2Task(l2Id, "easy");
-  generateY1MeasurelandsWeek8Lesson2Task(l2Id, "easy");
-  const buildDay = generateY1MeasurelandsWeek8Lesson2Task(l2Id, "medium");
+  generateY1MeasurelandsWeek8Lesson2Task(l2Id);
+  generateY1MeasurelandsWeek8Lesson2Task(l2Id);
+  const buildDay = generateY1MeasurelandsWeek8Lesson2Task(l2Id);
 
-  generateY1MeasurelandsWeek8Lesson3Task(l3Id, "easy");
-  const firstStory = generateY1MeasurelandsWeek8Lesson3Task(l3Id, "easy");
-  const buildStory = generateY1MeasurelandsWeek8Lesson3Task(l3Id, "medium");
+  generateY1MeasurelandsWeek8Lesson3Task(l3Id);
+  const firstStory = generateY1MeasurelandsWeek8Lesson3Task(l3Id);
+  const buildStory = generateY1MeasurelandsWeek8Lesson3Task(l3Id);
 
   resetY1MeasurelandsWeek8Lesson1TaskSessionState();
   resetY1MeasurelandsWeek8Lesson2TaskSessionState();

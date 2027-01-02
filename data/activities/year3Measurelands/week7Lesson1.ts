@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   buildY4MeasurelandsWeek7Lesson1QuizTasks,
   generateY4MeasurelandsWeek7Lesson1Task,
@@ -54,16 +54,16 @@ export function buildY3TurnTask(index: number): TurnTask {
   };
 }
 
-export function generateY3MeasurelandsWeek7Lesson1Task(lessonId: string, difficulty: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek7Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   // Level 4's generator shows its intro first, then its find-the-angle tasks.
   if (memory.cursor === 0) {
     memory.cursor += 1;
-    return generateY4MeasurelandsWeek7Lesson1Task(lessonId, difficulty);
+    return generateY4MeasurelandsWeek7Lesson1Task(lessonId);
   }
   const activity = ROTATION[(memory.cursor - 1) % ROTATION.length]!;
   memory.cursor += 1;
-  if (activity === "angle") return generateY4MeasurelandsWeek7Lesson1Task(lessonId, difficulty);
+  if (activity === "angle") return generateY4MeasurelandsWeek7Lesson1Task(lessonId);
   memory.turns += 1;
   return buildY3TurnTask(memory.turns);
 }

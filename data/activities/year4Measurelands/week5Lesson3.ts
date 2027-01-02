@@ -1,6 +1,6 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { makeRect, countOptions, randRange, shuffle, type AreaShape, type Theme } from "@/data/activities/year4Measurelands/week5Common";
+import { makeRect, countOptions, randRange, type AreaShape, type Theme } from "@/data/activities/year4Measurelands/week5Common";
 
 // ── Measurelands · Level 4 · Week 5 · Lesson 3 — "Area Problems" (AC9M4M02) ──
 // Real-world area: gardens, classroom floors and playgrounds. Rectangles and
@@ -99,7 +99,7 @@ function buildDesignTask(): AreaTask {
   };
 }
 
-export function generateY4MeasurelandsWeek5Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY4MeasurelandsWeek5Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

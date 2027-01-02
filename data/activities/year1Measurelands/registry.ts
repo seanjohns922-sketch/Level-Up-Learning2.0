@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { omit } from "@/lib/omit";
 import {
   generateY1MeasurelandsWeek1Lesson1Task,
   resetY1MeasurelandsWeek1Lesson1TaskSessionState,
@@ -610,8 +611,7 @@ export type Y1MeasurelandsLessonMeta = Omit<Y1MeasurelandsLessonEntry, "generate
 export function getY1MeasurelandsLessonMeta(lessonId: string): Y1MeasurelandsLessonMeta | null {
   const entry = Y1_MEASURELANDS_LESSONS.find((candidate) => lessonId.startsWith(candidate.prefix));
   if (!entry) return null;
-  const { generate: _generate, reset: _reset, ...meta } = entry;
-  return meta;
+  return omit(entry, "generate", "reset");
 }
 
 export function resetY1MeasurelandsLessonSessionState() {

@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { SEC_ACTIVITIES, MIN_ACTIVITIES, HR_ACTIVITIES, ALL_ACTIVITIES, capitalise, durationAmount, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 import { drawWithoutRepeats } from "./quizDraw";
 import { pickSome } from "./nearOptions";
@@ -76,7 +76,7 @@ function buildSpotMistake(m: Mem): DurTask {
   return { kind: "duration", scene: "spotMistake", prompt: "Does that make sense?", speakText: `Professor Gauge says ${a.event} takes ${silly}. Does that make sense?`, badgeLabel: "Does That Make Sense?", activity: { label: a.label, emoji: a.emoji }, statement: capitalise(`${a.event} takes ${silly}.`), options: ["Yes, that makes sense", "No, that's not sensible"], correctOption: "No, that's not sensible", feedback: { correct: `Yes — ${a.event} takes about ${amount}, not ${silly}.`, wrong: `Think how long it really takes — ${silly} is silly. ${capitalise(a.event)} takes about ${amount}.` } };
 }
 
-export function generateY3MeasurelandsWeek5Lesson1Task(lessonId: string, _d: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek5Lesson1Task(lessonId: string): PracticeTask {
   const m = get(lessonId);
   if (!m.introShown) { m.introShown = true; return buildIntro(); }
   const a = ROTATION[m.cursor % ROTATION.length]!; m.cursor += 1;

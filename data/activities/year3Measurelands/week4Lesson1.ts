@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ML_OBJECTS, L_OBJECTS, ALL_CAP_OBJECTS, type CapObject, capacityLook } from "@/data/activities/year3Measurelands/capacityObjects";
 import { withArticle, withCapitalArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
@@ -103,7 +103,7 @@ function buildSpotMistake(memory: LessonMemory): CapTask {
   };
 }
 
-export function generateY3MeasurelandsWeek4Lesson1Task(lessonId: string, _d: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek4Lesson1Task(lessonId: string): PracticeTask {
   const m = getMemory(lessonId);
   if (!m.introShown) { m.introShown = true; return buildIntro(); }
   const a = ROTATION[m.cursor % ROTATION.length]!;

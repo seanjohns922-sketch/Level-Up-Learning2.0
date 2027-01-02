@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildBeforeTask, buildBuildTask, buildMeaningTask, buildWhenTask, buildWhichTask, week7Lesson } from "@/data/activities/year1Measurelands/week7Days";
 
 // ── Measurelands · Level 1 · Week 7 · Lesson 1 — "Yesterday" ──
@@ -26,7 +26,7 @@ const lesson = week7Lesson(
   ],
 );
 
-export function generateY1MeasurelandsWeek7Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY1MeasurelandsWeek7Lesson1Task(lessonId: string): PracticeTask {
   return lesson.generate(lessonId);
 }
 

@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   buildBuildClockTask,
   buildChooseClockTask,
@@ -79,10 +79,7 @@ function buildFindTask(index: number): PracticeTask {
   });
 }
 
-export function generateY2MeasurelandsWeek6Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY2MeasurelandsWeek6Lesson1Task(lessonId: string): PracticeTask {
   const state = getClockMemory(memory, lessonId);
   if (!state.introShown) {
     state.introShown = true;

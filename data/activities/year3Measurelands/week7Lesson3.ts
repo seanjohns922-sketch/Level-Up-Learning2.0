@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · Level 3 · Week 7 · Lesson 3 — "Right Angle Practice": order these angles (AC9M3M05) ──
@@ -89,7 +89,7 @@ function getMemory(lessonId: string): LessonMemory {
   return created;
 }
 
-export function generateY3MeasurelandsWeek7Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek7Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) { memory.introShown = true; return buildIntroTask(); }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;

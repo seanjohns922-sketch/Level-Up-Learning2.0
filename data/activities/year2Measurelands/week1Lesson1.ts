@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 2 (Year 2) · Week 1 · Lesson 1 — "How Many More?" ──
 // AC9M2M01. Year 2 thinking: Level 1 measured a length and judged "which is
@@ -171,10 +171,7 @@ function buildCompareTask(memory: LessonMemory): MeasurePathTask {
   };
 }
 
-export function generateY2MeasurelandsWeek1Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY2MeasurelandsWeek1Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

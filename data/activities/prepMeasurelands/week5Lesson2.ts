@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { WEEK5_DAYS, nextDay, type DayOfWeek } from "@/data/activities/prepMeasurelands/week5Days";
 
 // ── Measurelands · Ground Level · Week 5 · Lesson 2 — "Put the Days in Order" ──
@@ -222,10 +222,7 @@ export function buildMeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
   ];
 }
 
-export function generatePrepMeasurelandsWeek5Lesson2Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generatePrepMeasurelandsWeek5Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

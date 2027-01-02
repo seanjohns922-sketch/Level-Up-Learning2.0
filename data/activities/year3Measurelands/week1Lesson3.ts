@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
 import { differentObject } from "./rulerObjects";
 import { nearOptions } from "./nearOptions";
@@ -223,10 +223,7 @@ function buildDetectiveTask(memory: LessonMemory, forcedMode?: DetectiveMode): R
   };
 }
 
-export function generateY3MeasurelandsWeek1Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY3MeasurelandsWeek1Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

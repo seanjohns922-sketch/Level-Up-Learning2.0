@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 const eventName = (label: string) => (/ Day$/.test(label) ? label : `the ${label.toLowerCase()}`);
 
@@ -176,10 +176,7 @@ function buildCompareTask(memory: LessonMemory, mode: "first" | "last"): EventTa
   };
 }
 
-export function generateY1MeasurelandsWeek6Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek6Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

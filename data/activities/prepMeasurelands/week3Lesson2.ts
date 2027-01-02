@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { WEEK3_CONTAINERS, type Week3Container } from "@/data/activities/prepMeasurelands/week3Containers";
 
 // ── Measurelands · Ground Level · Week 3 · Lesson 2 — "Ordering Containers" ──
@@ -323,10 +323,7 @@ export function buildMeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
   ];
 }
 
-export function generatePrepMeasurelandsWeek3Lesson2Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generatePrepMeasurelandsWeek3Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 1 · Week 8 · Lesson 3 — "Sequence Events" ──
 // AC9M1M03: sequence familiar events and simple processes in a logical order.
@@ -206,10 +206,7 @@ function buildNextTask(memory: LessonMemory): RoutineTask {
 }
 
 
-export function generateY1MeasurelandsWeek8Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek8Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

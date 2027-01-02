@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { shuffled } from "@/data/activities/year2Measurelands/quizUtils";
 
 type Task = Extract<PracticeTask, { kind: "fractionTurn" }>;
@@ -26,7 +26,7 @@ function buildTurn(index = Math.floor(Math.random() * TURNS.length)): Task {
   };
 }
 
-export function generateY2MeasurelandsWeek6Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY2MeasurelandsWeek6Lesson3Task(lessonId: string): PracticeTask {
   const cursor = memory.get(lessonId) ?? 0;
   memory.set(lessonId, cursor + 1);
   return buildTurn(cursor);

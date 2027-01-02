@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 1 · Week 6 · Lesson 2 — "Calendar Navigation" ──
 // AC9M1M03: move through a calendar — find the next/previous date and jump one
@@ -171,10 +171,7 @@ function buildExploreTask(memory: LessonMemory, dir: "later" | "earlier"): NavTa
   };
 }
 
-export function generateY1MeasurelandsWeek6Lesson2Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek6Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

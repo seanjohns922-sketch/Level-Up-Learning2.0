@@ -4,7 +4,6 @@ import {
   WEEK2_QUAD_SETS,
   WEEK2_TRIO_SETS,
   type Week2MassSet,
-  type Week2MassThing,
   toWeek2MassCompareObject,
 } from "./week2MassObjects";
 

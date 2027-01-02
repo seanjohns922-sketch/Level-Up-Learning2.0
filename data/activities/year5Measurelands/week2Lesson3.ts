@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   UNITS, fmtMixed, comparePair, COMPARE_ITEMS,
   choose, shuffle, randInt, rangeStep, type Attr,
@@ -154,7 +154,7 @@ function buildMissionTask(asJustify = false): PrecisionTask {
   };
 }
 
-export function generateY5MeasurelandsWeek2Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY5MeasurelandsWeek2Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 
 // ── Measurelands · Level 1 · Week 4 · Lesson 1 — "Hour, Day, Week" ──
@@ -167,10 +167,7 @@ function buildOrderTask(memory: LessonMemory): DurationTask {
   };
 }
 
-export function generateY1MeasurelandsWeek4Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek4Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

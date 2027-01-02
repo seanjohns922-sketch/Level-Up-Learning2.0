@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 2 (Year 2) · Week 4 · Lesson 2 — "Estimate It" ──
 // AC9M2M01. Estimation is a real Year-2 measurement skill: look at an object and
@@ -255,10 +255,7 @@ function buildLongerTask(memory: LessonMemory): MeasurePathTask {
   });
 }
 
-export function generateY2MeasurelandsWeek4Lesson2Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY2MeasurelandsWeek4Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

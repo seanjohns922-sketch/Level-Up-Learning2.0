@@ -1,4 +1,5 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { omit } from "@/lib/omit";
 import { drawWithoutRepeats } from "./quizDraw";
 import { nearOptions } from "./nearOptions";
 
@@ -152,10 +153,7 @@ function buildDifferenceTask(memory: LessonMemory): MassScaleTask {
   };
 }
 
-export function generateY3MeasurelandsWeek3Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY3MeasurelandsWeek3Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;
@@ -175,8 +173,7 @@ export function resetY3MeasurelandsWeek3Lesson3TaskSessionState() {
 
 function asQuizTask(task: MassScaleTask): MassScaleTask {
   if (task.scene !== "difference") return task;
-  const { answerValue: _answerValue, answerUnit: _answerUnit, ...quizTask } = task;
-  return quizTask;
+  return omit(task, "answerValue", "answerUnit");
 }
 
 export function buildY3MeasurelandsWeek3Lesson3QuizTasks(): PracticeTask[] {

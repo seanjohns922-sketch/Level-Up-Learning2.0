@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Week 8 · Timewielder Trial — mixed-review helper ──
 // Week 8 is the Ground Level finale: no new concepts or art, just a mixed review
@@ -51,7 +51,7 @@ export function makeMixedLesson(opts: MixedLessonOptions) {
     };
   }
 
-  function generate(lessonId: string, _difficulty: Difficulty): PracticeTask {
+  function generate(lessonId: string): PracticeTask {
     const mem = getMem(lessonId);
     if (!mem.introShown) {
       mem.introShown = true;

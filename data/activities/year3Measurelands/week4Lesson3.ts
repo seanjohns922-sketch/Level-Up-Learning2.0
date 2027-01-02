@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ML_OBJECTS, L_OBJECTS, ALL_CAP_OBJECTS, type CapObject, capacityLook } from "@/data/activities/year3Measurelands/capacityObjects";
 import { drawWithoutRepeats } from "./quizDraw";
 
@@ -46,7 +46,7 @@ function buildIntro(): CapTask {
   };
 }
 
-function buildCompareMore(_m: LessonMemory): CapTask {
+function buildCompareMore(): CapTask {
   const items = pickItems(2);
   const more = toMl(items[0]!.value, items[0]!.unit) > toMl(items[1]!.value, items[1]!.unit) ? items[0]! : items[1]!;
   return {
@@ -63,7 +63,7 @@ function buildCompareMore(_m: LessonMemory): CapTask {
   };
 }
 
-function buildOrder(_m: LessonMemory): CapTask {
+function buildOrder(): CapTask {
   const items = pickItems(4);
   const ordered = [...items].sort((a, b) => toMl(a.value, a.unit) - toMl(b.value, b.unit));
   return {
@@ -77,7 +77,7 @@ function buildOrder(_m: LessonMemory): CapTask {
   };
 }
 
-function buildHowMuchMore(_m: LessonMemory): CapTask {
+function buildHowMuchMore(): CapTask {
   const unit: "mL" | "L" = randInt(2) === 0 ? "mL" : "L";
   const items = pickItems(2, unit);
   const hi = items[0]!.value > items[1]!.value ? items[0]! : items[1]!;
@@ -100,19 +100,18 @@ function buildHowMuchMore(_m: LessonMemory): CapTask {
   };
 }
 
-export function generateY3MeasurelandsWeek4Lesson3Task(lessonId: string, _d: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek4Lesson3Task(lessonId: string): PracticeTask {
   const m = getMemory(lessonId);
   if (!m.introShown) { m.introShown = true; return buildIntro(); }
   const a = ROTATION[m.cursor % ROTATION.length]!;
   m.cursor += 1;
-  if (a === "order") return buildOrder(m);
-  if (a === "howMuchMore") return buildHowMuchMore(m);
-  return buildCompareMore(m);
+  if (a === "order") return buildOrder();
+  if (a === "howMuchMore") return buildHowMuchMore();
+  return buildCompareMore();
 }
 export function resetY3MeasurelandsWeek4Lesson3TaskSessionState() { lessonMemory.clear(); }
 export function buildY3MeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
   return drawWithoutRepeats(() => {
-    const s: LessonMemory = { introShown: true, cursor: 0 };
-    return [buildCompareMore(s), buildHowMuchMore(s), buildCompareMore(s), buildHowMuchMore(s), buildCompareMore(s)];
+    return [buildCompareMore(), buildHowMuchMore(), buildCompareMore(), buildHowMuchMore(), buildCompareMore()];
   });
 }

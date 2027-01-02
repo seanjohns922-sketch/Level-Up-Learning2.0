@@ -1,7 +1,7 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   OBJECTS, LADDER, SILLY, UNIT_BIN_LABEL, objectsByUnit, measuredPhrase,
-  choose, shuffle, sample, randInt, type Attr, type MetricObject,
+  choose, shuffle, sample, type Attr, type MetricObject,
 } from "@/data/activities/year5Measurelands/week1Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
@@ -120,7 +120,7 @@ function buildMistakeTask(): MetricTask {
   };
 }
 
-export function generateY5MeasurelandsWeek1Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY5MeasurelandsWeek1Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

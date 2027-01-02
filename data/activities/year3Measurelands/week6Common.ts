@@ -24,7 +24,7 @@ export function buildRead(step: number): ClockTask {
 
 export function buildMatchClock(step: number): ClockTask {
   const { hour, minute } = pickTime(step);
-  const { options, correctId } = clockOptions(hour, minute, step);
+  const { options, correctId } = clockOptions(hour, minute);
   return {
     kind: "clockMinute", scene: "matchClock",
     prompt: `Which clock shows ${digital(hour, minute)}?`,

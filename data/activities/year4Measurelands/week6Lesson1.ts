@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { UNIT_PAIRS, CONVERT_MCQ, CONVERT_BUILD, shuffle, choose, type ConvertBuildItem } from "@/data/activities/year4Measurelands/week6Common";
 
 // ── Measurelands · Level 4 · Week 6 · Lesson 1 — "Convert Time" (AC9M4M03) ──
@@ -83,7 +83,7 @@ function buildBuildTask(q: ConvertBuildItem): TimeTask {
   };
 }
 
-export function generateY4MeasurelandsWeek6Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY4MeasurelandsWeek6Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) { memory.introShown = true; return buildIntroTask(); }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;

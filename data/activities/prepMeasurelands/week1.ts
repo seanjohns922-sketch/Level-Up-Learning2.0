@@ -187,7 +187,7 @@ function buildIntroTask(): MeasurelandsTask {
   };
 }
 
-function buildLengthPairTask(_difficulty: Difficulty): MeasurelandsTask {
+function buildLengthPairTask(): MeasurelandsTask {
   const pair = shuffle(choose(LENGTH_PAIRS));
   const correctOptionId = pair.reduce((best, current) =>
     current.compareValue > best.compareValue ? current : best
@@ -208,7 +208,7 @@ function buildLengthPairTask(_difficulty: Difficulty): MeasurelandsTask {
   };
 }
 
-function buildHeightPairTask(_difficulty: Difficulty): MeasurelandsTask {
+function buildHeightPairTask(): MeasurelandsTask {
   const pair = shuffle(choose(HEIGHT_PAIRS));
   const correctOptionId = pair.reduce((best, current) =>
     current.compareValue > best.compareValue ? current : best
@@ -303,8 +303,8 @@ export function generatePrepMeasurelandsWeek1Task(
   const rotation = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
 
-  if (rotation === "A") return buildLengthPairTask(difficulty);
-  if (rotation === "B") return buildHeightPairTask(difficulty);
+  if (rotation === "A") return buildLengthPairTask();
+  if (rotation === "B") return buildHeightPairTask();
   if (rotation === "D") return buildFairCompareTask();
   return buildSortingTask(difficulty);
 }

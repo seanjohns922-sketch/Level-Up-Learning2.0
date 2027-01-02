@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ALL_CAP_OBJECTS, type CapObject, capacityLook } from "@/data/activities/year3Measurelands/capacityObjects";
 import { withArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
@@ -71,7 +71,7 @@ function buildReadJug(memory: LessonMemory, onNumber = false): CapTask {
   };
 }
 
-function buildMatchJug(_memory: LessonMemory): CapTask {
+function buildMatchJug(): CapTask {
   const spec = choose(JUGS);
   const vals: number[] = [];
   for (const value of shuffle(spec.between)) if (vals.length < 3 && vals.every((other) => Math.abs(other - value) >= spec.apart)) vals.push(value);
@@ -114,21 +114,21 @@ function buildWhichJug(memory: LessonMemory): CapTask {
   };
 }
 
-export function generateY3MeasurelandsWeek4Lesson2Task(lessonId: string, _d: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek4Lesson2Task(lessonId: string): PracticeTask {
   const m = getMemory(lessonId);
   if (!m.introShown) { m.introShown = true; return buildIntro(); }
   const a = ROTATION[m.cursor % ROTATION.length]!;
   m.cursor += 1;
-  if (a === "matchJug") return buildMatchJug(m);
+  if (a === "matchJug") return buildMatchJug();
   if (a === "whichJug") return buildWhichJug(m);
   const warmUp = !m.warmedUp;
   m.warmedUp = true;
   return buildReadJug(m, warmUp);
 }
 /** Week 8's review: the same lesson with no warm-up, so every reading sits between the numbers. */
-export function generateY3MeasurelandsWeek4Lesson2ReviewTask(lessonId: string, d: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek4Lesson2ReviewTask(lessonId: string): PracticeTask {
   getMemory(lessonId).warmedUp = true;
-  return generateY3MeasurelandsWeek4Lesson2Task(lessonId, d);
+  return generateY3MeasurelandsWeek4Lesson2Task(lessonId);
 }
 export function resetY3MeasurelandsWeek4Lesson2TaskSessionState() { lessonMemory.clear(); }
 export function buildY3MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {

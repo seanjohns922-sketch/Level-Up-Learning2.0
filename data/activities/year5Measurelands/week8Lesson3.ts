@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { pullFrom, measurementDecision, briefingIntro, parkMission, TIME, PRECISION_PROBLEMS, AREA, PERIMETER, ANGLE, UNITS } from "@/data/activities/year5Measurelands/week8Common";
 
 // ── Measurelands · Level 5 · Week 8 · Lesson 3 — "Master Builder Mission" ─────
@@ -23,7 +23,7 @@ function getMemory(lessonId: string): LessonMemory {
 const CAMP_SOURCES = [...TIME, ...PRECISION_PROBLEMS];
 const MASTER_SOURCES = [...AREA, ...PERIMETER, ...ANGLE, ...TIME, ...UNITS];
 
-export function generateY5MeasurelandsWeek8Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY5MeasurelandsWeek8Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

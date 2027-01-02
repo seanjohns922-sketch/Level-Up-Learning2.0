@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { shuffled } from "@/data/activities/year2Measurelands/quizUtils";
 
 type Task = Extract<PracticeTask, { kind: "fractionTurn" }>;
@@ -102,7 +102,7 @@ const LESSON: Array<() => Task> = [
   () => shade(4, "one half"),
 ];
 
-export function generateY2MeasurelandsWeek5Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY2MeasurelandsWeek5Lesson3Task(lessonId: string): PracticeTask {
   const state = memory.get(lessonId) ?? { cursor: 0 };
   memory.set(lessonId, state);
   const task = LESSON[state.cursor % LESSON.length]!();

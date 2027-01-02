@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { WEEK5_DAYS, type DayOfWeek } from "@/data/activities/prepMeasurelands/week5Days";
 
 // ── Measurelands · Level 1 · Week 5 · Lesson 2 — "Weeks and Months" ──
@@ -37,9 +37,6 @@ function getMemory(lessonId: string): LessonMemory {
   return created;
 }
 
-function randInt(maxExclusive: number) {
-  return Math.floor(Math.random() * maxExclusive);
-}
 function shuffle<T>(items: T[]): T[] {
   const next = [...items];
   for (let i = next.length - 1; i > 0; i -= 1) {
@@ -140,10 +137,7 @@ function buildWeekVsMonthTask(shorter: boolean): WeekTask {
   };
 }
 
-export function generateY1MeasurelandsWeek5Lesson2Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek5Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

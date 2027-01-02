@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { convertTask, matchTask, mistakeTask } from "@/data/activities/year5Measurelands/week6Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
@@ -33,7 +33,7 @@ function buildIntroTask(): Time24Task {
   };
 }
 
-export function generateY5MeasurelandsWeek6Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY5MeasurelandsWeek6Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) { memory.introShown = true; return buildIntroTask(); }
   const activity = ROTATION[memory.cursor % ROTATION.length]!;

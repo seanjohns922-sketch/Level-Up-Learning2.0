@@ -23,7 +23,6 @@ type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type BalanceTask = Extract<PracticeTask, { kind: "balanceScale" }>;
 type MObj = CompareTask["objects"][number];
 type Accent = MObj["accent"];
-type BalanceItem = BalanceTask["leftItems"][number];
 
 function randInt(maxExclusive: number) {
   return Math.floor(Math.random() * maxExclusive);

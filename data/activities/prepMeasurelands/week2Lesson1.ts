@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   WEEK2_HEAVY_OBJECTS,
   WEEK2_LIGHT_OBJECTS,
@@ -193,10 +193,7 @@ function buildHowDoYouKnowTask(): PracticeTask {
   };
 }
 
-export function generatePrepMeasurelandsWeek2Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generatePrepMeasurelandsWeek2Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

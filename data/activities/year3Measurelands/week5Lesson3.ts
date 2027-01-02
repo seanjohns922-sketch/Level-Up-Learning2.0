@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { SEC_ACTIVITIES, MIN_ACTIVITIES, HR_ACTIVITIES, ALL_ACTIVITIES, UNIT_WORD, capitalise, durationAmount, toSeconds, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 import { drawWithoutRepeats } from "./quizDraw";
 
@@ -33,19 +33,19 @@ function buildIntro(): DurTask {
   return { kind: "duration", scene: "intro", prompt: "Compare how long activities take!", speakText: "Professor Gauge says: some activities take longer than others. Let's compare them.", badgeLabel: "Meazurex Mission", feedback: { correct: "Let's compare!", wrong: "Let's compare!" } };
 }
 
-function buildCompareLonger(_m: Mem): DurTask {
+function buildCompareLonger(): DurTask {
   const items = pickItems(2);
   const longer = toSeconds(items[0]!.value, items[0]!.unit) > toSeconds(items[1]!.value, items[1]!.unit) ? items[0]! : items[1]!;
   return { kind: "duration", scene: "compareLonger", prompt: "Which takes longer?", speakText: `Which takes longer, ${items[0]!.event} or ${items[1]!.event}?`, badgeLabel: "Which Takes Longer?", compareItems: items, correctLabel: longer.label, options: shuffle(items.map((i) => i.label)), correctOption: longer.label, feedback: { correct: `Yes — ${longer.event} takes longer.`, wrong: `Compare both — ${longer.event} takes longer.` } };
 }
 
-function buildOrder(_m: Mem): DurTask {
+function buildOrder(): DurTask {
   const items = pickItems(4);
   const ordered = [...items].sort((a, b) => toSeconds(a.value, a.unit) - toSeconds(b.value, b.unit));
   return { kind: "duration", scene: "order", prompt: "Order the activities from shortest to longest.", speakText: "Tap the activities in order, from the shortest time to the longest.", badgeLabel: "Order by Duration", compareItems: shuffle(items), orderedLabels: ordered.map((i) => i.label), feedback: { correct: "Good ordering — shortest to longest!", wrong: "Start with the shortest — tap the quickest first." } };
 }
 
-function buildHowMuchLonger(_m: Mem): DurTask {
+function buildHowMuchLonger(): DurTask {
   const unit: DurUnit = (["s", "min", "hr"] as DurUnit[])[randInt(3)]!;
   const items = pickItems(2, unit);
   const hi = items[0]!.value > items[1]!.value ? items[0]! : items[1]!;
@@ -86,19 +86,19 @@ function buildConvert(m: Mem): DurTask {
   };
 }
 
-export function generateY3MeasurelandsWeek5Lesson3Task(lessonId: string, _d: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek5Lesson3Task(lessonId: string): PracticeTask {
   const m = get(lessonId);
   if (!m.introShown) { m.introShown = true; return buildIntro(); }
   const a = ROTATION[m.cursor % ROTATION.length]!; m.cursor += 1;
-  if (a === "order") return buildOrder(m);
-  if (a === "howMuchLonger") return buildHowMuchLonger(m);
+  if (a === "order") return buildOrder();
+  if (a === "howMuchLonger") return buildHowMuchLonger();
   if (a === "convert") return buildConvert(m);
-  return buildCompareLonger(m);
+  return buildCompareLonger();
 }
 export function resetY3MeasurelandsWeek5Lesson3TaskSessionState() { mem.clear(); }
 export function buildY3MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
   return drawWithoutRepeats(() => {
     const s: Mem = { introShown: true, cursor: 0, conversions: Math.floor(Math.random() * CONVERSIONS.length) };
-    return [buildCompareLonger(s), buildConvert(s), buildHowMuchLonger(s), buildCompareLonger(s), buildConvert(s)];
+    return [buildCompareLonger(), buildConvert(s), buildHowMuchLonger(), buildCompareLonger(), buildConvert(s)];
   });
 }

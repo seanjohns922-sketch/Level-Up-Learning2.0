@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 1 (Year 1) · Week 1 · Lesson 3 — "No Gaps, No Overlaps" ──
 // AC9M1M02: informal units must be uniform and placed end-to-end with no gaps
@@ -147,10 +147,7 @@ function buildFixTask(memory: LessonMemory): ValidityTask {
   };
 }
 
-export function generateY1MeasurelandsWeek1Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek1Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

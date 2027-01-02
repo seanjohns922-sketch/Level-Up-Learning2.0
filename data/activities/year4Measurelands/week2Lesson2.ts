@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { CAP_ML, CAP_L, JUG_DIALS, dialFor, dialOptions, markReading, fmtCap, choose, randInt, type CapItem, type Dial } from "@/data/activities/year4Measurelands/week2Common";
 
@@ -145,7 +145,7 @@ function buildMarkWorthTask(memory: LessonMemory): CapTask {
   };
 }
 
-export function generateY4MeasurelandsWeek2Lesson2Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY4MeasurelandsWeek2Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 2 (Year 2) · Week 1 · Lesson 2 — "Order by Count" ──
 // AC9M2M01. Year 2 thinking: Ground asked "which is longer?"; Level 1 asked
@@ -206,10 +206,7 @@ function buildDifferenceTask(memory: LessonMemory): MeasurePathTask {
   };
 }
 
-export function generateY2MeasurelandsWeek1Lesson2Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY2MeasurelandsWeek1Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

@@ -13,15 +13,15 @@ export function pickTime(step: number): { hour: number; minute: number } {
 
 // Clock distractors are kept ≥5 minutes apart (or an hour off) so every clock is
 // visibly different on an analog face — you can't tell 9:14 from 9:15 by eye.
-function candidates(h: number, m: number, _step: number): Array<[number, number]> {
+function candidates(h: number, m: number): Array<[number, number]> {
   return [[h, m + 5], [h, m - 5], [h, m + 10], [h, m - 10], [h + 1, m], [h - 1, m]].map(([hh, mm]) => [normHour(hh), normMin(mm)] as [number, number]);
 }
 
 /** 3 analog clock options (correct + 2 distractors) with stable ids, shuffled. */
-export function clockOptions(h: number, m: number, step: number): { options: Array<{ id: string; hour: number; minute: number }>; correctId: string } {
+export function clockOptions(h: number, m: number): { options: Array<{ id: string; hour: number; minute: number }>; correctId: string } {
   const used = new Set([digital(h, m)]);
   const distractors: Array<{ id: string; hour: number; minute: number }> = [];
-  for (const [hh, mm] of shuffle(candidates(h, m, step))) {
+  for (const [hh, mm] of shuffle(candidates(h, m))) {
     const d = digital(hh, mm);
     if (!used.has(d)) { used.add(d); distractors.push({ id: `d${distractors.length}`, hour: hh, minute: mm }); }
     if (distractors.length === 2) break;

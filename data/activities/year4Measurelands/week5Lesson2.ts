@@ -1,6 +1,6 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickShape, pickDistinct, sameAreaShape, THEMES, shuffle, choose, randInt } from "@/data/activities/year4Measurelands/week5Common";
+import { pickShape, pickDistinct, sameAreaShape, THEMES, choose, randInt } from "@/data/activities/year4Measurelands/week5Common";
 
 // ── Measurelands · Level 4 · Week 5 · Lesson 2 — "Compare Area" (AC9M4M02) ──
 // Compare and order areas of rectangles and squares by counting square units.
@@ -94,7 +94,7 @@ function buildSameDiffTask(): AreaTask {
   };
 }
 
-export function generateY4MeasurelandsWeek5Lesson2Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY4MeasurelandsWeek5Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

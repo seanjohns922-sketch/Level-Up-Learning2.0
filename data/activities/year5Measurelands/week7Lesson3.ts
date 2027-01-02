@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { alienTask, estimateTask, closestTask, guessTask } from "@/data/activities/year5Measurelands/week7Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
@@ -17,7 +17,7 @@ import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 const ROTATION = ["alien", "estimate", "alien", "guess"] as const;
 const lessonCursor = new Map<string, number>();
 
-export function generateY5MeasurelandsWeek7Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY5MeasurelandsWeek7Lesson3Task(lessonId: string): PracticeTask {
   const cursor = lessonCursor.get(lessonId) ?? 0;
   lessonCursor.set(lessonId, cursor + 1);
   const round = ROTATION[cursor % ROTATION.length]!;

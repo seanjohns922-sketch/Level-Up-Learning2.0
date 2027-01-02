@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 1 (Year 1) · Week 1 · Lesson 1 — "Measure with Blocks" ──
 // AC9M1M01: measure & compare the length of objects using uniform informal
@@ -185,10 +185,7 @@ function buildBuildTask(memory: LessonMemory): MeasurePathTask {
   };
 }
 
-export function generateY1MeasurelandsWeek1Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek1Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

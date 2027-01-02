@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   buildY4MeasurelandsWeek7Lesson2QuizTasks,
   generateY4MeasurelandsWeek7Lesson2Task,
@@ -31,9 +31,9 @@ function balancedCompare(): PracticeTask {
   return fallback!;
 }
 
-export function generateY3MeasurelandsWeek7Lesson2Task(lessonId: string, difficulty: Difficulty): PracticeTask {
-  let task = generateY4MeasurelandsWeek7Lesson2Task(lessonId, difficulty);
-  while (isNamingTask(task)) task = generateY4MeasurelandsWeek7Lesson2Task(lessonId, difficulty);
+export function generateY3MeasurelandsWeek7Lesson2Task(lessonId: string): PracticeTask {
+  let task = generateY4MeasurelandsWeek7Lesson2Task(lessonId);
+  while (isNamingTask(task)) task = generateY4MeasurelandsWeek7Lesson2Task(lessonId);
   return isCompareTask(task) ? balancedCompare() : lettered(task);
 }
 

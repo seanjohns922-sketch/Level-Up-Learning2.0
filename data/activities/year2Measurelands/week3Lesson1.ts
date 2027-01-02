@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 2 (Year 2) · Week 3 · Lesson 1 — "Count the Cups" ──
 // AC9M2M01. Level 1 measured capacity in cups. Level 2 reads larger measured
@@ -170,10 +170,7 @@ function buildDifferenceTask(memory: LessonMemory): CapacityTask {
   };
 }
 
-export function generateY2MeasurelandsWeek3Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY2MeasurelandsWeek3Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

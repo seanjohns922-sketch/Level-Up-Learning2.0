@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // ── Measurelands · Level 2 (Year 2) · Week 1 · Lesson 3 — "Measuring Detective" ──
 // AC9M2M01 (choose appropriate measuring strategies). Year 2 thinking: not just
@@ -184,10 +184,7 @@ function buildWhyBestTask(memory: LessonMemory): ToolTask {
   };
 }
 
-export function generateY2MeasurelandsWeek1Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY2MeasurelandsWeek1Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

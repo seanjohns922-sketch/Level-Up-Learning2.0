@@ -304,7 +304,7 @@ function assertFractionItem(task: FractionTask, where: string) {
   }
 }
 resetY2MeasurelandsWeek5Lesson3TaskSessionState();
-for (let i = 0; i < 40; i += 1) assertFractionItem(generateY2MeasurelandsWeek5Lesson3Task("y2-measurement-w5-l3", "medium") as unknown as FractionTask, `W5 L3 item ${i + 1}`);
+for (let i = 0; i < 40; i += 1) assertFractionItem(generateY2MeasurelandsWeek5Lesson3Task("y2-measurement-w5-l3") as unknown as FractionTask, `W5 L3 item ${i + 1}`);
 for (let draw = 0; draw < 200; draw += 1) {
   for (const task of buildY2MeasurelandsWeek5Lesson3QuizTasks() as unknown as FractionTask[]) assertFractionItem(task, `W5 L3 quiz draw ${draw + 1}`);
   for (const task of buildY2MeasurelandsWeek5QuizTasks() as unknown as FractionTask[]) assertFractionItem(task, `Week 5 quiz draw ${draw + 1}`);

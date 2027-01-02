@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { orderTask, sameTask, type24Task } from "@/data/activities/year5Measurelands/week6Common";
 import { lessonTaskDrawer } from "@/data/activities/year5Measurelands/week6Lessons";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
@@ -10,7 +10,7 @@ import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 const drawer = lessonTaskDrawer([sameTask, orderTask, type24Task]);
 
-export function generateY5MeasurelandsWeek6Lesson2Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY5MeasurelandsWeek6Lesson2Task(lessonId: string): PracticeTask {
   return drawer.next(lessonId);
 }
 

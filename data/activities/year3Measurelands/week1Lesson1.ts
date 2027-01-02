@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
 import { differentObject } from "./rulerObjects";
 import { nearOptions } from "./nearOptions";
@@ -165,7 +165,7 @@ function buildCompareTask(memory: LessonMemory): RulerTask {
   };
 }
 
-export function generateY3MeasurelandsWeek1Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek1Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

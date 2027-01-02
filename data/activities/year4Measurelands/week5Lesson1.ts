@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
-import { pickShape, countOptions, shuffle } from "@/data/activities/year4Measurelands/week5Common";
+import { pickShape, shuffle } from "@/data/activities/year4Measurelands/week5Common";
 
 // ── Measurelands · Level 4 · Week 5 · Lesson 1 — "Measure Area" (AC9M4M02) ──
 // Measure the area of rectangles and squares by covering with equal square units

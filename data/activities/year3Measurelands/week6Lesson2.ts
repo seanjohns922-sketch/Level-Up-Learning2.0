@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildIntro, buildRead, buildMatchClock, buildSpotTime, buildTimeWords } from "@/data/activities/year3Measurelands/week6Common";
 import { drawWithoutRepeats } from "./quizDraw";
 
@@ -11,7 +11,7 @@ const mem = new Map<string, Mem>();
 const ROTATION: Array<"read" | "matchClock" | "spotTime" | "timeWords"> = ["read", "timeWords", "matchClock", "spotTime", "timeWords", "read", "timeWords", "matchClock"];
 function get(id: string): Mem { const e = mem.get(id); if (e) return e; const c: Mem = { introShown: false, cursor: 0 }; mem.set(id, c); return c; }
 
-export function generateY3MeasurelandsWeek6Lesson2Task(lessonId: string, _d: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek6Lesson2Task(lessonId: string): PracticeTask {
   const m = get(lessonId);
   if (!m.introShown) { m.introShown = true; return buildIntro("Read the clock to the nearest minute!", "Professor Gauge says: first find the nearest five-minute number, then count the extra minute marks."); }
   const a = ROTATION[m.cursor % ROTATION.length]!; m.cursor += 1;

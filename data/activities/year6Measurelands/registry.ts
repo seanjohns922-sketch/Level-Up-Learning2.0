@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { omit } from "@/lib/omit";
 import { YEAR6_MEASURELANDS_PROGRAM } from "@/data/programs/year6Measurelands";
 import { generateY6MeasurelandsWeek1Lesson1Task, resetY6MeasurelandsWeek1Lesson1TaskSessionState, buildY6MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson1";
 import { generateY6MeasurelandsWeek1Lesson2Task, resetY6MeasurelandsWeek1Lesson2TaskSessionState, buildY6MeasurelandsWeek1Lesson2QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson2";
@@ -93,7 +94,7 @@ function makePlaceholderEntry(week: number, lessonNumber: number): Y6Measureland
     lessonNumber,
     title,
     subtitle,
-    generate: (lessonId, difficulty) => buildPlaceholderTask(lessonId, week, lessonNumber),
+    generate: (lessonId) => buildPlaceholderTask(lessonId, week, lessonNumber),
     reset: () => {},
     quizContributionBuilder: () => [],
     practisedSkills: plannedLesson?.activityIdeas,
@@ -328,8 +329,7 @@ export type Y6MeasurelandsLessonMeta = Omit<Y6MeasurelandsLessonEntry, "generate
 export function getY6MeasurelandsLessonMeta(lessonId: string): Y6MeasurelandsLessonMeta | null {
   const entry = Y6_MEASURELANDS_LESSONS.find((candidate) => lessonId.startsWith(candidate.prefix));
   if (!entry) return null;
-  const { generate: _generate, reset: _reset, ...meta } = entry;
-  return meta;
+  return omit(entry, "generate", "reset");
 }
 
 export function resetY6MeasurelandsLessonSessionState() {

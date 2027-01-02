@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { withArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
 
@@ -177,10 +177,7 @@ function buildRealisticTask(memory: LessonMemory): MassScaleTask {
   };
 }
 
-export function generateY3MeasurelandsWeek3Lesson2Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY3MeasurelandsWeek3Lesson2Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;
@@ -197,9 +194,9 @@ export function generateY3MeasurelandsWeek3Lesson2Task(
 }
 
 /** Week 8's review: the same lesson with no warm-up, so every reading sits between the numbers. */
-export function generateY3MeasurelandsWeek3Lesson2ReviewTask(lessonId: string, difficulty: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek3Lesson2ReviewTask(lessonId: string): PracticeTask {
   getMemory(lessonId).warmedUp = true;
-  return generateY3MeasurelandsWeek3Lesson2Task(lessonId, difficulty);
+  return generateY3MeasurelandsWeek3Lesson2Task(lessonId);
 }
 
 export function resetY3MeasurelandsWeek3Lesson2TaskSessionState() {

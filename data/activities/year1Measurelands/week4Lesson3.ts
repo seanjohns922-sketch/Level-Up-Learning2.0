@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   DURATION_BY_UNIT,
   pickBalancedActivity,
@@ -117,10 +117,7 @@ function buildOrderTask(memory: LessonMemory): DurationTask {
   };
 }
 
-export function generateY1MeasurelandsWeek4Lesson3Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generateY1MeasurelandsWeek4Lesson3Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
 import { randomShape, randRange, shuffle, randInt } from "@/data/activities/year4Measurelands/week4Common";
 
@@ -150,7 +150,7 @@ function buildCurvedEdgeTask(): RulerTask {
   };
 }
 
-export function generateY4MeasurelandsWeek4Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY4MeasurelandsWeek4Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ALL_ACTIVITIES, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 import { drawWithoutRepeats } from "./quizDraw";
 
@@ -80,7 +80,7 @@ function buildContextEstimate(m: Mem): DurTask {
   };
 }
 
-export function generateY3MeasurelandsWeek5Lesson2Task(lessonId: string, _d: Difficulty): PracticeTask {
+export function generateY3MeasurelandsWeek5Lesson2Task(lessonId: string): PracticeTask {
   const m = get(lessonId);
   if (!m.introShown) { m.introShown = true; return buildIntro(); }
   const a = ROTATION[m.cursor % ROTATION.length]!; m.cursor += 1;

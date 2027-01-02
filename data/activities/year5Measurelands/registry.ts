@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { omit } from "@/lib/omit";
 import { YEAR5_MEASURELANDS_PROGRAM } from "@/data/programs/year5Measurelands";
 import {
   buildY5MeasurelandsWeek1Lesson1QuizTasks,
@@ -488,7 +489,7 @@ function makePlaceholderEntry(week: number, lessonNumber: number): Y5Measureland
     lessonNumber,
     title,
     subtitle,
-    generate: (lessonId, difficulty) => buildPlaceholderTask(lessonId, week, lessonNumber),
+    generate: (lessonId) => buildPlaceholderTask(lessonId, week, lessonNumber),
     reset: () => {},
     quizContributionBuilder: () => [],
     practisedSkills: plannedLesson?.activityIdeas,
@@ -543,8 +544,7 @@ export type Y5MeasurelandsLessonMeta = Omit<Y5MeasurelandsLessonEntry, "generate
 export function getY5MeasurelandsLessonMeta(lessonId: string): Y5MeasurelandsLessonMeta | null {
   const entry = Y5_MEASURELANDS_LESSONS.find((candidate) => lessonId.startsWith(candidate.prefix));
   if (!entry) return null;
-  const { generate: _generate, reset: _reset, ...meta } = entry;
-  return meta;
+  return omit(entry, "generate", "reset");
 }
 
 export function resetY5MeasurelandsLessonSessionState() {

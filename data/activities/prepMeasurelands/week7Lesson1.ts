@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { WEEK5_DAYS, type DayOfWeek } from "@/data/activities/prepMeasurelands/week5Days";
 import { ACTIVITY_BY_ID, type DayActivity } from "@/data/activities/prepMeasurelands/week6TimesOfDay";
 import { WEEK7_ACCENTS, dayById, todaySchoolTask, todaySortTask, todayStopTask, todayTrainTask } from "@/data/activities/prepMeasurelands/week7Calendar";
@@ -114,7 +114,7 @@ export function buildMeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
   ];
 }
 
-export function generatePrepMeasurelandsWeek7Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generatePrepMeasurelandsWeek7Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;

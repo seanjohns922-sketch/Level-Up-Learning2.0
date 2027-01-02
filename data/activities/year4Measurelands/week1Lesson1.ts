@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { howLongPrompt, pickW1Object, randInt, rulerFor, shuffle, spreadOptions, tenths, type W1Object } from "@/data/activities/year4Measurelands/week1Common";
 import { y4WithoutRepeats } from "@/data/activities/year4Measurelands/quizRepeats";
 
@@ -164,7 +164,7 @@ function buildSpotAccurateTask(memory: LessonMemory): RulerTask {
   };
 }
 
-export function generateY4MeasurelandsWeek1Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
+export function generateY4MeasurelandsWeek1Lesson1Task(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;
