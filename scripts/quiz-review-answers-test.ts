@@ -14,7 +14,7 @@ import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/w
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { getLastProgramWeek } from "@/lib/program-weeks";
-import { practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
+import { measureObjectWords, practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
 import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-module";
 import { typedQuantityWords } from "@/lib/typed-answers";
 import { correctAnswerForReview, studentAnswerForReview } from "@/lib/voyage-review-answer";
@@ -190,7 +190,7 @@ assert.match(sessionSource, /practiceTaskReview\(task, quizLessonActivityResults
 assert.doesNotMatch(sessionSource, /See the correct option/, "The session quiz review still says 'See the correct option'.");
 // The Ground and Level 1 Measurelands quiz cards (and Level 5 24-hour time) report what the child chose, in words.
 for (const [file, report] of [
-  ["components/measurelands/MeasurelandsCompareTaskCard.tsx", "onWrong(item.label)"],
+  ["components/measurelands/MeasurelandsCompareTaskCard.tsx", "onWrong(measureObjectWords(task.objects, item.id) ?? item.label)"],
   ["components/measurelands/MeasurelandsPathTaskCard.tsx", "onWrong(measurePathLabel(path))"],
   ["components/measurelands/MeasurelandsValidityTaskCard.tsx", "onWrong(explorerLabel(idx))"],
   ["components/measurelands/MeasurelandsTime24Card.tsx", "onWrong(o)"],
@@ -252,6 +252,13 @@ for (const level of ["level-2", "level-3", "level-4", "level-5", "level-6"]) for
     upperItems += 1;
   }
 }
+// Ground Measurelands: the same object in three sizes is told apart by size, never "Rocket, Rocket, Rocket" (LATER-033).
+const vines = [{ id: "s", label: "Vine", compareValue: 2, axis: "length" }, { id: "m", label: "Vine", compareValue: 5, axis: "length" }, { id: "l", label: "Vine", compareValue: 9, axis: "length" }];
+assert.deepEqual(vines.map((vine) => measureObjectWords(vines, vine.id)), ["Short vine", "Medium vine", "Long vine"]);
+assert.equal(measureObjectWords([{ id: "a", label: "Robot", compareValue: 6, axis: "height" }, { id: "b", label: "Mini Robot", compareValue: 3, axis: "height" }], "a"), "Robot", "different objects keep their own names");
+assert.equal(measureObjectWords([{ id: "a", label: "Snake", compareValue: 3, axis: "length" }, { id: "b", label: "Snake", compareValue: 6, axis: "length" }, { id: "c", label: "Snake", compareValue: 6, axis: "length" }], "b"), "Long snake", "two the same share a size word");
+assert.equal(practiceTaskReview({ kind: "measurementCompare", scene: "order", prompt: "Put them in order.", objects: vines, orderedIds: ["s", "m", "l"] } as unknown as PracticeTask).correctAnswer, "Short vine, then medium vine, then long vine");
+assert.equal(practiceTaskReview({ kind: "measurePath", scene: "count", prompt: "Count the footsteps.", unitLabel: "footsteps", pathLength: 7, correctAnswer: 7 } as unknown as PracticeTask).correctAnswer, "7 footsteps", "a path is counted in its own units");
 const drive = getStarpathQuizTasks("level-3", 6)!.find((task) => task.kind === "starpathSteer" && task.mode === "drive")!;
 assert.equal(studentAnswerForReview(drive, "left,forward,forward"), "Turn left, Go forward, Go forward", "A rover drive reads in the card's words.");
 assert.ok(upperItems > 400, `Only ${upperItems} Level 2-6 Starpath quiz items were checked.`);

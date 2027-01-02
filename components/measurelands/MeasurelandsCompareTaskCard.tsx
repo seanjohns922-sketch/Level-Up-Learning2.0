@@ -9,6 +9,7 @@ import { speak } from "@/lib/speak";
 import { useGroundQuiz, useKeptQuizWork } from "@/lib/quiz-picks";
 import { savedOrder } from "@/lib/sort-placement";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { measureObjectWords } from "@/lib/practice-task-answer";
 import { WEEK_DAYS, dayTrailOnOptions, usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
 import { DayBand } from "@/components/measurelands/DayCues";
 import { DaysTrain } from "@/components/measurelands/MeasurelandsDaysTrain";
@@ -669,7 +670,7 @@ function OrderScene({
         window.setTimeout(() => onCorrect(), 450);
       } else {
         if (!keep) setShake(true);
-        window.setTimeout(() => onWrong(next.map((pid) => task.objects.find((object) => object.id === pid)?.label ?? pid).join(", ")), 700);
+        window.setTimeout(() => onWrong(next.map((pid) => measureObjectWords(task.objects, pid) ?? pid).join(", ")), 700);
       }
     }
   }
@@ -806,7 +807,7 @@ function SequenceScene({
           <div key={item.id} className="relative">
             <button
               type="button"
-              onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(item.label))}
+              onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(measureObjectWords(task.objects, item.id) ?? item.label))}
               className="w-full rounded-[28px] border border-transparent transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
             >
               <CompareVisual item={item} compact showWater={isFill} />
@@ -1082,7 +1083,7 @@ export function MeasurelandsCompareTaskCard({
   // "Which is Morning?" must be judged from the picture, so a time-of-day pair does not print its names.
   const hideTitle = playable && ["timeofday", "day"].includes(task.objects[0]?.axis ?? "");
   const pick = (id: string) => {
-    if (id !== task.correctOptionId) return onWrong(task.objects.find((o) => o.id === id)?.label);
+    if (id !== task.correctOptionId) return onWrong(measureObjectWords(task.objects, id) ?? undefined);
     onCorrect();
   };
 

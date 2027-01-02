@@ -5,6 +5,7 @@ import { RELATION_PHRASE, theObject, type PositionRelation } from "@/data/activi
 import { skipJumpPlan } from "@/lib/level1-hands-on";
 import { answerInSentence } from "@/lib/incorrect-feedback";
 import { dayFrom } from "@/data/activities/year1Measurelands/week7Days";
+import { measureObjectWords } from "@/lib/practice-task-answer";
 
 /**
  * "Show me why": after a wrong answer, a short replay of the method on the same
@@ -292,7 +293,8 @@ const measurementCompare: Builder = (t, ctx) => {
   const objects: MeasureObject[] = t.scene === "sequence" ? [...(t.sequencePrefix ?? []), ...(t.objects ?? [])] : t.objects ?? [];
   const axis = objects[0]?.axis;
   const rightIds = new Set<string>(t.scene === "order" ? [] : [t.correctOptionId]);
-  const tone = (o: MeasureObject) => toneFor(rightIds.has(o.id), isPick(ctx, o.label, o.id));
+  // The card reports a pick by its label, or by label and size when the same object comes in sizes.
+  const tone = (o: MeasureObject) => toneFor(rightIds.has(o.id), isPick(ctx, measureObjectWords(objects, o.id), o.label, o.id));
   if (t.scene === "sort") {
     const bins: { id: string; label: string }[] = t.bins ?? [];
     const object = objects[0];
@@ -312,11 +314,12 @@ const measurementCompare: Builder = (t, ctx) => {
   if (!objects.length) return null;
   if (t.scene === "order") {
     const ordered = (t.orderedIds as string[]).map((id) => objects.find((o) => o.id === id)!).filter(Boolean);
-    return measurePicture(axis, ordered.map((o) => thing(o, t.fillState && typeof o.waterLevel === "number" ? o.waterLevel : o.compareValue)), `The order is ${then(ordered.map((o) => lower(o.label)))}.`, t.fillState);
+    // The same object in three sizes is told apart by size: "short vine, then medium vine, then long vine".
+    return measurePicture(axis, ordered.map((o) => thing(o, t.fillState && typeof o.waterLevel === "number" ? o.waterLevel : o.compareValue)), `The order is ${then(ordered.map((o) => lower(measureObjectWords(objects, o.id) ?? o.label)))}.`, t.fillState);
   }
   const things = objects.map((o) => thing(o, t.fillState && typeof o.waterLevel === "number" ? o.waterLevel : o.compareValue, tone(o)));
   const right = objects.find((o) => rightIds.has(o.id));
-  return measurePicture(axis, things, right ? measureSay(axis, t.targetMode ?? t.prompt, right.label) : null, t.fillState);
+  return measurePicture(axis, things, right ? measureSay(axis, t.targetMode ?? t.prompt, measureObjectWords(objects, right.id) ?? right.label) : null, t.fillState);
 };
 
 function measureSay(axis: string | undefined, ask: string, label: string) {

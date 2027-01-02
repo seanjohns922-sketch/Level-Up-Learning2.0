@@ -147,7 +147,13 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
   }
   if (task.kind === "measurementCompare") {
     if (task.correctOptionId === POUR_SAME_ID && task.scene === "pour") return "They hold the same";
-    return task.objects.find((item) => item.id === task.correctOptionId)?.label ?? task.correctOptionId;
+    if (task.scene === "order" && task.orderedIds?.length) {
+      return task.orderedIds.map((id, index) => {
+        const words = measureObjectWords(task.objects, id) ?? id;
+        return index ? words.charAt(0).toLowerCase() + words.slice(1) : words;
+      }).join(", then ");
+    }
+    return measureObjectWords(task.objects, task.correctOptionId) ?? task.correctOptionId;
   }
   if (task.kind === "measurePath") {
     if (task.scene === "estimateLonger") {
@@ -239,6 +245,25 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask, response?: stri
     }
   }
   return statisticaChoiceAnswer(task);
+}
+
+const SIZE_WORDS: Record<string, readonly [string, string]> = {
+  length: ["short", "long"], height: ["short", "tall"], mass: ["light", "heavy"], capacity: ["small", "big"],
+};
+
+/**
+ * A compared object in words: its label, or, when the card shows the same object in different sizes
+ * ("Vine", "Vine", "Vine"), its size too: "Short vine", "Medium vine", "Long vine" (LATER-033).
+ */
+export function measureObjectWords(objects: readonly { id: string; label: string; compareValue: number; axis?: string }[], id: string | undefined): string | null {
+  const object = objects.find((item) => item.id === id);
+  if (!object) return null;
+  const sizes = [...new Set(objects.filter((item) => item.label === object.label).map((item) => item.compareValue))].sort((a, b) => a - b);
+  if (sizes.length < 2) return object.label;
+  const [small, big] = SIZE_WORDS[object.axis ?? ""] ?? ["small", "big"];
+  const rank = sizes.indexOf(object.compareValue);
+  const size = rank === 0 ? small : rank === sizes.length - 1 ? big : "medium";
+  return `${capitalised(size)} ${object.label.toLowerCase()}`;
 }
 
 /** Level 3 Measurelands answers that are a choice of pictures, a sort or an order, in words. */

@@ -92,8 +92,9 @@ export function level1Answer(task: PracticeTask, response?: string | null): stri
     case "measurePath": {
       // A Ground path is named by its units alone ("6 paperclips"), as the card names it.
       const label = (p: { objectLabel?: string; length: number; unitLabel?: string }) => (p.objectLabel ? `${p.objectLabel}, ${each(p.length, "blocks")}` : each(p.length, p.unitLabel ?? "blocks"));
-      if (t.scene === "count") return each(t.correctAnswer, "blocks");
-      if (t.scene === "build") return each(t.targetLength, "blocks");
+      // Counted in the path's own units: "7 footsteps", not "7 blocks".
+      if (t.scene === "count") return each(t.correctAnswer, t.unitLabel ?? "blocks");
+      if (t.scene === "build") return each(t.targetLength, t.unitLabel ?? "blocks");
       if (t.scene === "strip") return `The ${t.paths.find((p: { id: string }) => p.id === t.correctPathId)?.objectLabel.toLowerCase()} is longer`;
       if (t.scene === "compare" && t.correctPathId) { const hit = t.paths.find((p: { id: string }) => p.id === t.correctPathId); return hit ? label(hit) : null; }
       if (t.scene === "order" && t.correctOrderIds) return then(t.correctOrderIds.map((id: string) => t.paths.find((p: { id: string }) => p.id === id).objectLabel));
