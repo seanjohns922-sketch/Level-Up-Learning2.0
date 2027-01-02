@@ -28,12 +28,17 @@ class Queue {
   timer?: ReturnType<typeof setTimeout>;
   listeners = new Set<() => void>();
   readonly scope: string;
+  /** A visitor's edits to a friend's world. They never outlive the visit that made them. */
+  readonly visit: boolean;
   constructor(scope: string) {
     this.scope = scope;
+    this.visit = scope.startsWith("visit:");
     this.key = "reliq:autosave:1:" + scope;
     try {
       const record = JSON.parse(localStorage.getItem(this.key) || "{}");
-      this.draft = record.draft;
+      // A visitor's unsent edits from an earlier visit are stale: the friend's
+      // real world must win when the next visit loads it.
+      this.draft = this.visit ? undefined : record.draft;
       this.revision = record.revision ?? 0;
       this.backup = record.backup;
     } catch { this.durable = false; }
@@ -94,6 +99,10 @@ class Queue {
     } catch (error) {
       const code = (error as {code?:string})?.code;
       if (code === "42501" || code === "22023") {
+        // Refused for good. A visitor's refused edits are dropped (the visit
+        // ended, or building was switched off), so they can never stand in for
+        // the friend's world later. The owner's own draft is kept.
+        if (this.visit) this.discard();
         this.notify("blocked");
         return;
       }
@@ -102,6 +111,22 @@ class Queue {
     } finally {
       this.busy = false;
       if (this.status !== "blocked") this.schedule(this.retry || 50);
+    }
+  }
+  /** Forgets unsent edits (and any version choice) without sending them. */
+  discard() {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.draft = undefined;
+    this.conflict = undefined;
+    this.persist();
+  }
+  /** Sends what is waiting and resolves once nothing is in flight (or after `ms`). */
+  async settle(ms: number) {
+    const deadline = Date.now() + ms;
+    while ((this.busy || this.draft) && !this.conflict && this.status !== "blocked" && Date.now() < deadline) {
+      if (!this.busy) await this.flush();
+      if (this.busy || this.draft) await new Promise(resolve => setTimeout(resolve, 100));
     }
   }
   choose(local: boolean, apply: (build: Build) => void) {
@@ -137,5 +162,21 @@ const saved = new Set<(scope:string)=>void>();
 export function onWorldSaved(fn: (scope:string)=>void) {
   saved.add(fn);
   return () => { saved.delete(fn); };
+}
+/**
+ * Leaving a friend's world: waits for an edit already being sent (up to `ms`),
+ * then drops anything that could not be sent, so it never replaces the friend's
+ * world on a later visit.
+ */
+export async function leaveVisitWorld(scope: string, ms = 4000) {
+  const queue = worldQueue(scope);
+  if (!queue?.visit) return;
+  await queue.settle(ms);
+  if (!queue.busy) queue.discard();
+}
+/** Starting a visit: edits left from an earlier visit in this tab are stale. */
+export function startVisitWorld(scope: string) {
+  const queue = worldQueue(scope);
+  if (queue?.visit && !queue.busy) queue.discard();
 }
 export function flushWorldLayoutSaves() { queues.forEach(queue => void queue.flush()); }

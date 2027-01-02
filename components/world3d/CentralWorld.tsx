@@ -64,7 +64,7 @@ import { hubCanStand, hubGroundHeight, hubSpeedFactor, hubSwimSurfaceAt, hubV2Sp
 import { isPlaceableWorldItem, ownedWorldUse } from "@/lib/marketplace-categories";
 import { fetchServerWorldLayout, hasPendingWorldLayoutSave, isSyncedWorldScope, onWorldSaved } from "@/lib/world3d/central-world-sync";
 import { WorldSaveStatus } from "./WorldSaveStatus";
-import { worldQueue } from "@/lib/world3d/world-autosave";
+import { leaveVisitWorld, startVisitWorld, worldQueue } from "@/lib/world3d/world-autosave";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { FriendRequestToast, FriendsPanel } from "@/components/world3d/friends/FriendsPanel";
 import { KnockDoor, KnockToast, VisitOverCard, VisitorsCard } from "@/components/world3d/friends/VisitDoor";
@@ -119,7 +119,8 @@ import { speak } from "@/lib/speak";
 import { CENTRAL_WORLD_STARTER_SCENERY, type WorldSceneryGroup } from "@/lib/world3d/central-world-editor-catalog";
 import { faceThePath, facesThePath, pathCells } from "@/lib/world3d/face-the-path";
 import { WorldLoadingVeil } from "@/components/world3d/WorldLoadingVeil";
-import { plantNewStreets } from "@/lib/world3d/street-planting";
+import { plantNewStreets, worldUsesSmartStreets } from "@/lib/world3d/street-planting";
+import { readCentralWorldQuality } from "@/lib/world3d/central-world-quality";
 import {
   settledPlacement,
   selectCentralWorldInventoryPlacement,
@@ -847,12 +848,17 @@ function inventoryImage(item: EconomyItem) {
 export default function CentralWorld() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const preview = searchParams.get("teacher_preview") === "1" || isDemoPreviewMode();
+  // isDemoPreviewMode reads ?teacher_preview=1 too, but never for a signed-in real student.
+  const preview = isDemoPreviewMode();
   const student = useMemo(() => getActiveStudentProfile(), []);
   // Visiting a friend (?visit=<their id>) shows their world in a separate copy that never saves over yours.
   const visitId = searchParams.get("visit");
   const placementScope = visitId ? `${visitScope(visitId)}:${preview ? "demo" : student?.studentId ?? "guest"}` : preview ? "demo-preview" : student?.studentId ?? "guest";
-  const [placedCustomisations, setPlacedCustomisations] = useState<CentralWorldPlacement[]>(() => readCentralWorldPlacements(placementScope));
+  const [placedCustomisations, setPlacedCustomisations] = useState<CentralWorldPlacement[]>(() => {
+    // Edits left from an earlier visit in this tab must not stand in for the friend's world.
+    if (visitId) startVisitWorld(placementScope);
+    return readCentralWorldPlacements(placementScope);
+  });
   const [smartStreetsChosen, setSmartStreetsChosen] = useState(() => { try { return localStorage.getItem(`${SMART_STREETS_KEY}:${placementScope}`) !== "0"; } catch { return true; } });
   const homePlacement = getCentralWorldHome(placedCustomisations);
   const requestedBuildItemKey = visitId ? null : searchParams.get("build");
@@ -862,7 +868,8 @@ export default function CentralWorld() {
   const buildRules = hubV2 ? HUB_V2_BUILD_RULES : CENTRAL_WORLD_BUILD_RULES;
   const buildGrid = buildRules.grid;
   const requestedQuality = searchParams.get("quality");
-  const quality: CentralWorldQuality = requestedQuality === "low" || requestedQuality === "high" ? requestedQuality : "medium";
+  // ?quality= sets (and remembers) it; otherwise old touch devices start on low.
+  const [quality] = useState<CentralWorldQuality>(() => readCentralWorldQuality(requestedQuality));
   // The sticks change many times a second. Their direction lives in refs the player reads each
   // frame; only button changes (run, jump) re-render, so dragging a stick never re-renders the hub.
   const moveInputRef = useRef<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
@@ -963,6 +970,7 @@ export default function CentralWorld() {
       .catch(() => { if (!cancelled) setVisitOver("You need to knock and be let in to visit this world."); });
     return () => { cancelled = true; };
   }, [visitId, placementScope, preview, student?.studentId, showLayout]);
+  useEffect(() => { if (visitId) startVisitWorld(placementScope); }, [visitId, placementScope]);
   useEffect(() => loadFriendWorld(), [loadFriendWorld]);
   const visiting = Boolean(visitId);
   const canBuildHere = !visiting || Boolean(friendWorld?.canBuild);
@@ -1006,10 +1014,19 @@ export default function CentralWorld() {
     return () => window.clearInterval(poll);
   }, [hubV2, preview, visitId, student?.studentId]);
   const startBattle = useCallback((play: BattleToPlay) => router.push(battleRoomHref(play, preview)), [router, preview]);
-  const goHome = () => {
-    if (visiting && friendWorld && !visitOver) void endVisit(student?.studentId ?? null, preview, friendWorld.visitId).catch(() => undefined);
-    router.push(preview ? "/world?teacher_preview=1" : "/world");
+  const leavingVisit = useRef(false);
+  /** Leaves a friend's world (an edit being sent finishes first), then goes to `href`. */
+  const leaveVisit = (go: () => void) => {
+    if (!visiting) { go(); return; }
+    if (leavingVisit.current) return;
+    leavingVisit.current = true;
+    void (async () => {
+      await leaveVisitWorld(placementScope);
+      if (friendWorld && !visitOver) await endVisit(student?.studentId ?? null, preview, friendWorld.visitId).catch(() => undefined);
+      go();
+    })();
   };
+  const goHome = () => leaveVisit(() => router.push(preview ? "/world?teacher_preview=1" : "/world"));
 
   // Knock to come in. Visitor: knock on a friend's door from the Friends panel and wait to be let in.
   const [knockingFriend, setKnockingFriend] = useState<Friend | null>(null);
@@ -1064,9 +1081,10 @@ export default function CentralWorld() {
   }, [visiting, friendWorld, visitOver, checkVisit]);
   useEffect(() => {
     if (!visitOver) return;
-    const leave = window.setTimeout(() => router.push(preview ? "/world?teacher_preview=1" : "/world"), 4_000);
+    // The visit has ended, so nothing left unsent can still be saved.
+    const leave = window.setTimeout(() => void leaveVisitWorld(placementScope, 0).finally(() => router.push(preview ? "/world?teacher_preview=1" : "/world")), 4_000);
     return () => window.clearTimeout(leave);
-  }, [visitOver, router, preview]);
+  }, [visitOver, router, preview, placementScope]);
   // Builds show up for everyone in the world: after a save, nudge; on a nudge, load the latest.
   const nudgeWorld = together.nudge;
   useEffect(() => onWorldSaved((scope) => { if (scope === placementScope) nudgeWorld("layout"); }), [placementScope, nudgeWorld]);
@@ -1204,12 +1222,16 @@ export default function CentralWorld() {
   const homeWorld = useMemo(() => ({ levels: premiumHomeLevels(ownedItemKeys), night, towerShield: ownedItemKeys.has(premiumHomeItemKey("tower_shield")) }), [ownedItemKeys, night]);
   // Upgrades are XP purchases checked by the server; every copy of the style shows the new level.
   // In-world upgrades are XP purchases checked by the server.
+  /** While visiting, the hub shows the friend's items: my purchases never replace them. */
+  function showMyInventory(state: Pick<EconomyState, "inventory">) {
+    if (!visitId) setOwnedItemKeys(new Set(state.inventory.map((entry) => entry.item_key)));
+  }
   async function buyWorldUpgrade(itemKey: string, success: string) {
-    if (upgradingHome || (!preview && !student?.studentId)) return;
+    if (visitId || upgradingHome || (!preview && !student?.studentId)) return;
     setUpgradingHome(true);
     try {
       const state = await purchaseEconomyItem(student?.studentId ?? "demo-preview", itemKey, CENTRAL_WORLD_SHOP_ROWS, preview);
-      setOwnedItemKeys(new Set(state.inventory.map((entry) => entry.item_key)));
+      showMyInventory(state);
       setEconomyMessage(success + balanceChange(xpBalance, state));
     } catch (error) {
       setEconomyMessage(economyErrorMessage(error));
@@ -1282,12 +1304,12 @@ export default function CentralWorld() {
     setGarageOpen(false);
   }
   async function garageStep(run: (studentId: string) => Promise<EconomyState>, success: string) {
-    if (garageBusy || (!preview && !student?.studentId)) return;
+    if (visitId || garageBusy || (!preview && !student?.studentId)) return;
     setGarageBusy(true);
     setGarageMessage("Checking…");
     try {
       const state = await run(student?.studentId ?? "demo-preview");
-      setOwnedItemKeys(new Set(state.inventory.map((entry) => entry.item_key)));
+      showMyInventory(state);
       setEquipped(state.equipped);
       setGarageMessage(success + balanceChange(xpBalance, state));
     } catch (error) {
@@ -1301,7 +1323,7 @@ export default function CentralWorld() {
     // Buying fits it straight away.
     buy: (itemKey) => garageStep(async (id) => {
       const bought = await purchaseEconomyItem(id, itemKey, CENTRAL_WORLD_SHOP_ROWS, preview);
-      setOwnedItemKeys(new Set(bought.inventory.map(entry => entry.item_key)));
+      showMyInventory(bought);
       try {
         return await equipEconomyItem(id, itemKey, CENTRAL_WORLD_SHOP_ROWS, preview);
       } catch {
@@ -1312,7 +1334,7 @@ export default function CentralWorld() {
     }, `${itemName(itemKey)} is yours!`),
     equip: (itemKey) => garageStep((id) => equipEconomyItem(id, itemKey, CENTRAL_WORLD_SHOP_ROWS, preview), `${itemName(itemKey)} fitted.`),
     unequip: (slot) => garageStep(async (id) => {
-      const state = await unequipEconomySlot(id, slot);
+      const state = await unequipEconomySlot(id, slot, preview);
       // Demo's unequip reloads without the hub catalogue, so keep what the learner owns.
       return preview ? { ...state, inventory: Array.from(ownedItemKeys, (item_key) => ({ item_key, acquired_at: "", acquisition_type: "demo" })) } : state;
     }, "Done."),
@@ -1487,7 +1509,8 @@ export default function CentralWorld() {
   // Smart streets: painted roads drawn as streets with kerbs, footpaths, lamps and trees (today's hub only,
   // unless the learner switched them off). Kids build on plain road squares; the streets are worked out
   // (and grow in) once they finish building.
-  const smartStreets = hubV2 && smartStreetsChosen;
+  // Visiting: the switch is the friend's (kept on their device), so follow what their world shows.
+  const smartStreets = hubV2 && (visiting ? worldUsesSmartStreets(groundTiles) : smartStreetsChosen);
   const streets = useHubSmartStreets({ enabled: smartStreets && (tidying || (!editorOpen && !walkBuild)), tiles: groundTiles, placements: placementsWithoutBuildItem, itemsById, night: hubV2 && night, quality });
   // Buildings face the nearest path, road or footpath, and stop at its edge.
   const pathSquares = useMemo(() => pathCells(streets ? [...groundTiles, ...streets.cover] : groundTiles), [groundTiles, streets]);
@@ -2385,6 +2408,7 @@ export default function CentralWorld() {
   });
 
   function startFreshWorld() {
+    if (visiting) return;
     // Keep the current home, ownership and economy; only clear the editable layout.
     setStrokeActive(false);
     recordWorldEdit();
@@ -2517,16 +2541,19 @@ export default function CentralWorld() {
     };
   }, []);
 
+  // From a friend's world these lead to my own home and the Tower, so the visit ends first.
   function enterMyHome() {
     if (transitioning) return;
-    rememberCentralWorldHomeEntry(preview);
-    window.location.assign(treehouseHref("main", preview));
+    leaveVisit(() => {
+      rememberCentralWorldHomeEntry(preview);
+      window.location.assign(treehouseHref("main", preview));
+    });
   }
 
   function enterTower() {
     if (transitioning) return;
     setTransitioning(true);
-    window.setTimeout(() => window.location.assign(preview ? "/world/tower?teacher_preview=1" : "/world/tower"), 350);
+    leaveVisit(() => window.setTimeout(() => window.location.assign(preview ? "/world/tower?teacher_preview=1" : "/world/tower"), 350));
   }
 
   function runActiveAction() {
@@ -2616,7 +2643,7 @@ export default function CentralWorld() {
         onHorn={carSounds.horn}
         onSwap={() => { const next = nextOf(ownedBoats(ownedItemKeys), boat.style); setBoatChoice(next); setBoat((current) => current ? { ...current, style: next } : current); }}
         onExit={exitBoat} /> : null}
-      {race && !garageOpen ? <RaceHud hud={raceHud} onRestart={() => startRace(race.start)} onGarage={openGarage} onExit={exitRace} /> : null}
+      {race && !garageOpen ? <RaceHud hud={raceHud} onRestart={() => startRace(race.start)} onGarage={visiting ? undefined : openGarage} onExit={exitRace} /> : null}
       {garageOpen ? <KartGarage style={kart.style} parts={kart.parts} owned={ownedItemKeys} finishedRealms={finishedRealms} xp={xpBalance} busy={garageBusy} message={garageMessage} actions={garageActions} onClose={closeGarage} /> : null}
       {walkBuild && !tidying && !race && !garageOpen && !pickerOpen ? (() => {
         const isHome = buildPlacement?.itemId === CENTRAL_WORLD_HOME_KEY;
@@ -2752,13 +2779,13 @@ export default function CentralWorld() {
                   <span className="worldEditArt"><GroundSwatch tool={tool} /></span><b>{label}</b>
                 </button>
               ))) : <>
-                {tabKit ? <KitTrayHeader kit={tabKit.kit} level={tabKit.level} next={nextBuildKitUpgrade(tabKit.kit, ownedItemKeys)} upgrading={upgradingHome} onUpgrade={() => upgradeKit(tabKit.kit)} /> : null}
+                {tabKit ? <KitTrayHeader kit={tabKit.kit} level={tabKit.level} next={visiting ? null : nextBuildKitUpgrade(tabKit.kit, ownedItemKeys)} upgrading={upgradingHome} onUpgrade={() => upgradeKit(tabKit.kit)} /> : null}
                 {paletteTab === "fortress" ? (
                   // The Tower Shield has no placement: it goes round the Tower once unlocked, and upgrades here.
                   <div className="worldEditKit" role="status">
                     <b>{PREMIUM_HOME_SPECS.tower_shield.name}</b>
                     {homeWorld.towerShield
-                      ? <PremiumHomeUpgradeRows assetKey={PREMIUM_HOME_SPECS.tower_shield.assetKey} ownedItemKeys={ownedItemKeys} upgrading={upgradingHome} onUpgrade={upgradeHome} />
+                      ? visiting ? null : <PremiumHomeUpgradeRows assetKey={PREMIUM_HOME_SPECS.tower_shield.assetKey} ownedItemKeys={ownedItemKeys} upgrading={upgradingHome} onUpgrade={upgradeHome} />
                       : <span>Unlock it in the Marketplace (Protect the Tower) for a giant energy shield over the Tower. Trip wires, drones, guard dogs and sentry bots are there too.</span>}
                   </div>
                 ) : null}
@@ -2767,7 +2794,7 @@ export default function CentralWorld() {
                     <span className="worldEditArt"><GroundSwatch tool="track" /></span><b>Paint tarmac</b>
                   </button>
                 )) : null}
-                {paletteTab === "race" && raceLevel ? (
+                {paletteTab === "race" && raceLevel && !visiting ? (
                   // The kart garage also opens from the race screen; this makes it easy to find.
                   <button type="button" className="worldEditCard" onClick={() => { finishBuilding(); openGarage(); }}>
                     <span className="worldEditArt"><Wrench size={36} color="#3fd0ff" aria-hidden="true" /></span><b>Kart garage</b>
@@ -2820,8 +2847,10 @@ export default function CentralWorld() {
                     setSmartStreetsChosen(next);
                     try { localStorage.setItem(`${SMART_STREETS_KEY}:${placementScope}`, next ? "1" : "0"); } catch { /* Fine to lose: streets just come back on. */ }
                   }}><Route size={18} />Smart streets<span className="worldEditMenuState">{smartStreetsChosen ? "On" : "Off"}</span></button> : null}
-                  <hr />
-                  <button type="button" role="menuitem" className="worldEditMenuWarn" onClick={() => { setMenuOpen(false); setStrokeActive(false); resetDialog.current?.showModal(); resetCancel.current?.focus(); }}><RotateCw size={18} />Start fresh…</button>
+                  {visiting ? null : <>
+                    <hr />
+                    <button type="button" role="menuitem" className="worldEditMenuWarn" onClick={() => { setMenuOpen(false); setStrokeActive(false); resetDialog.current?.showModal(); resetCancel.current?.focus(); }}><RotateCw size={18} />Start fresh…</button>
+                  </>}
                 </div>
               ) : null}
             </div>

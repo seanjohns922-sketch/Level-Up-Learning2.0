@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { insertedPrice } from "./test-support/catalogue-reprices.mjs";
 
 // Skate Kit: kids place pieces anywhere and the avatar rides them. The riding heights,
 // the kit levels, the shop rows and the hub wiring must all agree.
@@ -75,7 +76,7 @@ assert.equal(SKATE_KIT_SHOP_ITEMS.length, 4);
 assert.equal(SKATE_KIT_SHOP_ITEMS[0].metadata.marketplaceCategory, "kits");
 assert.ok(SKATE_KIT_SHOP_ITEMS.slice(1).every((row) => row.metadata.marketplaceHidden === true));
 const migration = read("supabase/migrations/20261120180000_skate_kit.sql");
-for (const row of SKATE_KIT_SHOP_ITEMS) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of SKATE_KIT_SHOP_ITEMS) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.ok(migration.includes("on conflict (item_key) do nothing"));
 assert.ok(existsSync(new URL("../public/marketplace/world-renders/kit_skate.webp", import.meta.url)), "the kit needs its shop picture");
 

@@ -7,6 +7,7 @@ import { judgeRelease, powerAt, streakMultiplier, sweetZone } from "../lib/world
 import { withCourtBest } from "../lib/world3d/court-bests.ts";
 import { PREMIUM_HOME_SHOP_ITEMS, PREMIUM_HOME_SPECS, PREMIUM_HOME_UPGRADE_ITEMS, SPORTS_STYLES, premiumHomeItemKey } from "../lib/world3d/premium-homes.ts";
 import { centralWorldCategory, MARKETPLACE_CATEGORIES } from "../lib/marketplace-categories.ts";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 assert.deepEqual([...SPORT_KINDS], [...SPORTS_STYLES], "every sport in the shop has a game");
 assert.deepEqual(SPORT_ACTION, { tennis: "SERVE", soccer: "KICK", footy: "KICK", netball: "SHOOT" });
@@ -78,7 +79,7 @@ const basketball = PREMIUM_HOME_SHOP_ITEMS.find((row) => row.item_key === premiu
 assert.equal(centralWorldCategory(basketball), "sports", "the basketball court shows in the Sports tab");
 assert.ok(MARKETPLACE_CATEGORIES.world.some((c) => c.id === "sports" && c.label === "Sports"));
 const migration = readFileSync(new URL("../supabase/migrations/20261124220000_sports.sql", import.meta.url), "utf8");
-for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, rows.length);
 assert.ok(migration.includes(`where item_key = '${premiumHomeItemKey("basketball")}'`) && migration.includes('"marketplaceCategory":"sports"'), "basketball's row moves to the Sports tab");
 assert.ok(!/delete\s+from|create\s+(or\s+replace\s+)?function/i.test(migration.replace(/^--.*$/gm, "")), "additive plus one metadata update");

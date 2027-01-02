@@ -267,8 +267,14 @@ export function centralWorldPlacementProblem(placement: CentralWorldPlacement, i
     if (support?.source === existing) continue;
     if (placement.itemId === CENTRAL_WORLD_HOME_KEY && existing.itemId === CENTRAL_WORLD_HOME_KEY) continue;
     const existingItem = existing.itemId === CENTRAL_WORLD_HOME_KEY ? CENTRAL_WORLD_HOME_ITEM : itemsById.get(existing.itemId);
-    // Do not guess an unloaded reward footprint when deciding where a home fits.
-    if (!existingItem) return "occupied";
+    if (!existingItem) {
+      // Do not guess an unloaded reward footprint when deciding where a home fits.
+      if (placement.itemId === CENTRAL_WORLD_HOME_KEY) return "occupied";
+      // Anything else skips an unknown or retired item (it isn't drawn), keeping only its own square,
+      // so one leftover in a saved world can't stop every placement.
+      blocked.add(`${existing.gridX}:${existing.gridZ}`);
+      continue;
+    }
     if (isCompactScenery(existingItem)) {
       compactCells.add(`${existing.gridX}:${existing.gridZ}`);
       // A big item still needs the compact item's base clear.

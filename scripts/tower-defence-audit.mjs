@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 // Protect the Tower: nine security items on the premium upgrade system. Three are free at Level 1
 // (they replaced the castle pieces, which saved worlds convert), five are XP unlocks, and the Tower
@@ -19,7 +20,7 @@ assert.deepEqual(fixed, ["tower_shield"], "only the Tower Shield is never placed
 for (const style of DEFENCE_STYLES) {
   const spec = PREMIUM_HOME_SPECS[style];
   assert.equal(spec.levels.length, 4);
-  assert.ok(spec.prices.slice(1).every((price) => price > 0) && (spec.free ? spec.prices[0] === 0 : spec.prices[0] > 0), `${style} prices`);
+  assert.ok(spec.prices.slice(1).every((price) => price > 0) && (spec.free ? spec.prices[0] === 0 : spec.prices[0] > 0) && risesEveryLevel(spec.prices), `${style} prices rise every level`);
   assert.equal(spec.marketplaceCategory, "defence");
   if (!spec.free) assert.ok(existsSync(new URL(`../public/marketplace/world-renders/${spec.assetKey}.webp`, import.meta.url)), `${style} shop picture`);
 }
@@ -33,7 +34,7 @@ assert.ok(shield && shield.metadata.premiumFixed === true && !shield.metadata.wo
 assert.ok(!CENTRAL_WORLD_CUSTOMISATION_CATALOG.some((item) => item.item_key === shield.item_key) && CENTRAL_WORLD_SHOP_ROWS.some((item) => item.item_key === shield.item_key));
 assert.equal(premiumHomeLevel("scanner", new Set([premiumHomeUpgradeKey("scanner", 2)])), 2, "free styles still level up from their upgrades");
 const migration = read("supabase/migrations/20261121120000_protect_the_tower.sql");
-for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+(or\s+replace\s+)?function|update\s+public|delete\s+from/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 
 // The castle pieces are gone from the editor; saved worlds swap them for their tech replacements.
@@ -66,9 +67,10 @@ assert.ok(insideTripWire(0.5, 0.2, false) && !insideTripWire(0.5, 1, false) && i
 const env = read("components/world3d/CentralWorldEnvironment.tsx"), world = read("components/world3d/CentralWorld.tsx");
 assert.ok(env.includes("if (defence) return <PlacedPremiumHome style={defence} />;") && env.includes("<TowerShieldAtTower position={CENTRAL_WORLD_CONFIG.towerPosition} />"));
 assert.ok(read("lib/world3d/world-connections.ts").includes('"defence_laser_fence"') && read("components/world3d/ConnectedBoundary.tsx").includes("<LaserFenceRun"));
-assert.ok(world.includes("canStandAt={canStandAt}") && world.includes("<ExplorerPositionContext.Provider value={avatarPosRef}>") && world.includes('towerShield: ownedItemKeys.has(premiumHomeItemKey("tower_shield"))'));
+// Defences react to the explorer on foot, or to their car or boat (reactorRef follows whichever is moving).
+assert.ok(world.includes("canStandAt={canStandAt}") && world.includes("<ExplorerPositionContext.Provider value={reactorRef}>") && /reactorRef\.current\.x = from\.x/.test(world) && world.includes('towerShield: ownedItemKeys.has(premiumHomeItemKey("tower_shield"))'));
 assert.ok(world.includes('{ key: "fortress", label: "Defence", Icon: Shield }'));
-assert.ok(read("lib/audio/synth.ts").includes("if (typeof window === \"undefined\" || !streakSoundsEnabled()) return null;") && read("lib/audio/defence-sfx.ts").includes("from \"./synth\""), "defence sounds stay off unless sounds are turned on");
+assert.ok(read("lib/audio/synth.ts").includes("if (typeof window === \"undefined\" || !enabled()) return null;") && read("lib/audio/synth.ts").includes("enabled: () => boolean = streakSoundsEnabled") && read("lib/audio/defence-sfx.ts").includes("from \"./synth\""), "defence sounds stay off unless sounds are turned on");
 for (const key of Object.keys(DEFENCE_STARTER_KEYS)) assert.ok(existsSync(new URL(`../public/marketplace/world-renders/free/${PREMIUM_HOME_SPECS[key].assetKey}.webp`, import.meta.url)), `${key} tray picture`);
 
 console.log(`PASS Protect the Tower: ${DEFENCE_STYLES.length} items (3 free, 5 unlocks, Tower Shield), ${rows.length} shop rows match the migration, castle pieces convert, fences block, hub wiring in place`);

@@ -12,7 +12,7 @@ type KitSpec = {
   tab: string;
   description: string;
   levels: readonly [string, string, string, string];
-  /** XP to unlock (level 1), then to reach levels 2, 3 and 4. */
+  /** XP to unlock (level 1; 0 = a free basic every child has), then to reach levels 2, 3 and 4. */
   prices: readonly [number, number, number, number];
   accent: string;
   icon: string;
@@ -50,7 +50,7 @@ export function buildKitShopItems(kit: BuildKit): EconomyItem[] {
   return [
     {
       ...base, item_key: kit.unlockKey, name: kit.name, description: kit.description, rarity: "epic", price: kit.prices[0], sort_order: kit.sortOrder,
-      metadata: { marketplaceCategory: "kits", buildKit: kit.id, marketplace_visual: { type: "asset", src: kit.art, alt: `${kit.name}: ${kit.artCaption}`, previewMode: "world" } },
+      metadata: { marketplaceCategory: "kits", buildKit: kit.id, ...(kit.prices[0] === 0 ? { freeForEveryone: true } : {}), marketplace_visual: { type: "asset", src: kit.art, alt: `${kit.name}: ${kit.artCaption}`, previewMode: "world" } },
     },
     ...([2, 3, 4] as const).map((level): EconomyItem => ({
       ...base, item_key: kit.upgradeKey(level), name: `${kit.name}: ${kit.levels[level - 1]}`,

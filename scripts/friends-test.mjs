@@ -3,9 +3,10 @@
 // hub/teacher/parent wiring.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FRIEND_CODE_PATTERN, fetchClassmates, fetchFriendProfile, fetchFriends, friendLook, friendPageHref, normaliseFriendCode, sendClassmateRequest, visitHref, visitScope, visitedFriendId } from "../lib/friends.ts";
+import { FRIEND_CODE_PATTERN, fetchClassmates, fetchFriendProfile, fetchFriends, friendLook, friendPageHref, normaliseFriendCode, sendClassmateRequest, visitHref, visitScope } from "../lib/friends.ts";
 import { describeFriendChanges, summariseFriendChanges, undoFriendChanges } from "../lib/world3d/friend-changes.ts";
 import { isSyncedWorldScope } from "../lib/world3d/central-world-sync.ts";
+import { worldIds } from "../lib/world3d/world-autosave.ts";
 
 // Friend codes: typed loosely, tidied up; look-alike characters never appear.
 assert.equal(normaliseFriendCode("pal-7k2p"), "PAL-7K2P");
@@ -15,10 +16,17 @@ assert.ok(FRIEND_CODE_PATTERN.test("PAL-7K2P") && !FRIEND_CODE_PATTERN.test("PAL
 
 // Visiting: a separate copy of the friend's world that syncs to them, never to you.
 const friend = "11111111-2222-3333-4444-555555555555";
+// The hub keeps a visit as visit:<owner>:<visitor> (CentralWorld placementScope): saved to the owner's
+// world on the visitor's behalf, in a copy apart from the visitor's own.
+const me = "66666666-7777-8888-9999-000000000000";
 assert.equal(visitScope(friend), `visit:${friend}`);
-assert.equal(visitedFriendId(visitScope(friend)), friend);
-assert.equal(visitedFriendId(friend), null);
-assert.ok(isSyncedWorldScope(visitScope(friend)) && isSyncedWorldScope(friend) && !isSyncedWorldScope("visit:demo-mia") && !isSyncedWorldScope("demo-preview"));
+const visiting = `${visitScope(friend)}:${me}`;
+assert.deepEqual(worldIds(visiting), { owner: friend, actor: me });
+assert.deepEqual(worldIds(friend), { owner: friend, actor: friend });
+assert.ok(isSyncedWorldScope(visiting) && isSyncedWorldScope(friend));
+assert.ok(!isSyncedWorldScope(visitScope(friend)), "a visit scope without the visitor never saves");
+assert.ok(!isSyncedWorldScope(`${visitScope(friend)}:demo`) && !isSyncedWorldScope(`${visitScope(friend)}:guest`) && !isSyncedWorldScope("visit:demo-mia") && !isSyncedWorldScope("demo-preview"));
+assert.match(readFileSync(new URL("../components/world3d/CentralWorld.tsx", import.meta.url), "utf8"), /const placementScope = visitId \? `\$\{visitScope\(visitId\)\}:\$\{preview \? "demo" : student\?\.studentId \?\? "guest"\}`/);
 
 // A friend's changes: summarised, then undone without losing what the owner built since.
 const p = (id, gridX, gridZ, rotation = 0, itemId = "tree") => ({ placementId: id, itemId, gridX, gridZ, rotation });
@@ -85,7 +93,7 @@ assert.equal(visitHref("f1", false), "/world?visit=f1");
 // Wiring.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const hub = read("components/world3d/CentralWorld.tsx");
-assert.ok(hub.includes("visitId ? visitScope(visitId)") && hub.includes("<VisitBanner ") && hub.includes("<FriendsPanel ") && hub.includes("<VisitorChangesCard "), "the hub visits, shows friends and the change card");
+assert.ok(hub.includes("visitId ? `${visitScope(visitId)}:") && hub.includes("<VisitBanner ") && hub.includes("<FriendsPanel ") && hub.includes("<VisitorChangesCard "), "the hub visits, shows friends and the change card");
 assert.ok(hub.includes("primaryAction={walkBuild || !canBuildHere ? undefined"), "BUILD only where you may build");
 assert.ok(hub.includes("<FriendRequestToast ") && hub.includes("onOpenFriend={(friend) => router.push(friendPageHref("), "requests pop up; tapping a friend opens their page");
 assert.ok(read("app/world/friend/page.tsx").includes("<FriendPageEntry />"), "a friend's page has its own route");
@@ -102,6 +110,10 @@ assert.ok(/knock_secure[\s\S]*student_hub_presence where student_id = p_owner_id
 assert.ok(/get_friend_world_secure[\s\S]*visit := public\.live_visit\(p_friend_id, p_student_id\);\s*if visit\.id is null then raise exception 'Not let in'/.test(knockSql), "a friend's world only opens once they've let you in");
 assert.ok(/save_friend_world_secure[\s\S]*live_visit\(p_friend_id, p_student_id\);\s*if visit\.id is null or not visit\.can_build/.test(knockSql), "building needs a live visit the owner said BUILD to");
 assert.ok(/live_visit[\s\S]*owner_seen_at >= now\(\) - interval '45 seconds'/.test(knockSql), "the owner has to be there");
+// Visitors' builds now save through the world autosave (visit:<owner>:<visitor>), with the same rule: a live
+// visit the owner said BUILD to, else 42501, which makes the hub drop the visitor's unsent edits.
+const autosaveSql = readFileSync(new URL("../supabase/migrations/20261229211934_world_autosave.sql", import.meta.url), "utf8");
+assert.ok(/v_visit := public\.live_visit\(p_owner, p_student_id\);\s*if v_visit\.id is null or v_visit\.can_build is not true[\s\S]*errcode = '42501'/.test(autosaveSql), "visitor saves need a live BUILD visit");
 assert.ok(knockSql.includes("revoke all on function public.set_friend_can_build_secure(uuid, uuid, boolean) from public, anon, authenticated;"), "the old always-on switch is retired");
 assert.ok(!/limit\s+\d|count\(\*\)\s*>=/.test(knockSql.slice(knockSql.indexOf("knock_secure"))), "no cap on visitors");
 const visits = await import("../lib/friend-visits.ts");

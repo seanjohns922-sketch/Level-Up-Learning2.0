@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 // Race Kit: paint tarmac, place race pieces, upgrade the kit. The kit, the track tile type,
 // the shop rows and the hub wiring must agree. (Racing itself is checked separately.)
@@ -18,7 +19,7 @@ assert.equal(RACE_KIT_SHOP_ITEMS.length, 4);
 assert.equal(RACE_KIT_SHOP_ITEMS[0].metadata.marketplaceCategory, "kits");
 assert.ok(RACE_KIT_SHOP_ITEMS.slice(1).every((row) => row.metadata.marketplaceHidden === true));
 const migration = read("supabase/migrations/20261120210000_race_kit.sql");
-for (const row of RACE_KIT_SHOP_ITEMS) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of RACE_KIT_SHOP_ITEMS) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.ok(migration.includes("on conflict (item_key) do nothing"));
 assert.ok(existsSync(new URL("../public/marketplace/world-renders/kit_race.webp", import.meta.url)));
 
@@ -49,5 +50,7 @@ assert.ok(read("components/world3d/premium-items/RacePieces.tsx").includes("<Cor
 // Racing: start lines are Race targets, the kart replaces the explorer, and the overlay shows laps.
 assert.ok(world.includes('assetKey === "race_start"') && world.includes('label: "RACE", icon: "flag"'), "a start line must offer the Race button");
 assert.ok(world.includes("<RaceKartDriver key={race.nonce}") && world.includes("hidden={!roaming}"), "racing must swap the explorer for the kart");
-assert.ok(world.includes("<RaceHud hud={raceHud}") && world.includes("driving={Boolean(race || drive)}"), "racing (and driving a car) must show its overlay and drive from the joystick");
+// The driving= prop went on 4 Dec: racing, a car or a boat swaps the walking sticks for the driving joystick.
+assert.ok(world.includes("<RaceHud hud={raceHud}") && world.includes("race || drive || boat ? <WorldDrivingJoystick"), "racing (and driving a car) must show its overlay and drive from the joystick");
+assert.ok(risesEveryLevel(RACE_KIT.prices) && RACE_KIT.prices[0] === 0 && RACE_KIT_SHOP_ITEMS[0].metadata.freeForEveryone === true, "Race Kit Level 1 is a free basic; upgrades get dearer");
 console.log(`PASS Race Kit: ${RACE_PIECES.length} pieces over 4 kit levels, tarmac saved and gated by the kit, 4 shop rows match the migration, hub wiring and racing in place`);

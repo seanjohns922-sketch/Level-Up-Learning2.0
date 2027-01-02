@@ -4,7 +4,8 @@ const read = (path) => fs.readFileSync(path, "utf8");
 const page = read("app/demo-review/page.tsx");
 const panel = read("components/demo/DemoReviewPanel.tsx");
 const navigation = read("components/demo/DemoModeNavigationControls.tsx");
-const realmies = read("app/my-realmies/page.tsx");
+// Realmies were retired (the page went on 23 Nov; /my-realmies now redirects to the treehouse).
+const nextConfig = read("next.config.ts");
 const progressSync = read("lib/student-progress-sync.ts");
 
 const checks = [
@@ -59,7 +60,7 @@ const checks = [
   ["Result scenarios include pass, targeted, full and fail profiles", ["pre-pass", "pre-targeted", "pre-full", "post-pass", "post-fail"].every((scenario) => panel.includes(scenario))],
   ["Legend reveal state can be reset in the demo scope", panel.includes("resetLegendUnlockVideosForCurrentScope")],
   ["Gem preview queues a catalogue item without awarding it", panel.includes("fetchDemoGemVault") && panel.includes("enqueueReveal") && !panel.includes("awardAndReveal")],
-  ["Realmie reveal is explicitly demo-review gated", realmies.includes('requestedStudentId === "demo-preview"') && realmies.includes('get("review_reveal") === "1"')],
+  ["Realmies are retired: no Realmie reveal, and the old page redirects home", !/realmie/i.test(panel) && nextConfig.includes('"/my-realmies": "/world/treehouse"') && !fs.existsSync("app/my-realmies/page.tsx")],
   ["Panel does not import canonical assessment persistence", !panel.includes("saveRealmAssessment") && !panel.includes("saveStudentProgressState")],
   ["Canonical assessment persistence still rejects Demo Mode", progressSync.includes("export async function saveRealmAssessment") && progressSync.includes("if (isDemoPreviewMode()) return;")],
 ];

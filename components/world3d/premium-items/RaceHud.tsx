@@ -27,7 +27,7 @@ const MEDALS: Record<RaceMedal, { label: string; colour: string }> = {
 const CONFETTI_COLOURS = ["#ffd34d", NEON, PINK, "#3dff6a", "#ffffff"];
 const button: React.CSSProperties = { ...panel, display: "inline-flex", alignItems: "center", gap: 8, minHeight: 46, padding: "0 16px", fontWeight: 900, fontSize: 15, letterSpacing: ".06em", cursor: "pointer" };
 
-export function RaceHud({ hud, onRestart, onGarage, onExit }: { hud: React.MutableRefObject<RaceHudState>; onRestart: () => void; onGarage: () => void; onExit: () => void }) {
+export function RaceHud({ hud, onRestart, onGarage, onExit }: { hud: React.MutableRefObject<RaceHudState>; onRestart: () => void; onGarage?: () => void; onExit: () => void }) {
   const [view, setView] = useState<RaceHudState>(() => ({ ...hud.current }));
   const [newBest, setNewBest] = useState(false);
 
@@ -70,7 +70,7 @@ export function RaceHud({ hud, onRestart, onGarage, onExit }: { hud: React.Mutab
           </div>
         </div>
         <div className="raceHudButtons" style={{ display: "flex", gap: 8 }}>
-          <button type="button" onClick={onGarage} style={{ ...button, borderColor: "#ffd34d" }} aria-label="Open the kart garage"><Wrench size={18} aria-hidden="true" /><span className="raceHudLabel">Garage</span></button>
+          {onGarage ? <button type="button" onClick={onGarage} style={{ ...button, borderColor: "#ffd34d" }} aria-label="Open the kart garage"><Wrench size={18} aria-hidden="true" /><span className="raceHudLabel">Garage</span></button> : null}
           <button type="button" onClick={onRestart} style={button} aria-label="Restart the race"><RotateCcw size={18} aria-hidden="true" /><span className="raceHudLabel">Restart</span></button>
           <button type="button" onClick={onExit} style={{ ...button, borderColor: PINK }} aria-label="Leave the race"><X size={18} aria-hidden="true" /><span className="raceHudLabel">Exit</span></button>
         </div>

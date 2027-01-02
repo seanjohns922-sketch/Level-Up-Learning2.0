@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 // City Life, set 2: eight places unlocked with XP (City Life tab) and eight street pieces free at Level 1
 // (the build picker's Street tab), all upgraded in the world through four levels. Rows must match the migration.
@@ -17,7 +18,7 @@ for (const style of [...CITY_PLACES_STYLES, ...STREET_STYLES]) {
   const spec = PREMIUM_HOME_SPECS[style];
   assert.equal(spec.levels.length, 4, `${style} level names`);
   assert.ok(spec.metres && !spec.fixed, `${style} is placed and modelled in metres`);
-  assert.ok(spec.prices.slice(1).every((price) => Number.isInteger(price) && price > 0) && spec.prices[1] <= spec.prices[2] && spec.prices[2] <= spec.prices[3], `${style} upgrades cost XP and get dearer`);
+  assert.ok(spec.prices.slice(1).every((price) => Number.isInteger(price) && price > 0) && risesEveryLevel(spec.prices), `${style} upgrades cost XP and get dearer`);
 }
 
 // Places: XP unlocks in the City Life tab, with a shop picture.
@@ -46,7 +47,7 @@ for (const style of [...CITY_PLACES_STYLES, ...STREET_STYLES]) for (const level 
 // Street Tree came later, in its own migration.
 const migrations = ["20261128090000_city_life_set_2.sql", "20261210120000_street_tree_upgrades.sql"].map((name) => read(`supabase/migrations/${name}`));
 const migrationLines = migrations.flatMap((migration) => migration.split("\n"));
-for (const row of rows) assert.ok(migrationLines.some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of rows) assert.ok(migrationLines.some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.equal(migrationLines.filter((line) => line.startsWith("('")).length, rows.length, "the migrations have exactly these rows");
 for (const migration of migrations) assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+(or\s+replace\s+)?function|update\s+public|delete\s+from/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 

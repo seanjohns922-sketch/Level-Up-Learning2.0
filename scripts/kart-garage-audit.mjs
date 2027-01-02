@@ -41,7 +41,7 @@ assert.ok(read("lib/economy.ts").includes("/finish a level/i.test(message)"), "t
 
 // Hub wiring: the race offers the garage, the kart drives what is equipped, the live shop waits for the rows.
 const world = read("components/world3d/CentralWorld.tsx");
-assert.ok(world.includes("onGarage={openGarage}") && world.includes("<KartGarage style={kart.style}") && world.includes("kart={kart} racePaused={garageOpen}"), "the race must open the garage and drive the chosen kart");
+assert.ok(world.includes("onGarage={visiting ? undefined : openGarage}") && world.includes("<KartGarage style={kart.style}") && world.includes("kart={kart} racePaused={garageOpen}"), "the race must open the garage (not on a friend's track) and drive the chosen kart");
 assert.ok(world.includes("setEquipped(merged.equipped);"), "the hub must load equipped kart slots");
 assert.ok(read("lib/world3d/central-world-customisation-catalog.ts").includes("KART_GARAGE_ITEM_KEYS.has(item.item_key)"), "the live shop must wait for the database rows");
 assert.ok(read("lib/world3d/kart-garage-client.ts").includes("if (demo) return new Set(KART_REALMS);"), "demo mode has every kart");

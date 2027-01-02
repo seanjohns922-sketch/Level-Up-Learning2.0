@@ -9,6 +9,7 @@ import { PREMIUM_HOME_SHOP_ITEMS, PREMIUM_HOME_SPECS, PREMIUM_HOME_UPGRADE_ITEMS
 import { centralWorldCategory, MARKETPLACE_CATEGORIES } from "../lib/marketplace-categories.ts";
 import { HUB_V2_GRID } from "../lib/world3d/central-world-v2.ts";
 import { waterHoleUniforms } from "../components/world3d/waterHoles.ts";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 const flat = () => 0;
 const water = (gridX, gridZ) => ({ gridX, gridZ, tileType: "water" });
@@ -58,7 +59,7 @@ assert.equal(centralWorldCategory(lakeItem), "water");
 assert.ok(MARKETPLACE_CATEGORIES.world.some((c) => c.id === "water" && c.label === "Swimming & boats"));
 assert.ok(existsSync(new URL(`../public/marketplace/world-renders/${PREMIUM_HOME_SPECS.swimming_lake.assetKey}.webp`, import.meta.url)), "lake shop picture");
 const migration = readFileSync(new URL("../supabase/migrations/20261125120000_swimming_lake.sql", import.meta.url), "utf8");
-for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, rows.length);
 assert.ok(!/delete\s+from|update\s+public|create\s+(or\s+replace\s+)?function/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 

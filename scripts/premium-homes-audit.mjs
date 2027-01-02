@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 // Premium homes: four styles, four levels. Unlocking and upgrading are XP purchases,
 // so the catalogue, the migration rows and the world renderer must all agree.
@@ -15,8 +16,19 @@ assert.deepEqual([...PREMIUM_HOME_STYLES], ["cottage", "modern", "treehouse", "a
 for (const style of PREMIUM_HOME_STYLES) {
   const spec = PREMIUM_HOME_SPECS[style];
   assert.equal(spec.levels.length, 4, `${style} needs four level names`);
-  assert.ok(spec.prices.every((price) => Number.isInteger(price) && price > 0), `${style} prices must be positive XP`);
+  assert.ok(spec.prices.slice(1).every((price) => Number.isInteger(price) && price > 0), `${style} upgrades must cost XP`);
+  assert.ok(risesEveryLevel(spec.prices), `${style}: every level costs more than the one before`);
   assert.ok(existsSync(new URL(`../public/marketplace/world-renders/${spec.assetKey}.webp`, import.meta.url)), `${style} needs its shop render`);
+}
+// Every upgrade chain in the hub (all styles and both build kits) costs more at every level.
+const { SKATE_KIT } = await import(new URL("../lib/world3d/skate-kit.ts", import.meta.url).href);
+const { RACE_KIT } = await import(new URL("../lib/world3d/race-kit.ts", import.meta.url).href);
+for (const style of ALL_STYLES) assert.ok(risesEveryLevel(PREMIUM_HOME_SPECS[style].prices), `${style}: every level costs more than the one before`);
+for (const kit of [SKATE_KIT, RACE_KIT]) assert.ok(risesEveryLevel(kit.prices), `${kit.name}: every level costs more than the one before`);
+// The in-world Upgrade button shows the code price; the database charges the upgrade row's price.
+for (const row of homes.PREMIUM_HOME_UPGRADE_ITEMS) {
+  const { premiumHome: style, premiumHomeLevel: level } = row.metadata;
+  assert.equal(row.price, PREMIUM_HOME_SPECS[style].prices[level - 1], `${row.item_key} matches the Upgrade button`);
 }
 const rows = [...PREMIUM_HOME_SHOP_ITEMS, ...PREMIUM_HOME_UPGRADE_ITEMS];
 assert.equal(rows.length, 28, "7 unlocks + 21 upgrades");
@@ -46,7 +58,7 @@ const migration = read("supabase/migrations/20261120090000_premium_homes.sql") +
 for (const row of rows) {
   const line = migration.split("\n").find((entry) => entry.startsWith(`('${row.item_key}'`));
   assert.ok(line, `migration is missing ${row.item_key}`);
-  assert.ok(line.includes(`, ${row.price}, `), `${row.item_key} price differs from the catalogue`);
+  assert.ok(line.includes(`, ${insertedPrice(row)}, `), `${row.item_key} price differs from the catalogue`);
 }
 assert.equal(migration.split("on conflict (item_key) do nothing").length - 1, 3, "every premium migration must be additive");
 

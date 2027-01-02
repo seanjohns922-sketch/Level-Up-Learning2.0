@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 // Main Street: six town buildings on the premium upgrade system, unlocked with XP in the
 // Marketplace's Main Street category and upgraded in the world. The rows must match the migration.
@@ -15,8 +16,9 @@ assert.deepEqual([...MAIN_STREET_STYLES], ["corner_shop", "cafe", "library", "to
 for (const style of MAIN_STREET_STYLES) {
   const spec = PREMIUM_HOME_SPECS[style];
   assert.equal(spec.levels.length, 4, `${style} level names`);
-  assert.ok(spec.prices.every((price) => Number.isInteger(price) && price > 0), `${style} prices are positive XP`);
-  assert.ok(spec.prices[1] <= spec.prices[2] && spec.prices[2] <= spec.prices[3], `${style} upgrades get dearer`);
+  assert.ok(spec.prices.slice(1).every((price) => Number.isInteger(price) && price > 0), `${style} upgrades cost XP`);
+  // Level 1 is XP, or 0 for a free basic (20261230100000_free_basics.sql); every level costs more than the one before.
+  assert.ok(risesEveryLevel(spec.prices), `${style} upgrades get dearer`);
   assert.equal(spec.marketplaceCategory, "main_street");
   assert.ok(spec.metres && !spec.free && !spec.fixed, `${style} is a placed XP unlock modelled in metres`);
   assert.ok(spec.assetKey === `main_${style}`, `${style} world key`);
@@ -40,7 +42,7 @@ const sized = (style) => itemSize(rows.find((row) => row.item_key === premiumHom
 for (const style of MAIN_STREET_STYLES) assert.equal(sized(style), "big", `${style} is big`);
 
 const migration = read("supabase/migrations/20261124180000_main_street.sql");
-for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, rows.length, "the migration has exactly these rows");
 assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+(or\s+replace\s+)?function|update\s+public|delete\s+from/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 

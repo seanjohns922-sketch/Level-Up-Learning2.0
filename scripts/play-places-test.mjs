@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { MARKETPLACE_CATEGORIES, centralWorldCategory } from "../lib/marketplace-categories.ts";
 import { PLAY_PLACE_STYLES, PREMIUM_HOME_SHOP_ITEMS, PREMIUM_HOME_SPECS, PREMIUM_HOME_UPGRADE_ITEMS, isPlayPlaceStyle, premiumHomeItemKey } from "../lib/world3d/premium-homes.ts";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -24,7 +25,7 @@ for (const style of PLAY_PLACE_STYLES) {
 }
 assert.ok(MARKETPLACE_CATEGORIES.world.some((c) => c.id === "play_places" && c.label === "Play places"));
 const migration = read("supabase/migrations/20261214120000_play_places.sql");
-for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `) && line.includes(`"premiumHome":"${row.metadata.premiumHome}"`)), `migration row for ${row.item_key}`);
+for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `) && line.includes(`"premiumHome":"${row.metadata.premiumHome}"`)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, rows.length);
 // The plot comes from the code (parseGridSize uses the spec's footprint, not the stored gridSize), so a
 // row's gridSize may be older than the code: the BMX Track shipped as 46x35 and was trimmed to 46x32 to fit

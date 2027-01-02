@@ -79,3 +79,13 @@ export function plantNewStreets({ tiles, placements, itemsById, newId }: { tiles
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Whether a world's owner builds with smart streets on. The switch lives on the owner's device, but
+ * finishing a build with it on marks every road square `dressed`, so a world whose roads are all
+ * plain was built with it off. A world with no roads yet shows the default (on).
+ */
+export function worldUsesSmartStreets(tiles: readonly CentralWorldGroundTile[]) {
+  const roads = tiles.filter((tile) => tile.tileType === "road");
+  return !roads.length || roads.some((tile) => tile.dressed);
+}

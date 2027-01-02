@@ -16,9 +16,13 @@ function rejectPattern(relativePath, pattern, message) {
   if (pattern.test(read(relativePath))) findings.push(`${relativePath}: ${message}`);
 }
 
+// The 2D program and home pages no longer draw the avatar (app/home-base was retired on 23 Nov 2026 for the
+// 3D treehouse). Today's student-facing avatar pictures are on the lesson and assessment finish screens.
 for (const relativePath of [
-  "app/program/page.tsx",
-  "app/home-base/page.tsx",
+  "components/assessment/AssessmentFinish.tsx",
+  "components/assessment/ExtensionTestFinish.tsx",
+  "components/lesson/GroundLessonFinish.tsx",
+  "components/lesson/LessonReflection.tsx",
 ]) {
   requirePattern(
     relativePath,
@@ -96,6 +100,9 @@ const allowedDirectRenderers = new Set([
   "components/avatar/CanonicalStudentAvatar.tsx",
   "components/economy/MarketplaceItemImage.tsx",
   "app/wardrobe/page.tsx",
+  // A friend's explorer, drawn from the outfit the server sends for them (never the signed-in student's).
+  "components/world3d/friends/FriendBits.tsx",
+  "components/world3d/friends/FriendPage.tsx",
 ]);
 
 function walk(directory) {
@@ -110,7 +117,7 @@ function walk(directory) {
     const relativePath = path.relative(root, absolutePath);
     if (relativePath === "components/avatar/StudentAvatar.tsx") continue;
     if (/<StudentAvatar\b/.test(fs.readFileSync(absolutePath, "utf8")) && !allowedDirectRenderers.has(relativePath)) {
-      findings.push(`${relativePath}: direct StudentAvatar rendering is limited to canonical, wardrobe and marketplace preview components`);
+      findings.push(`${relativePath}: direct StudentAvatar rendering is limited to canonical, wardrobe, marketplace preview and friend components`);
     }
   }
 }

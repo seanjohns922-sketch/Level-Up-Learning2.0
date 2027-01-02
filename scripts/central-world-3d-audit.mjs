@@ -80,12 +80,14 @@ check(!world.includes("CENTRAL_WORLD_CUSTOMISATION_PLOTS") && !world.includes("O
 // Since the one-builder change (04140913) a Marketplace item opens the walk-and-place builder holding that item.
 check(
   world.includes('searchParams.get("build")')
-    && /ownedKeys\.has\(requestedBuildItemKey\)\) \{[\s\S]*?setSelectedInventoryItemKey\(requestedBuildItemKey\);[\s\S]*?setWalkBuild\(true\);/.test(world),
+    // Ownership is checked by marketplaceDestination (null unless owned); a placeable item opens walk-build holding it.
+    && /marketplaceDestination\(requestedItem, ownedKeys\)[\s\S]*?requestedUse\?\.kind === "place"\) \{[\s\S]*?setSelectedInventoryItemKey\(requestedBuildItemKey\);[\s\S]*?setWalkBuild\(true\);/.test(world)
+    && read("lib/world3d/marketplace-destination.ts").includes("if (!owned.has(key)) return null;"),
   "Marketplace rewards must open the hub placement flow",
 );
 check(world.includes("<WalkBuildBar") && world.includes("planning={editorOpen}") && world.includes("walkFromPlanner") && world.includes("planFromWalk") && world.includes("RotateCw"), "Building must use one bar on foot and from above, with turning and a switch between the two views");
 check(world.includes("nearestFit") && world.includes("placeOrSlide") && world.includes("walkFitReach"), "Held items must sit on the nearest spot that fits, and Place must slide to a close spot that fits");
-check(marketplace.includes("Place in world") && marketplace.includes("build=${encodeURIComponent(selected.item_key)}"), "Owned world rewards must launch Build Mode");
+check(marketplace.includes("Place in world") && marketplace.includes('query.set("build", selected.item_key);') && marketplace.includes("router.push(`/world?${query}`);"), "Owned world rewards must launch Build Mode");
 check(environment.includes("SizedWorldModel") && environment.includes("getItemPresentation"), "Purchased items must render at a true per-item footprint scale (the AFL oval towers over a cubby)");
 check(environment.includes("BuildModeGrid") && environment.includes("PlacedWorldObject"), "Grid placement preview or placed world objects are missing");
 check(world.includes("BuildModeCamera") && world.includes("BuildModeSurface") && world.includes("onCell: selectBuildCell"), "Focused build camera or tap-to-place surface is missing");

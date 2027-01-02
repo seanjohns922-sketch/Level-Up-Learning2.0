@@ -11,7 +11,7 @@ export type CarStyle = (typeof CAR_STYLES)[number];
 
 /** World metres per second: on roads (and race tarmac), and on grass. */
 export const CAR_SPECS: Record<CarStyle, { name: string; description: string; price: number; accent: string; handling: Handling }> = {
-  hatch: { name: "City Hatch", description: "A bright, zippy little hatchback. Your first car.", price: 300, accent: "#ff5e57", handling: { top: 15, offRoad: 7, reverse: 5 } },
+  hatch: { name: "City Hatch", description: "A bright, zippy little hatchback. Your first car.", price: 0, accent: "#ff5e57", handling: { top: 15, offRoad: 7, reverse: 5 } },
   ute: { name: "Aussie Ute", description: "A ute with a roo bar up front and a surfboard in the tray. Handles a bit of grass.", price: 500, accent: "#f5f5f0", handling: { top: 15, offRoad: 9, reverse: 5 } },
   four_wd: { name: "Adventure 4WD", description: "Big chunky tyres and a kayak on the roof. Drives almost as fast on grass as on roads.", price: 700, accent: "#3f6b4a", handling: { top: 14, offRoad: 12.5, reverse: 5 } },
   sports: { name: "Volt GT", description: "A low electric sports car with neon underglow. The fastest on roads, but it hates grass.", price: 1000, accent: "#7a46e0", handling: { top: 20, offRoad: 4.5, reverse: 5 } },
@@ -39,7 +39,8 @@ export const CAR_SHOP_ITEMS: EconomyItem[] = CAR_STYLES.map((style, index) => ({
   icon: "car",
   accent: CAR_SPECS[style].accent,
   sort_order: 40 + index,
-  metadata: { marketplaceCategory: "cars", carStyle: style, marketplace_visual: { type: "asset", src: `/marketplace/world-renders/car_${style}.webp`, alt: `${CAR_SPECS[style].name}: the actual car`, previewMode: "world" } },
+  // A price of 0 is a free basic every child has (20261230100000_free_basics.sql).
+  metadata: { marketplaceCategory: "cars", carStyle: style, ...(CAR_SPECS[style].price === 0 ? { freeForEveryone: true } : {}), marketplace_visual: { type: "asset", src: `/marketplace/world-renders/car_${style}.webp`, alt: `${CAR_SPECS[style].name}: the actual car`, previewMode: "world" } },
 }));
 export const CAR_ITEM_KEYS = new Set(CAR_SHOP_ITEMS.map((item) => item.item_key));
 

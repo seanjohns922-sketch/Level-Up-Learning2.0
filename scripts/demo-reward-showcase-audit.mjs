@@ -4,7 +4,9 @@ const read = (path) => fs.readFileSync(path, "utf8");
 const economy = read("lib/economy.ts");
 const gems = read("lib/gems.ts");
 const vault = read("app/gem-vault/page.tsx");
-const home = read("app/home-base/page.tsx");
+// The classic 2D home (app/home-base) was retired on 23 Nov; /home-base now redirects to the treehouse.
+const home = read("components/world3d/treehouse/TreehouseInterior.tsx");
+const nextConfig = read("next.config.ts");
 const legends = read("components/home/HallOfLegendsWidget.tsx");
 const legendsHall = read("app/legends/page.tsx");
 const demoMode = read("lib/demo-mode.ts");
@@ -18,13 +20,14 @@ const checks = [
   ["Demo gem progress is complete", gems.includes("Number(definition.target ?? 1)")],
   ["Demo gem selection stays local", gems.includes("DEMO_FAVOURITE_GEM_STORAGE_KEY")],
   ["Gem Vault uses the demo-aware vault reader", vault.includes("fetchGemVault(studentId)")],
-  ["My Home loads the demo gem showcase", home.includes("? fetchGemVault(sid)")],
+  ["My Home (the treehouse) loads the demo gem showcase", home.includes('preview || !studentId ? fetchGemVault(studentId ?? "demo-preview")') && nextConfig.includes('"/home-base": "/world/treehouse"')],
   ["My Home unlocks every implemented legend in demo", legends.includes("new Set(getAllLegends().map((legend) => legend.id))")],
   ["Pattern Peaks and Statistica realm cards are live", legendsHall.includes('id: "pattern-peaks"') && legendsHall.includes('id: "statistica"') && (legendsHall.match(/status: "open"/g) ?? []).length >= 5],
   ["Legends page honours teacher preview through the student-scoped shared hook", legendsHall.includes("const demoPreview = useDemoPreviewMode()") && demoMode.includes('get("teacher_preview") === "1"') && demoMode.includes("!activeStudent || activeStudent === DEMO_PREVIEW_SCOPE")],
   ["Opening a collection preserves teacher preview context", legendsHall.includes('`${realm.route}?teacher_preview=1`')],
   ["Demo opens every live Legends collection card", legendsHall.includes("demoPreview && realm.route") && legendsHall.includes('status: "open" as const')],
-  ["Demo Hall total counts implemented legend cards", legendsHall.includes("const totalLegends = getAllLegends().length;")],
+  // Chronorok's 7 cards (4 Dec) sit outside getAllLegends, so the Hall adds them to the total.
+  ["Demo Hall total counts implemented legend cards", legendsHall.includes("const totalLegends = getAllLegends().length + 7;") && (legendsHall.match(/totalLegends: 7,/g) ?? []).length >= 1],
 ];
 
 console.log("\nDemo Reward Showcase Audit");

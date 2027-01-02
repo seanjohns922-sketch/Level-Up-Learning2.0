@@ -10,7 +10,7 @@ export type BoatStyle = (typeof BOAT_STYLES)[number];
 
 /** Metres per second on the water (boats have no "off-road": `offRoad` matches `top`). */
 export const BOAT_SPECS: Record<BoatStyle, { name: string; description: string; price: number; accent: string; handling: Handling }> = {
-  kayak: { name: "Kayak", description: "Paddle anywhere there's water. Your first boat.", price: 300, accent: "#ffcf1a", handling: { top: 5, offRoad: 5, reverse: 2 } },
+  kayak: { name: "Kayak", description: "Paddle anywhere there's water. Your first boat.", price: 0, accent: "#ffcf1a", handling: { top: 5, offRoad: 5, reverse: 2 } },
   tinny: { name: "Aussie Tinny", description: "A little aluminium boat with an outboard motor. Putt-putt round the lake.", price: 500, accent: "#b8c2cc", handling: { top: 8, offRoad: 8, reverse: 3 } },
   swan: { name: "Swan Pedal Boat", description: "Pedal a giant swan round the water. Slow, and very fancy.", price: 700, accent: "#f6f6f2", handling: { top: 4.5, offRoad: 4.5, reverse: 2 } },
   speedboat: { name: "Speedboat", description: "The fastest thing on the water, with a big white wake.", price: 1000, accent: "#e5302a", handling: { top: 14, offRoad: 14, reverse: 4 } },
@@ -33,7 +33,8 @@ export const BOAT_SHOP_ITEMS: EconomyItem[] = BOAT_STYLES.map((style, index) => 
   icon: "sailboat",
   accent: BOAT_SPECS[style].accent,
   sort_order: 50 + index,
-  metadata: { marketplaceCategory: "water", boatStyle: style, marketplace_visual: { type: "asset", src: `/marketplace/world-renders/boat_${style}.webp`, alt: `${BOAT_SPECS[style].name}: the actual boat`, previewMode: "world" } },
+  // A price of 0 is a free basic every child has (20261230100000_free_basics.sql).
+  metadata: { marketplaceCategory: "water", boatStyle: style, ...(BOAT_SPECS[style].price === 0 ? { freeForEveryone: true } : {}), marketplace_visual: { type: "asset", src: `/marketplace/world-renders/boat_${style}.webp`, alt: `${BOAT_SPECS[style].name}: the actual boat`, previewMode: "world" } },
 }));
 export const BOAT_ITEM_KEYS = new Set(BOAT_SHOP_ITEMS.map((item) => item.item_key));
 

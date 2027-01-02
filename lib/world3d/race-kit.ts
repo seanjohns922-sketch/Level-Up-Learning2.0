@@ -9,7 +9,8 @@ export const RACE_KIT = defineBuildKit({
   tab: "Race",
   description: "Paint your own race track anywhere, any shape, then race it! Upgrades add kerbs, tyre walls, jumps, boost pads, bridges and neon.",
   levels: ["Tarmac Starter", "Race Day Pack", "Stunt Pack", "Neon Night Pack"],
-  prices: [500, 450, 900, 1800],
+  // Level 1 is a free basic (20261230100000_free_basics.sql); upgrades cost XP.
+  prices: [0, 450, 900, 1800],
   accent: "#3fd0ff",
   icon: "flag",
   sortOrder: 3,

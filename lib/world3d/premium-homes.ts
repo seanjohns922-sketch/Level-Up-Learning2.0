@@ -59,19 +59,19 @@ const SET_PIECE = { marketplaceCategory: "pools_play", upgradePrefix: "central_w
 const DEFENCE = { marketplaceCategory: "defence", upgradePrefix: "central_world_defence_upgrade_", metres: true } as const;
 const EVERYDAY = { marketplaceCategory: "buildings", upgradePrefix: "central_world_everyday_upgrade_", metres: true, free: true } as const;
 const CITY = { marketplaceCategory: "city_life", upgradePrefix: "central_world_city_upgrade_", metres: true } as const;
-const CITY_SMALL_PRICES = [200, 200, 400, 800] as const;
-const CITY_BIG_PRICES = [350, 350, 700, 1400] as const;
-const CITY_SHOP_PRICES = [400, 400, 800, 1600] as const;
-const CITY_CIVIC_PRICES = [500, 500, 1000, 2000] as const;
+const CITY_SMALL_PRICES = [200, 250, 400, 800] as const;
+const CITY_BIG_PRICES = [350, 400, 700, 1400] as const;
+const CITY_SHOP_PRICES = [400, 450, 800, 1600] as const;
+const CITY_CIVIC_PRICES = [500, 550, 1000, 2000] as const;
 const STREET = { marketplaceCategory: "buildings", upgradePrefix: "central_world_street_upgrade_", metres: true, free: true } as const;
 const STREET_PRICES = [0, 100, 200, 400] as const;
 const MAIN = { marketplaceCategory: "main_street", upgradePrefix: "central_world_main_upgrade_", metres: true } as const;
-const MAIN_SHOP_PRICES = [400, 400, 800, 1600] as const;
-const MAIN_CIVIC_PRICES = [500, 500, 1000, 2000] as const;
+const MAIN_SHOP_PRICES = [400, 450, 800, 1600] as const;
+const MAIN_CIVIC_PRICES = [500, 550, 1000, 2000] as const;
 const SPORT = { marketplaceCategory: "sports", upgradePrefix: "central_world_sports_upgrade_", metres: true } as const;
-const SPORT_PRICES = [400, 400, 800, 1600] as const;
+const SPORT_PRICES = [400, 450, 800, 1600] as const;
 const PLAY_PLACE = { marketplaceCategory: "play_places", upgradePrefix: "central_world_play_upgrade_", metres: true } as const;
-const PLAY_PLACE_PRICES = [1000, 800, 1600, 3200] as const;
+const PLAY_PLACE_PRICES = [1000, 1050, 1600, 3200] as const;
 const WATER = { marketplaceCategory: "water", upgradePrefix: "central_world_water_upgrade_", metres: true } as const;
 
 export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
@@ -79,7 +79,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Cottage",
     description: "A storybook home with shingle roofs, shutters, flower boxes and a smoking chimney.",
     levels: ["Cosy Hut", "Cottage", "Family House", "Grand Villa"],
-    prices: [300, 300, 600, 1200],
+    prices: [300, 350, 600, 1200],
     gridSize: "10x6",
     accent: "#ff5e57",
     icon: "house",
@@ -90,7 +90,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Modern Home",
     description: "Flat roofs, big glass walls, timber battens, solar panels and, later, a pool.",
     levels: ["Tiny Cabin", "Modern Home", "Two-Storey with Pool", "Glass Mansion"],
-    prices: [500, 400, 800, 1600],
+    prices: [500, 550, 800, 1600],
     gridSize: "6x6",
     accent: "#3a3f4a",
     icon: "house",
@@ -101,7 +101,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Treehouse Home",
     description: "Ladders, slides and rope bridges, growing into a glowing giant tree.",
     levels: ["Platform Hut", "Treehouse with Slide", "Two Levels and a Bridge", "Glowing Giant Tree"],
-    prices: [600, 450, 900, 1800],
+    prices: [600, 650, 900, 1800],
     gridSize: "9x8",
     accent: "#48c25a",
     icon: "trees",
@@ -112,7 +112,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Apartment Block",
     description: "Grows taller with every upgrade, from a brick walk-up to a sky tower with a rooftop pool.",
     levels: ["3-Storey Walk-up", "5 Storeys with Balconies", "8 Storeys with Rooftop Garden", "Sky Tower with Rooftop Pool"],
-    prices: [800, 600, 1200, 2400],
+    prices: [800, 850, 1200, 2400],
     gridSize: "6x5",
     accent: "#7fa8c9",
     icon: "building-2",
@@ -123,7 +123,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Fair Ride",
     description: "A whole fairground that grows with you: carousel, swing ride, then a towering Ferris wheel that glows at night.",
     levels: ["Grand Carousel", "Carousel and Swing Ride", "Ferris Wheel Fair", "Giant Neon Fair"],
-    prices: [900, 700, 1400, 2800],
+    prices: [900, 950, 1400, 2800],
     gridSize: "25x16",
     accent: "#ff4fd8",
     icon: "ferris-wheel",
@@ -134,7 +134,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Trampoline",
     description: "Jump on and bounce! Every upgrade bounces you higher, up to a glowing trampoline park.",
     levels: ["Mini Trampoline", "Big Trampoline", "Trampoline and Foam Pit", "Trampoline Park"],
-    prices: [250, 250, 500, 1000],
+    prices: [250, 300, 500, 1000],
     gridSize: "7x7",
     accent: "#3fd0ff",
     icon: "party-popper",
@@ -145,7 +145,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Basketball Court",
     description: "Shoot hoops! Walk on, tap Shoot and score. Grows from a driveway hoop to a neon arena with a scoreboard.",
     levels: ["Driveway Hoop", "Half Court", "Floodlit Full Court", "Neon Arena"],
-    prices: [300, 300, 600, 1200],
+    prices: [300, 350, 600, 1200],
     gridSize: "12x12",
     accent: "#ff7a1a",
     icon: "dribbble",
@@ -203,7 +203,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Trip Wire Alarm",
     description: "Ankle-height laser wires. Step over one and the alarm goes off!",
     levels: ["One Wire", "Wires and Siren", "Laser Cross", "Laser Box"],
-    prices: [250, 250, 500, 1000],
+    prices: [250, 300, 500, 1000],
     gridSize: "4x4",
     accent: "#ff3b4e",
     icon: "siren",
@@ -216,7 +216,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Security Drone Pad",
     description: "A landing pad with security drones that fly over and escort you.",
     levels: ["One Drone", "Drone Patrol", "Drone Squad", "Spotlight Squad"],
-    prices: [500, 450, 900, 1800],
+    prices: [500, 550, 900, 1800],
     gridSize: "3x3",
     accent: "#3fe6ff",
     icon: "plane",
@@ -229,7 +229,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Robo Guard Dog",
     description: "Robot guard dogs that patrol round their kennel. Walk up and they bark, then wag!",
     levels: ["Robo Pup", "Guard Pair", "Scanner Dogs", "Hover Hounds"],
-    prices: [400, 400, 800, 1600],
+    prices: [400, 450, 800, 1600],
     gridSize: "4x4",
     accent: "#3fe6ff",
     icon: "dog",
@@ -242,7 +242,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Patrol Drone",
     description: "A drone that flies a big figure-eight patrol and swings its searchlight onto you.",
     levels: ["Patrol Drone", "Searchlight Drone", "Scanner Pair", "Jet Drones"],
-    prices: [450, 400, 800, 1600],
+    prices: [450, 500, 800, 1600],
     gridSize: "3x3",
     accent: "#3fe6ff",
     icon: "plane",
@@ -255,7 +255,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Sentry Bot",
     description: "A friendly security robot that rolls up and down its patch and waves hello.",
     levels: ["Sentry Bot", "Siren Bot", "Hover Guard", "Shield Guard"],
-    prices: [350, 350, 700, 1400],
+    prices: [350, 400, 700, 1400],
     gridSize: "3x3",
     accent: "#3fe6ff",
     icon: "bot",
@@ -267,7 +267,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Tower Shield",
     description: "A giant energy shield over the whole Tower. Every upgrade makes it more amazing.",
     levels: ["Energy Shield", "Hex Shield", "Orbit Shield", "Legendary Shield"],
-    prices: [800, 600, 1200, 2400],
+    prices: [800, 850, 1200, 2400],
     gridSize: "1x1",
     accent: "#ff4fd8",
     icon: "shield",
@@ -369,7 +369,8 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Park BBQ",
     description: "An Aussie park barbie that sizzles, up to a pavilion with festoon lights.",
     levels: ["Brick BBQ", "BBQ & Table", "BBQ Shelter", "BBQ Pavilion"],
-    prices: CITY_SMALL_PRICES,
+    // Level 1 is a free basic every child has (20261230100000_free_basics.sql).
+    prices: [0, 200, 400, 800],
     gridSize: "3x3",
     accent: "#b5553c",
     icon: "flame",
@@ -393,7 +394,8 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Outdoor Setting",
     description: "Deck chairs up to an outdoor kitchen with a glowing pizza oven.",
     levels: ["Deck Chairs", "Table & Umbrella", "Pergola", "Outdoor Kitchen"],
-    prices: CITY_SMALL_PRICES,
+    // Level 1 is a free basic every child has (20261230100000_free_basics.sql).
+    prices: [0, 200, 400, 800],
     gridSize: "3x3",
     accent: "#c98a52",
     icon: "sofa",
@@ -746,7 +748,8 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Footy Goals",
     description: "Kick a goal for six or a behind for one! Backyard posts that grow into a floodlit oval end.",
     levels: ["Backyard Posts", "Goal Square", "Club Ground", "Floodlit Oval End"],
-    prices: SPORT_PRICES,
+    // Level 1 is a free basic every child has (20261230100000_free_basics.sql).
+    prices: [0, 400, 800, 1600],
     gridSize: "10x8",
     accent: "#c0392b",
     icon: "goal",
@@ -771,7 +774,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Swimming Lake",
     description: "Dive in and swim! A swimming hole that grows into a lagoon with a waterslide.",
     levels: ["Swimming Hole", "Beach Lake", "Patrolled Lake", "Lagoon"],
-    prices: [600, 600, 1200, 2400],
+    prices: [600, 650, 1200, 2400],
     gridSize: "10x7",
     accent: "#2fa8d6",
     icon: "waves",
@@ -845,7 +848,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     name: "Bowling",
     description: "Knock the pins down! Backyard skittles that grow into a glowing cosmic bowl.",
     levels: ["Backyard Skittles", "Bowling Lanes", "Tenpin Centre", "Cosmic Bowl"],
-    prices: [500, 400, 800, 1600],
+    prices: [500, 550, 800, 1600],
     gridSize: "8x5",
     accent: "#9a63ff",
     icon: "ball",
@@ -913,6 +916,7 @@ export const PREMIUM_HOME_SHOP_ITEMS: EconomyItem[] = PREMIUM_HOME_STYLES.filter
         ? { premiumFixed: true }
         : { slot: "world_plot_1", worldPlotId: "customisation-plot-1", worldAssetKey: assetKey, worldArea: spec.marketplaceCategory, worldCollection: "country", gridSize: spec.gridSize, tier: 1 }),
       marketplaceCategory: spec.marketplaceCategory, premiumHome: style,
+      ...(spec.prices[0] === 0 ? { freeForEveryone: true } : {}),
       marketplace_visual: { type: "asset", src: `/marketplace/world-renders/${assetKey}.webp`, alt: `${spec.name}: the actual world model`, previewMode: "world" },
     },
   };

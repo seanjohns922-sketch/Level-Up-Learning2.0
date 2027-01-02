@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 // City Life: eight everyday places on the premium upgrade system, unlocked with XP in the
 // Marketplace's City Life category and upgraded in the world. The rows must match the migration.
@@ -15,8 +16,9 @@ assert.deepEqual([...CITY_LIFE_STYLES], ["playground", "cricket_nets", "park_bbq
 for (const style of CITY_LIFE_STYLES) {
   const spec = PREMIUM_HOME_SPECS[style];
   assert.equal(spec.levels.length, 4, `${style} level names`);
-  assert.ok(spec.prices.every((price) => Number.isInteger(price) && price > 0), `${style} prices are positive XP`);
-  assert.ok(spec.prices[1] <= spec.prices[2] && spec.prices[2] <= spec.prices[3], `${style} upgrades get dearer`);
+  assert.ok(spec.prices.slice(1).every((price) => Number.isInteger(price) && price > 0), `${style} upgrades cost XP`);
+  // Level 1 is XP, or 0 for a free basic (20261230100000_free_basics.sql); every level costs more than the one before.
+  assert.ok(risesEveryLevel(spec.prices), `${style} upgrades get dearer`);
   assert.equal(spec.marketplaceCategory, "city_life");
   assert.ok(spec.metres && !spec.free && !spec.fixed, `${style} is a placed XP unlock modelled in metres`);
   assert.ok(spec.assetKey === `city_${style}`, `${style} world key`);
@@ -41,7 +43,7 @@ for (const style of ["park_bbq", "cubby_house", "outdoor_setting", "vending_kios
 for (const style of ["playground", "cricket_nets", "bus_stop", "food_truck"]) assert.equal(sized(style), "big", `${style} is big`);
 
 const migration = read("supabase/migrations/20261124090000_city_life.sql");
-for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, rows.length, "the migration has exactly these rows");
 assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+(or\s+replace\s+)?function|update\s+public|delete\s+from/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 

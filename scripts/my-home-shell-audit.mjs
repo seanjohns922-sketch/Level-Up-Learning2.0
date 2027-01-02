@@ -7,7 +7,13 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(repoRoot, file), "utf8");
 
-const home = read("app/home-base/page.tsx");
+// The classic 2D My Home (app/home-base) was retired on 23 Nov 2026: /home-base now redirects to the 3D
+// treehouse, and Continue Learning lives in the world HUD. These checks follow today's equivalents.
+const home = read("components/world3d/treehouse/TreehouseInterior.tsx");
+const hud = read("components/world3d/WorldHUD.tsx");
+const journey = read("lib/world3d/world-journey.ts");
+const marketplace = read("app/marketplace/page.tsx");
+const nextConfig = read("next.config.ts");
 const header = read("components/economy/EconomyHeader.tsx");
 const continueLearning = read("lib/continue-learning.ts");
 const tracker = read("components/student/ActiveLearningTracker.tsx");
@@ -22,14 +28,13 @@ const results = [];
 const check = (label, ok) => results.push({ label, ok });
 
 check(
-  "My Home exposes the current room-first rewards shell",
-  ["Continue Learning", "Explorer Rank", "Current room", "Gem Vault", "Hall of Legends", "Change room"]
-    .every((label) => home.includes(label)),
+  "My Home is the treehouse: main room, Gem Cave and Hall of Legends, and the old address lands there",
+  ['name: "Main room"', 'name: "Gem Cave"', 'name: "Hall of Legends"', '"Open Gem Vault"'].every((label) => home.includes(label)) &&
+    nextConfig.includes('"/home-base": "/world/treehouse"'),
 );
 check(
   "Continue Learning uses the shared destination resolver",
-  home.includes("router.push(await resolveContinueLearningRoute())") &&
-    !home.includes('onClick={() => router.push("/realms")} className="rounded-md bg-slate-900'),
+  journey.includes("const route = await resolveContinueLearningRoute();") && hud.includes("resolveWorldJourney"),
 );
 check(
   "Continue Learning validates saved lesson and pre-test resume state",
@@ -64,22 +69,27 @@ check(
     rankConfig.includes("minimumLevel: 25") &&
     rankConfig.includes("minimumLevel: 10") &&
     economy.includes("getExplorerRankTitle(level)") &&
-    home.includes("state?.wallet.xp_earned"),
+    marketplace.includes("rankLevel={getExplorerRank(state?.wallet.xp_earned ?? 0).level}"),
 );
 check(
-  "My Home guards against late economy responses from another student",
-  home.includes("cancelled || getActiveStudentIdentity().studentId !== requestedStudentId"),
+  "My Home ignores economy and gem responses that arrive after it closes",
+  home.includes("load.then((next) => { if (!cancelled) setEconomy(next); })") &&
+    home.includes("vault.then((v) => { if (!cancelled && v) setGemsOwned(v.owned.length); })") &&
+    home.includes("return () => { cancelled = true; };"),
 );
 check(
   "Global rewards header includes My Home, XP, rank, and student profile",
-  header.includes('label: "My Home"') &&
+  header.includes('label: preview ? "My World" : "My Home"') && header.includes('"/world/treehouse"') &&
     header.includes("Rank {rankLevel}") &&
     header.includes("toLocaleString()} XP") &&
     header.includes('aria-label="Open student profile"'),
 );
 check(
   "Avatar motion respects reduced-motion preferences",
-  avatar.includes("prefers-reduced-motion: reduce") && avatar.includes("animation: none !important"),
+  // The avatar is a still 3D portrait now (its float keyframes went with the SVG avatar on a72b42025); its only
+  // motion is the celebrate pop, which is skipped under reduced motion.
+  /if \(window\.matchMedia\?\.\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;\s*wrapRef\.current\.animate\(/.test(avatar) &&
+    !avatar.includes("@keyframes"),
 );
 
 const failures = results.filter((result) => !result.ok);

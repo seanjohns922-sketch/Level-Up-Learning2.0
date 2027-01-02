@@ -362,8 +362,8 @@ export async function equipEconomyItem(
   return wallets.confirmed(studentId, checkedEconomy(data));
 }
 
-export async function unequipEconomySlot(studentId: string, slot: string) {
-  if (isDemoPreviewMode()) {
+export async function unequipEconomySlot(studentId: string, slot: string, forceDemo = false) {
+  if (forceDemo || isDemoPreviewMode()) {
     const equipped = readDemoJson<Record<string, string>>(DEMO_EQUIPPED_STORAGE_KEY, {});
     delete equipped[slot];
     writeDemoJson(DEMO_EQUIPPED_STORAGE_KEY, equipped);

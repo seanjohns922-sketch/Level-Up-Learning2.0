@@ -54,7 +54,6 @@ export function normaliseFriendCode(typed: string) {
 /** Visiting a friend's world keeps its copy apart from your own (never saved over yours). */
 export const VISIT_SCOPE_PREFIX = "visit:";
 export const visitScope = (friendId: string) => `${VISIT_SCOPE_PREFIX}${friendId}`;
-export const visitedFriendId = (scope: string) => (scope.startsWith(VISIT_SCOPE_PREFIX) ? scope.slice(VISIT_SCOPE_PREFIX.length) : null);
 
 /** Demo mode has no real students, so it gets pretend friends (clearly named) to show visiting and battles. */
 const demoOutfit = (base: AvatarOutfit): FriendOutfit => ({ base, layers: {} });

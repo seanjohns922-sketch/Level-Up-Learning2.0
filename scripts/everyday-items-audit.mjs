@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { insertedPrice, risesEveryLevel } from "./test-support/catalogue-reprices.mjs";
 
 // Everyday items: lamp post, bench, fence, mailbox and campfire, free at Level 1 and upgraded with XP.
 // They keep their original world keys, so items already placed upgrade in place.
@@ -13,7 +14,7 @@ assert.deepEqual([...EVERYDAY_STYLES], ["lamp_post", "bench", "fence", "mailbox"
 for (const style of EVERYDAY_STYLES) {
   const spec = PREMIUM_HOME_SPECS[style];
   assert.equal(spec.assetKey, style, `${style} keeps its original world key`);
-  assert.ok(spec.free && spec.metres && spec.prices[0] === 0 && spec.prices.slice(1).every((price) => price > 0), `${style}: free Level 1, XP upgrades`);
+  assert.ok(spec.free && spec.metres && spec.prices[0] === 0 && spec.prices.slice(1).every((price) => price > 0) && risesEveryLevel(spec.prices), `${style}: free Level 1, XP upgrades`);
   assert.equal(premiumHomeStyle(style), style);
   assert.ok(CENTRAL_WORLD_STARTER_SCENERY.some((item) => item.metadata.worldAssetKey === style && item.metadata.worldSceneryGroup === "furniture_fun"), `${style} is in the Décor tab`);
   assert.equal(WORLD_ITEM_PRESENTATION[style].sizing, "fixed", `${style} is sized by its own model`);
@@ -22,7 +23,7 @@ for (const style of EVERYDAY_STYLES) {
 const rows = [...PREMIUM_HOME_SHOP_ITEMS, ...PREMIUM_HOME_UPGRADE_ITEMS].filter((row) => EVERYDAY_STYLES.includes(row.metadata.premiumHome));
 assert.equal(rows.length, 15, "upgrades only: 5 items x 3");
 const migration = read("supabase/migrations/20261121180000_everyday_items.sql");
-for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.ok(migration.includes("on conflict (item_key) do nothing"));
 
 // The old procedural lamp, bench, fence and mailbox are gone; the fence still joins up.

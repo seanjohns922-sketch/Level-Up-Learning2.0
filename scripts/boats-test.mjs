@@ -6,6 +6,7 @@ import { BOAT_SHOP_ITEMS, BOAT_SPECS, BOAT_STYLES, boatItemKey, boatToRide, boat
 import { buildWaterAreas, SWIM_SURFACE_Y } from "../lib/world3d/swimming.ts";
 import { centralWorldCategory, isPlaceableWorldItem, MARKETPLACE_CATEGORIES } from "../lib/marketplace-categories.ts";
 import { CENTRAL_WORLD_SHOP_ROWS } from "../lib/world3d/central-world-customisation-catalog.ts";
+import { insertedPrice } from "./test-support/catalogue-reprices.mjs";
 
 // Choosing a boat.
 const owned = new Set([boatItemKey("tinny"), boatItemKey("speedboat")]);
@@ -40,7 +41,7 @@ for (const row of BOAT_SHOP_ITEMS) {
   assert.ok(CENTRAL_WORLD_SHOP_ROWS.some((r) => r.item_key === row.item_key), `${row.name} is sold in the hub`);
 }
 const migration = readFileSync(new URL("../supabase/migrations/20261125190000_boats.sql", import.meta.url), "utf8");
-for (const row of BOAT_SHOP_ITEMS) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of BOAT_SHOP_ITEMS) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, BOAT_SHOP_ITEMS.length);
 assert.ok(!/delete\s+from|update\s+public|create\s+(or\s+replace\s+)?function/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 

@@ -9,7 +9,8 @@ export const SKATE_KIT = defineBuildKit({
   tab: "Skate",
   description: "Build your own skate park anywhere: ramps, rails, a bowl and more. Then ride it! Upgrades unlock bigger pieces and neon.",
   levels: ["Street Starter", "Mini Ramp Pack", "Half-Pipe and Bowl Pack", "Neon Vert Pack"],
-  prices: [400, 400, 800, 1600],
+  // Level 1 is a free basic (20261230100000_free_basics.sql); upgrades cost XP.
+  prices: [0, 400, 800, 1600],
   accent: "#ff4fd8",
   icon: "skateboard",
   sortOrder: 4,

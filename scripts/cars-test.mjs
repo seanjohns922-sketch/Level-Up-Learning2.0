@@ -10,6 +10,7 @@ import { newKart, stepKart } from "../lib/world3d/race-driving.ts";
 import { CENTRAL_WORLD_STARTER_SCENERY } from "../lib/world3d/central-world-editor-catalog.ts";
 import { CENTRAL_WORLD_SHOP_ROWS } from "../lib/world3d/central-world-customisation-catalog.ts";
 import { centralWorldCategory, isPlaceableWorldItem, MARKETPLACE_CATEGORIES, ownedWorldUse } from "../lib/marketplace-categories.ts";
+import { insertedPrice } from "./test-support/catalogue-reprices.mjs";
 
 const tile = (gridX, gridZ, tileType = "road") => ({ gridX, gridZ, tileType });
 const CELL = 2;
@@ -87,7 +88,7 @@ for (const row of CAR_SHOP_ITEMS) {
 }
 assert.deepEqual([...CAR_ITEM_KEYS], CAR_STYLES.map(carItemKey));
 const migration = readFileSync(new URL("../supabase/migrations/20261124120000_roads_and_cars.sql", import.meta.url), "utf8");
-for (const row of CAR_SHOP_ITEMS) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+for (const row of CAR_SHOP_ITEMS) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${insertedPrice(row)}, `)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, 4);
 assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+(or\s+replace\s+)?function|update\s+public|delete\s+from/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 

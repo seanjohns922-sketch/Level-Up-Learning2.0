@@ -20,11 +20,12 @@ const CentralWorld = dynamic(() => import("@/components/world3d/CentralWorld"), 
 export default function CentralWorld3DEntry({ teacherPreview = false }: { teacherPreview?: boolean }) {
   const router = useRouter();
   const storedPreview = useDemoPreviewMode();
-  const preview = teacherPreview || storedPreview;
-  const [access] = useState(() => {
+  const [{ access, signedIn }] = useState(() => {
     const profile = getActiveStudentProfile();
-    return resolveRealm3DAccess({ realmId: "number", classId: profile?.classId, studentId: profile?.studentId });
+    return { access: resolveRealm3DAccess({ realmId: "number", classId: profile?.classId, studentId: profile?.studentId }), signedIn: Boolean(profile?.studentId) };
   });
+  // ?teacher_preview=1 never skips a signed-in student's restore (useDemoPreviewMode allows the demo scope).
+  const preview = storedPreview || (teacherPreview && !signedIn);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(preview || !access.canExplore3D ? "ready" : "loading");
 
   useEffect(() => {
