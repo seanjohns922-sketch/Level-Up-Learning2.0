@@ -325,6 +325,14 @@ body {
   -webkit-tap-highlight-color: rgba(91, 33, 182, 0.16);
 }
 
+/* A locked weekly quiz card outlines the choice the child tapped (QuizAnswerLock). Plain ink, never
+   right/wrong colours: the quiz does not say whether it was right. */
+[data-quiz-answer-locked] [data-quiz-picked="true"] {
+  outline: 4px solid #1e1b4b;
+  outline-offset: 3px;
+  opacity: 1;
+}
+
 .measurelands-shell > :not([hidden]) ~ :not([hidden]) {
   margin-top: var(--measurelands-shell-gap) !important;
 }

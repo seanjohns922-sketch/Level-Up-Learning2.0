@@ -267,6 +267,42 @@ try {
     assert.ok(locked(), 'angle order: the card locks once the order is recorded');
     passed++;
   }
+  // 4c. The tapped choice stays outlined on a locked card, so after Back and Next the child sees which answer
+  //     they gave (LATER-063..066). A card that redraws its buttons as it records still gets the outline;
+  //     a speaker and a Check button never do.
+  {
+    const {default: QuizAnswerLock} = h.load('components/quiz/QuizAnswerLock.tsx');
+    async function choiceCard({redraw = false, check = false} = {}) {
+      function Holder() {
+        const [answer, setAnswer] = React.useState(null);
+        const choices = ['10', '7', '5'].map((label) => React.createElement('button', {
+          key: redraw && answer ? `${label}-after` : label, type: 'button', onClick: () => !check && setAnswer(label),
+        }, label));
+        const submit = React.createElement('button', {key: 'check', type: 'button', onClick: () => setAnswer('typed')}, 'Check answer');
+        return React.createElement(QuizAnswerLock, {locked: answer !== null}, React.createElement('div', null, ...choices, check ? submit : null));
+      }
+      await h.render(Holder, {});
+    }
+    const picked = () => [...root().querySelectorAll('[data-quiz-picked="true"]')].map((b) => b.textContent);
+    const button = (text) => [...root().querySelectorAll('button')].find((b) => b.textContent === text);
+    await choiceCard();
+    assert.deepEqual(picked(), [], 'chosen mark: nothing is outlined before an answer');
+    await h.click(button('7'));
+    assert.ok(locked(), 'chosen mark: the card locks on the tap');
+    assert.deepEqual(picked(), ['7'], 'chosen mark: the tapped choice is outlined');
+    await choiceCard({redraw: true});
+    await h.click(button('5'));
+    assert.deepEqual(picked(), ['5'], 'chosen mark: a choice drawn afresh as the answer is recorded is still outlined');
+    await choiceCard({check: true});
+    await h.click(button('10'));
+    await h.click(button('Check answer'));
+    assert.deepEqual(picked(), [], 'chosen mark: Check answer is not an answer choice');
+    const css = fs.readFileSync('app/globals.css', 'utf8');
+    const rule = css.match(/\[data-quiz-answer-locked\] \[data-quiz-picked="true"\] \{([^}]*)\}/)?.[1] ?? '';
+    assert.match(rule, /outline: 4px solid #1e1b4b/, 'chosen mark: the outline is plain ink');
+    assert.doesNotMatch(rule, /green|red|#(?:16a34a|dc2626|22c55e|ef4444)/i, 'chosen mark: never right or wrong colours');
+    passed++;
+  }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.
   {
     const marks = [];
