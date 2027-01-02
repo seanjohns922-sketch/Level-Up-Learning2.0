@@ -214,6 +214,22 @@ try {
     assert.equal(state.results.q1.response, 'book, pencil, apple', 'mass order: the review lists the whole order');
     assert.ok(locked(), 'mass order: the card locks once the order is recorded');
 
+    // A half-built quiz order is kept by the quiz, so it is still on the podium after Back and Next (LATER-090).
+    {
+      const {QuizCardWorkContext} = h.load('lib/quiz-picks.ts');
+      const saved = [];
+      function KeptOrder() {
+        return React.createElement(QuizPicksContext.Provider, {value: true},
+          React.createElement(QuizCardWorkContext.Provider, {value: {saved: ['pencil'], save: (work) => saved.push(work)}},
+            React.createElement(NewLookScope, {level: 3, realm: 'measurement'},
+              React.createElement(MeasurelandsMassScaleCard, {task: massOrder, onCorrect: () => {}, onWrong: () => {}}))));
+      }
+      await h.render(KeptOrder, {});
+      assert.equal(byLabel('Put pencil on the podium'), null, 'mass order: the kept pick is back on the podium');
+      await enter(byLabel('Put apple on the podium'));
+      assert.deepEqual(saved.at(-1), ['pencil', 'apple'], 'mass order: each pick is kept by the quiz');
+    }
+
     const rulerOrder = {kind: 'rulerMeasure', scene: 'order', prompt: 'Order shortest to longest.', orderObjects: [{label: 'crayon', icon: '🖍️', lengthCm: 9}, {label: 'key', icon: '🔑', lengthCm: 5}, {label: 'spoon', icon: '🥄', lengthCm: 15}]};
     state = await handsOnCard(MeasurelandsRulerCard, rulerOrder, 4);
     await h.click(button('spoon'));
