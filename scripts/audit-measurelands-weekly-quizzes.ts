@@ -35,7 +35,7 @@ import {
   turnProgress, turnReachesFinish,
 } from "@/lib/measurelands-level2-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { addUnitsKind, containerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { addUnitsHint, addUnitsKind, containerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
 
 type QuizModule = Record<string, unknown>;
@@ -215,5 +215,11 @@ for (let build = 0; build < 2000; build += 1) {
     assert.ok(wholeLevel.some((condition) => condition.includes(`year === "${year}"`)), `Quiz dispatch: Measurelands ${year} has no whole-level branch, so a week without its own quiz falls through to Number Nexus.`);
   }
 }
+
+// Level 2 types its counted cubes and cups, so the scene never says "tap the number" there; Level 1 still taps.
+assert.equal(addUnitsHint("cube", 5, 5, "Teddy", true), "Level! Count the cubes, then type how many.");
+assert.equal(addUnitsHint("cup", 4, 4, "Kettle", true), "Full! Count the cups, then type how many.");
+assert.equal(addUnitsHint("cube", 5, 5, "Teddy"), "Level! Count the cubes, then tap the number.");
+assert.match(readFileSync("components/measurelands/MeasurelandsMeasureStage.tsx", "utf8"), /addUnitsHint\(kind, count, target, objectLabel, typedCount\)/, "The Level 2 count scene says to tap a typed count.");
 
 console.log(`Measurelands weekly quiz audit passed: ${routes}/49 routes build 15 valid questions in a 5-5-5 split. Level 1 and 2 hands-on scenes checked: ${[...handsOnSeen].map(([key, n]) => `${key} ${n}`).join(", ")}.`);
