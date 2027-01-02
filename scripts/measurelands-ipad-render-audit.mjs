@@ -93,6 +93,15 @@ check(
   widthRisks.join(", "),
 );
 
+// Level 6 Week 4 quiz (Q8 "How much is this in L?"): the typed answer stacked under the jug put Check at 825 and Next at
+// 872-914 on an 820-pixel iPad screen. The answer box sits beside the instrument on a wide screen.
+const convertCard = read("components/measurelands/MeasurelandsMetricConvertCard.tsx");
+const labRead = convertCard.slice(convertCard.indexOf("function LabReadScene"), convertCard.indexOf("function CompareScene"));
+check(
+  "Typed metric conversions put the answer box beside the instrument on a wide screen",
+  /md:grid-cols-\[minmax\(0,1fr\)_minmax\(280px,380px\)\]">\s*\{instrument\}\s*<SlimTypedAnswer/.test(labRead),
+);
+
 const failures = results.filter((result) => !result.ok);
 console.log("\nMeasurelands iPad Render Audit\n" + "=".repeat(72));
 for (const result of results) {
