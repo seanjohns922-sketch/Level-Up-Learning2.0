@@ -1,5 +1,5 @@
-// Quiz screens on an iPad (1180 x 820): shared layout rules that keep Check and Next on screen, measured on screen in
-// the January 2027 quality pass. Each rule names the screen that ran past the bottom without it.
+// Lesson and quiz screens on an iPad (1180 x 820): shared layout rules that keep Check, Next and whole pictures on
+// screen, measured on screen in the January 2027 quality pass. Each rule names the screen that ran past the bottom without it.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
@@ -13,5 +13,9 @@ const card = read("components/starpath/Space7ChoiceCard.tsx");
 check(/\{q\.measurement8Visual&&<div className="\[&_svg\]:!max-h-\[260px\]"><Year8MeasurementAssessmentVisual visual=\{q\.measurement8Visual\}\/><\/div>\}/.test(card),
   "Level 8 quiz measurement drawings must be capped at 260 px tall");
 
+// Level 5 Number Week 6 guide: 11 groups of 8 drew four rows of 130 px rings. More than six groups draw smaller.
+const guide = read("components/lesson/GuideScene.tsx");
+check(/const many = p\.groups > 6;\s+const ring = many \? \(p\.each > 6 \? 96 : 76\)/.test(guide), "Guide pictures of more than six groups must draw smaller rings");
+
 for (const [ok, message] of checks) assert.ok(ok, message);
-console.log(`PASS quiz iPad height guards: ${checks.length} shared layout rules keep Check and Next on an 820-pixel screen.`);
+console.log(`PASS iPad height guards: ${checks.length} shared layout rules keep Check, Next and whole pictures on an 820-pixel screen.`);

@@ -56,7 +56,7 @@
     "qa:fit-zoom-settle": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/fit-zoom-settle-test.ts",
     "qa:fit-zoom-settle-browser": "node scripts/fit-zoom-settle-browser.mjs",
     "qa:quiz-review-answers": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/quiz-review-answers-test.ts",
-    "qa:weekly-quiz-contract": "node --no-warnings --experimental-strip-types scripts/weekly-quiz-contract-audit.mjs && node scripts/quiz-ipad-height-guards.mjs",
+    "qa:weekly-quiz-contract": "node --no-warnings --experimental-strip-types scripts/weekly-quiz-contract-audit.mjs && node scripts/ipad-height-guards.mjs",
     "qa:content-guards": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts",
     "qa:quiz-lesson-alignment": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts --check alignment",
     "qa:answer-recompute": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts --check recompute",

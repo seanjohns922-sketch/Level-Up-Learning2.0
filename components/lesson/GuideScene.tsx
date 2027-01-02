@@ -70,10 +70,13 @@ function Blocks({ p }: { p: Extract<ScenePart, { type: "blocks" }> }) {
 
 function Groups({ p, step }: { p: Extract<ScenePart, { type: "groups" }>; step: Step }) {
   const filled = after(p.fillStep, step);
-  const ring = p.each > 6 ? 130 : p.each > 4 ? 96 : 86, seed = p.each > 4 && p.each <= 6 ? 20 : 24;
+  // More than six groups draw smaller, so the whole picture (Level 5 Week 6's 11 groups of 8) fits beside the steps on
+  // an iPad screen instead of running four rows deep.
+  const many = p.groups > 6;
+  const ring = many ? (p.each > 6 ? 96 : 76) : p.each > 6 ? 130 : p.each > 4 ? 96 : 86, seed = many ? 16 : p.each > 4 && p.each <= 6 ? 20 : 24;
   return <div className="flex flex-wrap justify-center gap-2">
     {Array.from({ length: p.groups }, (_, g) => <div key={g} className="flex flex-wrap content-center items-center justify-center gap-1 rounded-[50%] border-4 border-dashed bg-white p-2" style={{ borderColor: TEAL_LIGHT, width: ring, minHeight: ring }}>
-      {filled ? Array.from({ length: p.each }, (_, i) => p.object === "cube" ? <Cube key={i} size={20} /> : <Counter key={i} size={seed} />) : <span className="text-2xl font-black" style={{ color: TEAL }}>?</span>}
+      {filled ? Array.from({ length: p.each }, (_, i) => p.object === "cube" ? <Cube key={i} size={many ? 14 : 20} /> : <Counter key={i} size={seed} />) : <span className="text-2xl font-black" style={{ color: TEAL }}>?</span>}
     </div>)}
   </div>;
 }
