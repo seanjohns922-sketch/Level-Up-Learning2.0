@@ -61,6 +61,18 @@ const rows: Row[] = dumpText.trim().split("\n").map((line) => {
 });
 const realmRows = (realm: string) => rows.filter((row) => row.realm === realm);
 
+// LATER-057-059: these wrong sheets show the working with the task's own numbers, never the helper again.
+for (const { id, task } of realmRows("number")) {
+  const q = task as unknown as { kind?: string; mode?: string; helper?: string; explanation?: string };
+  const worked =
+    (id === "y4-w12-l2" && q.kind === "mixed_word_problem") ||
+    (id === "y4-w10-l3" && q.kind === "number_line_place" && q.mode !== "order_fractions") ||
+    (id === "y5-w6-l2") ||
+    ((id === "y5-w4-l3" || id === "y5-w10-l3") && q.kind === "typed_response" && /multiple|pattern|term|percentage|parts|slice/i.test(String((task as { prompt?: string }).prompt)));
+  if (!worked) continue;
+  assert(q.explanation?.trim() && q.explanation !== q.helper && /\d/.test(q.explanation), `${id}: the wrong sheet needs a worked line, not the helper: ${JSON.stringify(task).slice(0, 160)}`);
+}
+
 // ── Measurelands ──
 // Switches: the levels each upgrade is on at.
 assert.equal(MEASURELANDS_L4_HANDS_ON_LEVEL, 4);
