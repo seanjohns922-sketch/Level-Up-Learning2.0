@@ -373,7 +373,9 @@ assert(unequalItems > 0 && fractionItems > unequalItems, "No Week 5 Lesson 3 fra
     assert.doesNotMatch(source, /url\(#/, `The ${name} card must fill from its own drawing's ids.`);
   }
   assert.equal(mass.match(/const svg = useSvgIds\(\);/g)?.length, 2, "The balance cube and the brass balance must each name their own gradients.");
-  assert.equal(capacity.match(/const svg = useSvgIds\(\);/g)?.length, 2, "The spoon and the cup must each name their own gradients.");
+  // The capacity card draws one SVG unit, the cup (the never-shown spoon drawing was removed).
+  assert.equal(capacity.match(/const svg = useSvgIds\(\);/g)?.length, 1, "The cup must name its own gradients.");
+  assert.doesNotMatch(capacity, /function SpoonUnit\(/, "The unused spoon drawing must not come back.");
   // Week 4 "Why did the count change?": the last reason reached 928 and Next 886-928 in the weekly quiz.
   const tool = readFileSync("components/measurelands/MeasurelandsToolChoiceCard.tsx", "utf8");
   assert.match(tool, /function SameObjectScene[\s\S]{0,300}const beside = useLessonLevel\(\) === 2;/, "Level 2 \"Why did the count change?\" must set its reasons beside the measurements.");
