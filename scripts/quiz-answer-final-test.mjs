@@ -437,6 +437,16 @@ try {
     }
     passed++;
   }
+  // 4i. Level 7 Number ratio questions: the weekly quiz shows no ratio picture (a bar of equal parts with the total
+  //     models the method; LATER-029). The best-buy card keeps its unit prices hidden after a pick (LATER-028).
+  {
+    await quizCard('multiple_choice', {kind: 'multiple_choice', lessonId: 'y7-w10-l1', prompt: 'Share $40 in the ratio 3:5. How much is the first share?', answer: '$15', options: ['$15', '$25', '$8', '$24']}, 7);
+    assert.ok(!root().textContent.includes('$40 altogether'), 'ratio: no ratio picture in the quiz');
+    const source = fs.readFileSync('components/activities/MultipleChoiceActivity.tsx', 'utf8');
+    assert.match(source, /revealUnitRates=\{picked !== null && renderMode !== "quiz"\}/, 'best buy: the quiz keeps unit prices hidden after a pick');
+    assert.doesNotMatch(source, /ratioVisual&&renderMode==='quiz'\?<Number7RatioVisual/, 'ratio: the quiz draws the ratio picture beside the choices');
+    passed++;
+  }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.
   {
     const marks = [];
