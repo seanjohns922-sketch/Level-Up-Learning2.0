@@ -361,6 +361,19 @@ try {
     assert.equal(truth.results.q1?.correct, true, 'Enter: a typed true or false is checked');
     passed++;
   }
+  // 4f. A Level 6 integer order: with every card placed, the card says to tap Check order (LATER-092), as
+  //     Next waits for it; nothing is recorded until then.
+  {
+    const state = await quizCard('number_order', {kind: 'number_order', prompt: 'Order from smallest to largest.', numbers: [0, -4, 3], ascending: true, correctOrder: ['-4', '0', '3']});
+    const card = (text) => [...root().querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+    const status = () => root().querySelector('[role="status"]')?.textContent ?? '';
+    await h.click(card('3')); await h.click(card('-4'));
+    assert.equal(status(), '', 'integer order: no prompt while cards are still to place');
+    await h.click(card('0'));
+    assert.match(status(), /Every card is placed\. Tap Check order/, 'integer order: the card prompts Check order once every card is placed');
+    assert.equal(state.results.q1, undefined, 'integer order: nothing is recorded before Check order');
+    passed++;
+  }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.
   {
     const marks = [];

@@ -428,6 +428,11 @@ export default function NumberOrder({
                 <p role="status" className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
                   {selected.length < correctOrder.length ? "Place every card, then check." : "✓ Order recorded."}
                 </p>
+              ) : selected.length === correctOrder.length ? (
+                // Next waits for Check order, so once every card is placed the card says so (LATER-092).
+                <p role="status" className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">
+                  Every card is placed. Tap Check order to record your order.
+                </p>
               ) : null}
             </>
           ) : null}
