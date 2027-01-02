@@ -622,6 +622,21 @@ function seededChoices(tasks: readonly QuizTask[], level: ChanceLevel, week: num
   });
 }
 
+/** A whole-number count ("7", "7 outcomes"): choices that are all counts of one thing read smallest to largest. */
+const COUNT_CHOICE = /^(\d+)( [a-z]+)?$/;
+function inNumberOrder(options: string[]): string[] {
+  const parsed = options.map((option) => COUNT_CHOICE.exec(option));
+  if (!parsed.every(Boolean) || new Set(parsed.map((match) => match![2] ?? "")).size > 1) return options;
+  return [...options].sort((a, b) => Number(COUNT_CHOICE.exec(a)![1]) - Number(COUNT_CHOICE.exec(b)![1]));
+}
+
+/** Choices read aloud one by one; a choice that is itself a list ("red, blue, green") is numbered, so lists do not run together. */
+function spokenChoices(options: string[]): string {
+  return options.some((option) => option.includes(","))
+    ? options.map((option, index) => `Option ${index + 1}: ${option}.`).join(" ")
+    : `Options: ${options.join(", ")}.`;
+}
+
 export function getChanceHollowWeeklyQuizTasks(level: number, week: number): PracticeTask[] | null {
   if (!Number.isInteger(level) || level < 3 || level > 6 || !Number.isInteger(week) || week < 1 || week > 5) return null;
   const tasks = [1, 2, 3].flatMap((lesson) =>
@@ -630,10 +645,10 @@ export function getChanceHollowWeeklyQuizTasks(level: number, week: number): Pra
   // Choices are written with the answer first; rotating them by the variant still left it first
   // in two of every five questions, so the quiz's answers are spread across the positions.
   // Every level (L4-CH-04, copied from Level 4): answer slots follow a seed from the question, never a cycle.
-  const choices = seededChoices(tasks, level as ChanceLevel, week);
+  const choices = seededChoices(tasks, level as ChanceLevel, week).map(inNumberOrder);
   // The read-aloud lists the choices in the order they are shown.
   return assertWeeklyQuizQuestionCount(
-    tasks.map((task, index) => ({ ...task, options: choices[index]!, speakText: `${task.prompt} Options: ${choices[index]!.join(", ")}.` })),
+    tasks.map((task, index) => ({ ...task, options: choices[index]!, speakText: `${task.prompt} ${spokenChoices(choices[index]!)}` })),
     `Chance Hollow Level ${level} Week ${week}`,
   );
 }

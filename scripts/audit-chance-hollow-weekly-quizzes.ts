@@ -50,7 +50,7 @@ for (const form of CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS) {
     if (/\bcyan\b/i.test(JSON.stringify(task))) failures.push(`${label} question ${index + 1} must call the colour blue.`);
     if (task.kind !== "chanceQuizQuestion") failures.push(`${label} question ${index + 1} is not an independent Chance quiz item.`);
     if (!isPracticeTaskSafe(task)) failures.push(`${label} question ${index + 1} fails task safety.`);
-    if (!("speakText" in task) || typeof task.speakText !== "string" || !task.speakText.includes("Options:")) {
+    if (!("speakText" in task) || typeof task.speakText !== "string" || !/Options: |Option 1: /.test(task.speakText)) {
       failures.push(`${label} question ${index + 1} is missing complete question-and-answer voice copy.`);
     }
     if (form.level >= 5 && task.kind === "chanceQuizQuestion") {
@@ -217,8 +217,13 @@ for (const task of getChanceHollowWeeklyQuizTasks(3, 2) ?? []) {
 for (const level of [3, 4, 5, 6] as const) for (let week = 1; week <= 5; week += 1) {
   for (const task of getChanceHollowWeeklyQuizTasks(level, week) ?? []) {
     if (task.kind !== "chanceQuizQuestion") continue;
-    const read = /Options: (.*)\.$/.exec(task.speakText ?? "")?.[1];
-    if (read !== task.options.join(", ")) failures.push(`Level ${level} Week ${week} reads the choices as "${read}" but shows "${task.options.join(", ")}": ${task.prompt}`);
+    // Choices that are lists ("red, blue, green") are read one by one as "Option 1: …. Option 2: …." so they do not run together.
+    const speak = task.speakText ?? "";
+    const numbered = [...speak.matchAll(/Option \d+: (.*?)\.(?= Option \d+:|$)/g)].map((match) => match[1]);
+    const read = numbered.length ? numbered.join(" | ") : /Options: (.*)\.$/.exec(speak)?.[1];
+    const shown = task.options.join(numbered.length ? " | " : ", ");
+    if (read !== shown) failures.push(`Level ${level} Week ${week} reads the choices as "${read}" but shows "${shown}": ${task.prompt}`);
+    if (!numbered.length && task.options.some((option) => option.includes(","))) failures.push(`Level ${level} Week ${week} runs list choices together when read aloud: ${task.prompt}`);
   }
 }
 

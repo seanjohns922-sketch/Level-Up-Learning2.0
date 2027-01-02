@@ -128,7 +128,8 @@ const bagLens = fresh(() => {
       `Correct. Recording colour lists each different colour once — ${chosen.length} outcomes.`, "List each different colour once, not every counter.", { type: "bag", counters });
   }
   return mcq("A counter is drawn from this bag and we record which exact counter it is. How many outcomes are there?", `${total} outcomes, one per counter`,
-    [`${chosen.length} outcomes, one per colour`, "2 outcomes", `${total + 1} outcomes`],
+    // Two other counts that are neither the answer nor the colour count, so no two choices give the same number.
+    [`${chosen.length} outcomes, one per colour`, ...[2, total + 1, total - 1, total + 2].filter((n, i, all) => n !== total && n !== chosen.length && all.indexOf(n) === i).slice(0, 2).map((n) => `${n} outcomes`)],
     `Correct. Every counter is its own outcome, so there are ${total}.`, "Each counter is a separate outcome, even when colours repeat.", { type: "bag", counters });
 });
 
