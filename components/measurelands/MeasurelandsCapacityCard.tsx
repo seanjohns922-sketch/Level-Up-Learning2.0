@@ -356,7 +356,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
           const order = tapped.indexOf(it.label);
           const look = `relative flex flex-col items-center gap-1 rounded-[22px] border-2 px-2 py-4 transition ${wrong === it.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`;
           const body = <>
-            {order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}
+            {order >= 0 ? <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{order + 1}</span> : null}
             <Container item={it} size={30} emojiClass="text-3xl leading-none" />
             <span className="text-sm font-black text-[#2c1c07]">{it.value} {it.unit}</span>
           </>;

@@ -112,6 +112,17 @@ check(
     && !/\{item\.caption\}/.test(massCard),
 );
 
+// Order cards (LATER-098): the order number hung over the card edge (the last column's "3" was cut in half) and, as the
+// card's first span, took the Level 3-4 look's 2.4rem picture size. It sits inside the corner, after the picture.
+for (const file of ["MeasurelandsAreaCard", "MeasurelandsDurationCard", "MeasurelandsCapacityCard"]) {
+  const source = read(`components/measurelands/${file}.tsx`);
+  check(
+    `${file} order numbers sit inside the card, after its picture`,
+    !/absolute -right-2 -top-2 flex h-6 w-6/.test(source) && /absolute right-1\.5 top-1\.5 flex h-7 w-7 items-center justify-center rounded-full bg-\[#0f766e\]/.test(source)
+      && (file === "MeasurelandsCapacityCard" || /\{(?:s|it)\.emoji\}<\/span>\s*(?:\{\/\*[^]*?\*\/\}\s*)?\{order >= 0 \? <span className="absolute right-1\.5/.test(source)),
+  );
+}
+
 const failures = results.filter((result) => !result.ok);
 console.log("\nMeasurelands iPad Render Audit\n" + "=".repeat(72));
 for (const result of results) {

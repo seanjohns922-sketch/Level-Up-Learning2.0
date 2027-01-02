@@ -250,8 +250,10 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
       <div className="grid grid-cols-3 gap-2">
         {shapes.map((s, index) => { const order = tapped.indexOf(s.label); return (
           <button key={s.label} type="button" disabled={order >= 0} onClick={() => tap(s.label)} className={`relative flex flex-col items-center gap-1 rounded-[20px] border-2 p-2 transition ${wrong === s.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`}>
-            {order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}
             <span className="text-lg">{s.emoji}</span>
+            {/* The order number sits inside the card's corner (over the edge the last column's was cut in half) and after the
+                picture, so the Level 3-4 look's "first span is the picture" size never turns it into a 38 px digit. */}
+            {order >= 0 ? <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{order + 1}</span> : null}
             <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} size={sizes[index]} />
           </button>
         ); })}

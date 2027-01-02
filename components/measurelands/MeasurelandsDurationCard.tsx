@@ -214,7 +214,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurTask; onCorrect: ()
       <div className="grid grid-cols-4 gap-2">{items.map((it) => {
         const order = tapped.indexOf(it.label);
         const look = `relative flex flex-col items-center gap-1 rounded-[20px] border-2 px-1 py-3 transition ${wrong === it.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`;
-        const body = <>{order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}<span className="text-3xl leading-none">{it.emoji}</span><span className="text-center text-[11px] font-black leading-tight text-[#2c1c07]">{it.label}</span></>;
+        const body = <><span className="text-3xl leading-none">{it.emoji}</span>{order >= 0 ? <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{order + 1}</span> : null}<span className="text-center text-[11px] font-black leading-tight text-[#2c1c07]">{it.label}</span></>;
         return podium
           ? <OrderPiece key={it.label} handsOn label={`Put ${it.label} on the podium`} disabled={order >= 0} onPick={() => tap(it.label)} className={`w-full ${look}`} speak={{ text: it.label, className: "left-1 top-1 scale-75" }}>{body}</OrderPiece>
           : <button key={it.label} type="button" disabled={order >= 0} onClick={() => tap(it.label)} className={look}>{body}</button>;
