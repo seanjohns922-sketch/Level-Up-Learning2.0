@@ -17,7 +17,8 @@ const OBJECTS: Array<{ label: string; icon: string; min: number; max: number }> 
   { label: "spoon", icon: "🥄", min: 11, max: 17 },
   { label: "toothbrush", icon: "🪥", min: 11, max: 18 },
   { label: "paintbrush", icon: "🖌️", min: 10, max: 18 },
-  { label: "ruler", icon: "📏", min: 12, max: 20 },
+  // The object measured is never a ruler itself.
+  { label: "carrot", icon: "🥕", min: 12, max: 20 },
   { label: "toy car", icon: "🚗", min: 5, max: 10 },
   { label: "leaf", icon: "🍃", min: 5, max: 12 },
   { label: "feather", icon: "🪶", min: 6, max: 15 },

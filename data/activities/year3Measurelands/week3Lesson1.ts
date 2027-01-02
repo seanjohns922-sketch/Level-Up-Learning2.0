@@ -63,6 +63,7 @@ function pickObject(memory: LessonMemory, pool = Y3_MASS_OBJECTS): Y3MassObject 
 function taskObject(object: Y3MassObject, showMass = false) {
   return {
     emoji: object.emoji,
+    imageSrc: object.imageSrc,
     label: object.label,
     unit: object.unit,
     sensibleMass: showMass ? object.sensibleMass : undefined,

@@ -1,9 +1,13 @@
+import { MEASURELANDS_OBJECT_ART } from "@/lib/measurelands-object-art";
+
 export type Y3MassUnit = "g" | "kg";
 export type Y3MassBenchmark = "lighter" | "about" | "heavier";
 
 export type Y3MassObject = {
   label: string;
   emoji: string;
+  /** A real picture where no emoji shows the object (there is no desk emoji). */
+  imageSrc?: string;
   unit: Y3MassUnit;
   sensibleMass: string;
   distractorMass: string;
@@ -42,14 +46,14 @@ export const Y3_KILOGRAM_MASS_OBJECTS: Y3MassObject[] = [
   { label: "pumpkin", emoji: "🎃", unit: "kg", sensibleMass: "5 kg", distractorMass: "5 g", benchmark: "heavier" },
   { label: "backpack", emoji: "🎒", unit: "kg", sensibleMass: "5 kg", distractorMass: "5 g", benchmark: "heavier" },
   { label: "chair", emoji: "🪑", unit: "kg", sensibleMass: "6 kg", distractorMass: "6 g", benchmark: "heavier" },
-  { label: "desk", emoji: "🛋️", unit: "kg", sensibleMass: "20 kg", distractorMass: "20 g", benchmark: "heavier" },
+  { label: "desk", emoji: "🪑", imageSrc: MEASURELANDS_OBJECT_ART.desk, unit: "kg", sensibleMass: "20 kg", distractorMass: "20 g", benchmark: "heavier" },
   { label: "suitcase", emoji: "🧳", unit: "kg", sensibleMass: "12 kg", distractorMass: "12 g", benchmark: "heavier" },
   { label: "dog", emoji: "🐕", unit: "kg", sensibleMass: "18 kg", distractorMass: "18 g", benchmark: "heavier" },
   { label: "child", emoji: "🧒", unit: "kg", sensibleMass: "28 kg", distractorMass: "28 g", benchmark: "heavier" },
   { label: "television", emoji: "📺", unit: "kg", sensibleMass: "10 kg", distractorMass: "10 g", benchmark: "heavier" },
   { label: "bicycle", emoji: "🚲", unit: "kg", sensibleMass: "14 kg", distractorMass: "14 g", benchmark: "heavier" },
   { label: "cat", emoji: "🐈", unit: "kg", sensibleMass: "4 kg", distractorMass: "4 g", benchmark: "heavier" },
-  { label: "school table", emoji: "🪵", unit: "kg", sensibleMass: "18 kg", distractorMass: "18 g", benchmark: "heavier" },
+  { label: "skateboard", emoji: "🛹", unit: "kg", sensibleMass: "3 kg", distractorMass: "3 g", benchmark: "heavier" },
   { label: "full bucket", emoji: "🪣", unit: "kg", sensibleMass: "8 kg", distractorMass: "8 g", benchmark: "heavier" },
 ];
 

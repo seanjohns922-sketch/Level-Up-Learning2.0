@@ -10,13 +10,13 @@ export const capacityLook = (o: CapObject): { label: string; emoji: string; imag
 
 export const ML_OBJECTS: CapObject[] = [
   { label: "teaspoon", emoji: "🥄", unit: "mL", capacity: 5 },
-  { label: "medicine cup", emoji: "💧", unit: "mL", capacity: 20 },
   { label: "baby bottle", emoji: "🍼", unit: "mL", capacity: 150 },
   { label: "glass of milk", emoji: "🥛", unit: "mL", capacity: 200 },
   { label: "mug", emoji: "☕", unit: "mL", capacity: 250 },
   { label: "juice box", emoji: "🧃", unit: "mL", capacity: 250 },
   { label: "cup", emoji: "🥤", unit: "mL", capacity: 300 },
   { label: "drink can", emoji: "🥫", unit: "mL", capacity: 375 },
+  { label: "soup bowl", emoji: "🥣", unit: "mL", capacity: 400 },
 ];
 
 export const L_OBJECTS: CapObject[] = [
