@@ -68,6 +68,15 @@ const realmRows = (realm: string) => rows.filter((row) => row.realm === realm);
   assert(headLine && !/uppercase/.test(headLine), "The slide chart's place heads must not be set in capitals (t, h, th would read as T, H, TH).");
 }
 
+// X-ALL-J01 (LATER-125): a right answer is never the only decimal among whole-number choices.
+for (const { id, task } of rows) {
+  const q = task as unknown as { options?: unknown[]; answer?: unknown };
+  const options = (q.options ?? []).map(String);
+  if (options.length < 3 || !options.every((option) => /^\$?-?\d+(?:\.\d+)?$/.test(option))) continue;
+  const decimals = options.filter((option) => option.includes("."));
+  assert(!(decimals.length === 1 && decimals[0] === String(q.answer)), `${id}: the answer ${q.answer} is the only decimal among ${options.join(", ")}`);
+}
+
 // LATER-057-059: these wrong sheets show the working with the task's own numbers, never the helper again.
 for (const { id, task } of realmRows("number")) {
   const q = task as unknown as { kind?: string; mode?: string; helper?: string; explanation?: string };

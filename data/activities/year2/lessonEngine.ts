@@ -6676,7 +6676,8 @@ function buildYear3MoneyQuestion(lesson: Lesson): MixedWordProblemQuestion {
     kind: "mixed_word_problem",
     prompt: `One ${itemA} costs $${unitPrice.toFixed(2)}. You buy ${quantity}. What is the total cost?`,
     answer,
-    options: moneyOptions(answer, [-unitPrice, -0.5, 0.5, unitPrice]),
+    // A dollar either side, not 50c: with a $4.50 price and 3 bought, 50c either side left $13.50 the only decimal.
+    options: moneyOptions(answer, [-unitPrice, -1, 1, unitPrice]),
     operationLabel: "Choose the operation for equal prices",
     correctOperation: "x",
     operationChoices: ["+", "-", "x"],
@@ -16416,7 +16417,8 @@ function generateGenericQuestion(
       {
         prompt: "6 ÷ 10 = ?",
         answer: "0.6",
-        options: ["0.6", "6", "60"],
+        // Two decimals among the choices, so the answer is not the only one (X-ALL-J01): 0.06 is two places moved.
+        options: ["0.6", "0.06", "60"],
         visual: { type: "decimal_shift", original: "6", factor: 10, result: "0.6" },
       },
       {

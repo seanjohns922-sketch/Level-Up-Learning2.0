@@ -140,6 +140,12 @@ for (const week of YEAR3_PROGRAM) {
         assert((question.prompt.match(/\?/g) ?? []).length <= 1, `${lesson.id} generated more than one question in a prompt.`);
         assert(question.prompt.trim().split(/\s+/).length <= 32, `${lesson.id} generated an overly long prompt.`);
         assert(!/about -/.test(question.prompt), `${lesson.id} generated a negative estimate.`);
+        // X-ALL-J01 (LATER-125): the right answer is never the only decimal among whole-number choices.
+        const choices = ("options" in question && Array.isArray(question.options) ? question.options : []).map(String);
+        if (choices.length >= 3 && choices.every((choice) => /^-?\d+(?:\.\d+)?$/.test(choice))) {
+          const decimals = choices.filter((choice) => choice.includes("."));
+          assert(!(decimals.length === 1 && decimals[0] === String((question as { answer?: unknown }).answer)), `${lesson.id}: ${(question as { answer?: unknown }).answer} is the only decimal among ${choices.join(", ")}.`);
+        }
         if (question.kind === "subtraction_strategy" && question.strategySteps?.some((step) => step.includes("->"))) {
           // Strategy steps model the jumps but leave the last one for the child.
           assert(question.strategySteps.at(-1)!.includes("?"), `${lesson.id} strategy steps give away the answer: ${question.strategySteps.join(" | ")}`);
