@@ -27,6 +27,7 @@ import PlaceValueBuilder from "@/components/activities/PlaceValueBuilder";
 import SkipCount from "@/components/activities/SkipCount";
 import SubtractionStrategy from "@/components/activities/SubtractionStrategy";
 import TypedResponseActivity, { type WrongStep } from "@/components/activities/TypedResponseActivity";
+import { enterPressesCheck } from "@/lib/enter-checks";
 import SpeedRound from "@/components/activities/SpeedRound";
 import type { SpeedRoundQuestion } from "@/data/activities/year2/lessonEngine";
 import type {
@@ -701,7 +702,10 @@ export function LessonRenderer(props: LessonRendererProps) {
       text={questionText}
       speechKey={`lesson-question-${props.activity.activityType}`}
     >
-      <LessonRendererInner {...props} />
+      {/* Enter in an answer box presses Check, in lessons and weekly quizzes alike. */}
+      <div className="contents" onKeyDown={enterPressesCheck}>
+        <LessonRendererInner {...props} />
+      </div>
     </QuestionReadAloudBoundary>
   );
 }

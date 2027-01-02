@@ -343,6 +343,24 @@ try {
     assert.ok(!box().disabled, 'typed box: a new question in the same box opens it again');
     passed++;
   }
+  // 4e. Enter in a lesson-engine answer box presses Check (LATER-061; Level 6 Number quiz boxes and the Level 4
+  //     typed true/false took only the button), once, and never on a locked quiz card.
+  {
+    // The fraction boxes had no Enter of their own.
+    const state = await quizCard('typed_response', {kind: 'typed_response', prompt: 'Simplify 12/18.', answer: '2/3', inputType: 'fraction'});
+    const [top, bottom] = root().querySelectorAll('input');
+    await type(top, '2'); await type(bottom, '3');
+    await h.act(async () => bottom.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})));
+    assert.equal(state.results.q1?.correct, true, 'Enter: the fraction is checked');
+    assert.ok(locked(), 'Enter: the quiz card locks once the answer is recorded');
+    // Level 4 "Type true or false".
+    const truth = await quizCard('typed_response', {kind: 'typed_response', prompt: 'Type true or false: odd + odd is even.', answer: 'true', placeholder: 'true or false', wordChoices: ['true', 'false']}, 4);
+    const word = root().querySelector('input');
+    await type(word, 'true');
+    await h.act(async () => word.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})));
+    assert.equal(truth.results.q1?.correct, true, 'Enter: a typed true or false is checked');
+    passed++;
+  }
   // 5. A lesson keeps its retry: the same typed card, wrong then right, reports both.
   {
     const marks = [];
