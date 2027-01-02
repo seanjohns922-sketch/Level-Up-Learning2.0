@@ -1,5 +1,5 @@
 // Grow this linted QA surface gradually; do not disable application lint rules.
-export default [{
+const qaLintConfig = [{
   files: ['scripts/**/*.mjs'],
   languageOptions: {
     ecmaVersion: 'latest', sourceType: 'module',
@@ -13,3 +13,5 @@ export default [{
     'no-constant-condition': 'error',
   },
 }];
+
+export default qaLintConfig;
