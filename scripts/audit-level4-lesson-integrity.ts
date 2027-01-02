@@ -530,6 +530,18 @@ for (let round = 0; round < 24; round += 1) {
     "The fraction box's \"Your number\" row must be there before the first keystroke, tall enough for the fraction");
 }
 
+// Measurelands intros (LATER-015): "Let's read!" (Week 3 thermometers) and "Let's explore!" (Week 7 angle types) ended at
+// 827 on a 1180 x 820 screen. The thermometer's picture, name and reading share one row; the angle types sit in one row.
+{
+  const temperature = readFileSync("components/measurelands/MeasurelandsTemperatureCard.tsx", "utf8");
+  const angle = readFileSync("components/measurelands/MeasurelandsAngleCard.tsx", "utf8");
+  const intro = angle.slice(angle.indexOf("function IntroScene"), angle.indexOf("function PickAngleScene"));
+  assert(/<div className="mt-1 flex flex-wrap items-center justify-center gap-1\.5[^"]*">\s+<span className="text-2xl" aria-hidden="true">\{b\.emoji\}<\/span>\{b\.label\}\s+<span[^>]*>\{b\.v\}°C<\/span>/.test(temperature),
+    "The thermometer intro must set each picture, name and reading in one row");
+  assert(/<div className="grid grid-cols-3 gap-2 lg:grid-cols-6">/.test(intro) && /const tile = 150;/.test(intro) && !/levelThree \? "grid/.test(intro),
+    "Every angle intro must set its six angles in one row on a wide screen");
+}
+
 // Measurelands (round 4): tall pictures kept Next Question below a 1180 x 820 screen in Level 4 lessons and
 // weekly quizzes. Each scene that ran past it is drawn to a fixed height at Level 4 and nowhere else.
 {

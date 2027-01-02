@@ -113,9 +113,10 @@ function AngleTypesHint() {
 function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => void }) {
   const levelThree = useLessonLevel() === 3;
   const gallery = levelThree ? TURN_GALLERY : ANGLE_GALLERY;
-  // Level 3 sets its six turns in one row, with longer arms, so "Let's explore!" stays on a 1180 x 820 screen.
-  const tile = levelThree ? 150 : 116;
-  const arm = levelThree ? 100 : 82;
+  // The six turns (Level 3) or angle types sit in one row on a wide screen, with longer arms, so "Let's explore!"
+  // stays on a 1180 x 820 screen (Level 4 Week 7 ended at 827 in two rows).
+  const tile = 150;
+  const arm = 100;
   return (
     <Shell badge={task.badgeLabel ?? "Meazurex Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-[rgba(255,250,240,0.96)] p-4">
@@ -129,12 +130,12 @@ function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => voi
       </div>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
         <div className="mb-1 text-center text-[12px] font-black uppercase tracking-[0.16em] text-[#a98b52]">{levelThree ? "Turns and right angles" : "The types of angles"}</div>
-        <div className={levelThree ? "grid grid-cols-3 gap-2 lg:grid-cols-6" : "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
           {gallery.map((t) => (
             <div key={t.name} className="flex flex-col items-center rounded-[18px] border border-[rgba(214,184,108,0.5)] bg-white p-1.5">
               <MeasurelandsAngle turn={t.turn} arm1={arm} arm2={arm} rightMark={t.rightMark} size={tile} />
-              <div className="text-[15px] font-black text-[#5b21b6]">{t.name}</div>
-              <div className="text-center text-[11px] font-semibold leading-tight text-[#5a4423]">{t.desc}</div>
+              <div className="text-[16px] font-black text-[#5b21b6]">{t.name}</div>
+              <div className="text-center text-[13px] font-semibold leading-tight text-[#5a4423]">{t.desc}</div>
             </div>
           ))}
         </div>

@@ -46,9 +46,11 @@ function IntroScene({ task, onCorrect }: { task: TempTask; onCorrect: () => void
           {benchmarks.map((b) => (
             <div key={b.label} className="flex flex-col items-center">
               <MeasurelandsThermometer clearMarks value={b.v} size={96} />
-              <div className="mt-1 text-2xl">{b.emoji}</div>
-              <div className="text-sm font-black text-[#2c1c07]">{b.label}</div>
-              <div className="rounded-full bg-[rgba(91,33,182,0.1)] px-2 py-0.5 text-xs font-black text-[#5b21b6]">{b.v}°C</div>
+              {/* Picture, name and reading share one row, so "Let's read!" stays on an iPad screen (Level 4 Weeks 3 and 7). */}
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5 text-sm font-black text-[#2c1c07]">
+                <span className="text-2xl" aria-hidden="true">{b.emoji}</span>{b.label}
+                <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-2 py-0.5 text-xs font-black text-[#5b21b6]">{b.v}°C</span>
+              </div>
             </div>
           ))}
         </div>
