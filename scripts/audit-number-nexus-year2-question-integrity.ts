@@ -152,3 +152,14 @@ console.log(`${missingPartsChecked} missing MAB part questions each hide a place
 console.log(`All ${betweenChecked} "belongs between" questions have exactly one option inside the interval.`);
 console.log(`${arraysChecked} array and ${factFamiliesChecked} fact family questions offer no second true answer.`);
 console.log(`${handsOnChecked} hands-on division and count-up change questions are dragged, small and explained.`);
+
+// LATER-086/087: a lesson screen does not state the answer. A repeated-addition array has no "5 rows of 2" caption,
+// and the take-away board stops naming what is left once every block is taken.
+{
+  const { readFileSync } = await import("node:fs");
+  const arrays = readFileSync(new URL("../components/activities/Arrays.tsx", import.meta.url), "utf8");
+  assert(!/rows of \$\{questionData\.columns\}/.test(arrays), "A repeated-addition array must not caption \"rows of\" (it names the sentence).");
+  const takeAway = readFileSync(new URL("../components/level2/hands-on/JoinBlocks.tsx", import.meta.url), "utf8");
+  assert(takeAway.includes('{ready ? "What is left?" : `Left: ${blocksLabel(blocks) || "nothing"}`}'), "The take-away board must stop naming what is left once the blocks are taken.");
+  console.log("Level 2 lesson screens: no caption names the repeated-addition sentence or what is left.");
+}
