@@ -10,7 +10,7 @@ import { useLessonLevel } from "@/lib/level1-look";
 import { useQuizPicks } from "@/lib/quiz-picks";
 import { MEASURELANDS_L4_HANDS_ON_LEVEL, areaTypedTask, dragRectangleTask, rectangleArea, rectangleRoom, rowColTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { AREA_FILL_WORDS, areaShapePerimeter, areaSplitWords } from "@/lib/practice-task-answer";
+import { AREA_FILL_WORDS, areaShapePerimeter, areaSplitWords, orderSoFarWords } from "@/lib/practice-task-answer";
 
 type AreaTask = Extract<PracticeTask, { kind: "area" }>;
 const U = 44;
@@ -240,7 +240,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
     const s = shapes.find((x) => x.label === label)!;
     const smallest = remaining.reduce((a, b) => (a.cells.length <= b.cells.length ? a : b));
     if (s.label === smallest.label) { const n = [...tapped, label]; setTapped(n); setWrong(null); if (n.length === shapes.length) onCorrect(); }
-    else { setWrong(label); onWrong(); window.setTimeout(() => setWrong(null), 600); }
+    else { setWrong(label); onWrong(orderSoFarWords([...tapped, label])); window.setTimeout(() => setWrong(null), 600); }
   };
   return (
     <Shell badge={task.badgeLabel ?? "Order by Area"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -1077,7 +1077,7 @@ function SplitDragScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrec
   const split = () => {
     if (atValid) return setDone(true);
     setWrong(true);
-    onWrong();
+    onWrong(areaSplitWords({ orient, pos }));
   };
   return (
     <Shell badge={task.badgeLabel ?? "Split the Shape"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>

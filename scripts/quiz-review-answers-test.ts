@@ -201,6 +201,8 @@ for (const [file, report] of [
   // Level 4-6 picture choices and built times report the same words the review names the right one with.
   ["components/measurelands/MeasurelandsAreaCard.tsx", "onWrong(AREA_FILL_WORDS[o.fillType])"],
   ["components/measurelands/MeasurelandsAreaCard.tsx", "onWrong(areaSplitWords(o))"],
+  ["components/measurelands/MeasurelandsAreaCard.tsx", "onWrong(areaSplitWords({ orient, pos }))"],
+  ["components/measurelands/MeasurelandsAreaCard.tsx", "onWrong(orderSoFarWords([...tapped, label]))"],
   ["components/measurelands/MeasurelandsTimetableCard.tsx", "onWrong(timetableRowWords(r))"],
   ["components/measurelands/MeasurelandsTimeQuestCard.tsx", "onWrong(fmtDur(h * 60 + m))"],
   ["components/measurelands/MeasurelandsTimeQuestCard.tsx", "onWrong(fmtTime(toMin()))"],
