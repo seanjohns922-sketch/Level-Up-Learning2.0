@@ -1,4 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { omit } from "@/lib/omit";
 import {
   countBuildShape,
   getBuildObject,
@@ -86,7 +87,7 @@ export function quizShapeNameTask(round: number, target: number): PracticeTask {
 export function quizObjectShapeTask(round: number, target: number): PracticeTask {
   const shape = SHAPES[(round + 2) % SHAPES.length]!;
   const objectId = OBJECTS_BY_SHAPE[shape][(round + 1) % OBJECTS_BY_SHAPE[shape].length]!;
-  const options = quizShapeOptions(shape, round + 2, target).map(({ scale: _scale, ...option }) => option);
+  const options = quizShapeOptions(shape, round + 2, target).map((option) => omit(option, "scale"));
   const label = SHAPE_OBJECTS[objectId].label.toLowerCase();
   return {
     kind: "starpathObjectShape",

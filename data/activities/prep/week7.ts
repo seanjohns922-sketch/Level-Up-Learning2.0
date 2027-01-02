@@ -743,7 +743,7 @@ function createFindTeenNumberTask(lessonId: string, difficulty: Difficulty): Pra
   });
 }
 
-function createMatchExtrasTask(lessonId: string, difficulty: Difficulty): PracticeTask {
+function createMatchExtrasTask(lessonId: string): PracticeTask {
   const memory = getMemory(lessonId);
   const extras = chooseRecentSafe([1, 2, 3, 4, 5, 6, 7, 8, 9], memory.recentTargets);
   pushRecent(memory.recentTargets, extras + 10, 6);
@@ -1117,7 +1117,7 @@ function generateLesson2Task(lessonId: string, difficulty: Difficulty, kind: (ty
       return createTeenBuilderTask(lessonId, difficulty, `Numbot says build ${target}.`, `Numbot says build ${numberWord(target)}.`, target, { correct: `You built ${target}!`, wrong: "Power the reactor with a full 10 and the right extras." });
     }
     case "match_the_extras":
-      return createMatchExtrasTask(lessonId, difficulty);
+      return createMatchExtrasTask(lessonId);
     case "teen_number_path":
       return createTeenNumberPathTask(lessonId, difficulty);
     case "quick_teen_flash":

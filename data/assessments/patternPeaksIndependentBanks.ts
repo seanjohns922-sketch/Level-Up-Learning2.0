@@ -19,18 +19,6 @@ type PatternQuestion = TypedResponseQuestion | MultipleChoiceQuestion;
 type AssessmentQuestion = Question & IndependentAssessmentItem;
 type FormKey = `${PatternPeaksLevel}-${PatternPeaksAssessmentKind}`;
 
-function expandMix<T extends string>(mix: Record<T, number>): T[] {
-  return Object.entries(mix).flatMap(([key, count]) => Array.from({ length: Number(count) }, () => key as T));
-}
-
-function difficulty(value: string): AssessmentItemDifficulty {
-  return value === "accessible" ? "easy" : value as AssessmentItemDifficulty;
-}
-
-function cognition(value: string): AssessmentCognitiveCategory {
-  return value as AssessmentCognitiveCategory;
-}
-
 function numericChoice(question: TypedResponseQuestion, index: number): MultipleChoiceQuestion {
   const answer = Number(question.answer);
   const candidates = [answer - Math.max(1, (index % 4) + 1), answer + Math.max(1, (index % 5) + 1)]
@@ -117,7 +105,6 @@ function authoredQuestion(
   }
 
   if (level === 4) {
-    const formShift = form === "posttest" ? 3 : 0;
     if (descriptorCode === "AC9M4A01") {
       archetype = descriptorIndex >= 8 ? (descriptorIndex === 8 ? 4 : 5) : descriptorIndex % 6;
       const challengeLift = descriptorIndex >= 6 ? 120 : 0;

@@ -1,4 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { omit } from "@/lib/omit";
 import {
   RELATION_PHRASE,
   sceneDistractors,
@@ -228,7 +229,7 @@ export function whichPictureTask(
     prompt: `Which picture shows ${clueText}?`,
     speakText: `Which picture shows ${clueText}? Look at where ${theObject(subject)} is in each picture.`,
     target,
-    options: shuffled.map(({ isCorrect: _isCorrect, ...scene }) => scene),
+    options: shuffled.map((scene) => omit(scene, "isCorrect")),
     correctOptionId: correct.id,
     feedback: {
       // Lessons show this as one scene to place the object in, not pictures to choose from.

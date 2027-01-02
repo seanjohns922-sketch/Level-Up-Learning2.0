@@ -98,21 +98,6 @@ function genLargest(d: Difficulty, min = 0, max = 120): PracticeTask {
   return makeMcq("Which number is the largest?", shuffle(nums), answer, d);
 }
 
-function genNumberLadder(d: Difficulty, min = 0, max = 120): PracticeTask {
-  const [lo, hi] = diffRange(d, [0, 50], [0, 80], [min, max]);
-  const start = randInt(lo, hi - 6);
-  const up = Math.random() < 0.5;
-  const delta = randInt(2, d === "hard" ? 8 : d === "medium" ? 6 : 4);
-  const target = up ? Math.min(start + delta, hi) : Math.max(start - delta, lo);
-  return { kind: "numberLadder", prompt: "Number Ladder", start, target, min: lo, max: hi, difficulty: d };
-}
-
-function genTypeNumber(d: Difficulty, min = 0, max = 120): PracticeTask {
-  const [lo, hi] = diffRange(d, [0, 50], [0, 80], [min, max]);
-  const answer = randInt(lo, hi);
-  return { kind: "typeNumber", prompt: "Type the number in digits.", answer, min: lo, max: hi, difficulty: d };
-}
-
 function genNumberLineTap(d: Difficulty, min = 0, max = 120): PracticeTask {
   const [lo, hi] = diffRange(d, [0, 50], [0, 80], [min, max]);
   // The target sits between the numbered marks, never on one or on an end, so the child places it

@@ -94,12 +94,6 @@ function assessmentItem(form: Form, spec: ItemSpec): AssessmentAuthoredQuestion 
   };
 }
 
-function rectangleCells(width: number, height: number): Array<[number, number]> {
-  return Array.from({ length: height }, (_, row) =>
-    Array.from({ length: width }, (__, column): [number, number] => [column, row]),
-  ).flat();
-}
-
 const PRETEST_SPECS: readonly ItemSpec[] = [
   {
     index: 1,

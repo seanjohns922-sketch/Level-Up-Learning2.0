@@ -721,15 +721,6 @@ export type FactFamilyQuestion = {
   };
 };
 
-function normalizeFactSentence(value: string) {
-  return value
-    .replace(/\s+/g, "")
-    .replace(/\*/g, "×")
-    .replace(/x/gi, "×")
-    .replace(/\//g, "÷")
-    .toLowerCase();
-}
-
 function fractionLabel(numerator: number, denominator: number) {
   return `${numerator}/${denominator}`;
 }
@@ -744,19 +735,6 @@ function randomUnitDenominator() {
   return YEAR3_ALLOWED_FRACTION_DENOMINATORS[
     randInt(0, YEAR3_ALLOWED_FRACTION_DENOMINATORS.length - 1)
   ] ?? 2;
-}
-
-function pickFractionPair() {
-  const pairs: Array<[number, number]> = [
-    [1, 2],
-    [1, 3],
-    [1, 4],
-    [2, 4],
-    [2, 6],
-    [3, 6],
-    [3, 4],
-  ];
-  return pairs[randInt(0, pairs.length - 1)] ?? [1, 2];
 }
 
 function fractionPartsForNumberLine(allowedDenominators?: number[]) {
@@ -4826,7 +4804,6 @@ function shuffleOutOfOrder(values: number[], ascending: boolean): number[] {
 function buildDecimalReasoningSet(count = 4): number[] {
   const useLessThanOne = randInt(0, 1) === 0;
   const sharedWhole = useLessThanOne ? 0 : randInt(1, 9);
-  const precision = 0.001;
   const factor = 1000;
   const baseFraction = randInt(120, 920);
   const values = new Set<number>();
@@ -5380,8 +5357,7 @@ function buildWrittenMethodLayout(
 function buildMoneyAdditionWrittenMethodLayout(
   title: string,
   topValue: string,
-  bottomValue: string,
-  answer: string
+  bottomValue: string
 ): WrittenMethodLayout {
   const top = toMoneyWrittenMethodCells(topValue);
   const bottom = toMoneyWrittenMethodCells(bottomValue);
@@ -8983,7 +8959,6 @@ function generateInteractiveQuestion(
       allowedDenominators && allowedDenominators.length > 0
         ? allowedDenominators[randInt(0, allowedDenominators.length - 1)] ?? allowedDenominators[0] ?? randomUnitDenominator()
         : randomUnitDenominator();
-    const numerator = 1;
 
     if (mode === "pick_model" || mode === "match_model") {
       const distractors = shuffle(
@@ -13082,7 +13057,6 @@ function generateGenericQuestion(
     const chosen = allowedPairs[randInt(0, allowedPairs.length - 1)] ?? allowedPairs[0] ?? ["1/10", "0.1"];
     const [fraction, decimal] = chosen;
     const numerator = Number(fraction.split("/")[0] ?? 1);
-    const denominator = Number(fraction.split("/")[1] ?? 10);
     const visual: DecimalVisualData = {
       type: "decimal_model",
       model: "tenths_bar",
@@ -14339,8 +14313,7 @@ function generateGenericQuestion(
           ? buildMoneyAdditionWrittenMethodLayout(
               "Long Addition",
               chosen.writtenMethodTop,
-              chosen.writtenMethodBottom,
-              chosen.answer
+              chosen.writtenMethodBottom
             )
           : undefined,
     };

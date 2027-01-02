@@ -1,4 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { omit } from "@/lib/omit";
 import { SHAPE_FACTS, type FoundationShape } from "./week1Lesson1";
 import { seededOrder, seededPick } from "@/data/activities/starpath/ground/answer-order";
 
@@ -147,7 +148,7 @@ export function collectFamilyTask(round: number, target: number): PracticeTask {
       order: (index * 7 + round * 5) % 6,
     }))
     .sort((left, right) => left.order - right.order)
-    .map(({ order: _order, ...item }) => item);
+    .map((item) => omit(item, "order"));
   return {
     kind: "starpathCollectMission",
     prompt: `Collect the whole ${shape} family.`,
@@ -235,7 +236,7 @@ export function shapeSprintTask(round: number, target: number): PracticeTask {
       order: (index * 7 + round * 5) % composition.length,
     }))
     .sort((left, right) => left.order - right.order)
-    .map(({ order: _order, ...item }) => item);
+    .map((item) => omit(item, "order"));
   return {
     kind: "starpathShapeSprint",
     prompt: `Quick! Find all the ${shape}s.`,
@@ -271,7 +272,7 @@ export function mixedShapeHuntTask(round: number, target: number): PracticeTask 
       order: (index * 7 + round * 5) % 6,
     }))
     .sort((left, right) => left.order - right.order)
-    .map(({ order: _order, ...item }) => item);
+    .map((item) => omit(item, "order"));
   return {
     kind: "starpathCollectMission",
     prompt: "Find 2 circles, 1 triangle and 1 rectangle.",
