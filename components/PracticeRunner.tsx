@@ -314,6 +314,9 @@ type LiveLessonContext = {
   lessonTitle: string;
 };
 
+/** Columns for a row of short chance-word answers under a chance line, by how many answers there are. */
+const CHANCE_WORD_ROW: Record<number, string> = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4", 5: "sm:grid-cols-5" };
+
 export type PracticeTaskTransition = {
   key: string;
   eyebrow: string;
@@ -549,6 +552,10 @@ export function PracticeRunner({
   const chanceChartPairs = isChance && levelNumber === 5 && task.kind === "mcq" && (task as McqTask).visual?.type === "frequency" && (task as McqTask).options.length === 4;
   const [chanceLineReady, setChanceLineReady] = useState(-1);
   const chanceAsleep = chanceLine?.mode === "place" && chanceLineReady !== taskNonce;
+  // Under a chance line, short chance-word answers ("Impossible", "Certain") sit in one row, so the last one and Next
+  // stay on an iPad screen (Level 3 Week 1 Lesson 1 stacked four rows, "Certain" ended at 852).
+  const chanceWordRow = chanceLine?.mode === "place" && task.kind === "mcq" ? CHANCE_WORD_ROW[(task as McqTask).options.length] : undefined;
+  const chanceWordRowClass = chanceWordRow && (task as McqTask).options.every((option) => option.length <= 14) ? chanceWordRow : undefined;
   // Level 5 Week 3 Lesson 1: tap the dice-grid cells that make the total, then type how many.
   const diceTap = isChance && task.kind === "mcq" ? diceTapPlan(liveContext?.lessonId, task as McqTask) : null;
   // Levels 4-5: counts and relative-frequency fractions are typed, not picked.
@@ -1567,7 +1574,7 @@ export function PracticeRunner({
           ) : typed;
         })() : null}
         {task.kind === "mcq" && !skipJump && !diceTap && !chanceTyped && (!chanceLine || chanceLine.mode === "place") && (
-          <div className={`grid gap-3 ${(task as McqTask).optionIcons || chanceToolBeside || chanceChartPairs ? "sm:grid-cols-2" : ""}`}>
+          <div className={`grid gap-3 ${chanceWordRowClass ?? ((task as McqTask).optionIcons || chanceToolBeside || chanceChartPairs ? "sm:grid-cols-2" : "")}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
               <button
                 key={`${opt}-${idx}`}

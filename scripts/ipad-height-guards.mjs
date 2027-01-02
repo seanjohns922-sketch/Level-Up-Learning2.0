@@ -26,5 +26,11 @@ const mapCard = read("components/starpath/StarpathMapCreateCard.tsx");
 check(/gridTemplateRows: `repeat\(\$\{task\.rows\}, minmax\(0, 1fr\)\)`/.test(mapCard) && /text-\[11px\] font-black leading-\[1\.05\] text-cyan-100 sm:text-xs/.test(mapCard) && !/text-\[7px\]/.test(mapCard),
   "Map landmarks must keep equal rows and readable (11-12 px) names");
 
+// Level 3 Chance Hollow Week 1 Lesson 1: four chance-word answers stacked under the chance line put "Certain" at 804-852.
+const runner = read("components/PracticeRunner.tsx");
+check(/const CHANCE_WORD_ROW: Record<number, string> = \{ 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4", 5: "sm:grid-cols-5" \};/.test(runner)
+  && /className=\{`grid gap-3 \$\{chanceWordRowClass \?\? /.test(runner),
+  "Short chance-word answers under a chance line must sit in one row");
+
 for (const [ok, message] of checks) assert.ok(ok, message);
 console.log(`PASS iPad height guards: ${checks.length} shared layout rules keep Check, Next and whole pictures on an 820-pixel screen.`);
