@@ -99,7 +99,8 @@ export function formulaRevealTask(): AreaTask {
   };
 }
 
-// Determinate MCQ for the weekly quiz (how many squares = rows × columns).
+// Determinate MCQ for the weekly quiz (how many squares = rows × columns). The quiz gives no help: neither its
+// badge nor its read-aloud names the method (LATER-027); the review line still does.
 export function arrayMcqTask(): AreaTask {
   const { length, width } = smallDims();
   const correct = length * width;
@@ -112,8 +113,8 @@ export function arrayMcqTask(): AreaTask {
     kind: "area", scene: "arrayArea", gridW: length, gridH: width,
     options: shuffle(opts), correctNumber: correct,
     prompt: "How many square units?",
-    speakText: "Use rows times columns. How many square units are there?",
-    badgeLabel: "Rows × Columns",
+    speakText: "How many square units are there?",
+    badgeLabel: "Find the Area",
     feedback: { correct: `Yes — ${width} × ${length} = ${correct}.`, wrong: `Rows × columns = ${correct}.` },
   };
 }

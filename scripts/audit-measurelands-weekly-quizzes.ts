@@ -36,6 +36,8 @@ import {
 } from "@/lib/measurelands-level2-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { addUnitsHint, addUnitsKind, containerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { buildY6MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson1";
+import { buildY6MeasurelandsWeek5Lesson3QuizTasks } from "@/data/activities/year6Measurelands/week5Lesson3";
 import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
 
 type QuizModule = Record<string, unknown>;
@@ -224,5 +226,12 @@ assert.match(readFileSync("components/measurelands/MeasurelandsMeasureStage.tsx"
 
 // A locked Ground measuring card does not keep saying "Now tap your answer." (LATER-088).
 assert.match(readFileSync("components/measurelands/MeasurelandsMeasureStage.tsx", "utf8"), /const answered = picked !== null && \(quiz \|\| picked\.look === "right"\);\s*const hint = watching \? "Watch…" : answered \? null :/, "The measuring stage keeps its answer hint once the answer is in.");
+
+// Level 6 quiz badges and read-alouds never name the method (LATER-027): not "Rows × Columns" or "Use rows times
+// columns" on a count of square units, not "12 → 24 Hour" on a 24-hour conversion. Lessons keep them.
+for (const task of [...buildY6MeasurelandsWeek1Lesson1QuizTasks(), ...buildY6MeasurelandsWeek5Lesson3QuizTasks()]) {
+  const { badgeLabel = "", speakText = "" } = task as { badgeLabel?: string; speakText?: string };
+  assert.ok(!/Rows × Columns|12 → 24/.test(badgeLabel) && !/rows times columns/i.test(speakText), `A Level 6 quiz card names its method: ${badgeLabel} / ${speakText}`);
+}
 
 console.log(`Measurelands weekly quiz audit passed: ${routes}/49 routes build 15 valid questions in a 5-5-5 split. Level 1 and 2 hands-on scenes checked: ${[...handsOnSeen].map(([key, n]) => `${key} ${n}`).join(", ")}.`);

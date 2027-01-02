@@ -35,9 +35,9 @@ export function resetY6MeasurelandsWeek5Lesson3TaskSessionState() {
 export function buildY6MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
   return distinctQuizTasks([
     () => latestTask(),
-    () => convert24Task(),
+    () => convert24Task({ quiz: true }),
     () => latestTask(),
-    () => convert24Task(),
+    () => convert24Task({ quiz: true }),
     () => latestTask(),
   ]);
 }

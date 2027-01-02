@@ -193,7 +193,8 @@ export function finishTask(): TimeTask {
 }
 
 // ── 12 ↔ 24 conversion (time24) ──
-export function convert24Task(): Time24Task {
+/** `quiz`: the weekly quiz's badge says what the card is about, not the way to convert (LATER-027). */
+export function convert24Task({ quiz = false }: { quiz?: boolean } = {}): Time24Task {
   const h = choose([13, 14, 15, 16, 17, 18, 19, 20]);
   const m = choose([0, 15, 30, 45]);
   const min = h * 60 + m;
@@ -203,7 +204,7 @@ export function convert24Task(): Time24Task {
     correctOption: fmt24(min),
     prompt: `Write ${fmt12(min)} in 24-hour time.`,
     speakText: `Write ${fmt12(min)} in 24-hour time.`,
-    badgeLabel: "12 → 24 Hour",
+    badgeLabel: quiz ? "24-Hour Time" : "12 → 24 Hour",
     feedback: { correct: `Yes — ${fmt24(min)}.`, wrong: `Afternoon: add 12 hours. It's ${fmt24(min)}.` },
   };
 }
