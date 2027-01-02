@@ -151,6 +151,8 @@ export default function StarpathVoyageQuiz({
   // Level 6 voyages carry tall diagrams too (the Week 3 quiz's first question put Next at 841 after checking), and so do
   // Level 5's (Statistica Week 3 "how many modes" dot plots put Next at 877 after an answer).
   const recordedInNavRow = levelNumber === 8 || levelNumber === 6 || levelNumber === 5 || level4StatisticaGraph;
+  // Level 7 grid questions (Starpath Week 8 "A student used (−y, x)…") fill the card, so the nav row sits closer too.
+  const navCloser = level4StatisticaGraph || levelNumber === 7;
   const answersAreEditable = true;
   const storageKey = `${realm}-weekly-quiz:${level8?"level8-v2":cave7?"v6":"v2"}:${level8&&demoMode?"demo":getActiveStudentIdentity().studentId ?? "demo"}:${quiz.level}:${quiz.week}`;
 
@@ -557,7 +559,7 @@ export default function StarpathVoyageQuiz({
                 </div>
               ) : null}
 
-              <div className={`${level4StatisticaGraph ? "mt-4" : "mt-8"} flex items-center justify-between gap-3`}>
+              <div className={`${navCloser ? "mt-4" : "mt-8"} flex items-center justify-between gap-3`}>
                 <button
                   type="button"
                   disabled={index === 0}

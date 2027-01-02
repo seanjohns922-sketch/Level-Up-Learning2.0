@@ -61,3 +61,14 @@ assert(needsFullWidthAssessment('fraction_number_line', undefined, 'number'), 'I
 assert(needsFullWidthAssessment('number_order', undefined, 'number'), 'Ordering controls must retain full width.');
 assert(!needsFullWidthAssessment('numeric', {type:'number_y7_panel',kind:'expression'}, 'number'), 'Simple expressions should use the compact side-by-side layout.');
 assert(needsFullWidthAssessment('numeric', {type:'measurement_year6_panel',rows:[]}, 'measurement'), 'Timetable width regressed.');
+
+// Level 2 Measurelands calendar questions (must-fix 6): on a 1180 x 820 screen the answer box and Next sat below the
+// screen (Next 974-1020). The one-month calendar keeps short date cells and its Read diagram button beside its words,
+// and its answer sits beside it; other calendars keep the full width.
+assert(!needsFullWidthAssessment('numeric', {type: 'measurement_year2_panel', task: 'calendar'}, 'measurement'), 'A Level 2 calendar must put its answer beside the month.');
+assert(needsFullWidthAssessment('numeric', {type: 'measurement_year3_panel', task: 'calendar'}, 'measurement'), 'Other calendars keep their full width.');
+{
+  const year2 = read("components/assessment/Year2MeasurementAssessmentVisual.tsx");
+  assert(year2.includes("rounded border px-2 py-1 text-center text-lg font-bold text-amber-950"), "Level 2 calendar date cells must stay short.");
+  assert(year2.includes("const heading=v.task==='calendar'?<div className=\"flex items-start gap-3\">"), "A Level 2 calendar's Read diagram button must sit beside its words.");
+}

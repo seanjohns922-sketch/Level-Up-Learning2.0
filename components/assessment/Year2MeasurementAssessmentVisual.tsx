@@ -10,8 +10,9 @@ export default function Year2MeasurementAssessmentVisual({visual:v}:{visual:Meas
  let content;
  if(v.task==='clock')content=<div className="flex justify-center"><ClockFace hour={v.hour!} minute={v.minute!} size={280}/></div>;
  else if(v.task==='calendar'){
+  // Short date cells and the answer beside the month (lib/assessment-layout) keep Next on an iPad screen.
   const offset=(new Date(Date.UTC(2026,v.month!,1)).getUTCDay()+6)%7,count=new Date(Date.UTC(2026,v.month!+1,0)).getUTCDate();
-  content=<div className="mx-auto max-w-lg rounded-2xl border border-amber-300 bg-white p-4"><h3 className="mb-4 text-center text-2xl font-black text-amber-950">{months[v.month!]} 2026</h3><div className="grid grid-cols-7 gap-1" style={{gridTemplateColumns:'repeat(7,minmax(0,1fr))'}}>{weekdays.map(day=><span key={day} className="text-center text-sm font-bold text-amber-950">{day}</span>)}{Array.from({length:offset},(_,i)=><span key={`blank-${i}`}/>)}{Array.from({length:count},(_,i)=><span key={i} className={`rounded border p-2 text-center text-lg font-bold text-amber-950 ${v.dates?.includes(i+1)?'border-amber-800 bg-amber-200':'border-amber-200 bg-amber-50'}`}>{i+1}</span>)}</div></div>;
+  content=<div className="mx-auto max-w-lg rounded-2xl border border-amber-300 bg-white p-4"><h3 className="mb-2 text-center text-2xl font-black text-amber-950">{months[v.month!]} 2026</h3><div className="grid grid-cols-7 gap-1" style={{gridTemplateColumns:'repeat(7,minmax(0,1fr))'}}>{weekdays.map(day=><span key={day} className="text-center text-sm font-bold text-amber-950">{day}</span>)}{Array.from({length:offset},(_,i)=><span key={`blank-${i}`}/>)}{Array.from({length:count},(_,i)=><span key={i} className={`rounded border px-2 py-1 text-center text-lg font-bold text-amber-950 ${v.dates?.includes(i+1)?'border-amber-800 bg-amber-200':'border-amber-200 bg-amber-50'}`}>{i+1}</span>)}</div></div>;
  }else if(v.task==='fraction'){
   const parts=v.parts!,selected=(v.variant??0)%parts;
   content=<svg viewBox="0 0 600 225" className="mx-auto w-full max-w-2xl" role="img" aria-label={v.description}>
@@ -36,5 +37,9 @@ export default function Year2MeasurementAssessmentVisual({visual:v}:{visual:Meas
    <text x="105" y="275" fill="#6a4829" fontWeight="700" fontSize="20">Start: solid pointer</text>{v.showEnd?<text x="340" y="275" fill="#795092" fontWeight="700" fontSize="20">{steps===4?'Finish: back at Start':'Finish: dashed pointer'}</text>:null}
   </svg>;
  }
- return <section className="mb-5 rounded-2xl border-2 border-amber-200 bg-[#fffaf0] p-4 sm:p-6"><div className="mb-4 flex justify-end"><ReadAloudBtn text={measurement2Speech(v)} label="Read diagram" size="md"/></div><p className="mb-4 text-center text-lg font-bold text-amber-950">{v.description}</p>{content}</section>;
+ const readAloud=<ReadAloudBtn text={measurement2Speech(v)} label="Read diagram" size="md"/>;
+ const description=<p className="mb-4 text-center text-lg font-bold text-amber-950">{v.description}</p>;
+ // A calendar's Read diagram button sits beside its words, so the month and Next fit an iPad screen.
+ const heading=v.task==='calendar'?<div className="flex items-start gap-3"><div className="min-w-0 flex-1">{description}</div>{readAloud}</div>:<><div className="mb-4 flex justify-end">{readAloud}</div>{description}</>;
+ return <section className="mb-5 rounded-2xl border-2 border-amber-200 bg-[#fffaf0] p-4 sm:p-6">{heading}{content}</section>;
 }

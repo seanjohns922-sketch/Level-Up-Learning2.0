@@ -161,5 +161,14 @@ assert.equal(fs.readFileSync('public/curriculum/space-level7-scope-and-sequence.
   for(const [role,set] of Object.entries(seen))assert.ok(set.size>=2,`Space W${w}L${l} ${role}: one answer only`);}
  assert.ok(typed/all>=0.75,`Space typed share ${typed}/${all}`);console.log(`PASS Space: reasoning distinct from fluency, ${Math.round(typed/all*100)}% typed, varied answers.`);}
 console.log(`PASS ${count} Space practice variants and 135 quiz questions; independent numeric/coordinate checks, unique choices, quiz balance and export.`);
-// Must-fix 4b: the Level 7/8 quiz choice card keeps a slim edge, so a Week 8 grid question keeps Back and Next on an 820-pixel screen.
-assert.ok(fs.readFileSync('components/starpath/Space7ChoiceCard.tsx','utf8').includes('rounded-2xl border bg-white p-5 text-slate-950 sm:p-6'),'Space7ChoiceCard must keep its slim sm:p-6 edge');
+// Must-fix 4b and 6: the Level 7/8 quiz choice card keeps a slim edge, its diagram drops its bottom margin, a grid to tap
+// leaves room for the quiz header and the Level 7 nav row sits closer, so Week 8 "A student used (−y, x)…" (Back and Next
+// were at 800-842) and "Place the image" (Next at 812-854) keep Back and Next on an 820-pixel screen. Lessons keep their grid.
+{
+ const card=fs.readFileSync('components/starpath/Space7ChoiceCard.tsx','utf8');
+ assert.ok(card.includes('rounded-2xl border bg-white p-5 text-slate-950 [&_[data-place-input]_svg]:max-w-[min(600px,calc(100vh-380px))]'),'Space7ChoiceCard must keep its slim p-5 edge and fit a grid to tap under the quiz header');
+ assert.ok(card.includes('min-w-0 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0'),'A quiz card diagram must drop its bottom margin');
+ assert.ok(fs.readFileSync('components/starpath/Space7Plane.tsx','utf8').includes("max-w-[min(600px,calc(100vh-330px))]"),'A lesson grid to tap keeps its full height');
+ const voyage=fs.readFileSync('components/starpath/StarpathVoyageQuiz.tsx','utf8');
+ assert.ok(voyage.includes('const navCloser = level4StatisticaGraph || levelNumber === 7;')&&voyage.includes('${navCloser ? "mt-4" : "mt-8"}'),'The Level 7 quiz nav row must sit close to the card');
+}
