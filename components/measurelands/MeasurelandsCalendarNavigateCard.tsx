@@ -545,7 +545,6 @@ function UntilScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: ()
   const to = task.toDate ?? from + 1;
   const answer = task.correctAnswer ?? Math.max(0, to - from);
   const path = Array.from({ length: answer }, (_, i) => from + 1 + i);
-  const event = (task.events ?? []).find((item) => item.label === task.askEventLabel) ?? task.events?.[0];
   const [tapped, setTapped] = useState<number[]>([]);
   const [response, setResponse] = useState("");
   const done = tapped.length >= answer;

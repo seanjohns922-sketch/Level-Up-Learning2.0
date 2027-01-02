@@ -480,7 +480,7 @@ for (const week of [1, 3]) {
     resetY4MeasurelandsWeek5Lesson1TaskSessionState();
     let recent = { tasks: [] as string[], targets: [] as string[] };
     for (let shownTask = 0; shownTask < 14; shownTask += 1) {
-      const task = pickLessonTask((ctx) => generateY4MeasurelandsWeek5Lesson1Task("y4-measurement-w5-l1", ctx.difficulty), { secondsLeft: 500, totalSeconds: 540, elapsedSeconds: 40, difficulty: "easy" }, recent);
+      const task = pickLessonTask(() => generateY4MeasurelandsWeek5Lesson1Task("y4-measurement-w5-l1"), { secondsLeft: 500, totalSeconds: 540, elapsedSeconds: 40, difficulty: "easy" }, recent);
       assert(task, "Week 5 Lesson 1 gave no task");
       recent = rememberLessonTask(recent, task);
       if (task.kind !== "area" || !task.halfCells?.length) continue;
