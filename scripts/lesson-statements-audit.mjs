@@ -19,7 +19,7 @@ const add = (realm, level, week, lesson, title, focus, criteria) => {
   if (!focus) return;
   rows.push([realm, level, week, lesson, title, learningStatementFor(focus, title), ...successCriteriaStatementsFor(criteria ?? [], focus, title)]);
 };
-const LEVELS = ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"];
+const LEVELS = ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6", "Year 7", "Year 8"];
 
 for (const year of LEVELS) {
   for (const week of getProgramForYear(year) ?? []) {
@@ -41,6 +41,13 @@ for (const year of LEVELS) {
   for (const week of getChanceHollowProgramForYearLabel(year) ?? []) {
     const n = year === "Prep" ? 0 : Number(year.slice(5));
     for (const l of week.lessons) add("chance", year, week.week, l.lesson, l.title, l.focus, chanceHollowSuccessCriteria(n, week.week, l.lesson));
+  }
+}
+
+// Levels 7 and 8 keep every realm in one curriculum plan.
+for (const year of ["Year 7", "Year 8"]) for (const realm of ["pattern", "statistics", "chance", "space"]) {
+  for (const week of getCurriculumPlan(year, realm) ?? []) {
+    week.lessons.forEach((l, i) => add(realm, year, week.week, i + 1, l.displayTitle ?? l.title, l.focus, goals(l.activityIdeas)));
   }
 }
 
