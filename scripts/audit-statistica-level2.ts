@@ -282,6 +282,21 @@ for (const lessonId of STATISTICA_LEVEL2_LESSON_IDS) {
   check(source("components/starpath/StarpathVoyageQuiz.tsx").includes('realm === "statistics" && levelNumber >= 1 && levelNumber <= 3'), "Level 2 Statistica quizzes still tick answers");
 }
 
+// LATER-067: a table lesson does not keep meeting the same table, nor one answer again and again.
+{
+  const set = getStatisticaLevel2TaskSet("y2-statistics-w2-l3")!;
+  const tables: string[] = [], answers: number[] = [];
+  for (let i = 0; i < 8; i++) for (const make of set.activities) {
+    const t = make() as PracticeTask & { rows?: { count: number }[]; categories?: { count: number }[]; answerCount?: number; correctOptionIds?: string[] };
+    tables.push(JSON.stringify((t.rows ?? t.categories ?? []).map((r) => [(r as { label?: string }).label, r.count])));
+    const answer = t.answerCount ?? Number(t.correctOptionIds?.[0]?.replace(/^n/, ""));
+    if (Number.isFinite(answer)) answers.push(answer);
+  }
+  const most = (xs: (string | number)[]) => Math.max(...[...new Set(xs)].map((x) => xs.filter((y) => y === x).length));
+  check(most(tables) <= 4, `Week 2 Lesson 3 shows one table ${most(tables)} times in 24 questions`);
+  check(most(answers) <= 3, `Week 2 Lesson 3 gives one answer ${most(answers)} times in 16 count questions`);
+}
+
 console.log("\nStatistica Level 2 activity coverage");
 console.table(coverage);
 

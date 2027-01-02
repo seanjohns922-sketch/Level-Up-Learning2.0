@@ -77,7 +77,9 @@ const L2_SORT_SETS: SortSet[] = [
 
 // Frequency pools — four distinct values with a clear tallest/shortest. Reads use
 // the larger pool (up to 12); builds use a smaller pool so there aren't too many taps.
-const READ_COUNTS = [[8, 5, 10, 3], [6, 11, 4, 9], [10, 7, 5, 12], [5, 9, 12, 7], [11, 6, 9, 4], [7, 12, 8, 5]];
+// Seven read pools against five surveys and four rows, so a lesson does not meet the same table (or the
+// same answer) every few questions (LATER-067).
+const READ_COUNTS = [[8, 5, 10, 3], [6, 11, 4, 9], [10, 7, 5, 12], [5, 9, 12, 7], [11, 6, 9, 4], [7, 12, 8, 5], [11, 3, 8, 10]];
 const BUILD_COUNTS = [[4, 2, 6, 3], [3, 6, 2, 5], [6, 3, 7, 4], [2, 7, 4, 5], [7, 4, 3, 2], [3, 7, 5, 4]];
 
 function cats(round: number, opts: { forceTie?: boolean; build?: boolean } = {}): { survey: Survey; categories: CatN[] } {
@@ -173,7 +175,7 @@ export function l2ReadGraphTask(round: number, target: number): PracticeTask {
 
 export function l2FrequencyTask(round: number, target: number): PracticeTask {
   const { survey, categories } = cats(round + 2);
-  const cat = pick(categories, round);
+  const cat = categories[seeded("read-column", round, categories.length)]!;
   return {
     kind: "statisticaGraph", mode: "read", target, display: "pictures", categories,
     prompt: `How many chose ${cat.label}?`,
@@ -240,7 +242,8 @@ export function l2GapTask(round: number, target: number): PracticeTask {
 
 export function l2TableFrequencyTask(round: number, target: number): PracticeTask {
   const { survey, categories } = cats(round + 2);
-  const row = pick(categories, round);
+  // A hashed row, so the row asked does not follow the pools round by round (the same answer again and again).
+  const row = categories[seeded("table-row", round, categories.length)]!;
   return {
     kind: "statisticaTable", mode: "count", target, rows: categories,
     prompt: `Read the table. How many chose ${row.label}?`,
