@@ -23,8 +23,7 @@ const TOOLS: Record<string, { label: string; reach: number }> = {
 // Object pool (wide from day one), each with a size 1=small, 2=medium, 3=large.
 const whyToolIs = (label: string) => (label.endsWith("s") ? `Why are ${label.toLowerCase()}` : `Why is a ${label.toLowerCase()}`);
 
-/** `distractors`: wrong tools for this object when the size's usual ones would also do the job. */
-type Obj = { id: string; label: string; size: 1 | 2 | 3; distractors?: string[] };
+type Obj = { id: string; label: string; size: 1 | 2 | 3 };
 const OBJECTS: Obj[] = [
   { id: "eraser", label: "Eraser", size: 1 },
   { id: "pencil", label: "Pencil", size: 1 },
@@ -36,9 +35,7 @@ const OBJECTS: Obj[] = [
   { id: "desk", label: "Desk", size: 2 },
   { id: "door", label: "Door", size: 2 },
   { id: "bed", label: "Bed", size: 2 },
-  // A classroom is a big space: a trundle wheel is the standard tool for it. A tape measure would also
-  // do, so its wrong choices are tools that truly cannot (a ruler, cubes).
-  { id: "classroom", label: "Classroom", size: 3, distractors: ["ruler", "cubes"] },
+  { id: "classroom", label: "Classroom", size: 3 },
   { id: "car", label: "Car", size: 2 },
   { id: "playground", label: "Playground", size: 3 },
   { id: "oval", label: "School Oval", size: 3 },
@@ -48,11 +45,13 @@ const OBJECTS: Obj[] = [
 ];
 
 const BEST_BY_SIZE: Record<1 | 2 | 3, string> = { 1: "ruler", 2: "tape", 3: "wheel" };
-// Clearly-wrong distractor tools per size (keeps the best tool unambiguous).
+// Clearly-wrong distractor tools per size (keeps the best tool unambiguous). A big space (a hallway, a
+// playground, a bridge) takes a trundle wheel, but a tape measure would also do, so its wrong choices are
+// tools that truly cannot: a ruler and cubes (LATER-110).
 const DISTRACTORS_BY_SIZE: Record<1 | 2 | 3, string[]> = {
   1: ["wheel", "feet"],
   2: ["ruler", "wheel"],
-  3: ["ruler", "tape"],
+  3: ["ruler", "cubes"],
 };
 // The tools a "Why is this tool bad?" question may name: only ones that truly cannot do the job well.
 // Not the tape measure for a big space: it can measure a hallway or a court, just more slowly than a
@@ -132,7 +131,7 @@ function buildIntroTask(): ToolTask {
 function buildBestTask(memory: LessonMemory): ToolTask {
   const obj = pickObject(memory);
   const best = BEST_BY_SIZE[obj.size];
-  const tools = shuffle([best, ...(obj.distractors ?? DISTRACTORS_BY_SIZE[obj.size])].map(toolOption));
+  const tools = shuffle([best, ...DISTRACTORS_BY_SIZE[obj.size]].map(toolOption));
   return {
     kind: "toolChoice",
     scene: "best",

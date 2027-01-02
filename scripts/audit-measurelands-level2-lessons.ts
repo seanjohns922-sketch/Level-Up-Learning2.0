@@ -99,6 +99,12 @@ for (let run = 0; run < RUNS; run += 1) {
         tasks += 1;
         const where = `${lessonId} ${task.kind}:${task.scene} "${task.prompt}"`;
         assert.doesNotMatch(`${task.prompt} ${task.speakText ?? ""}`, /NaN|undefined|null/, `${where} shows a broken value.`);
+        // LATER-110: a tape measure can measure a hallway, a playground or a bridge, so it is never a wrong choice there.
+        if (task.kind === "toolChoice" && task.scene === "best") {
+          const tools = ((task as { tools?: { id: string; label: string }[] }).tools ?? []);
+          const right = (task as { correctToolId?: string }).correctToolId;
+          if (right === "wheel") assert(!tools.some((tool) => tool.id === "tape"), `${where} offers a tape measure as a wrong tool for a big space.`);
+        }
 
         if (task.kind === "analogClock" && task.scene === "chooseClock") {
           const labels = (task.options ?? []).map((option) => (typeof option === "object" ? option.label : String(option)));
@@ -316,7 +322,10 @@ assert(unequalItems > 0 && fractionItems > unequalItems, "No Week 5 Lesson 3 fra
   assert.match(runner, /const pinNext = groundOrLevel1 \|\| \(\(isStatistics \|\| isMeasurement\) && levelNumber === 4\) \|\| level2MeasureCount;/, "Level 2 count cards must pin Next Question on screen.");
   assert.match(runner, /const statusInBar = pinNext \|\| level2MeasureCard \|\| level3Ruler;/, "Every Level 2 mass and capacity card must put the answer message in the lesson bar, so Next stays on screen after a right answer.");
   assert.match(runner, /const nextRowClass = pinNext \? "sticky bottom-3/, "Only pinned cards may make Next Question sticky.");
-  assert.match(stage, /const beside = useLessonLevel\(\) === 2 && answers\.length > 0 && \(kind === "cube" \|\| kind === "cup"\);/, "A Level 2 lesson's or weekly quiz's cube or cup box, then its typed count, must sit beside the cubes or cups.");
+  assert.match(stage, /const typedCount = useLessonLevel\(\) === 2 && answers\.length > 0;/, "A Level 2 lesson's or weekly quiz's count is typed.");
+  assert.match(stage, /const beside = typedCount && \(kind === "cube" \|\| kind === "cup"\);/, "A Level 2 lesson's or weekly quiz's cube or cup box, then its typed count, must sit beside the cubes or cups.");
+  // LATER-109: the hint over a typed count says type, not tap.
+  assert.match(stage, /addUnitsHint\(kind, count, target, objectLabel, typedCount\)/, "A Level 2 typed count's hint must say type, not tap.");
   assert.match(stage, /className=\{beside \? "grid items-center gap-4 md:grid-cols-\[minmax\(0,1fr\)_320px\]" : "space-y-4"\}/, "The typed count's beside layout must stay two columns.");
   assert.match(stage, /border-\[#ead6a8\] bg-white px-4 py-3 \$\{beside \? "flex-col text-center" : ""\}/, "Beside the scene, the cube or cup box must stack upright.");
 }
