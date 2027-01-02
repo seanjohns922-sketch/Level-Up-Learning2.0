@@ -83,6 +83,18 @@ function audit(where: string, task: PracticeTask | null) {
     }
     if (task.scene === "when" && task.today) assert(Object.values(WHEN_WORD).includes(task.correctTextOption as never), `${where} answer is not a time word.`);
   }
+  // LATER-107: only a gap between two months is "missing"; a gap at either end asks what comes next or before.
+  if (task.kind === "weekCycle" && task.scene === "missing" && task.strip) {
+    const gap = task.strip.findIndex((card) => card === null);
+    // A whole week (Monday to Sunday) with a day gone is missing that day wherever it sits; a piece of the year trail is not.
+    if (/missing month/i.test(task.prompt)) assert(gap > 0 && gap < task.strip.length - 1, `${where} calls a gap at the end of the trail "missing".`);
+  }
+  // LATER-108: the month rows are named by the dates the card shows; no "Week 1" label is on screen.
+  if (task.kind === "weekCycle" && task.scene === "buildMonth") assert(!(task.monthWeeks ?? []).some((week) => /^Week \d/.test(week.label)), `${where} names a month row "Week n" the card never shows.`);
+  // LATER-106: a coin is never heavier than a ball.
+  const masses = [...(task.kind === "massMeasure" || task.kind === "massCompare" ? ((task as { items?: { label?: string; cubes?: number }[] }).items ?? []) : [])];
+  const coin = masses.find((m) => m.label === "Coin"), ball = masses.find((m) => /ball/i.test(m.label ?? ""));
+  if (coin && ball) assert((coin.cubes ?? 0) < (ball.cubes ?? 0), `${where} has a coin heavier than a ${ball.label}.`);
   for (const text of childText(task)) {
     for (const [pattern, problem] of PROBLEMS) {
       assert(!pattern.test(text), `${where} ${problem}: "${text}"`);

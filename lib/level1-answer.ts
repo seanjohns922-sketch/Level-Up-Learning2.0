@@ -128,7 +128,8 @@ export function level1Answer(task: PracticeTask, response?: string | null): stri
     case "durationUnit":
       if (t.scene === "classify") return `About ${t.activity.unit === "hour" ? "an" : "a"} ${t.activity.unit}`;
       if (t.scene === "order") return orderedItems();
-      if (t.scene === "sort") return t.items.map((i: { label: string; unit: string }) => `${i.label}: ${i.unit}`).join(", ");
+      // The bins read "Day", "Hour", "Week", so the answer names them the same way ("Camping Trip: Week").
+      if (t.scene === "sort") return t.items.map((i: { label: string; unit: string }) => `${i.label}: ${i.unit[0]!.toUpperCase()}${i.unit.slice(1)}`).join(", ");
       return itemLabel();
     case "weekCycle":
       if (t.scene === "build") return then(t.orderedIds.map((id: string) => t.items.find((o: { id: string }) => o.id === id)?.label ?? id[0].toUpperCase() + id.slice(1)));

@@ -15,11 +15,13 @@ const toCard = (d: DayOfWeek) => ({ id: d.id, imageSrc: d.imageSrc, label: d.lab
 const WEEK_STRIP = WEEK5_DAYS.map(toCard);
 
 // The four week-rows of a (simplified) 28-day month.
+// Each row is named by the dates it shows, as the card draws it (no "Week 1" label is on screen), so the
+// answer and the review read "Days 1 to 7, then Days 8 to 14…" (LATER-108).
 const MONTH_WEEKS = [
-  { id: "w1", label: "Week 1", dates: [1, 2, 3, 4, 5, 6, 7] },
-  { id: "w2", label: "Week 2", dates: [8, 9, 10, 11, 12, 13, 14] },
-  { id: "w3", label: "Week 3", dates: [15, 16, 17, 18, 19, 20, 21] },
-  { id: "w4", label: "Week 4", dates: [22, 23, 24, 25, 26, 27, 28] },
+  { id: "w1", label: "Days 1 to 7", dates: [1, 2, 3, 4, 5, 6, 7] },
+  { id: "w2", label: "Days 8 to 14", dates: [8, 9, 10, 11, 12, 13, 14] },
+  { id: "w3", label: "Days 15 to 21", dates: [15, 16, 17, 18, 19, 20, 21] },
+  { id: "w4", label: "Days 22 to 28", dates: [22, 23, 24, 25, 26, 27, 28] },
 ];
 const MONTH_ORDER = MONTH_WEEKS.map((w) => w.id);
 

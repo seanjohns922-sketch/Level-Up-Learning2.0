@@ -148,16 +148,23 @@ function buildMissingMonthTask(memory: LessonMemory, forceStart?: number, forceG
     YEAR1_MEASURELANDS_MONTHS.findIndex((month) => month.id === missing.id) - 2,
     YEAR1_MEASURELANDS_MONTHS.findIndex((month) => month.id === missing.id) + 2,
   ]).filter((month) => month.id !== missing.id).slice(0, 2);
+  // A gap at the end of the trail asks what comes next, and at the start what comes before (LATER-107):
+  // only a gap between two months is "missing".
+  const ask = gap === length - 1
+    ? { prompt: "Which month comes next?", speakText: "Look at the months. Which month comes next?", badgeLabel: "Next Month", correct: "Yes, that month comes next!", wrong: `Say the year trail in order: which month comes after ${sequence[gap - 1]!.label}?` }
+    : gap === 0
+      ? { prompt: "Which month comes just before?", speakText: "Look at the months. Which month comes just before them?", badgeLabel: "Month Before", correct: "Yes, that month comes just before!", wrong: `Say the year trail in order: which month comes just before ${sequence[1]!.label}?` }
+      : { prompt: "Find the missing month.", speakText: "Look at the months. Which month is missing?", badgeLabel: "Missing Month", correct: "You found the missing month!", wrong: "Look at the months before and after the gap, then say the year trail in order." };
   return {
     kind: "weekCycle",
     scene: "missing",
-    prompt: "Find the missing month.",
-    speakText: "Look at the months. Which month is missing?",
-    badgeLabel: "Missing Month",
+    prompt: ask.prompt,
+    speakText: ask.speakText,
+    badgeLabel: ask.badgeLabel,
     strip,
     choices: shuffle([toCard(missing), ...distractors.map(toCard)]),
     correctOptionId: missing.id,
-    feedback: { correct: "You found the missing month!", wrong: "Look at the months before and after the gap, then say the year trail in order." },
+    feedback: { correct: ask.correct, wrong: ask.wrong },
   };
 }
 

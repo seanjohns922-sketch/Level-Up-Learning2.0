@@ -25,7 +25,8 @@ export const MASS_OBJECTS: MassObject[] = [
   { id: "feather", label: "Feather", image: `${BASE}/feather.png`, cubes: 1, look: 4 },
   { id: "leaf", label: "Leaf", image: `${BASE}/leaf.png`, cubes: 1, look: 4 },
   { id: "spoon", label: "Spoon", image: `${BASE}/spoon.png`, cubes: 2, look: 3 },
-  { id: "coin", label: "Coin", image: `${BASE}/coin.png`, cubes: 3, look: 1 },
+  // A coin is light: it never outweighs a ball (LATER-106).
+  { id: "coin", label: "Coin", image: `${BASE}/coin.png`, cubes: 1, look: 1 },
   { id: "apple", label: "Apple", image: `${BASE}/apple.png`, cubes: 4, look: 2 },
   { id: "orange", label: "Orange", image: `${BASE}/orange.png`, cubes: 3, look: 2 },
   { id: "boot", label: "Shoe", image: `${BASE}/boot.png`, cubes: 5, look: 3 },
@@ -39,7 +40,7 @@ export const MASS_OBJECTS: MassObject[] = [
   { id: "chair", label: "Chair", image: `${BASE}/chair.png`, cubes: 10, look: 5 },
   // Big-light / small-heavy busters (size on screen != mass).
   { id: "balloon", label: "Balloon", image: `${BASE}/balloon.png`, cubes: 2, look: 5 },
-  { id: "soccer-ball", label: "Soccer Ball", image: `${BASE}/soccer-ball.png`, cubes: 2, look: 5 },
+  { id: "soccer-ball", label: "Soccer Ball", image: `${BASE}/soccer-ball.png`, cubes: 4, look: 5 },
   { id: "teddy-bear", label: "Teddy Bear", image: `${BASE}/teddy-bear.png`, cubes: 3, look: 5 },
   { id: "pumpkin", label: "Pumpkin", image: `${BASE}/pumpkin.png`, cubes: 8, look: 5 },
   { id: "book", label: "Book", image: `${BASE}/book.png`, cubes: 4, look: 2 },
@@ -94,7 +95,7 @@ function buildIntroTask(): MassTask {
       "Professor Gauge has reached Balance Basin! Last year we compared heavy and light. Now we can measure mass. If we use the same balance cubes each time, our measurements are fair. The object that needs more cubes has greater mass.",
     badgeLabel: "Professor Gauge",
     teachingItems: [
-      { imageSrc: BY_ID["soccer-ball"]!.image, label: "Soccer Ball", cubes: BY_ID["soccer-ball"]!.cubes, caption: `The big soccer ball is only ${BY_ID["soccer-ball"]!.cubes} balance cubes.` },
+      { imageSrc: BY_ID.balloon!.image, label: "Balloon", cubes: BY_ID.balloon!.cubes, caption: `The big balloon is only ${BY_ID.balloon!.cubes} balance cubes.` },
       { imageSrc: BY_ID.book!.image, label: "Book", cubes: BY_ID.book!.cubes, caption: `The small book is ${BY_ID.book!.cubes} cubes — it has greater mass! Size doesn't tell us mass; the cubes do.` },
     ],
     feedback: { correct: "Let's start measuring!", wrong: "Let's get ready." },
