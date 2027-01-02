@@ -61,6 +61,13 @@ const rows: Row[] = dumpText.trim().split("\n").map((line) => {
 });
 const realmRows = (realm: string) => rows.filter((row) => row.realm === realm);
 
+// LATER-119: place-value heads read as written at every level (t, h, th), so tenths never show as "T" for tens.
+{
+  const card = fs.readFileSync(path.join(process.cwd(), "components/number/NumberLevel46Task.tsx"), "utf8");
+  const headLine = card.split("\n").find((line) => line.includes("title={PLACE_NAMES[power]}")) ?? "";
+  assert(headLine && !/uppercase/.test(headLine), "The slide chart's place heads must not be set in capitals (t, h, th would read as T, H, TH).");
+}
+
 // LATER-057-059: these wrong sheets show the working with the task's own numbers, never the helper again.
 for (const { id, task } of realmRows("number")) {
   const q = task as unknown as { kind?: string; mode?: string; helper?: string; explanation?: string };

@@ -9253,6 +9253,8 @@ function generateInteractiveQuestion(
         targetFraction: targetLabel,
         answer: targetLabel,
         maxWhole: 2,
+        // The 0 to 2 line labels its middle whole number, 1, as Week 10 Lesson 3's does (LATER-119).
+        labelWholeNumbers: true,
       };
     }
 

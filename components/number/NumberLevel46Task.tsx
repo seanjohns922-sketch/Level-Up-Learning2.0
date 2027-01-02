@@ -86,7 +86,7 @@ function PlaceValueSlide({ plan, ...mark }: { plan: Plan<"slide"> } & Mark) {
             <div className="relative" style={{ width: columns.length * COL }}>
               <div className="flex">
                 {columns.map((power) => (
-                  <div key={power} title={PLACE_NAMES[power]} className={`grid h-9 place-items-center border-b-2 border-[#0f766e]/40 text-[13px] font-black ${plan.headsAsWritten ? "" : "uppercase "}tracking-[0.08em] ${power === 0 ? "bg-[#dff5f0] text-[#0f766e]" : "text-[#3f5f59]"}`} style={{ width: COL }}>
+                  <div key={power} title={PLACE_NAMES[power]} className={`grid h-9 place-items-center border-b-2 border-[#0f766e]/40 text-[13px] font-black tracking-[0.08em] ${power === 0 ? "bg-[#dff5f0] text-[#0f766e]" : "text-[#3f5f59]"}`} style={{ width: COL }}>
                     {PLACE_HEADS[power]}
                   </div>
                 ))}
