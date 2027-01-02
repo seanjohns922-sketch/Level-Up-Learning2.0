@@ -9647,14 +9647,7 @@ function SessionPage({
                           : "",
                       ].join(" ")}
                     >
-                      <div
-                        className={[
-                          "mb-2 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.12em]",
-                          isMeasurementRealm ? "text-amber-800" : "text-teal-800",
-                        ].join(" ")}
-                      >
-                        Prompt
-                      </div>
+                      {/* The question stands alone: a "Prompt" label above it cost a line on an iPad screen and told a child nothing. */}
                       <div className="font-[family-name:var(--font-display)] text-[1.5rem] font-extrabold leading-tight text-foreground md:text-[1.75rem]">
                         <MathFormattedText text={groundQuizPrompt ?? currentQuiz?.prompt ?? ""} compactFractions />
                       </div>

@@ -17,5 +17,9 @@ check(/\{q\.measurement8Visual&&<div className="\[&_svg\]:!max-h-\[260px\]"><Yea
 const guide = read("components/lesson/GuideScene.tsx");
 check(/const many = p\.groups > 6;\s+const ring = many \? \(p\.each > 6 \? 96 : 76\)/.test(guide), "Guide pictures of more than six groups must draw smaller rings");
 
+// Session quizzes (LATER-095): a "Prompt" label over every question cost a line and told a child nothing.
+const session = read("app/session/page.tsx");
+check(!/>\s*Prompt\s*<\/div>/.test(session), "Session quiz questions must not carry a \"Prompt\" label");
+
 for (const [ok, message] of checks) assert.ok(ok, message);
 console.log(`PASS iPad height guards: ${checks.length} shared layout rules keep Check, Next and whole pictures on an 820-pixel screen.`);
