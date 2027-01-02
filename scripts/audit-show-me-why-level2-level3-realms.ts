@@ -152,6 +152,13 @@ for (const it of items) {
     const tip = authoredTip(t);
     if (/:\s*(?:no|yes)\b/i.test(said)) fail(`${key}: lesson sheet pastes an answer choice after a colon: "${said}"`);
     if (said && tip && joinLines([said, tip]) === tip && said !== tip) fail(`${key}: lesson sheet drops the fuller method line: "${said}"`);
+    // LATER-054-056: the line is about this card. It names the object, asks one time fact (not all three), and
+    // does the litres-to-millilitres step instead of only stating 1 L is 1,000 mL.
+    const objectLabel = (t as { object?: { label?: string } }).object?.label;
+    if (t.kind === "unitChoice" && (t.scene === "whichTool" || t.scene === "whichUnit") && objectLabel && !said.toLowerCase().includes(objectLabel.toLowerCase())) fail(`${key}: line does not name the ${objectLabel}: "${said}"`);
+    if (t.kind === "duration" && t.scene === "unitFact" && /60 seconds[\s\S]*60 minutes[\s\S]*24 hours/.test(said)) fail(`${key}: line lists every time fact: "${said}"`);
+    const compared = (t as { compareItems?: { unit: string }[] }).compareItems ?? [];
+    if (t.kind === "capacity" && compared.some((i) => i.unit === "L") && compared.some((i) => i.unit === "mL") && !/\d L is [\d,]+ mL|L is more than/.test(said)) fail(`${key}: mixed units not changed to one unit: "${said}"`);
   }
 }
 // Interactive experiments (chance tallies) and free building (star map creator, rocket build) have no single right picture.

@@ -49,6 +49,23 @@ const UNIT_WORD: Record<string, string> = { cm: "centimetres", m: "metres", g: "
 const BASE: Record<string, number> = { mL: 1, L: 1000, g: 1, kg: 1000, s: 1, min: 60, hr: 3600, cm: 1, m: 100 };
 const base = (value: number, unit: string) => value * (BASE[unit] ?? 1);
 const withUnit = (value: number, unit: string) => `${fmt(value)} ${unit}`;
+/** Litres and kilograms written in the smaller unit: 8 L → "8,000 mL", 2 kg → "2,000 g"; mL and g stay as they are. */
+const SMALL_UNIT: Record<string, string> = { L: "mL", kg: "g" };
+/** Year 3 numbers go to 10,000 (AC9M3N01), so 150 L is not rewritten as 150,000 mL. */
+const YEAR3_NUMBERS = 10000;
+const smallAmount = (value: number, unit: string) => (SMALL_UNIT[unit] && value * 1000 <= YEAR3_NUMBERS ? `${fmt(value * 1000)} ${SMALL_UNIT[unit]}` : withUnit(value, unit));
+/**
+ * The conversion done on the line: "Change to the same unit: 8 L is 8,000 mL." An amount too big to rewrite is
+ * compared with 10,000 instead: "1 L is 1,000 mL, so 150 L is more than 10,000 mL."
+ */
+const inSmallUnit = (items: { value: number; unit: string }[]) => {
+  const big = items.filter((i) => SMALL_UNIT[i.unit]);
+  const rewritten = big.filter((i) => i.value * 1000 <= YEAR3_NUMBERS), huge = big.filter((i) => i.value * 1000 > YEAR3_NUMBERS);
+  return [
+    rewritten.length ? `Change to the same unit: ${listAnd(rewritten.map((i) => `${withUnit(i.value, i.unit)} is ${smallAmount(i.value, i.unit)}`))}.` : "",
+    ...huge.map((i, n) => `${n || rewritten.length ? "" : `1 ${i.unit} is 1,000 ${SMALL_UNIT[i.unit]}, so `}${withUnit(i.value, i.unit)} is more than ${fmt(YEAR3_NUMBERS)} ${SMALL_UNIT[i.unit]}.`.replace(/^\w/, (c) => c.toUpperCase())),
+  ].filter(Boolean).join(" ");
+};
 
 /** The thing asked about and the choices, the right one green and the child's pick orange. */
 function pick(subject: { label: string; icon?: string; emoji?: string; image?: string; imageSrc?: string } | null | undefined, choices: string[], right: string, ctx: ShowMeWhyContext, say: string | null): ShowMeWhy {
@@ -206,9 +223,10 @@ const unitChoice: Builder = (t, ctx) => {
   const word = t.object?.label ?? "it";
   const why: Record<string, string> = {
     aboutMetre: `A metre is about one big step. Picture a metre stick beside the ${word}: it is ${/^yes/i.test(t.correctOption ?? "") ? "" : "not "}about 1 metre long.`,
-    whichTool: `Short things fit a ruler in centimetres; long things need a metre stick.`,
+    // The card's own tip names the object and its size ("An umbrella is longer than a ruler — the metre stick is better.").
+    whichTool: authoredTip(t) ?? `Short things fit a ruler in centimetres; long things need a metre stick.`,
     compareMetre: `Picture a metre stick beside the ${word}: it is ${lower(t.correctOption)}.`,
-    whichUnit: `Something you can hold is measured in centimetres; a room or a tree in metres.`,
+    whichUnit: authoredTip(t) ?? `Something you can hold is measured in centimetres; a room or a tree in metres.`,
     spotMistake: lengthClaimLine(t),
     bestEstimate: `Picture the ${word} beside a metre stick or a ruler: ${t.correctOption} makes sense.`,
   };
@@ -270,9 +288,9 @@ const massScale: Builder = (t, ctx) => {
     const dial = sameUnit ? COMPARE_DIALS[unit].find((d) => readableOn(d, items.map((i) => i.mass))) : undefined;
     if (dial) return show({ kind: "dial", dials: dialsOf(items, dial, toneFor) }, `Both scales are the same, so the needle that turns further is heavier: ${readings}. The ${heavy.label} is heavier.`);
     // One is too light to show beside the other on one dial (a paper clip and a book), so compare the numbers.
-    return show({ kind: "cards", cards: items.map((i) => ({ label: i.label, icon: i.emoji, value: withUnit(i.mass, i.unit), tone: toneFor(i) })) }, `${sameUnit ? `Both are in ${UNIT_WORD[unit]}, so compare the numbers` : "Use the same unit: 1 kg is 1,000 g"}: ${readings}. The ${heavy.label} is heavier.`);
+    return show({ kind: "cards", cards: items.map((i) => ({ label: i.label, icon: i.emoji, value: withUnit(i.mass, i.unit), tone: toneFor(i) })) }, sameUnit ? `Both are in ${UNIT_WORD[unit]}, so compare the numbers: ${readings}. The ${heavy.label} is heavier.` : `${inSmallUnit(items.map((i) => ({ value: i.mass, unit: i.unit })))} ${upper(listAnd(items.map((i) => `the ${i.label} is ${smallAmount(i.mass, i.unit)}`)))}. The ${heavy.label} is heavier.`);
   }
-  if (t.scene === "order") { const ordered: string[] = t.orderedLabels ?? []; return show({ kind: "train", cars: ordered.map((label) => { const i = items.find((x) => x.label === label)!; return { label: `${i.emoji ?? ""} ${label}: ${withUnit(i.mass, i.unit)}`.trim(), value: base(i.mass, i.unit) }; }) }, `Compare the masses, in the same unit: ${then(ordered)}.`); }
+  if (t.scene === "order") { const ordered: string[] = t.orderedLabels ?? []; return show({ kind: "train", cars: ordered.map((label) => { const i = items.find((x) => x.label === label)!; return { label: `${i.emoji ?? ""} ${label}: ${withUnit(i.mass, i.unit)}`.trim(), value: base(i.mass, i.unit) }; }) }, `${items.some((i) => i.unit === "kg") && items.some((i) => i.unit === "g") ? `${inSmallUnit(items.map((i) => ({ value: i.mass, unit: i.unit })))} Then order` : "Compare the masses"}: ${then(ordered)}.`); }
   if (t.scene === "difference" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.mass, stops: [a.mass], answer: "gap", unit: a.unit }, `Count up from ${withUnit(b.mass, b.unit)} to ${withUnit(a.mass, a.unit)}: ${a.mass} − ${b.mass} = ${withUnit(a.mass - b.mass, a.unit)}.`); }
   return null;
 };
@@ -308,8 +326,8 @@ const capacityL3: Builder = (t, ctx) => {
   // A container with a picture (a watering can) has no fitting emoji, so its name is written alone.
   const items: { label: string; emoji?: string; image?: string; value: number; unit: string }[] = t.compareItems ?? [];
   const icon = (i: { emoji?: string; image?: string }) => (i.image ? "" : i.emoji ?? "");
-  if (t.scene === "compareMore" && items.length) { const more = [...items].sort((a, b) => base(b.value, b.unit) - base(a.value, a.unit))[0]; return pick({ label: "Which holds more?" }, items.map((i) => `${icon(i)} ${i.label}: ${withUnit(i.value, i.unit)}`.trim()), `${icon(more)} ${more.label}: ${withUnit(more.value, more.unit)}`.trim(), ctx, `${items.every((i) => i.unit === items[0]!.unit) ? `Both are in ${UNIT_WORD[items[0]!.unit] ?? items[0]!.unit}, so compare the numbers` : "Use the same unit: 1 L is 1,000 mL"}. ${upper(listAnd(items.map((i) => `the ${i.label} holds ${withUnit(i.value, i.unit)}`)))}, so the ${t.correctLabel} holds more.`); }
-  if (t.scene === "order" && items.length) { const ordered: string[] = t.orderedLabels ?? []; return show({ kind: "train", cars: ordered.map((label) => { const i = items.find((x) => x.label === label)!; return { label: `${icon(i)} ${label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) }; }) }, `Change litres to millilitres (1 L = 1,000 mL), then order: ${then(ordered)}.`); }
+  if (t.scene === "compareMore" && items.length) { const more = [...items].sort((a, b) => base(b.value, b.unit) - base(a.value, a.unit))[0]; return pick({ label: "Which holds more?" }, items.map((i) => `${icon(i)} ${i.label}: ${withUnit(i.value, i.unit)}`.trim()), `${icon(more)} ${more.label}: ${withUnit(more.value, more.unit)}`.trim(), ctx, items.every((i) => i.unit === items[0]!.unit) ? `Both are in ${UNIT_WORD[items[0]!.unit] ?? items[0]!.unit}, so compare the numbers. ${upper(listAnd(items.map((i) => `the ${i.label} holds ${withUnit(i.value, i.unit)}`)))}, so the ${t.correctLabel} holds more.` : `${inSmallUnit(items)} ${upper(listAnd(items.map((i) => `the ${i.label} holds ${smallAmount(i.value, i.unit)}`)))}, so the ${t.correctLabel} holds more.`); }
+  if (t.scene === "order" && items.length) { const ordered: string[] = t.orderedLabels ?? []; return show({ kind: "train", cars: ordered.map((label) => { const i = items.find((x) => x.label === label)!; return { label: `${icon(i)} ${label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) }; }) }, `${items.some((i) => i.unit === "L") && items.some((i) => i.unit === "mL") ? inSmallUnit(items) : "Compare the amounts."} Then order: ${then(ordered)}.`); }
   if (t.scene === "howMuchMore" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.value, stops: [a.value], answer: "gap", unit: a.unit }, `Count up from ${withUnit(b.value, b.unit)} to ${withUnit(a.value, a.unit)}: ${a.value} − ${b.value} = ${withUnit(t.answerValue, t.answerUnit)}.`); }
   if (["chooseUnit", "whichJug", "spotMistake"].includes(t.scene)) return sensible(t, ctx, capacitySenseLine(t));
   void JUG_STEP;
@@ -339,7 +357,8 @@ const durationL3: Builder = (t, ctx) => {
   }
   if (t.scene === "order" && items.length) { const ordered = [...items].sort((a, b) => base(a.value, a.unit) - base(b.value, b.unit)); return show({ kind: "train", cars: ordered.map((i) => ({ label: `${i.emoji ?? ""} ${i.label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) })) }, `Compare the times in the same unit: ${then(ordered.map((i) => i.label))}.`); }
   if (t.scene === "howMuchLonger" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.value, stops: [a.value], answer: "gap", unit: a.unit }, `Count up from ${timeAmount(b.value, b.unit)} to ${timeAmount(a.value, a.unit)}: ${a.value} − ${b.value} = ${timeAmount(t.answerValue, t.answerUnit)}.`); }
-  if (t.scene === "unitFact") return sensible(t, ctx, "1 minute is 60 seconds. 1 hour is 60 minutes. 1 day is 24 hours.");
+  // "How many seconds are in one minute?": the one fact this card asks ("60 seconds make 1 minute"), not all three.
+  if (t.scene === "unitFact") return sensible(t, ctx, authoredTip(t) ?? "1 minute is 60 seconds. 1 hour is 60 minutes. 1 day is 24 hours.");
   if (t.scene === "convert" && t.convert) {
     const { count, from, per } = t.convert;
     return show({ kind: "jumps", start: 0, stops: Array.from({ length: count }, (_, i) => per * (i + 1)), unit: t.answerUnit }, `1 ${from} is ${timeAmount(per, t.answerUnit)}. Jump ${per} for each ${from}: ${Array.from({ length: count }, (_, i) => per * (i + 1)).join(", ")}. ${count} ${from}s is ${timeAmount(t.answerValue, t.answerUnit)}.`);
@@ -371,7 +390,7 @@ const clockMinute: Builder = (t, ctx) => {
 const angleQuest: Builder = (t, ctx) => {
   if (t.scene === "compareRight" && t.angle) return show({ kind: "angle", angles: [{ turn: t.angle.turn > 180 ? 360 - t.angle.turn : t.angle.turn, tone: "right" }], tester: true }, `Lay a right-angle corner on it. The arm is ${t.correctCompare === "smaller" ? "inside the corner, so it is smaller" : t.correctCompare === "equal" ? "on the edge, so it is a right angle" : "outside the corner, so it is larger"}.`);
   const figures: { id: string; kind: string; turn?: number; label?: string }[] = t.figures ?? [];
-  if (t.scene === "order" && figures.length) { const ordered = [...figures].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)); return show({ kind: "angle", angles: ordered.map((f, i) => ({ turn: Math.min(f.turn ?? 0, 359), label: f.label ?? `${i + 1}`, })), tester: false }, "Look at how far each arm turns from the other: smallest turn first."); }
+  if (t.scene === "order" && figures.length) { const ordered = [...figures].sort((a, b) => (a.turn ?? 0) - (b.turn ?? 0)); return show({ kind: "angle", angles: ordered.map((f, i) => ({ turn: Math.min(f.turn ?? 0, 359), label: f.label ?? `${i + 1}`, })), tester: false }, ordered.every((f) => f.label) ? `Look at how far each arm turns from the other, smallest turn first: ${then(ordered.map((f) => f.label!))}.` : "Look at how far each arm turns from the other: smallest turn first."); }
   if (t.scene === "pickAngle" && figures.length) { const right = figures.find((f) => f.id === t.correctId); return right?.turn != null ? show({ kind: "angle", angles: [{ turn: right.turn > 180 ? 360 - right.turn : right.turn, tone: "right", label: "an angle" }], tester: false }, "An angle is two arms joined at a point, with a turn between them. A straight line or a single ray has no turn."  ) : null; }
   void ctx;
   return null;
